@@ -1,6 +1,16 @@
 'use strict'
 
-const { app, BrowserWindow, ipcMain, protocol, shell, dialog } = require('electron')
+const {
+  app,
+  BrowserWindow,
+  ipcMain,
+  protocol,
+  shell,
+  dialog,
+  Tray,
+  Menu,
+  globalShortcut
+} = require('electron')
 const { spawn, exec, spawnSync } = require('child_process')
 const path = require('path')
 const fs = require('fs')
@@ -31,6 +41,1013 @@ try {
 const env = process.env
 
 console.log('platform', process.platform)
+
+// 代理配置相关变量
+let proxyConfig = {
+  http: null,
+  https: null,
+  detected: false
+}
+
+// 系统托盘相关变量
+let tray = null
+let mainWindow = null
+let trayMenuUpdateTimer = null
+let mainWindowCreationPromise = null
+const quitAccelerator = process.platform === 'darwin' ? 'Cmd+Q' : 'Ctrl+Q'
+let quitShortcutRegistered = false
+
+// 检查并确保主窗口存在
+async function ensureMainWindow() {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    return mainWindow
+  }
+
+  if (mainWindowCreationPromise) {
+    console.log('主窗口正在初始化，等待现有创建流程完成')
+    return mainWindowCreationPromise
+  }
+
+  console.log('主窗口不存在或已销毁，重新创建')
+
+  mainWindowCreationPromise = (async () => {
+    try {
+      const newWin = await createWindow()
+      mainWindow = newWin
+      console.log('主窗口已重新创建')
+      return newWin
+    } catch (err) {
+      console.error('重新创建主窗口失败:', err)
+      return null
+    } finally {
+      mainWindowCreationPromise = null
+    }
+  })()
+
+  return mainWindowCreationPromise
+}
+
+// 更新托盘菜单状态
+function updateTrayMenu() {
+  if (!tray) return
+
+  const windowIsVisible = !!(mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible())
+
+  const menuItems = [
+    {
+      label: windowIsVisible ? '隐藏到托盘' : '显示主窗口',
+      click: async () => {
+        if (mainWindowCreationPromise) {
+          console.log('主窗口正在初始化，忽略托盘菜单触发')
+          return
+        }
+
+        const win = await ensureMainWindow()
+        if (win) {
+          if (win.isVisible()) {
+            console.log('托盘菜单：隐藏到托盘')
+            win.hide()
+            console.log('主窗口已隐藏到托盘')
+          } else {
+            console.log('托盘菜单：显示主窗口')
+            win.show()
+            win.focus()
+            console.log('主窗口已显示并聚焦')
+          }
+          // 更新菜单状态
+          scheduleTrayMenuUpdate()
+        } else {
+          console.error('无法创建或访问主窗口')
+        }
+      }
+    },
+    { type: 'separator' },
+    {
+      label: '完全退出',
+      click: () => {
+        console.log('托盘菜单：完全退出程序')
+        showExitConfirmation()
+      }
+    }
+  ]
+
+  const contextMenu = Menu.buildFromTemplate(menuItems)
+  tray.setContextMenu(contextMenu)
+}
+
+function scheduleTrayMenuUpdate(delay = 100) {
+  if (!tray) return
+
+  if (trayMenuUpdateTimer) {
+    clearTimeout(trayMenuUpdateTimer)
+  }
+
+  trayMenuUpdateTimer = setTimeout(() => {
+    trayMenuUpdateTimer = null
+    updateTrayMenu()
+  }, delay)
+}
+
+// 不再使用全局快捷键，改为在窗口中使用本地快捷键
+function registerQuitShortcut() {
+  // 确保取消所有全局快捷键注册，彻底避免污染其他应用
+  if (quitShortcutRegistered) {
+    try {
+      globalShortcut.unregisterAll(); // 取消所有全局快捷键
+      quitShortcutRegistered = false;
+      console.log('已取消所有全局快捷键注册');
+    } catch (error) {
+      console.error('取消全局快捷键注册失败:', error);
+    }
+  }
+  
+  // 不再注册全局快捷键，改为使用应用菜单中的本地快捷键
+}
+
+function registerMainWindow(win) {
+  if (!win || win.isDestroyed()) {
+    return null
+  }
+
+  mainWindow = win
+
+  registerQuitShortcut()
+
+  if (!win.__githaveMainWindowAttached) {
+    win.__githaveMainWindowAttached = true
+
+    if (process.platform === 'win32' || process.platform === 'darwin') {
+      win.on('close', (event) => {
+        console.log('窗口关闭事件触发')
+
+        event.preventDefault()
+        win.hide()
+        console.log('窗口已隐藏到系统托盘，程序继续在后台运行')
+        scheduleTrayMenuUpdate()
+      })
+
+      win.on('closed', () => {
+        console.log('窗口已销毁，清理相关资源')
+
+        cleanupServiceLogListeners()
+        console.log('已清理服务日志监听器，剩余数量:', serviceLogListeners.size)
+        mainWindow = null
+      })
+
+      if (process.platform === 'win32') {
+        win.on('minimize', () => {
+          console.log('窗口最小化事件触发')
+          win.hide()
+          console.log('窗口最小化时隐藏到托盘')
+          scheduleTrayMenuUpdate()
+        })
+      }
+
+      if (process.platform === 'darwin') {
+        win.on('hide', () => {
+          console.log('macOS: 窗口隐藏，隐藏Dock图标')
+          app.dock.hide()
+          scheduleTrayMenuUpdate()
+        })
+
+        win.on('show', () => {
+          console.log('macOS: 窗口显示，显示Dock图标')
+          app.dock.show()
+          scheduleTrayMenuUpdate()
+        })
+      }
+    } else {
+      win.on('closed', () => {
+        console.log('窗口已销毁，清理相关资源')
+        cleanupServiceLogListeners()
+        console.log('已清理服务日志监听器，剩余数量:', serviceLogListeners.size)
+        mainWindow = null
+      })
+    }
+
+    if (process.platform !== 'darwin') {
+      win.on('hide', () => {
+        console.log('窗口隐藏事件触发，刷新托盘菜单状态')
+        scheduleTrayMenuUpdate()
+      })
+
+      win.on('show', () => {
+        console.log('窗口显示事件触发，刷新托盘菜单状态')
+        scheduleTrayMenuUpdate()
+      })
+    }
+  }
+
+  scheduleTrayMenuUpdate(0)
+  return win
+}
+
+// 显示退出确认对话框
+async function showExitConfirmation() {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    // 如果主窗口不存在，直接退出
+    await performExit()
+    return
+  }
+
+  // 如果主窗口可见，显示确认对话框
+  if (mainWindow.isVisible()) {
+    const { dialog } = require('electron')
+    const result = await dialog.showMessageBox(mainWindow, {
+      type: 'question',
+      buttons: ['取消', '完全退出'],
+      defaultId: 0,
+      cancelId: 0,
+      title: '确认退出',
+      message: '确定要完全退出 GitHave 吗？',
+      detail: '退出后将停止所有后台服务。'
+    })
+
+    if (result.response === 1) {
+      await performExit()
+    }
+  } else {
+    // 如果主窗口隐藏，直接退出
+    await performExit()
+  }
+}
+
+// 执行程序退出
+async function performExit() {
+  console.log('开始执行程序退出流程')
+
+  try {
+    // 清理全局快捷键
+    console.log('清理全局快捷键...')
+    globalShortcut.unregisterAll()
+    quitShortcutRegistered = false
+
+    // 清理所有子进程
+    console.log('清理子进程...')
+    for (const child of childProcesses) {
+      if (child && !child.killed) {
+        try {
+          child.kill('SIGTERM')
+          console.log(`已终止子进程: ${child.pid}`)
+        } catch (err) {
+          console.error('终止子进程失败:', err)
+        }
+      }
+    }
+    childProcesses.length = 0
+
+    // 清理终端实例
+    console.log('清理终端实例...')
+    if (typeof terminals !== 'undefined' && terminals) {
+      terminals.forEach((terminal, terminalId) => {
+        try {
+          terminal.kill()
+          terminals.delete(terminalId)
+        } catch (e) {
+          console.error('清理终端实例时出错:', e)
+        }
+      })
+    }
+
+    // 清理日志文件
+    console.log('清理日志文件...')
+    await cleanupAllLogFiles()
+
+    // 清理服务日志监听器
+    console.log('清理服务日志监听器...')
+    cleanupServiceLogListeners()
+
+    console.log('程序退出流程完成')
+  } catch (err) {
+    console.error('退出流程中发生错误:', err)
+  } finally {
+    // 强制退出程序
+    app.exit(0)
+  }
+}
+
+// 创建应用菜单
+function createApplicationMenu() {
+  // 判断是否为生产模式
+  const isDevelopment = process.env.NODE_ENV === 'development' || process.env.ELECTRON_IS_DEV === '1'
+  
+  if (isDevelopment) {
+    // 开发模式下恢复默认菜单
+    console.log('开发模式：使用默认应用菜单')
+    return
+  }
+  
+  // 生产模式下创建自定义菜单
+  console.log('生产模式：创建自定义应用菜单')
+  
+  if (process.platform === 'darwin') {
+    const template = [
+      {
+        label: app.name,
+        submenu: [
+          { role: 'about' },
+          { type: 'separator' },
+          { role: 'services' },
+          { type: 'separator' },
+          { role: 'hide' },
+          { role: 'hideOthers' },
+          { role: 'unhide' },
+          { type: 'separator' },
+          {
+            label: '退出',
+            accelerator: 'Command+Q',
+            click: () => {
+              console.log('菜单退出选项被点击')
+              showExitConfirmation()
+            }
+          }
+        ]
+      },
+      {
+        label: '编辑',
+        submenu: [
+          { role: 'undo' },
+          { role: 'redo' },
+          { type: 'separator' },
+          { role: 'cut' },
+          { role: 'copy' },
+          { role: 'paste' }
+        ]
+      },
+      {
+        label: '窗口',
+        submenu: [
+          { role: 'minimize' },
+          { role: 'zoom' },
+          { type: 'separator' },
+          { role: 'front' }
+        ]
+      }
+    ]
+    const menu = Menu.buildFromTemplate(template)
+    Menu.setApplicationMenu(menu)
+  } else {
+    // 在Windows和Linux上可以设置为null或者简化版菜单
+    Menu.setApplicationMenu(null)
+  }
+}
+
+// 调试函数：检查图标路径
+function debugIconPaths() {
+  console.log('=== 图标路径调试信息 ===')
+  console.log('process.platform:', process.platform)
+  console.log('process.resourcesPath:', process.resourcesPath)
+  console.log('__dirname:', __dirname)
+  console.log('NODE_ENV:', process.env.NODE_ENV)
+  console.log('ELECTRON_IS_DEV:', process.env.ELECTRON_IS_DEV)
+
+  const isDevelopment = process.env.NODE_ENV === 'development' || process.env.ELECTRON_IS_DEV === '1'
+  console.log('isDevelopment:', isDevelopment)
+
+  const testPaths = [
+    path.join(__dirname, '../../resources/icon_tray.png'),
+    path.join(__dirname, '../../resources/icon_tray_32.png'),
+    path.join(__dirname, '../../resources/icon.png'),
+    path.join(process.resourcesPath, 'resources/icon_tray.png'),
+    path.join(process.resourcesPath, 'resources/icon_tray_32.png'),
+    path.join(process.resourcesPath, 'resources/icon.png')
+  ]
+
+  console.log('\n=== 检查图标文件 ===')
+  testPaths.forEach((testPath, index) => {
+    const exists = fs.existsSync(testPath)
+    console.log(`${index + 1}. ${exists ? '✅' : '❌'} ${testPath}`)
+  })
+}
+
+// 创建系统托盘
+function createTray() {
+  // 调试图标路径
+  debugIconPaths()
+
+  // 托盘图标路径 - 根据系统选择合适的图标尺寸
+  let iconPath
+  let isDevelopment = process.env.NODE_ENV === 'development' || process.env.ELECTRON_IS_DEV === '1'
+
+  if (process.platform === 'win32') {
+    // Windows系统使用32x32像素图标
+    if (isDevelopment) {
+      iconPath = path.join(__dirname, '../../resources/icon_tray.png')
+    } else {
+      iconPath = path.join(process.resourcesPath, 'resources/icon_tray.png')
+    }
+  } else {
+    // macOS系统使用16x16像素图标
+    if (isDevelopment) {
+      iconPath = path.join(__dirname, '../../resources/icon_tray.png')
+    } else {
+      iconPath = path.join(process.resourcesPath, 'resources/icon_tray.png')
+    }
+  }
+
+  // 检查图标文件是否存在，如果不存在则尝试其他路径
+  if (!fs.existsSync(iconPath)) {
+    console.warn(`托盘图标文件不存在: ${iconPath}`)
+
+    // 尝试备选路径
+    const fallbackPaths = [
+      // 开发环境备选
+      path.join(__dirname, '../../resources/icon.png'),
+      // 生产环境备选
+      path.join(process.resourcesPath, 'resources/icon.png'),
+      // 通用备选
+      path.join(__dirname, '../../resources/icon.png')
+    ]
+
+    for (const fallbackPath of fallbackPaths) {
+      if (fs.existsSync(fallbackPath)) {
+        iconPath = fallbackPath
+        console.log(`使用备选图标: ${iconPath}`)
+        break
+      }
+    }
+  }
+
+  try {
+    // 创建托盘
+    tray = new Tray(iconPath)
+    console.log(`成功创建系统托盘，使用图标: ${iconPath}`)
+  } catch (error) {
+    console.error('创建系统托盘失败:', error)
+    // 如果创建托盘失败，尝试使用默认图标
+    const defaultIconPaths = [
+      path.join(process.resourcesPath, 'resources/icon.png'),
+      path.join(__dirname, '../../resources/icon.png'),
+      path.join(__dirname, '../../resources/icon.png')
+    ]
+
+    for (const defaultIconPath of defaultIconPaths) {
+      try {
+        if (fs.existsSync(defaultIconPath)) {
+          tray = new Tray(defaultIconPath)
+          console.log(`使用默认图标创建系统托盘: ${defaultIconPath}`)
+          break
+        }
+      } catch (defaultError) {
+        console.warn(`尝试使用默认图标失败: ${defaultIconPath}`, defaultError.message)
+        continue
+      }
+    }
+
+    if (!tray) {
+      console.error('所有图标路径都失败，无法创建系统托盘')
+      return // 如果都失败了，就不创建托盘
+    }
+  }
+
+  // 设置托盘提示
+  tray.setToolTip('GitHave - AI驱动的代码仓库助手')
+
+  // 设置初始右键菜单
+  updateTrayMenu()
+
+  // 双击托盘图标切换窗口显示/隐藏状态
+  tray.on('double-click', async () => {
+    console.log('托盘双击事件触发')
+    if (mainWindowCreationPromise) {
+      console.log('主窗口正在初始化，忽略托盘双击切换')
+      return
+    }
+
+    const win = await ensureMainWindow()
+    if (win) {
+      if (win.isVisible()) {
+        console.log('窗口当前可见，隐藏到托盘')
+        win.hide()
+      } else {
+        console.log('窗口当前隐藏，显示窗口')
+        win.show()
+        win.focus()
+      }
+      // 更新菜单状态
+      scheduleTrayMenuUpdate()
+    } else {
+      console.error('无法创建或访问主窗口')
+    }
+  })
+}
+
+// 检测系统代理设置
+async function detectSystemProxy() {
+  try {
+    console.log('[Proxy] 开始检测系统代理设置...')
+
+    // 1. 检测环境变量中的代理设置
+    const envProxy = {
+      http: process.env.HTTP_PROXY || process.env.http_proxy,
+      https: process.env.HTTPS_PROXY || process.env.https_proxy,
+      noProxy: process.env.NO_PROXY || process.env.no_proxy
+    }
+
+    if (envProxy.http || envProxy.https) {
+      console.log('[Proxy] 检测到环境变量代理设置:')
+      console.log('[Proxy] HTTP_PROXY:', envProxy.http)
+      console.log('[Proxy] HTTPS_PROXY:', envProxy.https)
+      console.log('[Proxy] NO_PROXY:', envProxy.noProxy)
+
+      proxyConfig.http = envProxy.http
+      proxyConfig.https = envProxy.https
+      proxyConfig.detected = true
+      return proxyConfig
+    }
+
+    // 2. 检测VPN连接
+    const vpnDetected = await detectVPNConnection()
+    if (vpnDetected) {
+      console.log('[Proxy] 检测到VPN连接，尝试自动适配代理设置...')
+    }
+
+    // 3. 检测系统代理设置（Windows/macOS）
+    if (process.platform === 'win32') {
+      await detectWindowsProxy()
+    } else if (process.platform === 'darwin') {
+      await detectMacOSProxy()
+    } else if (process.platform === 'linux') {
+      await detectLinuxProxy()
+    }
+
+    // 4. 如果系统代理检测失败，尝试检测常见VPN代理工具
+    if (!proxyConfig.detected) {
+      await detectCommonVPNProxies()
+    }
+
+    if (proxyConfig.detected) {
+      console.log('[Proxy] 系统代理检测完成:')
+      console.log('[Proxy] HTTP代理:', proxyConfig.http)
+      console.log('[Proxy] HTTPS代理:', proxyConfig.https)
+    } else {
+      console.log('[Proxy] 未检测到系统代理设置')
+    }
+
+    return proxyConfig
+  } catch (error) {
+    console.error('[Proxy] 代理检测失败:', error)
+    return proxyConfig
+  }
+}
+
+// 检测Windows系统代理
+async function detectWindowsProxy() {
+  try {
+    const { exec } = require('child_process')
+    const { promisify } = require('util')
+    const execAsync = promisify(exec)
+
+    // 使用PowerShell检测代理设置
+    const command = `
+      Get-ItemProperty -Path "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings" |
+      Select-Object ProxyEnable, ProxyServer |
+      ConvertTo-Json
+    `
+
+    const { stdout } = await execAsync(`powershell -Command "${command}"`)
+    const proxyInfo = JSON.parse(stdout)
+
+    if (proxyInfo.ProxyEnable === 1 && proxyInfo.ProxyServer) {
+      const proxyUrl = `http://${proxyInfo.ProxyServer}`
+      proxyConfig.http = proxyUrl
+      proxyConfig.https = proxyUrl
+      proxyConfig.detected = true
+      console.log('[Proxy] Windows代理检测成功:', proxyUrl)
+    }
+  } catch (error) {
+    console.warn('[Proxy] Windows代理检测失败:', error.message)
+  }
+}
+
+// 检测macOS系统代理
+async function detectMacOSProxy() {
+  try {
+    const { exec } = require('child_process')
+    const { promisify } = require('util')
+    const execAsync = promisify(exec)
+
+    // 检测HTTP代理 - 使用更可靠的方法
+    const httpCommand =
+      'scutil --proxy | grep "HTTPProxy" | head -1 | sed "s/.*HTTPProxy : \\(.*\\)/\\1/"'
+    const httpsCommand =
+      'scutil --proxy | grep "HTTPSProxy" | head -1 | sed "s/.*HTTPSProxy : \\(.*\\)/\\1/"'
+    const portCommand =
+      'scutil --proxy | grep "HTTPPort" | head -1 | sed "s/.*HTTPPort : \\(.*\\)/\\1/"'
+
+    const [httpHost, httpsHost, port] = await Promise.all([
+      execAsync(httpCommand).catch(() => ({ stdout: '' })),
+      execAsync(httpsCommand).catch(() => ({ stdout: '' })),
+      execAsync(portCommand).catch(() => ({ stdout: '' }))
+    ])
+
+    const httpHostStr = httpHost.stdout.trim()
+    const httpsHostStr = httpsHost.stdout.trim()
+    const portStr = port.stdout.trim()
+
+    console.log('[Proxy] macOS代理检测原始输出:', { httpHostStr, httpsHostStr, portStr })
+
+    if (httpHostStr && portStr) {
+      // 直接使用解析后的值
+      const proxyUrl = `http://${httpHostStr}:${portStr}`
+      proxyConfig.http = proxyUrl
+      proxyConfig.https = httpsHostStr ? `http://${httpsHostStr}:${portStr}` : proxyUrl
+      proxyConfig.detected = true
+      console.log('[Proxy] macOS代理检测成功:', proxyUrl)
+    }
+  } catch (error) {
+    console.warn('[Proxy] macOS代理检测失败:', error.message)
+  }
+}
+
+// 检测VPN连接
+async function detectVPNConnection() {
+  try {
+    if (process.platform === 'darwin') {
+      // macOS: 检测VPN接口
+      const { exec } = require('child_process')
+      const { promisify } = require('util')
+      const execAsync = promisify(exec)
+
+      const result = await execAsync('ifconfig | grep -E "(utun|ppp|tun|tap)" | head -1')
+      if (result.stdout.trim()) {
+        console.log('[Proxy] 检测到VPN接口:', result.stdout.trim())
+        return true
+      }
+    } else if (process.platform === 'win32') {
+      // Windows: 检测VPN适配器
+      const { exec } = require('child_process')
+      const { promisify } = require('util')
+      const execAsync = promisify(exec)
+
+      const result = await execAsync('netsh interface show interface | findstr /i "vpn"')
+      if (result.stdout.trim()) {
+        console.log('[Proxy] 检测到VPN适配器:', result.stdout.trim())
+        return true
+      }
+    } else if (process.platform === 'linux') {
+      // Linux: 检测VPN接口
+      const { exec } = require('child_process')
+      const { promisify } = require('util')
+      const execAsync = promisify(exec)
+
+      const result = await execAsync('ip link show | grep -E "(tun|tap|ppp)" | head -1')
+      if (result.stdout.trim()) {
+        console.log('[Proxy] 检测到VPN接口:', result.stdout.trim())
+        return true
+      }
+    }
+
+    return false
+  } catch (error) {
+    console.warn('[Proxy] VPN检测失败:', error.message)
+    return false
+  }
+}
+
+// 检测常见VPN代理工具
+async function detectCommonVPNProxies() {
+  try {
+    console.log('[Proxy] 开始检测常见VPN代理工具...')
+
+    // 常见VPN代理工具的默认端口
+    const commonProxyPorts = [
+      { name: 'Clash', ports: [7890, 7891] },
+      { name: 'V2Ray', ports: [1080, 10809] },
+      { name: 'Shadowsocks', ports: [1080, 1081] },
+      { name: 'Surge', ports: [6152, 6153] },
+      { name: 'Quantumult X', ports: [9090, 9091] },
+      { name: 'Proxifier', ports: [8080, 3128] },
+      { name: 'Charles', ports: [8888, 8889] },
+      { name: 'Fiddler', ports: [8888, 8889] }
+    ]
+
+    const localhost = '127.0.0.1'
+
+    for (const tool of commonProxyPorts) {
+      for (const port of tool.ports) {
+        const proxyUrl = `http://${localhost}:${port}`
+        const isWorking = await testProxyPort(proxyUrl)
+
+        if (isWorking) {
+          console.log(`[Proxy] 检测到${tool.name}代理: ${proxyUrl}`)
+          proxyConfig.http = proxyUrl
+          proxyConfig.https = proxyUrl
+          proxyConfig.detected = true
+          return true
+        }
+      }
+    }
+
+    console.log('[Proxy] 未检测到常见VPN代理工具')
+    return false
+  } catch (error) {
+    console.warn('[Proxy] 常见VPN代理工具检测失败:', error.message)
+    return false
+  }
+}
+
+// 测试代理端口是否可用
+async function testProxyPort(proxyUrl) {
+  try {
+    const https = require('https')
+    const { URL } = require('url')
+    const { HttpsProxyAgent } = require('https-proxy-agent')
+
+    const testUrl = 'https://api.github.com'
+    const url = new URL(testUrl)
+
+    return new Promise((resolve) => {
+      const options = {
+        hostname: url.hostname,
+        port: url.port || 443,
+        path: url.pathname + url.search,
+        method: 'GET',
+        timeout: 3000, // 3秒超时
+        headers: {
+          'User-Agent': 'GitHave/1.0'
+        }
+      }
+
+      // 使用代理
+      try {
+        const agent = new HttpsProxyAgent(proxyUrl)
+        options.agent = agent
+      } catch {
+        resolve(false)
+        return
+      }
+
+      const req = https.request(options, (res) => {
+        // 200-499都表示连接成功
+        if (res.statusCode >= 200 && res.statusCode < 500) {
+          resolve(true)
+        } else {
+          resolve(false)
+        }
+      })
+
+      req.on('error', () => {
+        resolve(false)
+      })
+
+      req.on('timeout', () => {
+        req.destroy()
+        resolve(false)
+      })
+
+      req.setTimeout(3000)
+      req.end()
+    })
+  } catch {
+    return false
+  }
+}
+
+// 检测Linux系统代理
+async function detectLinuxProxy() {
+  try {
+    // 检测常见的Linux代理环境变量
+    const proxyVars = [
+      'HTTP_PROXY',
+      'http_proxy',
+      'HTTPS_PROXY',
+      'https_proxy',
+      'ALL_PROXY',
+      'all_proxy'
+    ]
+
+    for (const varName of proxyVars) {
+      const value = process.env[varName]
+      if (value) {
+        proxyConfig.http = value
+        proxyConfig.https = value
+        proxyConfig.detected = true
+        console.log('[Proxy] Linux代理检测成功:', value)
+        break
+      }
+    }
+  } catch (error) {
+    console.warn('[Proxy] Linux代理检测失败:', error.message)
+  }
+}
+
+// 配置Git代理
+async function configureGitProxy() {
+  if (!proxyConfig.detected) {
+    console.log('[Proxy] 未检测到代理，跳过Git代理配置')
+    return
+  }
+
+  try {
+    console.log('[Proxy] 开始配置Git代理...')
+
+    const gitPath = await getGitPath()
+    if (!gitPath) {
+      console.warn('[Proxy] Git未安装，跳过代理配置')
+      return
+    }
+
+    // 配置Git HTTP代理
+    if (proxyConfig.http) {
+      await runCommand(`${gitPath} config --global http.proxy ${proxyConfig.http}`)
+      console.log('[Proxy] Git HTTP代理已配置:', proxyConfig.http)
+    }
+
+    // 配置Git HTTPS代理
+    if (proxyConfig.https) {
+      await runCommand(`${gitPath} config --global https.proxy ${proxyConfig.https}`)
+      console.log('[Proxy] Git HTTPS代理已配置:', proxyConfig.https)
+    }
+
+    // 配置Git不代理的域名（本地地址等）
+    const noProxyDomains = ['localhost', '127.0.0.1', '*.local', '*.localdomain']
+
+    for (const domain of noProxyDomains) {
+      try {
+        await runCommand(`${gitPath} config --global --add http.proxyException ${domain}`)
+      } catch {
+        // 忽略重复添加的错误
+      }
+    }
+
+    console.log('[Proxy] Git代理配置完成')
+  } catch (error) {
+    console.error('[Proxy] Git代理配置失败:', error)
+  }
+}
+
+// 配置Node.js环境代理
+function configureNodeProxy() {
+  if (!proxyConfig.detected) {
+    console.log('[Proxy] 未检测到代理，跳过Node.js代理配置')
+    return
+  }
+
+  try {
+    console.log('[Proxy] 开始配置Node.js环境代理...')
+
+    // 设置环境变量
+    if (proxyConfig.http) {
+      process.env.HTTP_PROXY = proxyConfig.http
+      process.env.http_proxy = proxyConfig.http
+    }
+
+    if (proxyConfig.https) {
+      process.env.HTTPS_PROXY = proxyConfig.https
+      process.env.https_proxy = proxyConfig.https
+    }
+
+    // 配置Node.js的全局代理
+    const https = require('https')
+    const http = require('http')
+
+    try {
+      if (proxyConfig.https) {
+        const { HttpsProxyAgent } = require('https-proxy-agent')
+        const httpsAgent = new HttpsProxyAgent(proxyConfig.https)
+        https.globalAgent = httpsAgent
+        console.log('[Proxy] HTTPS代理Agent配置成功')
+      }
+
+      if (proxyConfig.http) {
+        const { HttpProxyAgent } = require('http-proxy-agent')
+        const httpAgent = new HttpProxyAgent(proxyConfig.http)
+        http.globalAgent = httpAgent
+        console.log('[Proxy] HTTP代理Agent配置成功')
+      }
+    } catch (agentError) {
+      console.warn('[Proxy] 代理Agent配置失败，使用环境变量:', agentError.message)
+      // 即使Agent配置失败，环境变量仍然有效
+    }
+
+    console.log('[Proxy] Node.js环境代理配置完成')
+  } catch (error) {
+    console.error('[Proxy] Node.js代理配置失败:', error)
+  }
+}
+
+// 测试GitHub连接
+async function testGitHubConnection() {
+  try {
+    console.log('[Proxy] 开始全面测试GitHub连接...')
+
+    // 测试多个GitHub服务端点
+    const testEndpoints = [
+      { name: 'GitHub API', url: 'https://api.github.com', timeout: 5000 },
+      { name: 'GitHub Web', url: 'https://github.com', timeout: 5000 },
+      { name: 'GitHub SSH', url: 'https://github.com:443', timeout: 5000 },
+      { name: 'GitHub Raw', url: 'https://raw.githubusercontent.com', timeout: 5000 },
+      { name: 'GitHub Gist', url: 'https://gist.githubusercontent.com', timeout: 5000 }
+    ]
+
+    const results = []
+    let successCount = 0
+
+    for (const endpoint of testEndpoints) {
+      try {
+        const result = await testSingleEndpoint(endpoint)
+        results.push(result)
+        if (result.success) {
+          successCount++
+        }
+      } catch (error) {
+        results.push({
+          name: endpoint.name,
+          success: false,
+          message: `连接失败: ${error.message}`
+        })
+      }
+    }
+
+    // 计算总体成功率
+    const successRate = (successCount / testEndpoints.length) * 100
+    const isOverallSuccess = successRate >= 60 // 60%以上成功即认为连接正常
+
+    console.log(
+      `[Proxy] GitHub连接测试完成: ${successCount}/${testEndpoints.length} 成功 (${successRate.toFixed(1)}%)`
+    )
+
+    return {
+      success: isOverallSuccess,
+      message: isOverallSuccess
+        ? `GitHub连接正常 (${successCount}/${testEndpoints.length} 服务可用)`
+        : `GitHub连接异常 (仅${successCount}/${testEndpoints.length} 服务可用)`,
+      details: results,
+      successRate: successRate
+    }
+  } catch (error) {
+    console.error('[Proxy] GitHub连接测试失败:', error.message)
+    return {
+      success: false,
+      message: `GitHub连接失败: ${error.message}`,
+      details: [],
+      successRate: 0
+    }
+  }
+}
+
+// 测试单个端点
+async function testSingleEndpoint(endpoint) {
+  return new Promise((resolve) => {
+    const https = require('https')
+    const { URL } = require('url')
+
+    const url = new URL(endpoint.url)
+
+    const options = {
+      hostname: url.hostname,
+      port: url.port || 443,
+      path: url.pathname + url.search,
+      method: 'GET',
+      timeout: endpoint.timeout,
+      headers: {
+        'User-Agent': 'GitHave/1.0'
+      }
+    }
+
+    const req = https.request(options, (res) => {
+      // 200-499都表示连接成功
+      if (res.statusCode >= 200 && res.statusCode < 500) {
+        resolve({
+          name: endpoint.name,
+          success: true,
+          message: `连接正常 (状态码: ${res.statusCode})`,
+          statusCode: res.statusCode
+        })
+      } else {
+        resolve({
+          name: endpoint.name,
+          success: false,
+          message: `连接异常 (状态码: ${res.statusCode})`,
+          statusCode: res.statusCode
+        })
+      }
+    })
+
+    req.on('error', (error) => {
+      resolve({
+        name: endpoint.name,
+        success: false,
+        message: `连接失败: ${error.message}`,
+        statusCode: null
+      })
+    })
+
+    req.on('timeout', () => {
+      req.destroy()
+      resolve({
+        name: endpoint.name,
+        success: false,
+        message: '连接超时',
+        statusCode: null
+      })
+    })
+
+    req.setTimeout(endpoint.timeout)
+    req.end()
+  })
+}
 
 remoteMain.initialize()
 const BOT_PORT = 19150
@@ -108,7 +1125,7 @@ function parseDeepLink(raw) {
       // pathname 可能是 "/open" 或 "/open/xxx"
       route = (u.pathname || '').replace(/^\/+/, '').split('/')[0]
     }
-    
+
     // 通用参数
     const repo = u.searchParams.get('repo') || ''
     const tab = u.searchParams.get('tab') || ''
@@ -118,22 +1135,37 @@ function parseDeepLink(raw) {
     const email = u.searchParams.get('email') || ''
     const timestamp = u.searchParams.get('timestamp') || ''
     const verified = u.searchParams.get('verified') || ''
-    
+
     // 导入索引操作参数
     const github = u.searchParams.get('github') || ''
     const download = u.searchParams.get('download') || ''
     const filename = u.searchParams.get('filename') || ''
-    
+
     // 克隆仓库操作参数
-     const owner = u.searchParams.get('owner') || ''
-     const branch = u.searchParams.get('branch') || ''
-     const description = u.searchParams.get('description') || ''
-     const isPrivate = u.searchParams.get('private') === 'true'
-     
-     return { 
-       route, repo, tab, token, user_id, username, email, timestamp, verified, 
-       github, download, filename, owner, branch, description, isPrivate, raw 
-     }
+    const owner = u.searchParams.get('owner') || ''
+    const branch = u.searchParams.get('branch') || ''
+    const description = u.searchParams.get('description') || ''
+    const isPrivate = u.searchParams.get('private') === 'true'
+
+    return {
+      route,
+      repo,
+      tab,
+      token,
+      user_id,
+      username,
+      email,
+      timestamp,
+      verified,
+      github,
+      download,
+      filename,
+      owner,
+      branch,
+      description,
+      isPrivate,
+      raw
+    }
   } catch (e) {
     console.error('[deeplink] invalid url:', raw, e)
     return {
@@ -147,13 +1179,13 @@ function parseDeepLink(raw) {
       timestamp: '',
       verified: '',
       github: '',
-       download: '',
-       filename: '',
-       owner: '',
-       branch: '',
-       description: '',
-       isPrivate: false,
-       raw
+      download: '',
+      filename: '',
+      owner: '',
+      branch: '',
+      description: '',
+      isPrivate: false,
+      raw
     }
   }
 }
@@ -170,14 +1202,14 @@ function dispatchDeepLinks() {
     console.log('[dispatchDeepLinks] 没有待处理的深链接')
     return
   }
-  
+
   const batch = pendingDeepLinks.splice(0, pendingDeepLinks.length)
   console.log('[dispatchDeepLinks] 准备派发深链接批次:', batch)
-  
+
   for (const raw of batch) {
     const payload = parseDeepLink(raw)
     console.log('[dispatchDeepLinks] 发送协议回调到前端:', payload)
-    
+
     // 检查webContents是否可用
     if (win.webContents && !win.webContents.isDestroyed()) {
       win.webContents.send('protocol-url', payload)
@@ -202,6 +1234,21 @@ let isClearingFm = false
 let serviceLogEnabled = true
 let serviceLogListeners = new Set()
 let serviceLogTimer = null // 存储日志监听的计时器ID
+
+// 清理已销毁的服务日志监听器
+function cleanupServiceLogListeners() {
+  const validListeners = new Set()
+  serviceLogListeners.forEach((sender) => {
+    if (sender && !sender.isDestroyed()) {
+      validListeners.add(sender)
+    }
+  })
+  const removedCount = serviceLogListeners.size - validListeners.size
+  if (removedCount > 0) {
+    console.log(`清理了 ${removedCount} 个已销毁的服务日志监听器`)
+  }
+  serviceLogListeners = validListeners
+}
 
 let winstonLogEnabled = true
 let winstonLogListeners = new Set()
@@ -472,13 +1519,21 @@ function spawnAndTrack(command, args, options = {}) {
   // 发送服务日志到前端的辅助函数
   const sendServiceLogToFrontend = (type, message, serviceName) => {
     if (serviceLogEnabled && serviceLogListeners.size > 0) {
+      // 先清理已销毁的监听器
+      cleanupServiceLogListeners()
+
+      if (serviceLogListeners.size === 0) {
+        return // 如果没有有效的监听器，直接返回
+      }
+
       const logData = {
         serviceName: serviceName,
         type: type, // 'info', 'error', 'success'
         message: message.trim(),
         timestamp: new Date().toISOString()
       }
-      // 向所有监听的窗口发送日志
+
+      // 向所有有效的监听窗口发送日志
       serviceLogListeners.forEach((sender) => {
         try {
           sender.send('service-log', logData)
@@ -600,6 +1655,8 @@ function spawnAndTrack(command, args, options = {}) {
 
   // 监听子进程的退出事件
   proc.on('close', (code, signal) => {
+    console.log(`[spawnAndTrack] 子进程 ${command} 开始退出，退出码: ${code}，信号: ${signal}，tag: ${proc.tag}`)
+
     // 清理 stdout 和 stderr 上的事件监听器
     if (proc.stdout) {
       proc.stdout.removeListener('data', onStdoutData)
@@ -617,12 +1674,17 @@ function spawnAndTrack(command, args, options = {}) {
       }
       proc.stderr.removeAllListeners('data')
     }
+
     // 从全局数组中移除该进程引用
     const index = childProcesses.indexOf(proc)
     if (index !== -1) {
       childProcesses.splice(index, 1)
+      console.log(`[spawnAndTrack] 已从childProcesses中移除进程 ${command}，剩余进程数: ${childProcesses.length}`)
+    } else {
+      console.log(`[spawnAndTrack] 进程 ${command} 不在childProcesses数组中`)
     }
-    console.log(`子进程 ${command} 已退出，退出码: ${code}，信号: ${signal}`)
+
+    console.log(`[spawnAndTrack] 子进程 ${command} 退出处理完成`)
   })
 
   return proc
@@ -1431,10 +2493,8 @@ ipcMain.handle('check-bot-health', async () => {
   }
   const botProc = childProcesses.find((proc) => proc.tag === 'bot')
   if (botProc && !botProc.killed) {
-    console.log(`[IPC check-bot-health] Bot 已启动, pid: ${botProc.pid}`)
     return { state: '已启动', pid: botProc.pid }
   } else {
-    console.log('[IPC check-bot-health] Bot 已关闭')
     return { state: '已关闭' }
   }
 })
@@ -2253,6 +3313,9 @@ ipcMain.handle('get-zoom-factor', (event) => {
 async function createSkeletonWindow() {
   const preload = path.join(__dirname, '../preload/index.js')
   const isWin = process.platform === 'win32'
+  const isMac = process.platform === 'darwin'
+  const isDevelopment = process.env.NODE_ENV === 'development' || process.env.ELECTRON_IS_DEV === '1'
+  
   const win = new BrowserWindow({
     width: 1400,
     height: 1000,
@@ -2261,15 +3324,32 @@ async function createSkeletonWindow() {
     titleBarStyle: isWin ? 'default' : 'hidden',
     autoHideMenuBar: isWin, // Windows 下自动隐藏菜单栏，但保留窗口控制按钮
     show: false,
+    // 修复Mac和Windows系统下应用从导航栏和tab中消失的问题
+    skipTaskbar: false,
+    // 确保窗口始终显示在任务栏中
+    type: isWin ? 'normal' : undefined, // Windows下使用normal类型窗口
+    alwaysOnTop: false, // 不要始终置顶，但确保在任务栏中显示
+    // Mac系统下设置Dock图标行为
+    ...(isMac && {
+      activatePolicy: 'regular', // 确保应用在Dock中显示
+      dockVisibility: true       // 确保Dock图标可见
+    }),
     webPreferences: {
       preload: preload,
       sandbox: false,
       nodeIntegration: false,
       contextIsolation: true,
-      enableRemoteModule: true
+      enableRemoteModule: true,
+      devTools: true // 确保开发者工具可用
     }
   })
   remoteMain.enable(win.webContents)
+  
+  // 在开发模式下自动打开开发者工具
+  if (isDevelopment) {
+    console.log('[main] 开发模式：启用开发者工具')
+    win.webContents.openDevTools()
+  }
 
   // 载入骨架加载页面，替代空白界面
   // const skeletonPath = path.join(__dirname, '../../public/skeleton.html')
@@ -2277,6 +3357,20 @@ async function createSkeletonWindow() {
   // await win.loadFile(skeletonPath, {
   //   query: { desc: '正在检查并启动核心进程...' }
   // })
+  // 检测和配置代理设置
+  // console.log('[main] 开始检测和配置网络代理...')
+  // await detectSystemProxy()
+  // await configureGitProxy()
+  // configureNodeProxy()
+
+  // // 测试GitHub连接
+  // const githubTest = await testGitHubConnection()
+  // if (githubTest.success) {
+  //   console.log('[main] GitHub连接正常:', githubTest.message)
+  // } else {
+  //   console.warn('[main] GitHub连接异常:', githubTest.message)
+  // }
+
   initializeUserDataBin()
   // 当骨架页面准备就绪后展示窗口
   win.once('ready-to-show', () => {
@@ -2318,7 +3412,81 @@ async function loadMainInterface(win) {
 app.on('ready', async () => {
   console.log('[main] app ready')
   registerProtocol()
-  const win = await createSkeletonWindow()
+
+  // 在Windows和macOS下创建系统托盘
+  if (process.platform === 'win32' || process.platform === 'darwin') {
+    createTray()
+  }
+  
+  // 创建应用菜单
+  if (process.platform === 'darwin') {
+    const template = [
+      {
+        label: app.name,
+        submenu: [
+          { role: 'about' },
+          { type: 'separator' },
+          { role: 'services' },
+          { type: 'separator' },
+          { role: 'hide' },
+          { role: 'hideOthers' },
+          { role: 'unhide' },
+          { type: 'separator' },
+          {
+            label: '退出',
+            accelerator: 'Command+Q',
+            click: () => {
+              showExitConfirmation()
+            }
+          }
+        ]
+      },
+      {
+        label: '编辑',
+        submenu: [
+          { role: 'undo' },
+          { role: 'redo' },
+          { type: 'separator' },
+          { role: 'cut' },
+          { role: 'copy' },
+          { role: 'paste' }
+        ]
+      },
+      {
+        label: '窗口',
+        submenu: [
+          { role: 'minimize' },
+          { role: 'zoom' },
+          { type: 'separator' },
+          { role: 'front' }
+        ]
+      }
+    ]
+    const menu = Menu.buildFromTemplate(template)
+    Menu.setApplicationMenu(menu)
+  }
+
+  let win = null
+  try {
+    mainWindowCreationPromise = (async () => {
+      const skeletonWin = await createSkeletonWindow()
+      registerMainWindow(skeletonWin)
+      return skeletonWin
+    })()
+
+    win = await mainWindowCreationPromise
+  } catch (err) {
+    console.error('初始化主窗口时出错:', err)
+    mainWindowCreationPromise = null
+    return
+  } finally {
+    mainWindowCreationPromise = null
+  }
+
+  if (!win) {
+    console.error('主窗口初始化失败，终止启动流程')
+    return
+  }
   await initPaths()
   await initBrewPath()
   clearOccupiedPorts().catch((err) => winstonLogger.log('error', '清理端口时出现错误: ' + err))
@@ -2353,121 +3521,110 @@ app.on('ready', async () => {
 //   }
 // })
 
-//【修改】before-quit：
-// 若用户选择“停止核心服务并退出”（shutdown-yes），则检查 childProcesses 数组，逐一清理
-// 若选择“直接退出（保留后台服务）”，则直接退出，不杀子进程
+// 处理程序退出事件
 app.on('before-quit', async (event) => {
-  event.preventDefault()
-  let shutdownWindow = new BrowserWindow({
-    width: 450,
-    height: 250,
-    frame: false,
-    resizable: false,
-    movable: true,
-    skipTaskbar: true,
-    webPreferences: {
-      nodeIntegration: true,
-      contextIsolation: false
-    }
-  })
+  console.log('before-quit事件触发')
 
-  const quitHtmlPath = path.join(__dirname, '../../public/quit.html')
-  try {
-    await shutdownWindow.loadFile(quitHtmlPath)
-  } catch (err) {
-    console.error('加载退出确认页面失败:', err)
-    shutdownWindow.close()
-    app.quit()
-    return
+  // 如果主窗口可见，阻止默认退出行为，显示确认对话框
+  if (mainWindow && mainWindow.isVisible()) {
+    event.preventDefault()
+    await showExitConfirmation()
   }
-
-  // 用户选择"停止核心服务并退出"
-  ipcMain.once('shutdown-yes', async () => {
-    console.log('用户选择停止核心服务，开始进行关闭流程……')
-    const skeletonHtmlPath = path.join(__dirname, '../../public/skeleton.html')
-    try {
-      await shutdownWindow.loadFile(skeletonHtmlPath, {
-        query: { desc: '正在停止核心进程服务，稍候片刻后将自动退出……' }
-      })
-    } catch (err) {
-      console.error('加载骨架页面失败:', err)
-      shutdownWindow.close()
-      app.removeAllListeners('before-quit')
-      app.quit()
-      return
-    }
-
-    // 保证骨架界面展示一段时间后再退出
-    setTimeout(async () => {
-      try {
-        // 杀死 BOT_PORT 与 APP_PORT 上的服务
-        // await Promise.all([
-        //   killPort(BOT_PORT),
-        //   killPort(APP_PORT)
-        // ]);
-        // 清理所有终端实例
-        terminals.forEach((terminal, terminalId) => {
-          try {
-            terminal.kill()
-            terminals.delete(terminalId)
-          } catch (e) {
-            console.error('清理终端实例时出错:', e)
-          }
-        })
-
-        // 遍历全局 childProcesses 数组，逐一杀死子进程
-        childProcesses.forEach((proc) => {
-          if (proc && !proc.killed) {
-            try {
-              proc.kill()
-            } catch (e) {
-              console.error('杀死子进程时出错:', e)
-            }
-          }
-        })
-        console.log('核心服务已全部停止。')
-
-        // 清理winston日志文件
-        await cleanupAllLogFiles()
-      } catch (err) {
-        console.error('停止核心服务过程中出错:', err)
-      } finally {
-        shutdownWindow.close()
-        app.removeAllListeners('before-quit')
-        app.quit()
-      }
-    }, 2500)
-  })
-
-  // 用户选择“直接退出（保留后台服务）”
-  ipcMain.once('shutdown-no', async () => {
-    shutdownWindow.close()
-  })
-
-  shutdownWindow.on('closed', async () => {
-    console.log('用户关闭了退出确认窗口，取消退出操作。')
-    // 清理winston日志文件
-    await cleanupAllLogFiles()
-
-    // 不移除 before-quit 监听器，保持退出确认功能
-    // 不调用 app.quit()，让程序继续运行
-  })
+  // 如果主窗口隐藏，允许直接退出
 })
 
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit()
+  // 在Windows和macOS下，所有窗口关闭时不退出程序，而是隐藏到托盘
+  if (process.platform === 'win32' || process.platform === 'darwin') {
+    console.log('所有窗口已关闭，程序继续在后台运行')
+    return
+  }
+  // 在Linux下保持原有行为
+  app.quit()
 })
 
-app.on('activate', () => {
+app.on('activate', async () => {
+  console.log('应用被激活（点击Dock/任务栏图标）')
+  
+  // 如果没有窗口，创建一个新窗口
   if (BrowserWindow.getAllWindows().length === 0) {
-    createWindow().catch((err) => console.error('激活时创建窗口失败:', err))
+    try {
+      await ensureMainWindow()
+      console.log('激活时创建了新窗口')
+    } catch (err) {
+      console.error('激活时确保主窗口失败:', err)
+    }
+  } else {
+    // 如果有窗口但不可见，则显示并聚焦
+    const win = await ensureMainWindow()
+    if (win && !win.isVisible()) {
+      console.log('激活时显示已有窗口')
+      win.show()
+      win.focus()
+      // 更新托盘菜单状态
+      scheduleTrayMenuUpdate()
+    } else if (win) {
+      // 窗口已存在且可见，确保聚焦
+      console.log('激活时聚焦已有窗口')
+      win.focus()
+    }
   }
 })
 
+// 修复Mac和Windows系统下应用从导航栏和tab中消失的问题
+if (process.platform === 'darwin') {
+  // 防止应用被隐藏
+  app.on('browser-window-blur', () => {
+    // 确保应用在Dock中保持可见
+    app.dock.show();
+  });
+  
+  // 当应用被激活时确保窗口可见
+  app.on('browser-window-focus', () => {
+    if (mainWindow && !mainWindow.isVisible()) {
+      mainWindow.show();
+    }
+  });
+  
+  // 防止应用被隐藏
+  // 不要设置为null，会导致类型错误
+  app.dock.setMenu(Menu.buildFromTemplate([])); // 使用空菜单代替null
+} else if (process.platform === 'win32') {
+  // Windows系统下防止应用从任务栏消失
+  app.on('browser-window-blur', () => {
+    console.log('[main] Windows窗口失去焦点，确保任务栏图标可见');
+    // 确保窗口在任务栏中保持可见
+    if (mainWindow) {
+      mainWindow.setSkipTaskbar(false);
+    }
+  });
+  
+  // 当窗口最小化时确保任务栏图标可见
+  app.on('browser-window-minimize', () => {
+    console.log('[main] Windows窗口最小化，确保任务栏图标可见');
+    if (mainWindow) {
+      mainWindow.setSkipTaskbar(false);
+    }
+  });
+  
+  // 当应用被激活时确保窗口可见且在任务栏中显示
+  app.on('browser-window-focus', () => {
+    console.log('[main] Windows窗口获得焦点，确保窗口可见');
+    if (mainWindow) {
+      if (!mainWindow.isVisible()) {
+        mainWindow.show();
+      }
+      mainWindow.setSkipTaskbar(false);
+    }
+  });
+}
+
 async function createWindow() {
   const win = await createSkeletonWindow()
+  registerMainWindow(win)
   await new Promise((resolve) => setTimeout(resolve, 1000))
   await loadMainInterface(win)
+
   return win
 }
 
@@ -2475,10 +3632,10 @@ async function createWindow() {
 if (isDevelopment) {
   if (process.platform === 'win32') {
     process.on('message', (data) => {
-      if (data === 'graceful-exit') app.quit()
+      if (data === 'graceful-exit') performExit()
     })
   } else {
-    process.on('SIGTERM', () => app.quit())
+    process.on('SIGTERM', () => performExit())
   }
 }
 
@@ -3354,6 +4511,161 @@ ipcMain.handle('stop-network-monitor', async () => {
     return { success: true }
   } catch (error) {
     console.error('停止网络监控失败:', error)
+    return {
+      success: false,
+      error: error.message
+    }
+  }
+})
+
+// 获取代理配置状态
+ipcMain.handle('get-proxy-config', async () => {
+  return {
+    success: true,
+    config: proxyConfig
+  }
+})
+
+// 调试代理检测过程
+ipcMain.handle('debug-proxy-detection', async () => {
+  try {
+    console.log('[Proxy] 开始调试代理检测过程...')
+
+    // 检测VPN连接
+    const vpnDetected = await detectVPNConnection()
+    console.log('[Proxy] VPN检测结果:', vpnDetected)
+
+    // 重新检测代理
+    await detectSystemProxy()
+
+    // 测试GitHub连接
+    const testResult = await testGitHubConnection()
+
+    return {
+      success: true,
+      config: proxyConfig,
+      test: testResult,
+      vpnDetected,
+      debug: {
+        platform: process.platform,
+        envVars: {
+          HTTP_PROXY: process.env.HTTP_PROXY,
+          HTTPS_PROXY: process.env.HTTPS_PROXY,
+          http_proxy: process.env.http_proxy,
+          https_proxy: process.env.https_proxy
+        }
+      }
+    }
+  } catch (error) {
+    console.error('[Proxy] 调试代理检测失败:', error)
+    return {
+      success: false,
+      error: error.message
+    }
+  }
+})
+
+// 重新检测代理设置
+ipcMain.handle('re-detect-proxy', async () => {
+  try {
+    console.log('[Proxy] 重新检测代理设置...')
+    await detectSystemProxy()
+    await configureGitProxy()
+    configureNodeProxy()
+
+    const githubTest = await testGitHubConnection()
+    return {
+      success: true,
+      config: proxyConfig,
+      test: githubTest
+    }
+  } catch (error) {
+    console.error('[Proxy] 重新检测代理失败:', error)
+    return {
+      success: false,
+      error: error.message
+    }
+  }
+})
+
+// 手动设置代理
+ipcMain.handle('set-proxy', async (event, proxySettings) => {
+  try {
+    const { http, https } = proxySettings
+
+    if (http) {
+      proxyConfig.http = http
+      process.env.HTTP_PROXY = http
+      process.env.http_proxy = http
+    }
+
+    if (https) {
+      proxyConfig.https = https
+      process.env.HTTPS_PROXY = https
+      process.env.https_proxy = https
+    }
+
+    proxyConfig.detected = true
+
+    // 重新配置Git代理
+    await configureGitProxy()
+
+    // 重新配置Node.js代理
+    configureNodeProxy()
+
+    // 测试GitHub连接
+    const githubTest = await testGitHubConnection()
+
+    return {
+      success: true,
+      config: proxyConfig,
+      test: githubTest
+    }
+  } catch (error) {
+    console.error('[Proxy] 设置代理失败:', error)
+    return {
+      success: false,
+      error: error.message
+    }
+  }
+})
+
+// 清除代理设置
+ipcMain.handle('clear-proxy', async () => {
+  try {
+    console.log('[Proxy] 清除代理设置...')
+
+    // 清除环境变量
+    delete process.env.HTTP_PROXY
+    delete process.env.http_proxy
+    delete process.env.HTTPS_PROXY
+    delete process.env.https_proxy
+
+    // 重置代理配置
+    proxyConfig = {
+      http: null,
+      https: null,
+      detected: false
+    }
+
+    // 清除Git代理设置
+    const gitPath = await getGitPath()
+    if (gitPath) {
+      try {
+        await runCommand(`${gitPath} config --global --unset http.proxy`)
+        await runCommand(`${gitPath} config --global --unset https.proxy`)
+        console.log('[Proxy] Git代理设置已清除')
+      } catch (error) {
+        console.warn('[Proxy] 清除Git代理设置失败:', error.message)
+      }
+    }
+
+    return {
+      success: true,
+      config: proxyConfig
+    }
+  } catch (error) {
+    console.error('[Proxy] 清除代理失败:', error)
     return {
       success: false,
       error: error.message

@@ -890,6 +890,11 @@ import {
 } from '@ant-design/icons-vue'
 import { omit } from '../service/str'
 
+const normalizeApiUrl = (url) => {
+  if (!url) return url
+  return url.replace(/^http:\/\/(api\.githave\.com)/i, 'https://$1')
+}
+
 export default {
   name: 'MainLayout',
   components: {
@@ -1174,9 +1179,9 @@ export default {
           console.warn('新增标签页事件缺少路由信息')
           return
         }
-        
+
         console.log('收到新增标签页事件:', { route, title })
-        
+
         // 创建新标签页
         const newTab = {
           id: ++this.tabIdCounter,
@@ -1193,7 +1198,7 @@ export default {
 
         // 跳转到新页面
         this.$router.push(route)
-        
+
         console.log('新增标签页成功:', newTab)
       } catch (err) {
         console.error('新增标签页失败:', err)
@@ -2890,7 +2895,7 @@ export default {
         throw new Error('获取API配置失败')
       }
 
-      const apiBaseUrl = configResponse.data.api_url_simple
+      const apiBaseUrl = normalizeApiUrl(configResponse.data.api_url_simple)
       const fullDownloadUrl = `${apiBaseUrl}${download}`
       console.log('完整下载地址:', fullDownloadUrl)
 

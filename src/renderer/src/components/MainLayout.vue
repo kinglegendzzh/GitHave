@@ -137,6 +137,14 @@
           </template>
         </v-list-item>
 
+        <!-- GitHub连接状态 -->
+        <v-list-item class="no-drag-region">
+          <v-tooltip activator="parent" location="end"> GitHub连接状态 </v-tooltip>
+          <template #prepend>
+            <ProxyStatus />
+          </template>
+        </v-list-item>
+
         <!-- 控制台 -->
         <v-list-item class="no-drag-region" @click="toggleLogConsole">
           <v-tooltip activator="parent" location="end"> 打开控制台 </v-tooltip>
@@ -706,7 +714,9 @@
             <!-- 默认路径显示 -->
             <div v-if="cloneMode === 'quick'" class="mb-2">
               <p class="text-body-2 text-grey-600">
-                <strong>本地路径：</strong> {{ getDefaultClonePathDisplay() }}/githave/{{ operationData.repo }}
+                <strong>本地路径：</strong> {{ getDefaultClonePathDisplay() }}/githave/{{
+                  operationData.repo
+                }}
               </p>
             </div>
 
@@ -883,6 +893,7 @@ import titleNSrc from '../assets/title-night.svg'
 import { RouterView } from 'vue-router'
 import { fmHealthCheck, appHealthCheck, faissHealthCheck } from '../service/api'
 import LogConsole from './LogConsole.vue'
+import ProxyStatus from './ProxyStatus.vue'
 import {
   SyncOutlined,
   LoadingOutlined,
@@ -891,11 +902,17 @@ import {
 } from '@ant-design/icons-vue'
 import { omit } from '../service/str'
 
+const normalizeApiUrl = (url) => {
+  if (!url) return url
+  return url.replace(/^http:\/\/(api\.githave\.com)/i, 'https://$1')
+}
+
 export default {
   name: 'MainLayout',
   components: {
     RouterView,
     LogConsole,
+    ProxyStatus,
     SyncOutlined,
     LoadingOutlined,
     CheckCircleTwoTone,
@@ -1123,7 +1140,7 @@ export default {
     },
     // 判断当前路由是否需要绕过加载页面
     isBypassLoadingPage() {
-      const standaloneRoutes = ['/', '/start', '/ide', '/model']
+      const standaloneRoutes = ['/', '/start', '/ide']
       return standaloneRoutes.includes(this.$route.path)
     }
   },
@@ -1250,9 +1267,9 @@ export default {
             const s = decodeURIComponent(p)
             const segs = s.split(/[/\\]/).filter(Boolean)
             return segs[segs.length - 1] || s
-      } catch (error) {
-        return p
-      }
+          } catch (error) {
+            return p
+          }
         }
 
         let extra = ''
@@ -1487,7 +1504,7 @@ export default {
 
       // 自动保存标签页会话
       this.debouncedSaveTabSession()
-      
+
       // 触发剪切板监听恢复
       this.onTabOperationComplete()
     },
@@ -1553,7 +1570,7 @@ export default {
 
       // 自动保存标签页会话
       this.debouncedSaveTabSession()
-      
+
       // 触发剪切板监听恢复
       this.onTabOperationComplete()
     },
@@ -2829,6 +2846,34 @@ export default {
         throw new Error('请先选择保存目录')
       }
 
+      // 检查GitHub连接状态
+      this.progressText = '正在检查GitHub连接状态...'
+      this.progressValue = 10
+
+      try {
+        const proxyResult = await window.electron.getProxyConfig()
+        if (proxyResult.success && proxyResult.test) {
+          if (!proxyResult.test.success) {
+            this.$store?.dispatch('snackbar/showSnackbar', {
+              message: '⚠️ GitHub连接异常，请检查VPN或网络代理设置',
+              color: 'warning'
+            })
+            // 继续执行，但给用户提示
+          } else {
+            this.$store?.dispatch('snackbar/showSnackbar', {
+              message: '✅ GitHub连接正常，开始克隆仓库',
+              color: 'success'
+            })
+          }
+        }
+      } catch (error) {
+        console.warn('检查GitHub连接状态失败:', error)
+        this.$store?.dispatch('snackbar/showSnackbar', {
+          message: '⚠️ 无法检测GitHub连接状态，请确保网络正常',
+          color: 'warning'
+        })
+      }
+
       // 启动网络监控
       await this.startNetworkMonitoring()
 
@@ -2918,7 +2963,27 @@ export default {
 
         return result.data
       } else {
-        throw new Error(result.message || '克隆仓库失败')
+        // 详细错误信息回显
+        const errorMessage = result.data?.message || result.message || '克隆仓库失败'
+        const errorDetails = result.data?.details || ''
+
+        console.error('克隆仓库失败:', {
+          status: result.status,
+          message: errorMessage,
+          details: errorDetails,
+          fullResponse: result
+        })
+
+        // 停止网络监控
+        await this.stopNetworkMonitoring()
+
+        // 显示详细错误信息
+        this.$store?.dispatch('snackbar/showSnackbar', {
+          message: `❌ 克隆失败: ${errorMessage}${errorDetails ? ` (${errorDetails})` : ''}`,
+          color: 'error'
+        })
+
+        throw new Error(`${errorMessage}${errorDetails ? ` - ${errorDetails}` : ''}`)
       }
     },
 
@@ -2937,7 +3002,7 @@ export default {
         throw new Error('获取API配置失败')
       }
 
-      const apiBaseUrl = configResponse.data.api_url_simple
+      const apiBaseUrl = normalizeApiUrl(configResponse.data.api_url_simple)
       const fullDownloadUrl = `${apiBaseUrl}${download}`
       console.log('完整下载地址:', fullDownloadUrl)
 
@@ -3062,6 +3127,22 @@ export default {
           })
 
           console.log('GitHave登录成功，用户信息:', { user_id, username, email })
+
+          // 重要：广播登录成功事件给其他组件（如MemoryCard.vue）
+          const loginSuccessEvent = new CustomEvent('githave-login-success', {
+            detail: {
+              type: 'githave-auth',
+              success: true,
+              user_id,
+              username,
+              email,
+              token,
+              expires: Date.now() + 30 * 24 * 60 * 60 * 1000,
+              verified: isVerified
+            }
+          })
+          window.dispatchEvent(loginSuccessEvent)
+          console.log('已广播GitHave登录成功事件给其他组件')
         }
       }
     },
@@ -3343,7 +3424,7 @@ export default {
 
     // 监听新增标签页事件
     window.addEventListener('addNewTab', this.onAddNewTab)
-    
+
     // 监听标签页操作完成事件，恢复剪切板监听
     window.addEventListener('githave:tab-operation-complete', this.onTabOperationComplete)
 

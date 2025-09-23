@@ -67,7 +67,7 @@
             <span v-if="!isLoggedIn" class="font-weight-bold">GitHave AI 登录已过期</span>
             <span v-else class="font-weight-bold">GitHave AI 已登录</span>
             <v-spacer></v-spacer>
-            
+
             <!-- 登录状态下的用户信息 -->
             <div v-if="isLoggedIn" class="d-flex align-center flex-wrap">
               <a-tag color="blue" class="mr-2">{{ githaveUser.username || '用户' }}</a-tag>
@@ -91,7 +91,7 @@
                 退出登录
               </a-button>
             </div>
-            
+
             <!-- 未登录或过期状态下的登录按钮 -->
             <div v-else>
               <a-button type="dashed" @click="loginToGithave">
@@ -100,13 +100,13 @@
               </a-button>
             </div>
           </div>
-          
+
           <!-- Token 显示区域 -->
           <div v-if="isLoggedIn && showToken" class="mt-2">
             <a-tag color="gold">APIKey: {{ maskedToken }}</a-tag>
             <a-tag color="error" class="ml-2">过期时间: {{ formattedExpireTime }}</a-tag>
           </div>
-          
+
           <!-- 账号未激活提醒 -->
           <div v-if="isLoggedIn && (!githaveUser.email || !githaveUser.verified)" class="mt-2">
             <v-alert type="warning" variant="tonal" density="compact">
@@ -115,7 +115,7 @@
             </v-alert>
           </div>
         </v-card>
-        
+
         <!-- 未登录状态的GitHave AI索引库推广卡片 -->
         <v-card
           v-else
@@ -146,7 +146,7 @@
                 <span class="font-weight-bold">丰厚的激励机制</span>
               </div>
             </div>
-            
+
             <v-alert type="info" variant="tonal" border="start" class="mb-3" density="comfortable">
               <div class="mb-2">
                 <strong>🌟 关于GitHave AI索引库</strong>
@@ -163,7 +163,7 @@
                 贡献越多，收益越丰厚 - 让知识分享变成可持续的价值创造。
               </p>
             </v-alert>
-            
+
             <div class="d-flex align-center flex-wrap gap-2">
               <a-button type="dashed" size="large" @click="loginToGithave">
                 <template #icon><v-icon>mdi-login</v-icon></template>
@@ -204,7 +204,7 @@
               </div>
             </v-card>
           </v-col>
-          
+
           <v-col cols="12" md="6">
             <v-card
               outlined
@@ -502,7 +502,7 @@
     <v-snackbar v-model="snackbar.show" :color="snackbar.color" :timeout="8000">
       {{ snackbar.message }}
     </v-snackbar>
-    
+
     <!-- 导入索引选择弹窗 -->
     <v-dialog v-model="importDialogVisible" max-width="800" persistent>
       <v-card>
@@ -510,14 +510,14 @@
           <v-icon color="success" class="mr-2 mt-4">mdi-download-circle</v-icon>
           从GitHave AI导入索引
         </v-card-title>
-        
+
         <v-card-text>
           <div class="mb-3">
             <p class="text-body-2 text-grey-darken-1">
               选择要导入索引的GitHub仓库，系统将跳转到GitHave AI对应的仓库页面。
             </p>
           </div>
-          
+
           <v-list class="max-height-400 overflow-y-auto">
              <v-list-item
                v-for="repo in sortedGithubRepositories"
@@ -535,19 +535,19 @@
                   hide-details
                 />
               </template>
-              
+
               <v-list-item-title class="font-weight-medium">
                 {{ repo.name }}
               </v-list-item-title>
-              
+
               <v-list-item-subtitle class="text-caption">
                 {{ repo.repo_url }}
               </v-list-item-subtitle>
-              
+
               <v-list-item-subtitle v-if="repo.desc" class="text-body-2 mt-1">
                 {{ repo.desc }}
               </v-list-item-subtitle>
-              
+
               <template #append>
                  <!-- 公共索引状态 -->
                  <v-chip
@@ -583,20 +583,20 @@
                </template>
             </v-list-item>
           </v-list>
-          
+
           <div v-if="githubRepositories.length === 0" class="text-center py-4">
             <v-icon size="48" color="grey-lighten-1">mdi-github</v-icon>
             <p class="text-body-2 text-grey-darken-1 mt-2">没有找到GitHub仓库</p>
           </div>
         </v-card-text>
-        
+
         <v-card-actions>
           <v-spacer></v-spacer>
           <v-btn color="grey darken-1" variant="text" @click="cancelImportIndex">
             取消
           </v-btn>
-          <v-btn 
-            color="success" 
+          <v-btn
+            color="success"
             variant="elevated"
             :disabled="!selectedRepo"
             @click="confirmImportIndex"
@@ -607,7 +607,7 @@
         </v-card-actions>
       </v-card>
      </v-dialog>
-     
+
      <!-- 上传索引弹窗 -->
      <v-dialog v-model="uploadIndexDialogVisible" max-width="800" persistent>
        <v-card>
@@ -619,14 +619,14 @@
              步骤 {{ uploadStep }}/3
            </v-chip>
          </v-card-title>
-         
+
          <v-card-text>
            <!-- 步骤1：选择要上传的仓库 -->
            <div v-if="uploadStep === 1">
              <div class="mb-4">
                <h3 class="text-h6 mb-2">选择要共享的索引</h3>
              </div>
-             
+
              <v-list class="max-height-400 overflow-y-auto">
                <v-list-item
                  v-for="repo in repositories.filter(r => r.hasMemoryFlash)"
@@ -644,19 +644,19 @@
                      hide-details
                    />
                  </template>
-                 
+
                  <v-list-item-title class="font-weight-medium">
                    {{ repo.name }}
                  </v-list-item-title>
-                 
+
                  <v-list-item-subtitle class="text-caption">
                    {{ repo.repo_url }}
                  </v-list-item-subtitle>
-                 
+
                  <v-list-item-subtitle v-if="repo.desc" class="text-body-2 mt-1">
                    {{ repo.desc }}
                  </v-list-item-subtitle>
-                 
+
                  <template #append>
                    <div class="d-flex flex-column align-end">
                      <v-chip
@@ -690,14 +690,14 @@
                  </template>
                </v-list-item>
              </v-list>
-             
+
              <div v-if="repositories.filter(r => r.hasMemoryFlash).length === 0" class="text-center py-8">
                <v-icon size="48" color="grey-lighten-1">mdi-folder-open</v-icon>
                <p class="text-body-2 text-grey-darken-1 mt-2">暂无已构建索引的仓库</p>
                <p class="text-caption text-grey-darken-2">请先为仓库构建索引后再上传</p>
              </div>
            </div>
-           
+
            <!-- 步骤2：导出索引 -->
            <div v-if="uploadStep === 2">
              <div class="mb-4">
@@ -706,7 +706,7 @@
                  正在为仓库 "{{ selectedUploadRepo?.name }}" 导出索引文件...
                </p>
              </div>
-             
+
              <v-card variant="outlined" class="pa-4">
                <div class="d-flex align-center">
                  <v-progress-circular indeterminate color="orange" class="mr-3"></v-progress-circular>
@@ -717,7 +717,7 @@
                </div>
              </v-card>
            </div>
-           
+
            <!-- 步骤3：确认上传 -->
            <div v-if="uploadStep === 3">
              <div class="mb-4">
@@ -725,7 +725,7 @@
                  请确认以下信息无误后开始上传
                </p>
              </div>
-             
+
              <v-card variant="outlined" class="mb-4">
                <v-card-text>
                  <v-row>
@@ -765,7 +765,7 @@
                  </v-row>
                </v-card-text>
              </v-card>
-             
+
              <!-- 自定义更新描述输入框 -->
              <v-card variant="outlined" class="mb-4">
                <v-card-text>
@@ -782,7 +782,7 @@
                  ></v-textarea>
                </v-card-text>
              </v-card>
-             
+
              <v-alert type="info" variant="tonal" class="mb-4">
                <div class="mb-2">
                  <strong>📢 上传须知</strong>
@@ -794,31 +794,31 @@
                  <li>您可以在控制台将索引公开发布给所有用户</li>
                </ul>
              </v-alert>
-             
+
              <div v-if="uploadingIndex" class="text-center py-4">
                <v-progress-circular indeterminate color="orange" size="32" class="mb-2"></v-progress-circular>
                <div class="text-body-2">正在上传索引文件...</div>
              </div>
            </div>
          </v-card-text>
-         
+
          <v-card-actions>
            <v-spacer></v-spacer>
            <v-btn color="grey darken-1" variant="text" @click="cancelUploadIndex" :disabled="uploadingIndex">
              取消
            </v-btn>
-           <v-btn 
+           <v-btn
              v-if="uploadStep === 1"
-             color="orange" 
+             color="orange"
              variant="tonal"
              :disabled="!selectedUploadRepo"
              @click="nextUploadStep"
            >
              下一步
            </v-btn>
-           <v-btn 
+           <v-btn
              v-if="uploadStep === 3"
-             color="orange" 
+             color="orange"
              :loading="uploadingIndex"
              @click="nextUploadStep"
            >
@@ -832,7 +832,7 @@
  </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed, onBeforeUnmount, watch, reactive } from "vue";
+import { ref, onMounted, computed, onBeforeUnmount, watch, reactive, nextTick } from "vue";
 
 // 每页显示行数本地存储key
 const itemsPerPageKey = 'memorycard_items_per_page'
@@ -898,6 +898,11 @@ const show = computed({
 })
 const snackbar = computed(() => store.state.snackbar)
 import { loadRepoProgress, removeRepoProgress, RepoProgress, saveRepoProgress } from "../storage/progress-storage";
+
+const normalizeApiUrl = (url: string) => {
+  if (!url) return url
+  return url.replace(/^http:\/\/(api\.githave\.com)/i, 'https://$1')
+}
 import TipBanner from "../components/TipBanner.vue";
 // 对话框相关状态
 const dialogVisible = ref(false);
@@ -980,7 +985,7 @@ const filteredRepositories = computed(() => {
   if (!searchQuery.value) {
     return repositories.value;
   }
-  
+
   const query = searchQuery.value.toLowerCase().trim();
   return repositories.value.filter(repo => {
     const nameMatch = repo.name.toLowerCase().includes(query);
@@ -1002,7 +1007,7 @@ const fetchRepositories = async (isRefresh = false) => {
     } else {
       loading.value = true;
     }
-    
+
     const response = await listRepos();
     const repos = response.status === 200 && Array.isArray(response.data) ? response.data.sort((a, b) => b.id - a.id) : response.data;
 
@@ -1078,7 +1083,7 @@ const fetchRepositories = async (isRefresh = false) => {
         } as any;
       })
     );
-    
+
     if (isRefresh) {
       store.dispatch('snackbar/showSnackbar', {
         message: '仓库列表已刷新',
@@ -1119,7 +1124,7 @@ const clickProgress = async (repo: any) => {
   if (repo.loading || repo.estimating) {
     return;
   }
-  
+
   await store.dispatch('snackbar/showSnackbar', {
     message: `正在扫描函数索引量（较大的仓库可能会花费几分钟）...`,
     color: 'primary'
@@ -1156,11 +1161,11 @@ const viewProgress = async (repo: any) => {
     const p: RepoProgress = { functionsTotal: total, scannedCount: scanned, indexProgress: progress, totalFileCount: repo.totalFileCount || 0 };
     saveRepoProgress(repo.id, p);
     console.log('saveRepoProgress', repo.id, p);
-    
+
     // 只有在估算完成后才取消 loading 状态
     repo.loading = false;
     repo.estimating = false;
-    
+
     // 更新repositories数组中对应的仓库，保持其他仓库的引用不变
     const idx = repositories.value.findIndex(r => r.id === repo.id);
     if (idx !== -1) {
@@ -1182,7 +1187,7 @@ const viewProgress = async (repo: any) => {
     // 出错时也需要重置状态
     repo.loading = false;
     repo.estimating = false;
-    
+
     // 更新repositories数组中对应的仓库状态
     const idx = repositories.value.findIndex(r => r.id === repo.id);
     if (idx !== -1) {
@@ -1462,37 +1467,37 @@ const startAutoRefresh = () => {
     console.log('定时器已在运行，跳过启动');
     return;
   }
-  
+
   console.log('启动自动刷新定时器');
   intervalId = setInterval(async () => {
     try {
       // 计算当前页的仓库范围
       const startIndex = (currentPage.value - 1) * itemsPerPage.value;
       const endIndex = startIndex + itemsPerPage.value;
-      
+
       // 只获取当前页的仓库列表
       const currentPageRepos = filteredRepositories.value.slice(startIndex, endIndex);
-      
+
       console.log(`刷新第${currentPage.value}页，共${currentPageRepos.length}个仓库`);
-      
+
       // 遍历当前页的仓库，获取最新的索引进度
       for (const repo of currentPageRepos) {
         // 跳过正在估算的仓库
         if (repo.estimating) continue;
-        
+
         // 跳过已全量构建且不在模块分析中的仓库
         if (repo.hasFullIndex && !repo.moduleAnalyzing) {
           console.log(`仓库 ${repo.name} 已全量构建且未在模块分析中，跳过刷新`);
           continue;
         }
-        
+
         // 记录正在刷新的仓库信息
         if (repo.moduleAnalyzing) {
           console.log(`仓库 ${repo.name} 正在模块分析中，继续刷新进度`);
         } else if (!repo.hasFullIndex) {
           console.log(`仓库 ${repo.name} 未全量构建，继续刷新索引进度`);
         }
-        
+
         let scannedCount = 0
         if (repo.local_path) {
           try {
@@ -1527,19 +1532,19 @@ const startAutoRefresh = () => {
               } else if (taskData.status === 'completed' || taskData.status === 'finished' || taskData.status === 'success') {
                 // 任务已完成
                 currentRepo.moduleAnalyzing = false
-                
+
                 // 重新检查索引状态
                 const newStatus = await (window as any).electron.checkMemoryFlashStatus(repo.local_path);
                 currentRepo.hasMemoryFlash = newStatus.exists;
                 currentRepo.hasFullIndex = newStatus.hasFullIndex;
                 currentRepo.loading = false;
                 currentRepo.indexing = false;
-                
+
                 // 如果索引已完成，更新进度为100%
                 if (newStatus.hasFullIndex) {
                   currentRepo.indexProgress = 100;
                   currentRepo.scannedCount = scannedCount;
-                  
+
                   // 保存进度到 localStorage
                   const oldProgress = loadRepoProgress(repo.id);
                   const updatedProgress = {
@@ -1550,7 +1555,7 @@ const startAutoRefresh = () => {
                   };
                   saveRepoProgress(repo.id, updatedProgress);
                 }
-                
+
                 // 显示完成提示
                 store.dispatch('snackbar/showSnackbar', {
                   message: `${currentRepo.name} 的模块分析已完成！`,
@@ -1659,7 +1664,7 @@ const route = useRoute();
 // 监听路由变化，管理定时器
 watch(() => route.path, (newPath, oldPath) => {
   console.log('路由变化:', oldPath, '->', newPath);
-  
+
   // 如果切换到索引页面，启动定时器
   if (newPath === '/scan' || newPath.includes('/scan')) {
     console.log('切换到索引页面，启动定时器');
@@ -1760,7 +1765,9 @@ const checkGithaveLoginStatus = async () => {
 
 const loginToGithave = async () => {
   try {
-    const authUrl = 'http://localhost:3000/app/auth?callback=githave-desktop'
+    const fmConfigResponse = await getFmConfig()
+    const authBaseUrl = fmConfigResponse.data?.auth_base_url || 'http://localhost:3000'
+    const authUrl = `${authBaseUrl}/app/auth?callback=githave-desktop`
     if ((window as any).electron && (window as any).electron.shell && (window as any).electron.shell.openExternal) {
       await (window as any).electron.shell.openExternal(authUrl)
       store.dispatch('snackbar/showSnackbar', {
@@ -1786,7 +1793,7 @@ const loginToGithave = async () => {
 const logoutGithave = async () => {
   const confirmed = window.confirm('确认退出 GitHave 登录？')
   if (!confirmed) return
-  
+
   try {
     localStorage.removeItem('githave_login_data')
     isLoggedIn.value = false
@@ -1841,11 +1848,11 @@ const sortedGithubRepositories = computed(() => {
   return [...githubRepositories.value].sort((a, b) => {
     const aStatus = publicIndexStatus.value[a.id]
     const bStatus = publicIndexStatus.value[b.id]
-    
+
     // 有公共索引的排在前面
     if (aStatus === true && bStatus !== true) return -1
     if (bStatus === true && aStatus !== true) return 1
-    
+
     // 其他情况按原顺序
     return 0
   })
@@ -1855,37 +1862,39 @@ const sortedGithubRepositories = computed(() => {
 const checkPublicIndexStatus = async (repo: any) => {
   try {
     const fmConfigResponse = await getFmConfig()
-    const apiUrlSimple = fmConfigResponse.data?.api_url_simple || 'http://localhost:5202'
-    
+    const apiUrlSimple = normalizeApiUrl(
+      fmConfigResponse.data?.api_url_simple || 'http://localhost:5202'
+    )
+
     // 如果repo_url没有值，则使用repo.name搜索
     const searchQuery = repo.repo_url || repo.name
     const searchUrl = `${apiUrlSimple}/api/v1/search?q=${encodeURIComponent(searchQuery)}&page=1&limit=1000`
-    
+
     const response = await fetch(searchUrl)
     const data = await response.json()
-    
+
     // 检查返回的数据中是否有匹配的仓库
     const hasPublicIndex = Array.isArray(data.data.list) && data.data.list.some(item => {
       if (repo.repo_url) {
         // 如果有repo_url，按URL匹配（支持双向模糊包含关系）
         if (!item.url) return false
-        
+
         const repoUrl = repo.repo_url.toLowerCase().trim()
         const itemUrl = item.url.toLowerCase().trim()
-        
+
         // 标准化URL：移除.git后缀和末尾斜杠
         const normalizeUrl = (url) => {
           return url.replace(/\.git$/, '').replace(/\/$/, '')
         }
-        
+
         const normalizedRepoUrl = normalizeUrl(repoUrl)
         const normalizedItemUrl = normalizeUrl(itemUrl)
-        
+
         // 双向模糊匹配：任一URL包含另一个URL的核心部分
-        const isMatch = normalizedRepoUrl.includes(normalizedItemUrl) || 
+        const isMatch = normalizedRepoUrl.includes(normalizedItemUrl) ||
                        normalizedItemUrl.includes(normalizedRepoUrl) ||
                        normalizedRepoUrl === normalizedItemUrl
-        
+
         // 调试信息：记录匹配过程
         if (isMatch) {
           console.log('URL匹配成功:', {
@@ -1896,14 +1905,14 @@ const checkPublicIndexStatus = async (repo: any) => {
             matchType: normalizedRepoUrl === normalizedItemUrl ? 'exact' : 'fuzzy'
           })
         }
-        
+
         return isMatch
       } else {
         // 如果没有repo_url，按名称匹配
         return item.title && item.title.toLowerCase() === repo.name.toLowerCase()
       }
     })
-    
+
     publicIndexStatus.value[repo.id] = hasPublicIndex
     return hasPublicIndex
   } catch (error) {
@@ -1923,17 +1932,17 @@ const importIndexFromGithave = async () => {
     })
     return
   }
-  
+
   try {
     // 获取当前仓库列表
     const allRepos = repositories.value
-    
+
     // 过滤出URL仓库
     // const githubRepos = allRepos.filter(repo => {
     //   return repo.repo_url && repo.repo_url.includes('github.com')
     // })
     const githubRepos = allRepos
-    
+
     if (githubRepos.length === 0) {
       store.dispatch('snackbar/showSnackbar', {
         message: '当前没有GitHub仓库，无法导入索引',
@@ -1941,17 +1950,17 @@ const importIndexFromGithave = async () => {
       })
       return
     }
-    
+
     // 设置GitHub仓库列表并显示选择弹窗
     githubRepositories.value = githubRepos
     importDialogVisible.value = true
-    
+
     // 异步检查每个仓库的公共索引状态
     githubRepos.forEach(repo => {
       publicIndexStatus.value[repo.id] = null // 设置为加载状态
       checkPublicIndexStatus(repo)
     })
-    
+
   } catch (error) {
     console.error('获取仓库列表失败:', error)
     store.dispatch('snackbar/showSnackbar', {
@@ -1970,15 +1979,15 @@ const confirmImportIndex = async () => {
     })
     return
   }
-  
+
   try {
     let username, repoName
-    
+
     if (selectedRepo.value.repo_url) {
       // 解析GitHub URL获取用户名和仓库名
       const repoUrl = selectedRepo.value.repo_url
       const githubMatch = repoUrl.match(/github\.com[/:]([^/]+)\/([^/.]+)/)
-      
+
       if (!githubMatch) {
         store.dispatch('snackbar/showSnackbar', {
           message: 'GitHub URL格式不正确',
@@ -1986,14 +1995,14 @@ const confirmImportIndex = async () => {
         })
         return
       }
-      
+
       username = githubMatch[1]
       repoName = githubMatch[2]
     } else {
       // 如果没有repo_url，从githave_login_data获取用户名
       const loginData = JSON.parse(localStorage.getItem('githave_login_data') || '{}')
       username = loginData.username
-      
+
       if (!username) {
         store.dispatch('snackbar/showSnackbar', {
           message: '未找到用户名信息，请先登录',
@@ -2001,17 +2010,17 @@ const confirmImportIndex = async () => {
         })
         return
       }
-      
+
       repoName = selectedRepo.value.name
     }
-    
+
     // 获取fm配置中的auth_base_url
     const fmConfigResponse = await getFmConfig()
     const authBaseUrl = fmConfigResponse.data?.auth_base_url || 'http://localhost:3000'
-    
+
     // 构建导入URL
     const importUrl = `${authBaseUrl}/${username}/${repoName}`
-    
+
     // 打开外部浏览器
     if ((window as any).electron && (window as any).electron.shell && (window as any).electron.shell.openExternal) {
       await (window as any).electron.shell.openExternal(importUrl)
@@ -2026,11 +2035,11 @@ const confirmImportIndex = async () => {
         color: 'info'
       })
     }
-    
+
     // 关闭弹窗
     importDialogVisible.value = false
     selectedRepo.value = null
-    
+
   } catch (error) {
     console.error('导入索引失败:', error)
     store.dispatch('snackbar/showSnackbar', {
@@ -2064,7 +2073,7 @@ const uploadIndexToGithave = async () => {
     })
     return
   }
-  
+
   // 重置状态并显示弹窗
   uploadStep.value = 1
   selectedUploadRepo.value = null
@@ -2080,7 +2089,7 @@ const selectUploadRepository = (repo: any) => {
 // 进入下一步
 const nextUploadStep = async () => {
   console.log('=== nextUploadStep 被调用，当前步骤:', uploadStep.value)
-  
+
   if (uploadStep.value === 1) {
     console.log('处理步骤1：选择仓库')
     if (!selectedUploadRepo.value) {
@@ -2091,9 +2100,9 @@ const nextUploadStep = async () => {
       })
       return
     }
-    
+
     console.log('选中的仓库:', selectedUploadRepo.value.name)
-    
+
     // 检查是否已全量构建
     if (!selectedUploadRepo.value.hasFullIndex) {
       console.log('仓库未全量构建，弹出确认框')
@@ -2105,14 +2114,14 @@ const nextUploadStep = async () => {
         return
       }
     }
-    
+
     console.log('步骤1完成，进入步骤2')
     uploadStep.value = 2
-    
+
     // 立即开始导出
     console.log('自动开始导出索引')
     await exportIndexForUpload()
-    
+
   } else if (uploadStep.value === 2) {
     console.log('处理步骤2：导出索引（不应该到这里）')
     // 这个分支不应该被执行，因为步骤2会自动处理
@@ -2122,38 +2131,38 @@ const nextUploadStep = async () => {
     // 开始上传
     await uploadIndexToServer()
   }
-  
+
   console.log('=== nextUploadStep 执行完成，当前步骤:', uploadStep.value)
 }
 
 // 导出索引用于上传
 const exportIndexForUpload = async () => {
   console.log('=== 开始导出索引用于上传 ===')
-  
+
   if (!selectedUploadRepo.value) {
     console.log('错误: 未选择仓库')
     return
   }
-  
+
   try {
     const repo = selectedUploadRepo.value
     console.log('选中的仓库:', repo)
-    
+
     const path = await (window as any).electron.path
     console.log('获取path模块成功')
-    
+
     const tarGzFile = path.join(repo.local_path, `${repo.name}.gitgo.tar.gz`)
     console.log('目标文件路径:', tarGzFile)
-    
+
     store.dispatch('snackbar/showSnackbar', {
       message: '正在导出索引文件...',
       color: 'info'
     })
-    
+
     // 检查.gitgo目录是否存在
     const gitgoPath = path.join(repo.local_path, '.gitgo')
     console.log('检查索引目录:', gitgoPath)
-    
+
     // 简化检查逻辑，直接使用同步方法
     try {
       const fs = (window as any).electron.fs
@@ -2171,18 +2180,18 @@ const exportIndexForUpload = async () => {
       console.log('检查目录时出错，使用electron方法:', fsError)
       // 如果fs模块不可用，直接尝试打包
     }
-    
+
     console.log('调用tarGzFiles方法...')
     console.log('源目录:', gitgoPath)
     console.log('目标文件:', tarGzFile)
-    
+
     const result = await (window as any).electron.tarGzFiles(
-      gitgoPath, 
+      gitgoPath,
       tarGzFile
     )
-    
+
     console.log('tarGzFiles调用完成，结果:', result)
-    
+
     if (result && result.success) {
       console.log('导出成功，设置路径和步骤')
       exportedIndexPath.value = tarGzFile
@@ -2209,41 +2218,43 @@ const exportIndexForUpload = async () => {
     })
     uploadStep.value = 1
   }
-  
+
   console.log('=== 导出索引流程结束 ===')
 }
 
 // 上传索引到服务器
 const uploadIndexToServer = async () => {
   if (!selectedUploadRepo.value || !exportedIndexPath.value) return
-  
+
   uploadingIndex.value = true
-  
+
   try {
     const repo = selectedUploadRepo.value
     const fmConfigResponse = await getFmConfig()
-    const apiUrlSimple = fmConfigResponse.data?.api_url_simple || 'http://localhost:5202'
-    
+    const apiUrlSimple = normalizeApiUrl(
+      fmConfigResponse.data?.api_url_simple || 'http://localhost:5202'
+    )
+
     // 创建FormData
     const formData = new FormData()
-    
+
     // 读取导出的文件
     const fileBuffer = await (window as any).electron.readFile(exportedIndexPath.value, { encoding: null })
     const file = new File([fileBuffer], `${repo.name}.gitgo.tar.gz`, {
       type: 'application/gzip'
     })
-    
+
     formData.append('file', file)
     formData.append('url', repo.repo_url || '')
     formData.append('name', repo.name)
-    
+
     // 优先使用自定义更新说明，否则使用仓库描述
-    const description = customUpdateDescription.value && customUpdateDescription.value.trim() !== '' 
-      ? customUpdateDescription.value.trim() 
+    const description = customUpdateDescription.value && customUpdateDescription.value.trim() !== ''
+      ? customUpdateDescription.value.trim()
       : (repo.desc || '')
-    
+
     formData.append('description', description)
-    
+
     // 调试信息：打印上传参数
     console.log('上传参数:', {
       name: repo.name,
@@ -2252,67 +2263,67 @@ const uploadIndexToServer = async () => {
       customUpdateDescription: customUpdateDescription.value,
       hasFile: !!file
     })
-    
+
     // 获取JWT token
     const loginData = JSON.parse(localStorage.getItem('githave_login_data') || '{}')
     const token = loginData.token
-    
+
     // 上传到服务器
     const uploadUrl = `${apiUrlSimple}/api/v1/repositories/upload`
     const headers = {
     }
-    
+
     if (token) {
       headers['Authorization'] = `Bearer ${token}`
     }
-    
+
     const response = await fetch(uploadUrl, {
       method: 'POST',
       headers,
       body: formData
     })
-    
+
     if (response.ok) {
       store.dispatch('snackbar/showSnackbar', {
         message: '索引上传成功！正在跳转到控制台...',
         color: 'success'
       })
-      
+
       // 关闭弹窗
       uploadIndexDialogVisible.value = false
-      
+
       // 跳转到控制台
       setTimeout(async () => {
         const authBaseUrl = fmConfigResponse.data?.auth_base_url || 'http://localhost:3000'
         const dashboardUrl = `${authBaseUrl}/repository-manager`
-        
+
         if ((window as any).electron && (window as any).electron.shell && (window as any).electron.shell.openExternal) {
           await (window as any).electron.shell.openExternal(dashboardUrl)
         } else {
           window.open(dashboardUrl, '_blank')
         }
       }, 1500)
-      
+
     } else {
       const errorData = await response.json()
-      
+
       // 如果返回EXIST状态码，说明仓库已存在，需要调用更新索引接口
       if (errorData.code === 'EXIST') {
         console.log('仓库已存在，尝试更新索引')
-        
+
         try {
           // 调用更新索引接口
           const updateFormData = new FormData()
           updateFormData.append('file', file)
           updateFormData.append('repository_id', errorData.details.existing_repo_id)
-          
+
           // 优先使用自定义更新说明，否则使用仓库描述
-          const updateDescription = customUpdateDescription.value && customUpdateDescription.value.trim() !== '' 
-            ? customUpdateDescription.value.trim() 
+          const updateDescription = customUpdateDescription.value && customUpdateDescription.value.trim() !== ''
+            ? customUpdateDescription.value.trim()
             : (repo.desc || '')
-          
+
           updateFormData.append('description', updateDescription)
-          
+
           // 调试信息：打印更新索引参数
           console.log('更新索引参数:', {
             repository_id: errorData.details.existing_repo_id,
@@ -2320,7 +2331,7 @@ const uploadIndexToServer = async () => {
             customUpdateDescription: customUpdateDescription.value,
             hasFile: !!file
           })
-          
+
           const updateUrl = `${apiUrlSimple}/api/v1/repositories/index/update`
           const updateResponse = await fetch(updateUrl, {
             method: 'POST',
@@ -2329,21 +2340,21 @@ const uploadIndexToServer = async () => {
             },
             body: updateFormData
           })
-          
+
           if (updateResponse.ok) {
             store.dispatch('snackbar/showSnackbar', {
               message: '检测到仓库已存在，已自动更新索引！正在跳转到控制台...',
               color: 'success'
             })
-            
+
             // 关闭弹窗
             uploadIndexDialogVisible.value = false
-            
+
             // 跳转到控制台
             setTimeout(async () => {
               const authBaseUrl = fmConfigResponse.data?.auth_base_url || 'http://localhost:3000'
               const dashboardUrl = `${authBaseUrl}/repository-manager`
-              
+
               if ((window as any).electron && (window as any).electron.shell && (window as any).electron.shell.openExternal) {
                 await (window as any).electron.shell.openExternal(dashboardUrl)
               } else {
@@ -2392,8 +2403,10 @@ const cancelUploadIndex = () => {
 }
 
 // 协议回调处理
-const handleProtocolCallback = async (data: any) => {
-  console.log('收到协议回调:', data)
+const handleProtocolCallback = async (event: any) => {
+  // 处理来自MainLayout的登录广播事件
+  const data = event.detail || event
+  console.log('收到登录回调:', data)
   if (data && data.type === 'githave-auth' && data.success) {
     // 登录成功，保存用户数据
     const userData = {
@@ -2405,24 +2418,57 @@ const handleProtocolCallback = async (data: any) => {
       loginTime: Date.now(),
       verified: data.verified || false
     }
-    
+
     localStorage.setItem('githave_login_data', JSON.stringify(userData))
-    
+
+    // 强制刷新登录状态
+    console.log('登录成功，开始更新组件状态...')
+
+    // 先清空状态，再重新设置，确保Vue响应式系统能检测到变化
+    isLoggedIn.value = false
+    loginExpired.value = false
+    showToken.value = false
+
+    // 使用nextTick确保状态更新在下个渲染周期生效
+    await nextTick()
+
     // 更新组件状态
     isLoggedIn.value = true
     loginExpired.value = false
+    Object.assign(githaveUser, {
+      user_id: '',
+      username: '',
+      email: '',
+      token: '',
+      expires: 0,
+      loginTime: 0,
+      verified: false
+    })
+
+    // 再次使用nextTick确保前一步状态清空已完成
+    await nextTick()
+
+    // 设置正确的用户数据
     Object.assign(githaveUser, userData)
-    
-    // 刷新GitHave AI组件状态
+
+    console.log('组件状态更新完成:', {
+      isLoggedIn: isLoggedIn.value,
+      loginExpired: loginExpired.value,
+      username: githaveUser.username
+    })
+
+    // 刷新GitHave AI组件状态（这个可能是多余的，但保险起见保留）
     await checkGithaveLoginStatus()
-    
+
     store.dispatch('snackbar/showSnackbar', {
       message: `欢迎回来，${userData.username || '用户'}！`,
       color: 'success'
     })
-    
+
     // 刷新仓库列表
     await fetchRepositories()
+
+    console.log('登录回调处理完成')
   } else if (data && data.type === 'githave-auth' && !data.success) {
     // 登录失败
     store.dispatch('snackbar/showSnackbar', {
@@ -2432,25 +2478,21 @@ const handleProtocolCallback = async (data: any) => {
   }
 }
 
-// 协议监听器清理函数
-let protocolListenerCleanup: (() => void) | null = null
-
-// 手动刷新仓库列表
-const refreshRepositories = async () => {
-  await fetchRepositories(true);
-};
+// 注释：协议监听器清理函数已移除，现在使用事件广播机制
 
 // 无差别刷新所有索引进度
 const refreshAllIndexProgress = async () => {
   try {
     refreshing.value = true;
     console.log('开始无差别刷新所有索引进度');
-    
+
+    await fetchRepositories(true);
+
     // 遍历所有仓库，获取最新的索引进度
     for (const repo of repositories.value) {
       // 跳过正在估算的仓库
       if (repo.estimating) continue;
-      
+
       let scannedCount = 0
       if (repo.local_path) {
         try {
@@ -2485,19 +2527,19 @@ const refreshAllIndexProgress = async () => {
             } else if (taskData.status === 'completed' || taskData.status === 'finished' || taskData.status === 'success') {
               // 任务已完成
               currentRepo.moduleAnalyzing = false
-              
+
               // 重新检查索引状态
               const newStatus = await (window as any).electron.checkMemoryFlashStatus(repo.local_path);
               currentRepo.hasMemoryFlash = newStatus.exists;
               currentRepo.hasFullIndex = newStatus.hasFullIndex;
               currentRepo.loading = false;
               currentRepo.indexing = false;
-              
+
               // 如果索引已完成，更新进度为100%
               if (newStatus.hasFullIndex) {
                 currentRepo.indexProgress = 100;
                 currentRepo.scannedCount = scannedCount;
-                
+
                 // 保存进度到 localStorage
                 const oldProgress = loadRepoProgress(repo.id);
                 const updatedProgress = {
@@ -2508,7 +2550,7 @@ const refreshAllIndexProgress = async () => {
                 };
                 saveRepoProgress(repo.id, updatedProgress);
               }
-              
+
               // 显示完成提示
               store.dispatch('snackbar/showSnackbar', {
                 message: `${currentRepo.name} 的模块分析已完成！`,
@@ -2591,7 +2633,7 @@ const refreshAllIndexProgress = async () => {
         }
       }
     }
-    
+
     store.dispatch('snackbar/showSnackbar', {
       message: '所有索引进度已刷新',
       color: 'success'
@@ -2611,12 +2653,10 @@ const refreshAllIndexProgress = async () => {
 onMounted(() => {
   fetchRepositories();
   checkGithaveLoginStatus();
-  
-  // 监听协议回调 - 使用返回的清理函数
-  if ((window as any).electron && (window as any).electron.onProtocolUrl) {
-    protocolListenerCleanup = (window as any).electron.onProtocolUrl(handleProtocolCallback)
-  }
-  
+
+  // 监听来自MainLayout的GitHave登录广播事件
+  window.addEventListener('githave-login-success', handleProtocolCallback)
+
   // 定时器由路由监听器管理，这里不需要手动启动
   // 如果当前就在索引页面，路由监听器会自动启动定时器
 });
@@ -2624,12 +2664,9 @@ onMounted(() => {
 // 组件卸载时清除定时器
 onBeforeUnmount(() => {
   stopAutoRefresh();
-  
-  // 移除协议监听器 - 只移除当前组件注册的监听器
-  if (protocolListenerCleanup) {
-    protocolListenerCleanup()
-    protocolListenerCleanup = null
-  }
+
+  // 移除登录广播事件监听器
+  window.removeEventListener('githave-login-success', handleProtocolCallback)
 });
 </script>
 

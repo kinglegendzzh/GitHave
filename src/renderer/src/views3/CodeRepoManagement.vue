@@ -421,6 +421,31 @@
       <v-card>
         <v-card-title class="text-h6">快速导入 GitHub 仓库</v-card-title>
         <v-card-text>
+          <!-- 网络连接检查提示 -->
+          <v-alert
+            type="info"
+            variant="tonal"
+            density="compact"
+            class="mb-4"
+            prepend-icon="mdi-information"
+          >
+            <div class="text-body-2">
+              <strong>网络检查：</strong>请确保VPN或网络代理设置正常，能够访问GitHub
+              <div class="mt-1">
+                <v-btn
+                  size="x-small"
+                  variant="outlined"
+                  color="primary"
+                  prepend-icon="mdi-github"
+                  :loading="isCheckingConnection"
+                  @click="checkGitHubConnection"
+                >
+                  检查GitHub连接
+                </v-btn>
+              </div>
+            </div>
+          </v-alert>
+
           <v-form ref="importFormRef" v-model="importFormValid">
             <v-text-field
               v-model="importForm.repo_url"
@@ -652,6 +677,9 @@ const networkSpeed = ref({
   uploadSpeedFormatted: '0 B/s',
   interfaceName: ''
 })
+
+// GitHub连接检查相关数据
+const isCheckingConnection = ref(false)
 
 // 仓库表单数据采用 reactive 管理
 const repoForm = reactive({
@@ -959,6 +987,33 @@ const stopNetworkMonitoring = async () => {
     }
   } catch (error) {
     console.error('停止网络监控失败:', error)
+  }
+}
+
+// 检查GitHub连接状态
+const checkGitHubConnection = async () => {
+  isCheckingConnection.value = true
+  try {
+    const proxyResult = await window.electron.getProxyConfig()
+    if (proxyResult.success && proxyResult.test) {
+      if (proxyResult.test.success) {
+        snackbar.message = '✅ GitHub连接正常，可以开始导入'
+        snackbar.color = 'success'
+      } else {
+        snackbar.message = '⚠️ GitHub连接异常，请检查VPN或网络代理设置'
+        snackbar.color = 'warning'
+      }
+    } else {
+      snackbar.message = '⚠️ 无法检测GitHub连接状态，请确保网络正常'
+      snackbar.color = 'warning'
+    }
+  } catch (error) {
+    console.warn('检查GitHub连接状态失败:', error)
+    snackbar.message = '⚠️ 检查GitHub连接失败，请确保网络正常'
+    snackbar.color = 'error'
+  } finally {
+    isCheckingConnection.value = false
+    snackbar.show = true
   }
 }
 

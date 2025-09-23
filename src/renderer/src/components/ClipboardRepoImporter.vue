@@ -17,6 +17,31 @@
           >
             {{ clipboardRepoUrl }}
           </v-chip>
+
+          <!-- 网络连接检查提示 -->
+          <v-alert
+            type="info"
+            variant="tonal"
+            density="compact"
+            class="mb-3"
+            prepend-icon="mdi-information"
+          >
+            <div class="text-body-2">
+              <strong>网络检查：</strong>请确保VPN或网络代理设置正常，能够访问GitHub
+              <div class="mt-1">
+                <v-btn
+                  size="x-small"
+                  variant="outlined"
+                  color="primary"
+                  prepend-icon="mdi-github"
+                  :loading="isCheckingConnection"
+                  @click="checkGitHubConnection"
+                >
+                  检查GitHub连接
+                </v-btn>
+              </div>
+            </div>
+          </v-alert>
         </div>
         <div class="mb-3">
           <p class="text-body-1 mb-2"><strong>仓库名称：</strong>{{ clipboardRepoName }}</p>
@@ -192,6 +217,9 @@ const networkSpeed = reactive({
   interface: ''
 })
 
+/* ───── GitHub连接检查 ───── */
+const isCheckingConnection = ref(false)
+
 // 获取默认路径显示文本
 const getDefaultPathDisplay = () => {
   if (window.electron.platform === 'win32') {
@@ -316,6 +344,33 @@ const stopClipboardMonitoring = () => {
   if (window.githaveClipboardInterval) {
     clearInterval(window.githaveClipboardInterval)
     window.githaveClipboardInterval = null
+  }
+}
+
+// 检查GitHub连接状态
+const checkGitHubConnection = async () => {
+  isCheckingConnection.value = true
+  try {
+    const proxyResult = await window.electron.getProxyConfig()
+    if (proxyResult.success && proxyResult.test) {
+      if (proxyResult.test.success) {
+        snackbar.text = '✅ GitHub连接正常，可以开始导入'
+        snackbar.color = 'success'
+      } else {
+        snackbar.text = '⚠️ GitHub连接异常，请检查VPN或网络代理设置'
+        snackbar.color = 'warning'
+      }
+    } else {
+      snackbar.text = '⚠️ 无法检测GitHub连接状态，请确保网络正常'
+      snackbar.color = 'warning'
+    }
+  } catch (error) {
+    console.warn('检查GitHub连接状态失败:', error)
+    snackbar.text = '⚠️ 检查GitHub连接失败，请确保网络正常'
+    snackbar.color = 'error'
+  } finally {
+    isCheckingConnection.value = false
+    snackbar.show = true
   }
 }
 

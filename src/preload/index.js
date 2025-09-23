@@ -183,6 +183,13 @@ const api = {
   getUserDataPath: () => ipcRenderer.invoke('get-user-data-path'),
   getDocumentsPath: () => ipcRenderer.invoke('get-documents-path'),
   getResourcePath: (filePath) => ipcRenderer.invoke('get-resource-path', filePath),
+
+  /* ─── 代理配置 ─── */
+  getProxyConfig: () => ipcRenderer.invoke('get-proxy-config'),
+  reDetectProxy: () => ipcRenderer.invoke('re-detect-proxy'),
+  setProxy: (proxySettings) => ipcRenderer.invoke('set-proxy', proxySettings),
+  clearProxy: () => ipcRenderer.invoke('clear-proxy'),
+  debugProxyDetection: () => ipcRenderer.invoke('debug-proxy-detection'),
   openNewWindow: (url) => ipcRenderer.send('open-new-window', url),
   openNewWindowIDE: (url) => ipcRenderer.send('open-new-window-ide', url),
 

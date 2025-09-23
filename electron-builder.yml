@@ -10,6 +10,7 @@ protocols:
       - githave
 
 files:
+  - 'bin/.env'
   - 'bin/watermark.png'
   - 'bin/watermark.svg'
   - 'bin/static/**/*'
@@ -17,6 +18,7 @@ files:
   - '!bin/FAISSService/.env/**'
   - '!bin/FAISSService/.env'
   - 'bin/NotoSerifSC-VariableFont_wght.ttf'
+  - 'resources/**/*'
   - '!**/.vscode/*'
   - '!**/.idea/*'
   - '!**/.gitgo/*'
@@ -31,6 +33,7 @@ asar: true
 
 asarUnpack:
   - resources/**
+  - 'bin/.env'
   - 'bin/watermark.png'
   - 'bin/watermark.svg'
   - 'bin/static/**/*'

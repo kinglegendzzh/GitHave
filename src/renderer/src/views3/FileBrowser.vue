@@ -817,11 +817,7 @@
           pointerEvents: 'none'
         }"
       >
-        <v-card
-        variant="elevated"
-        class="pa-3 hover-tooltip-card"
-        style="max-width: 500px"
-        >
+        <v-card variant="elevated" class="pa-3 hover-tooltip-card" style="max-width: 500px">
           <div v-if="hoverTooltip.loading" class="d-flex align-center">
             <v-progress-circular indeterminate size="16" class="mr-2"></v-progress-circular>
             <span class="text-caption">{{ hoverTooltip.content }}</span>
@@ -4672,13 +4668,48 @@ async function fetchFunctionDetails(functionName, packageName, filePath) {
     // 根据newRootPath从pathSuggestions中找到对应的项目路径
     let repoPath = newRootPath.value
     if (newRootPath.value && pathSuggestions.value.length > 0) {
-      // 遍历pathSuggestions，找到包含newRootPath的项目
-      const matchedRepo = pathSuggestions.value.find((repo) => {
-        // 检查newRootPath是否包含于或等于repo的local_path
-        return (
-          newRootPath.value.includes(repo.local_path) || repo.local_path.includes(newRootPath.value)
-        )
+      // 首先尝试精确匹配
+      let matchedRepo = pathSuggestions.value.find((repo) => {
+        return newRootPath.value === repo.local_path || newRootPath.value === repo.value
       })
+
+      // 如果没有精确匹配，再尝试基于路径组件的匹配
+      if (!matchedRepo) {
+        // 获取newRootPath的最后一个路径组件（项目名称）
+        const pathParts = newRootPath.value.split('/')
+        const projectName = pathParts[pathParts.length - 1]
+
+        // 查找路径末尾完全匹配项目名的仓库
+        matchedRepo = pathSuggestions.value.find((repo) => {
+          const repoPathParts = repo.local_path.split('/')
+          const repoName = repoPathParts[repoPathParts.length - 1]
+          return projectName === repoName
+        })
+
+        // 如果仍然没有匹配，使用最接近的匹配（但避免子字符串匹配导致的错误）
+        if (!matchedRepo) {
+          console.log('[DEBUG] 尝试查找最接近的匹配项目:', projectName)
+          // 按照路径长度排序，优先选择较短的路径（避免选择如maas_migu_delivery而不是maas_migu）
+          const sortedRepos = [...pathSuggestions.value].sort(
+            (a, b) => a.local_path.length - b.local_path.length
+          )
+
+          for (const repo of sortedRepos) {
+            const repoPathParts = repo.local_path.split('/')
+            const repoName = repoPathParts[repoPathParts.length - 1]
+
+            // 检查是否为完整的项目名称，而不是部分匹配
+            if (
+              repoName === projectName ||
+              newRootPath.value.endsWith(repo.local_path) ||
+              repo.local_path.endsWith(newRootPath.value)
+            ) {
+              matchedRepo = repo
+              break
+            }
+          }
+        }
+      }
 
       if (matchedRepo) {
         repoPath = matchedRepo.local_path
