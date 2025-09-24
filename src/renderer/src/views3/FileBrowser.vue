@@ -1791,6 +1791,38 @@ const indexProgressData = ref({
 })
 let indexProgressTimer = null
 const pendingReportAction = ref(null)
+const confirmedIndexTargets = new Map()
+
+function getIndexConfirmKey(targetPath) {
+  try {
+    if (newRootPath.value) {
+      const relative = window.electron.path.relative(
+        newRootPath.value,
+        targetPath || newRootPath.value
+      )
+      return `${newRootPath.value}::${relative || '__root__'}`
+    }
+  } catch (error) {
+    console.warn('[FileBrowser] 生成索引确认键失败:', error)
+  }
+  return targetPath || '__unknown__'
+}
+
+function markIndexConfirmed(targetPath) {
+  confirmedIndexTargets.set(getIndexConfirmKey(targetPath), true)
+}
+
+function clearIndexConfirmation(targetPath) {
+  confirmedIndexTargets.delete(getIndexConfirmKey(targetPath))
+}
+
+function resetIndexConfirmations() {
+  confirmedIndexTargets.clear()
+}
+
+function hasConfirmedIndex(targetPath) {
+  return confirmedIndexTargets.has(getIndexConfirmKey(targetPath))
+}
 
 // —— 报告/流程图弹窗（SpaceLens 同款）——
 const analysisReportDrawerVisible = ref(false)
@@ -2271,6 +2303,7 @@ function resetRoot() {
 // 处理路径选择变更，只在用户实际选择或清除路径时触发重置
 function onPathSelectionChanged(newPath) {
   console.log('[FileBrowser] 路径选择变更：', newPath)
+  resetIndexConfirmations()
   // 如果用户选择了路径（新路径或者已有路径）
   if (newPath !== null && newPath !== undefined && newPath !== '') {
     // 更新标签页标题：代码视窗·{repo.name}
@@ -3912,6 +3945,7 @@ onUnmounted(() => {
   window.removeEventListener('mousemove', onResizing)
   window.removeEventListener('mouseup', stopResizing)
   window.removeEventListener('resize', handleWindowResize)
+  resetIndexConfirmations()
 })
 
 // 组件激活时重新检查主题（解决返回页面时样式不一致的问题）
@@ -4056,6 +4090,7 @@ async function startIndexProcess(targetPath) {
         message: `${targetPath} 的索引构建失败，错误信息：${response?.data?.message || '未知错误'}`,
         color: 'error'
       })
+      clearIndexConfirmation(targetPath)
     }
   } catch (error) {
     console.error('启动索引进程失败:', error)
@@ -4065,6 +4100,7 @@ async function startIndexProcess(targetPath) {
       message: '启动索引进程失败',
       color: 'error'
     })
+    clearIndexConfirmation(targetPath)
     throw error
   }
 }
@@ -4159,6 +4195,10 @@ async function checkIndexStatus(targetPath, onProceed) {
     const { real_file_count, total_file_count } = response.data.data
     const unindexedFiles = real_file_count - total_file_count
     if (unindexedFiles > 0) {
+      if (hasConfirmedIndex(targetPath)) {
+        console.log('[FileBrowser] 已确认过索引构建，跳过重复弹窗')
+        return true
+      }
       const minSeconds = Math.ceil(unindexedFiles * MIN_INDEX_TIME)
       const maxSeconds = Math.ceil(unindexedFiles * MAX_INDEX_TIME)
       const formatTime = (seconds) => {
@@ -4177,12 +4217,14 @@ async function checkIndexStatus(targetPath, onProceed) {
           `确认继续吗？`
       )
       if (!confirmed) return false
+      markIndexConfirmed(targetPath)
       if (onProceed) {
         pendingReportAction.value = onProceed
       }
       await startIndexProcess(targetPath)
       return false
     }
+    clearIndexConfirmation(targetPath)
     return true
   } catch (error) {
     console.error('检查索引状态失败:', error)
@@ -5789,9 +5831,11 @@ async function deleteFileByPath(filePath) {
     type: 'warning',
     buttons: ['删除', '取消'],
     defaultId: 1,
+    cancelId: 1,
     message: `确定要删除 "${window.electron.path.basename(filePath)}" 吗？`,
     detail: '此操作不可撤销。'
   })
+  console.debug('[FileBrowser] delete confirm result:', confirmed)
 
   if (confirmed.response === 0) {
     try {
