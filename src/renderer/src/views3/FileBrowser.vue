@@ -233,7 +233,7 @@
             <el-tree
               :key="treeKey"
               ref="treeRef"
-              style="height: 78vh; overflow-y: scroll"
+              style="height: 78vh; overflow-y: auto"
               :data="filteredTreeData"
               :props="{
                 label: 'name',
@@ -243,10 +243,7 @@
               :expand-on-click-node="false"
               :default-expanded-keys="openNodes"
               node-key="path"
-              :item-size="26"
               :empty-text="searchQuery ? '未找到匹配项' : '暂无文件'"
-              virtual-scrolling
-              :scroll="{ x: true, y: true }"
               @node-click="handleNodeClick"
               @node-expand="handleNodeExpand"
               @node-collapse="handleNodeCollapse"
@@ -1303,75 +1300,63 @@ const diffModalEditor = ref(null) // 弹窗中的差异编辑器实例
 const diffModalContainer = ref(null) // 弹窗中的编辑器容器引用
 
 /* NEW ─ onEditorMounted：注册快捷键、补全、装饰 */
-function onEditorMounted(editor) {
+function onEditorMounted(editor, monaco) {
+  if (!editor) return
   console.log('Monaco编辑器正在挂载')
-  // 获取Monaco全局对象和编辑器实例
-  monacoGlobal = editor.$monaco
-  monacoInstance = editor
 
-  // 标记编辑器已就绪
+  monacoGlobal = monaco || editor.$monaco
+  monacoInstance = editor
   monacoReady = true
   console.log('Monaco编辑器初始化完成')
 
-  // 修复点2：每次编辑器挂载时显式应用当前主题，避免重建后回落默认
   editor.updateOptions({
     theme: currentTheme.value,
-    readOnly: fileEditLocked.value // 同步文件锁定状态
+    readOnly: fileEditLocked.value,
+    suggestOnTriggerCharacters: true,
+    snippetSuggestions: 'inline'
   })
 
-  // 执行之前缓存的滚动操作
   if (pendingScrollActions.length > 0) {
     console.log(`执行 ${pendingScrollActions.length} 个缓存的滚动操作`)
     pendingScrollActions.forEach((action) => action())
     pendingScrollActions = []
   }
 
-  // 添加内容变化监听
   setupContentChangeListener(editor)
-
-  // 设置编辑器快捷键
   setupEditorShortcuts(editor)
 
-  // 1. 强制开启触发字符补全和片段建议
-  editor.updateOptions({
-    suggestOnTriggerCharacters: true,
-    snippetSuggestions: 'inline'
-  })
+  const model = editor.getModel?.()
+  const langId = model?.getLanguageId?.() || 'plaintext'
 
-  // 2. 获取当前模型的语言 ID
-  const model = editor.getModel()
-  const langId = model.getLanguageId()
-
-  // 3. 针对当前语言注册补全 provider
-  monacoGlobal.languages.registerCompletionItemProvider(langId, {
-    triggerCharacters: ['.'],
-    provideCompletionItems: () => {
-      return {
+  if (monacoGlobal?.languages) {
+    monacoGlobal.languages.registerCompletionItemProvider(langId, {
+      triggerCharacters: ['.'],
+      provideCompletionItems: () => ({
         suggestions: [
           {
             label: 'helloWorld',
             kind: monacoGlobal.languages.CompletionItemKind.Snippet,
             insertText: 'console.log("Hello, Monaco!");',
-            // 确保这是以 snippet 形式插入
             insertTextRules: monacoGlobal.languages.CompletionItemInsertTextRule.InsertAsSnippet,
             documentation: '打印 "Hello, Monaco!" 到控制台'
           }
         ]
-      }
-    }
-  })
+      })
+    })
 
-  // 3. 行高亮装饰示例
-  const deco = editor.deltaDecorations(
-    [],
-    [
-      {
-        range: new monacoGlobal.Range(1, 1, 1, 1),
-        options: { isWholeLine: true, className: 'myLineHighlight' }
-      }
-    ]
-  )
-  editor.onDidDispose(() => editor.deltaDecorations(deco, []))
+    if (monacoGlobal.Range) {
+      const deco = editor.deltaDecorations(
+        [],
+        [
+          {
+            range: new monacoGlobal.Range(1, 1, 1, 1),
+            options: { isWholeLine: true, className: 'myLineHighlight' }
+          }
+        ]
+      )
+      editor.onDidDispose(() => editor.deltaDecorations(deco, []))
+    }
+  }
 }
 
 /**
@@ -1617,55 +1602,49 @@ const checkTheme = () => {
 
   // 更新各种输入框和选择器样式
   nextTick(() => {
-    // 更新搜索框样式
-    const searchInputs = document.querySelectorAll('.custom-search-input, .quick-find-input')
-    searchInputs.forEach((input) => {
+    const applyImportant = (el, prop, val) => el?.style?.setProperty(prop, val, 'important')
+
+    document.querySelectorAll('.custom-search-input, .quick-find-input').forEach((el) => {
       if (isDark) {
-        input.style.background = '#1e1e1e'
-        input.style.color = '#e2e8f0'
-        input.style.border = '1px solid #4a5568'
+        applyImportant(el, 'background', '#1e1e1e')
+        applyImportant(el, 'color', '#e2e8f0')
+        applyImportant(el, 'border', '1px solid #4a5568')
       } else {
-        input.style.background = 'white'
-        input.style.color = 'inherit'
-        input.style.border = '1px solid #d1d5db'
+        applyImportant(el, 'background', 'white')
+        applyImportant(el, 'color', 'inherit')
+        applyImportant(el, 'border', '1px solid #d1d5db')
       }
     })
 
-    // 更新Ant Design选择器样式
-    const antSelectors = document.querySelectorAll('.ant-select-selector')
-    antSelectors.forEach((selector) => {
+    document.querySelectorAll('.ant-select-selector').forEach((el) => {
       if (isDark) {
-        selector.style.background = '#1e1e1e !important'
-        selector.style.borderColor = '#4a5568 !important'
-        selector.style.color = '#e2e8f0 !important'
+        applyImportant(el, 'background', '#1e1e1e')
+        applyImportant(el, 'border-color', '#4a5568')
+        applyImportant(el, 'color', '#e2e8f0')
       } else {
-        selector.style.background = 'white !important'
-        selector.style.borderColor = '#d1d5db !important'
-        selector.style.color = 'inherit !important'
+        applyImportant(el, 'background', 'white')
+        applyImportant(el, 'border-color', '#d1d5db')
+        applyImportant(el, 'color', 'inherit')
       }
     })
 
-    // 更新Ant Design下拉框样式
-    const antDropdowns = document.querySelectorAll('.ant-select-dropdown')
-    antDropdowns.forEach((dropdown) => {
+    document.querySelectorAll('.ant-select-dropdown').forEach((el) => {
       if (isDark) {
-        dropdown.style.background = '#1e1e1e !important'
-        dropdown.style.borderColor = '#4a5568 !important'
+        applyImportant(el, 'background', '#1e1e1e')
+        applyImportant(el, 'border-color', '#4a5568')
       } else {
-        dropdown.style.background = 'white !important'
-        dropdown.style.borderColor = '#d1d5db !important'
+        applyImportant(el, 'background', 'white')
+        applyImportant(el, 'border-color', '#d1d5db')
       }
     })
 
-    // 更新Ant Design选项样式
-    const antOptions = document.querySelectorAll('.ant-select-item')
-    antOptions.forEach((option) => {
+    document.querySelectorAll('.ant-select-item').forEach((el) => {
       if (isDark) {
-        option.style.color = '#e2e8f0 !important'
-        option.style.background = 'transparent !important'
+        applyImportant(el, 'color', '#e2e8f0')
+        applyImportant(el, 'background', 'transparent')
       } else {
-        option.style.color = 'inherit !important'
-        option.style.background = 'transparent !important'
+        applyImportant(el, 'color', 'inherit')
+        applyImportant(el, 'background', 'transparent')
       }
     })
   })
@@ -2175,32 +2154,18 @@ const isCodeFile = ref(false)
 
 // 更新isCodeFile状态的函数
 async function updateIsCodeFile() {
-  if (!selectedFileName.value) {
+  const absPath =
+    currentTab.value?.path ||
+    (selectedFileName.value && newRootPath.value
+      ? window.electron.path.resolve(newRootPath.value, selectedFileName.value)
+      : '')
+
+  if (!absPath) {
     isCodeFile.value = false
     return
   }
-  // 1. 先尝试在 treeData 中查找对应的节点，获取完整路径
-  let absPath = ''
-  if (treeData.value && typeof findNodeByPath === 'function') {
-    // 遍历 treeData，找到 name 匹配的节点
-    const stack = Array.isArray(treeData.value) ? [...treeData.value] : [treeData.value]
-    while (stack.length) {
-      const node = stack.pop()
-      if (node && node.name === selectedFileName.value) {
-        absPath = node.path || node.fullPath || ''
-        break
-      }
-      if (node && node.children && Array.isArray(node.children)) {
-        stack.push(...node.children)
-      }
-    }
-  }
-  // 2. 如果 treeData 没查到，则拼接 newRootPath
-  if (!absPath && newRootPath.value) {
-    absPath = window.electron.path.resolve(newRootPath.value, selectedFileName.value)
-  }
-  const fileName = window.electron.path.basename(absPath || selectedFileName.value)
-  console.log('[FileBrowser] selectedFileName:', selectedFileName.value, '完整路径:', absPath)
+
+  const fileName = window.electron.path.basename(absPath)
   const isTextFile = await checkIfTextFile(absPath)
   isCodeFile.value = (isTextFile || allowedFileName.includes(fileName)) && !isMarkdown(absPath)
 }
@@ -2368,6 +2333,8 @@ function getPDFUrl() {
   return selectedFileUrl.value
 }
 
+const LARGE_FILE_MAX_LINES = 100000
+
 async function loadFileByType(selectedPath) {
   // —— 先判定是否目录 ——
   let isDir = false
@@ -2419,15 +2386,17 @@ async function loadFileByType(selectedPath) {
         const stat = await window.electron.stat(selectedPath)
         const maxSize = 10 * 1024 * 1024
         if (stat.size > maxSize) {
-          // 懒加载逻辑：先加载前100000行
+          // 懒加载逻辑：先加载固定行数上限
           const stream = await window.electron.createReadStream(selectedPath, { encoding: 'utf-8' })
           let content = ''
-          const maxLines = 100000
+          const maxLines = LARGE_FILE_MAX_LINES
           for await (const chunk of stream) {
             content += chunk
             let lines = content.split(/\r?\n/)
             if (lines.length >= maxLines) {
-              content = lines.slice(0, maxLines).join('\n') + '\n...\n(文件过大，仅显示前100000行)'
+              content =
+                lines.slice(0, maxLines).join('\n') +
+                `\n...\n(文件过大，仅显示前${LARGE_FILE_MAX_LINES}行)`
               break
             }
           }
@@ -2734,32 +2703,30 @@ function renderXlsx(buffer) {
 }
 
 async function expandToPath(targetPath) {
-  const homeDir = await window.electron.homeDir
-  if (!targetPath.startsWith(homeDir)) return
-  const relativePath = window.electron.path.relative(homeDir, targetPath)
-  const segments = relativePath.split(window.electron.path.sep)
-  let currentNode = treeData.value[0]
-  let openPaths = [currentNode.path]
+  if (!targetPath || !treeData.value?.length) return
+  const rootNode = treeData.value[0]
+  if (!targetPath.startsWith(rootNode.path)) return
+
+  const relativePath = window.electron.path.relative(rootNode.path, targetPath)
+  const segments = relativePath ? relativePath.split(window.electron.path.sep).filter(Boolean) : []
+  let currentNode = rootNode
+  const openPaths = [rootNode.path]
+
   for (const segment of segments) {
-    // 由于我们已经一次性加载了所有目录树，不再需要懒加载逻辑
-    // 直接查找子节点即可
-    if (!currentNode.children || currentNode.children.length === 0) {
-      // 如果没有子节点，则无法继续导航
-      return
-    }
-    const child = currentNode.children.find((child) => child.name === segment)
+    if (!currentNode?.children?.length) return
+    const child = currentNode.children.find((c) => c.name === segment)
     if (!child) return
     openPaths.push(child.path)
     currentNode = child
   }
+
   openNodes.value = openPaths
+
   nextTick(() => {
     const targetId = 'node-' + currentNode.path.replace(/[^a-zA-Z0-9]/g, '-')
-    const targetEl = document.getElementById(targetId)
-    if (targetEl) {
-      targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    }
+    document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   })
+
   handleNodeSelection([currentNode.path])
 }
 
@@ -2778,7 +2745,7 @@ async function autoExpandPath(targetPath, selectNode = true) {
   }
 
   // 查找路径对应的节点
-  const node = findNodeByPath(targetPath, treeData.value)
+  const node = findNodeByPath(treeData.value, targetPath)
   if (!node) {
     console.warn('无法找到路径对应的节点:', targetPath)
     return
@@ -2898,44 +2865,49 @@ async function openOutside(breadcrumbsArray, shouldFile) {
 
 // 已移除最大递归深度限制，一次性加载所有目录结构
 
-// 递归获取目录树，不带深度阈值，一次性加载全部内容
-async function getDirectoryTree(targetPath) {
+const MAX_NODES = 12000
+const MAX_DEPTH = 12
+let builtNodes = 0
+
+// 递归获取目录树，带深度与节点数量的守卫，避免大仓库阻塞
+async function getDirectoryTree(targetPath, depth = 0) {
+  if (depth > MAX_DEPTH || builtNodes > MAX_NODES) return []
+
   let root
   try {
     root = await window.electron.readDirectory(targetPath)
   } catch {
-    return [] // 目录不可读
+    return []
   }
-  console.log('[DEBUG] getDirectoryTree 原始子项数量:', root.length, '路径:', targetPath)
+
   const filteredRoot = root.filter((child) => !child.name.startsWith('.'))
-  console.log('[DEBUG] 过滤隐藏文件后数量:', filteredRoot.length)
-  // 先分组，再递归
   const directories = filteredRoot.filter((child) => child.isDirectory)
   const files = filteredRoot.filter((child) => !child.isDirectory)
-  console.log('[DEBUG] 目录数量:', directories.length, '文件数量:', files.length)
-  console.log(
-    '[DEBUG] 目录名称:',
-    directories.map((d) => d.name)
-  )
 
-  const dirNodes = await Promise.all(
-    directories.map(async (child) => {
-      const children = await getDirectoryTree(child.fullPath)
-      return {
-        name: child.name,
-        path: child.fullPath,
-        isDirectory: true,
-        children: children
-      }
+  const dirNodes = []
+  for (const child of directories) {
+    if (builtNodes > MAX_NODES) break
+    const children = await getDirectoryTree(child.fullPath, depth + 1)
+    dirNodes.push({
+      name: child.name,
+      path: child.fullPath,
+      isDirectory: true,
+      children
     })
-  )
+    builtNodes++
+  }
 
-  const fileNodes = files.map((child) => ({
-    name: child.name,
-    path: child.fullPath,
-    isDirectory: false,
-    children: undefined
-  }))
+  const fileNodes = []
+  for (const child of files) {
+    if (builtNodes > MAX_NODES) break
+    fileNodes.push({
+      name: child.name,
+      path: child.fullPath,
+      isDirectory: false,
+      children: undefined
+    })
+    builtNodes++
+  }
 
   return [...dirNodes, ...fileNodes]
 }
@@ -2954,6 +2926,7 @@ async function resetTree(newPath) {
     : newPath
   console.log('[DEBUG] 目标路径确定为:', targetPath)
   try {
+    builtNodes = 0
     const children = await getDirectoryTree(targetPath)
     console.log('[DEBUG] 获取到子目录数量:', children?.length || 0)
     treeData.value = [
@@ -3964,6 +3937,15 @@ const toUnixPath = (path) => {
 const MIN_INDEX_TIME = 1
 const MAX_INDEX_TIME = 6
 
+function formatEta(seconds) {
+  if (seconds < 60) return `${seconds}秒`
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}分${seconds % 60}秒`
+  const h = Math.floor(seconds / 3600)
+  const m = Math.floor((seconds % 3600) / 60)
+  const s = seconds % 60
+  return `${h}小时${m}分${s}秒`
+}
+
 function hideIndexProcess() {
   stopIndexProgressMonitoring()
   indexProgressVisible.value = false
@@ -3990,16 +3972,8 @@ function startIndexProgressMonitoring(targetPath) {
 
       const minSeconds = Math.ceil((real_file_count - total_file_count) * MIN_INDEX_TIME)
       const maxSeconds = Math.ceil((real_file_count - total_file_count) * MAX_INDEX_TIME)
-      const formatTime = (seconds) => {
-        if (seconds < 60) return `${seconds}秒`
-        if (seconds < 3600) return `${Math.floor(seconds / 60)}分${seconds % 60}秒`
-        const hours = Math.floor(seconds / 3600)
-        const minutes = Math.floor(seconds % 60)
-        const remainingSeconds = seconds % 60
-        return `${hours}小时${minutes}分${remainingSeconds}秒`
-      }
-      const minTimeFormatted = formatTime(minSeconds)
-      const maxTimeFormatted = formatTime(maxSeconds)
+      const minTimeFormatted = formatEta(minSeconds)
+      const maxTimeFormatted = formatEta(maxSeconds)
 
       const progress =
         real_file_count > 0 ? Math.round(((total_file_count - 1) / real_file_count) * 100) : 0
@@ -4116,16 +4090,8 @@ async function checkIndexStatus4Toolbar(targetPath) {
     if (unindexedFiles > 0) {
       const minSeconds = Math.ceil(unindexedFiles * MIN_INDEX_TIME)
       const maxSeconds = Math.ceil(unindexedFiles * MAX_INDEX_TIME)
-      const formatTime = (seconds) => {
-        if (seconds < 60) return `${seconds}秒`
-        if (seconds < 3600) return `${Math.floor(seconds / 60)}分${seconds % 60}秒`
-        const hours = Math.floor(seconds / 3600)
-        const minutes = Math.floor((seconds % 3600) / 60)
-        const remainingSeconds = seconds % 60
-        return `${hours}小时${minutes}分${remainingSeconds}秒`
-      }
-      const minTimeFormatted = formatTime(minSeconds)
-      const maxTimeFormatted = formatTime(maxSeconds)
+      const minTimeFormatted = formatEta(minSeconds)
+      const maxTimeFormatted = formatEta(maxSeconds)
       const confirmed = window.confirm(
         `检测到当前路径下有 ${unindexedFiles} 个文件未建立索引，\n` +
           `预计需要 ${minTimeFormatted}-${maxTimeFormatted}进行初始化索引。\n\n` +
@@ -4201,16 +4167,8 @@ async function checkIndexStatus(targetPath, onProceed) {
       }
       const minSeconds = Math.ceil(unindexedFiles * MIN_INDEX_TIME)
       const maxSeconds = Math.ceil(unindexedFiles * MAX_INDEX_TIME)
-      const formatTime = (seconds) => {
-        if (seconds < 60) return `${seconds}秒`
-        if (seconds < 3600) return `${Math.floor(seconds / 60)}分${seconds % 60}秒`
-        const hours = Math.floor(seconds / 3600)
-        const minutes = Math.floor((seconds % 3600) / 60)
-        const remainingSeconds = seconds % 60
-        return `${hours}小时${minutes}分${remainingSeconds}秒`
-      }
-      const minTimeFormatted = formatTime(minSeconds)
-      const maxTimeFormatted = formatTime(maxSeconds)
+      const minTimeFormatted = formatEta(minSeconds)
+      const maxTimeFormatted = formatEta(maxSeconds)
       const confirmed = window.confirm(
         `检测到当前路径下有 ${unindexedFiles} 个文件未建立索引，\n` +
           `预计需要 ${minTimeFormatted}-${maxTimeFormatted}进行初始化索引。\n\n` +
@@ -6421,6 +6379,10 @@ function closeAllTabs() {
   width: 100%;
   border-collapse: collapse;
   font-family: monospace;
+}
+
+.myLineHighlight {
+  background: rgba(25, 118, 210, 0.08);
 }
 
 .line-number {
