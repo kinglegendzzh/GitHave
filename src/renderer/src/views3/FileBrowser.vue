@@ -1205,8 +1205,7 @@ const monacoOptions = reactive({
   wordWrap: 'on',
   minimap: { enabled: true },
   theme: currentTheme.value,
-  fontSize: 14,
-  inlineSuggest: { enabled: false }
+  fontSize: 14
 })
 
 // Monaco编辑器实例和装饰引用
@@ -1216,17 +1215,6 @@ let searchDecorations = [] // 搜索高亮装饰ID数组
 let functionHighlightDecorations = [] // 函数索引高亮装饰ID数组
 let monacoReady = false // 标记Monaco编辑器是否完全初始化完成
 let pendingScrollActions = [] // 缓存等待执行的滚动操作
-let inlineProvDisposable = null
-let inlineTriggerTimer = null
-let inlineKeybindingsRegistered = false
-let inlineTriggerDisposables = []
-let inlineDebugProviders = []
-const inlineSession = {
-  items: [],
-  idx: 0,
-  lastTriggerVersionId: 0,
-  aborter: null
-}
 
 function resolveMonacoGlobal(candidate, editor) {
   const candidates = [candidate, monacoGlobal, monacoApi, editor?.$monaco]
@@ -1235,7 +1223,7 @@ function resolveMonacoGlobal(candidate, editor) {
   }
 
   for (const item of candidates) {
-    if (item && typeof item.languages?.registerInlineCompletionsProvider === 'function') {
+    if (item && typeof item.languages?.registerCompletionItemProvider === 'function') {
       monacoGlobal = item
       break
     }
@@ -1260,93 +1248,6 @@ function flushPendingScrollActions() {
     }
   })
 }
-function inlineMockEnabled() {
-  return typeof window !== 'undefined' && window.__INLINE_COMPLETION_USE_MOCK__ === true
-}
-
-if (typeof window !== 'undefined' && window.__INLINE_COMPLETION_USE_MOCK__ === undefined) {
-  window.__INLINE_COMPLETION_USE_MOCK__ = true
-}
-
-function getMockInlineSuggestions(payload) {
-  if (!inlineMockEnabled()) return []
-
-  const baseComment = `// Mock inline suggestion for ${
-    payload?.filePath ? window.electron?.path?.basename?.(payload.filePath) || payload.filePath : '当前文件'
-  }`
-  const mockSnippets = [
-    `${baseComment}\nconsole.log('[mock inline]', ${Date.now()});`,
-    [
-      baseComment,
-      'if (!result) {',
-      "  throw new Error('模拟补全：请在这里添加实际逻辑')",
-      '}',
-      'return result;'
-    ].join('\n'),
-    ['// TODO(mock): 重构此函数，提高可读性', 'return computedValue;', ''].join('\n')
-  ]
-
-  console.debug('[Inline] 使用模拟补全数据', {
-    filePath: payload?.filePath,
-    suggestionCount: mockSnippets.length
-  })
-
-  return mockSnippets
-}
-
-function shouldInstallInlineDebugProvider() {
-  return inlineMockEnabled() || window.__INLINE_TEST_INLINE__ === true
-}
-
-function ensureInlineDebugProviders() {
-  if (!shouldInstallInlineDebugProvider()) return
-  if (!resolveMonacoGlobal(monacoGlobal, monacoInstance)) return
-  if (!monacoGlobal?.languages) return
-  if (inlineDebugProviders.length > 0) return
-
-  const languages = ['python', 'javascript', 'typescript', 'plaintext']
-  const provider = {
-    provideInlineCompletions(model, position) {
-      const line = model.getLineContent(position.lineNumber)
-      const prefix = line.slice(0, Math.max(0, position.column - 1))
-      if (!/\bpri$/i.test(prefix)) {
-        return { items: [], dispose: () => {} }
-      }
-
-      const range = new monacoGlobal.Range(
-        position.lineNumber,
-        position.column,
-        position.lineNumber,
-        position.column
-      )
-
-      return {
-        items: [
-          {
-            insertText: 'nt("hello, inline!")',
-            range
-          }
-        ],
-        dispose: () => {}
-      }
-    },
-    freeInlineCompletions: () => {}
-  }
-
-  inlineDebugProviders = languages.map((lang) =>
-    monacoGlobal.languages.registerInlineCompletionsProvider(lang, provider)
-  )
-
-  console.debug('[Inline][Debug] Mock provider已注册', languages)
-}
-
-function disposeInlineDebugProviders() {
-  if (!inlineDebugProviders.length) return
-  inlineDebugProviders.forEach((d) => d?.dispose?.())
-  inlineDebugProviders = []
-  console.debug('[Inline][Debug] Mock provider已注销')
-}
-
 // 文件编辑锁定状态
 const fileEditLocked = ref(true) // 默认为只读模式
 const hasUnsavedChanges = ref(false) // 是否有未保存的更改
@@ -1372,18 +1273,14 @@ function onEditorMounted(editor, monaco) {
     theme: currentTheme.value,
     readOnly: fileEditLocked.value,
     suggestOnTriggerCharacters: true,
-    snippetSuggestions: 'inline',
-    inlineSuggest: { enabled: !fileEditLocked.value }
+    snippetSuggestions: 'inline'
   })
 
   flushPendingScrollActions()
-  ensureInlineDebugProviders()
 
   setupContentChangeListener(editor)
   setupEditorShortcuts(editor)
-  refreshInlineCompletionFeature()
-  queueMicrotask(() => refreshInlineCompletionFeature())
-  console.log('[Inline] resolveMonacoGlobal result:', !!monacoGlobal)
+  console.log('Monaco全局对象解析结果:', !!monacoGlobal)
 
   const model = editor.getModel?.()
   const langId = model?.getLanguageId?.() || 'plaintext'
@@ -1404,306 +1301,6 @@ function onEditorMounted(editor, monaco) {
       })
     })
   }
-}
-
-function inlineFeatureShouldEnable() {
-  const enabled = !!(
-    monacoInstance &&
-    monacoGlobal?.languages?.registerInlineCompletionsProvider &&
-    isCodeFile.value &&
-    !fileEditLocked.value
-  )
-  console.log(
-    '[Inline] 状态检查',
-    JSON.stringify({
-      hasEditor: !!monacoInstance,
-      hasAPI: !!monacoGlobal?.languages?.registerInlineCompletionsProvider,
-      isCodeFile: isCodeFile.value,
-      isLocked: fileEditLocked.value,
-      enabled
-    })
-  )
-  return enabled
-}
-
-async function fetchInlineSuggestions(payload, signal) {
-  const fetchImpl =
-    typeof window !== 'undefined' && typeof window.fetch === 'function' ? window.fetch.bind(window) : null
-  if (!fetchImpl) return []
-  try {
-    console.debug('[Inline] 准备发送补全请求', {
-      filePath: payload.filePath,
-      languageId: payload.languageId,
-      prefixLength: payload.prefix?.length || 0,
-      suffixLength: payload.suffix?.length || 0
-    })
-    const resp = await fetchImpl('/api/inline-complete', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-      headers: { 'Content-Type': 'application/json' },
-      signal
-    })
-    if (!resp.ok) return []
-    const data = await resp.json().catch(() => ({}))
-    const suggestions = Array.isArray(data?.suggestions) ? data.suggestions : []
-    console.debug('[Inline] 收到补全响应', {
-      filePath: payload.filePath,
-      suggestionCount: suggestions.length
-    })
-    if (suggestions.length === 0) {
-      const mock = getMockInlineSuggestions(payload)
-      if (mock.length > 0) return mock
-    }
-    return suggestions
-  } catch (error) {
-    if (signal?.aborted) return []
-    console.warn('[inline] 请求失败', error)
-    const mock = getMockInlineSuggestions(payload)
-    if (mock.length > 0) return mock
-    return []
-  }
-}
-
-function collectContext(model, position, { preMax = 8000, sufMax = 1500 } = {}) {
-  const fullText = model.getValue()
-  const offset = model.getOffsetAt(position)
-  const start = Math.max(0, offset - preMax)
-  const end = Math.min(fullText.length, offset + sufMax)
-  return {
-    prefix: fullText.slice(start, offset),
-    suffix: fullText.slice(offset, end)
-  }
-}
-
-function normalizeIndent(text, model, position) {
-  const adjusted = text.replace(/\r\n/g, '\n')
-  const lines = adjusted.split('\n')
-  if (lines.length === 0) return ''
-  const currentLine = model.getLineContent(position.lineNumber)
-  const indent = currentLine.match(/^\s*/)?.[0] ?? ''
-  for (let i = 1; i < lines.length; i += 1) {
-    if (lines[i].length === 0) continue
-    lines[i] = indent + lines[i]
-  }
-  return lines.join('\n')
-}
-
-function disposeInlineCompletionFeature() {
-  inlineProvDisposable?.dispose()
-  if (inlineProvDisposable) {
-    console.debug('[Inline] 已注销补全 provider')
-  }
-  inlineProvDisposable = null
-  inlineSession.aborter?.abort()
-  inlineSession.aborter = null
-  inlineSession.items = []
-  inlineSession.idx = 0
-  inlineSession.lastTriggerVersionId = 0
-  inlineTriggerDisposables.forEach((d) => d?.dispose?.())
-  inlineTriggerDisposables = []
-  clearTimeout(inlineTriggerTimer)
-  inlineTriggerTimer = null
-}
-
-function setupInlineCompletionFeature(editor) {
-  if (!inlineFeatureShouldEnable()) {
-    disposeInlineCompletionFeature()
-    return
-  }
-
-  const model = editor.getModel?.()
-  if (!model) {
-    disposeInlineCompletionFeature()
-    return
-  }
-
-  const languageId = model.getLanguageId?.() || 'plaintext'
-
-  disposeInlineCompletionFeature()
-
-  if (!resolveMonacoGlobal(monacoGlobal, editor)) {
-    console.log('[Inline] 无法获取 monaco 全局对象，跳过注册')
-    return
-  }
-
-  const languageTargets = Array.from(new Set([languageId, 'plaintext']))
-  console.debug('[Inline] 注册补全 provider', {
-    languages: languageTargets,
-    path: getActiveFilePath()
-  })
-
-  const RangeCtor = monacoGlobal.Range || monacoApi.Range
-
-  const provider = {
-    provideInlineCompletions: async (model, position, context, token) => {
-      if (!inlineFeatureShouldEnable()) {
-        inlineSession.items = []
-        return { items: [], dispose: () => {} }
-      }
-
-      const versionId = model.getVersionId()
-      if (inlineSession.lastTriggerVersionId === versionId && inlineSession.items.length > 0) {
-        console.debug('[Inline] 复用缓存候选', {
-          versionId,
-          count: inlineSession.items.length
-        })
-        return { items: inlineSession.items, dispose: () => {} }
-      }
-
-      console.debug('[Inline] 请求新的候选', {
-        versionId,
-        position,
-        language: model.getLanguageId()
-      })
-      inlineSession.lastTriggerVersionId = versionId
-
-      if (inlineSession.aborter) inlineSession.aborter.abort()
-      inlineSession.aborter = new AbortController()
-
-      const { prefix, suffix } = collectContext(model, position, {
-        preMax: 8000,
-        sufMax: 1500
-      })
-
-      const payload = {
-        languageId: model.getLanguageId?.() || languageId,
-        filePath: getActiveFilePath(),
-        prefix,
-        suffix
-      }
-
-      let suggestions = []
-      try {
-        suggestions = await fetchInlineSuggestions(payload, inlineSession.aborter.signal)
-      } catch (error) {
-        if (!token.isCancellationRequested) {
-          console.warn('[inline] 获取建议失败', error)
-        }
-      } finally {
-        inlineSession.aborter = null
-      }
-
-      if (token.isCancellationRequested) {
-        inlineSession.items = []
-        return { items: [], dispose: () => {} }
-      }
-
-      if ((!suggestions || suggestions.length === 0) && inlineMockEnabled()) {
-        suggestions = getMockInlineSuggestions(payload)
-      }
-
-      const cleaned = (suggestions || []).filter((text) => typeof text === 'string' && text.length > 0)
-
-      console.debug('[Inline] 格式化候选', {
-        originalCount: suggestions?.length || 0,
-        cleanedCount: cleaned.length
-      })
-
-      inlineSession.items = cleaned.map((text) => ({
-        insertText: normalizeIndent(text, model, position),
-        range: new RangeCtor(
-          position.lineNumber,
-          position.column,
-          position.lineNumber,
-          position.column
-        )
-      }))
-      inlineSession.idx = 0
-
-      if (inlineSession.items.length === 0) {
-        console.debug('[Inline] 无可用候选')
-        inlineSession.lastTriggerVersionId = 0
-      }
-
-      return { items: inlineSession.items, dispose: () => {} }
-    },
-    freeInlineCompletions: () => {}
-  }
-
-  const disposers = languageTargets.map((lang) =>
-    monacoGlobal.languages.registerInlineCompletionsProvider(lang, provider)
-  )
-  inlineProvDisposable = {
-    dispose: () => disposers.forEach((d) => d?.dispose?.())
-  }
-
-  const softTrigger = () => {
-    clearTimeout(inlineTriggerTimer)
-    inlineTriggerTimer = setTimeout(() => {
-      if (!inlineFeatureShouldEnable()) return
-      console.debug('[Inline] 触发 provider 检查')
-      editor.trigger('inline', 'editor.action.inlineSuggest.trigger', {})
-    }, 220)
-  }
-
-  inlineTriggerDisposables = [
-    editor.onDidChangeModelContent(() => inlineFeatureShouldEnable() && softTrigger()),
-    editor.onDidChangeCursorSelection(() => inlineFeatureShouldEnable() && softTrigger())
-  ]
-
-  const focusListener = editor.onDidFocusEditorText?.(() => inlineFeatureShouldEnable() && softTrigger())
-  if (focusListener) inlineTriggerDisposables.push(focusListener)
-
-  const modelChangeListener = editor.onDidChangeModel(() => {
-    console.debug('[Inline] model 变化，重置会话')
-    inlineSession.lastTriggerVersionId = 0
-    setTimeout(() => refreshInlineCompletionFeature(), 0)
-  })
-  inlineTriggerDisposables.push(modelChangeListener)
-
-  if (!inlineKeybindingsRegistered) {
-    inlineKeybindingsRegistered = true
-
-    editor.addCommand(monacoGlobal.KeyCode.Tab, () => {
-      const controller = editor.getContribution('editor.contrib.inlineCompletionsController')
-      if (controller?.acceptNextSuggestion?.()) return
-      controller?.accept?.()
-      console.debug('[Inline] Tab 接受建议')
-    })
-
-    editor.addCommand(
-      monacoGlobal.KeyMod.Alt | monacoGlobal.KeyCode.BracketRight,
-      () => {
-        const controller = editor.getContribution('editor.contrib.inlineCompletionsController')
-        controller?.showNext?.()
-        console.debug('[Inline] Alt+] 下一条建议')
-      }
-    )
-
-    editor.addCommand(
-      monacoGlobal.KeyMod.Alt | monacoGlobal.KeyCode.BracketLeft,
-      () => {
-        const controller = editor.getContribution('editor.contrib.inlineCompletionsController')
-        controller?.showPrevious?.()
-        console.debug('[Inline] Alt+[ 上一条建议')
-      }
-    )
-
-    editor.addCommand(monacoGlobal.KeyCode.Escape, () => {
-      const controller = editor.getContribution('editor.contrib.inlineCompletionsController')
-      controller?.hide?.()
-      console.debug('[Inline] Esc 隐藏建议')
-    })
-  }
-
-  softTrigger()
-}
-
-function refreshInlineCompletionFeature() {
-  resolveMonacoGlobal(monacoGlobal, monacoInstance)
-  if (!monacoInstance || !monacoGlobal) {
-    console.log('[Inline] 刷新：缺少编辑器实例，直接释放')
-    disposeInlineCompletionFeature()
-    return
-  }
-  if (!inlineFeatureShouldEnable()) {
-    console.log('[Inline] 刷新：当前条件不满足，释放资源')
-    disposeInlineCompletionFeature()
-    return
-  }
-  console.log('[Inline] 刷新：条件满足，准备启用')
-  ensureInlineDebugProviders()
-  setupInlineCompletionFeature(monacoInstance)
 }
 
 /**
@@ -1863,10 +1460,9 @@ function ensureEditorModelLanguage(filePath) {
   if (languageId && model.getLanguageId?.() !== languageId) {
     try {
       monacoGlobal.editor.setModelLanguage(model, languageId)
-      console.debug('[Inline] 已将模型语言切换为', languageId)
-      refreshInlineCompletionFeature()
+      console.debug('[FileBrowser] 已将模型语言切换为', languageId)
     } catch (error) {
-      console.warn('[Inline] 设置模型语言失败', error)
+      console.warn('[FileBrowser] 设置模型语言失败', error)
     }
   }
 }
@@ -2098,9 +1694,6 @@ onUnmounted(() => {
   }
 
   clearFunctionHighlight()
-  disposeInlineCompletionFeature()
-  disposeInlineDebugProviders()
-  inlineKeybindingsRegistered = false
 })
 
 // 定义 props（支持传入本地路径及一些控制参数）
@@ -2824,10 +2417,8 @@ function updateFileState(selectedPath, updates) {
     if (selectedPath && monacoInstance) {
       ensureEditorModelLanguage(selectedPath)
       monacoInstance.updateOptions({
-        readOnly: fileEditLocked.value,
-        inlineSuggest: { enabled: !fileEditLocked.value }
+        readOnly: fileEditLocked.value
       })
-      refreshInlineCompletionFeature()
     }
 
     if (isCodeFile.value && selectedPath) {
@@ -2856,10 +2447,8 @@ function restoreState(tab) {
   if (tab.path && monacoInstance) {
     ensureEditorModelLanguage(tab.path)
     monacoInstance.updateOptions({
-      readOnly: fileEditLocked.value,
-      inlineSuggest: { enabled: !fileEditLocked.value }
+      readOnly: fileEditLocked.value
     })
-    refreshInlineCompletionFeature()
   }
 
   // 如果是代码文件，加载代码索引和 AI 描述
@@ -3569,22 +3158,6 @@ watch(newRootPath, (newPath) => {
     onPathSelectionChanged(null)
   }
 })
-
-watch(
-  [isCodeFile, fileEditLocked],
-  () => {
-    refreshInlineCompletionFeature()
-  },
-  { immediate: true }
-)
-
-watch(
-  () => currentTab.value?.path,
-  () => {
-    inlineSession.lastTriggerVersionId = 0
-    refreshInlineCompletionFeature()
-  }
-)
 // Filter tree data based on search query
 const filterTree = async () => {
   if (!searchQuery.value || searchQuery.value.trim() === '') {
@@ -5184,16 +4757,11 @@ async function toggleFileLock() {
 
   // 更新Monaco编辑器的只读状态
   monacoOptions.readOnly = fileEditLocked.value
-  monacoOptions.inlineSuggest = { enabled: !fileEditLocked.value }
-
   if (monacoInstance) {
     monacoInstance.updateOptions({
-      readOnly: fileEditLocked.value,
-      inlineSuggest: { enabled: !fileEditLocked.value }
+      readOnly: fileEditLocked.value
     })
   }
-
-  refreshInlineCompletionFeature()
 
   // 如果切换到编辑模式，保存当前文件状态到历史
   if (!fileEditLocked.value && selectedFileName.value && fileContent.value) {
@@ -6671,11 +6239,6 @@ function closeAllTabs() {
 .myLineHighlight {
   background: rgba(25, 118, 210, 0.08);
 }
-
-:deep(.monaco-editor .inline-completion) {
-  opacity: 0.6;
-}
-
 .line-number {
   color: #999;
   font-size: 0.85rem;
