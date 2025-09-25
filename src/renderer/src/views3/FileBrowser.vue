@@ -394,7 +394,8 @@
                         <!-- 保存按钮 -->
                         <a-button
                           size="small"
-                          :type="hasUnsavedChanges ? 'primary' : 'default'"
+                          :danger="hasUnsavedChanges"
+                          :type="hasUnsavedChanges ? 'dashed' : 'default'"
                           :loading="isAutoSaving"
                           :title="'保存文件 (Ctrl+S)'"
                           @click="saveCurrentFile"
@@ -441,7 +442,7 @@
                       :language="getFileLanguage(selectedFileName)"
                       :theme="currentTheme"
                       :options="monacoOptions"
-                      @mount="onEditorMounted"
+                      @editorDidMount="onEditorMounted"
                     />
                   </div>
                   <!-- 其他文本文件预览 -->
@@ -585,18 +586,6 @@
                       <file-text-outlined />
                     </template>
                     当前版本
-                  </a-button>
-
-                  <a-button
-                    v-if="selectedHistoryItem && !selectedHistoryItem.isCurrent"
-                    size="small"
-                    type="default"
-                    @click="openDiffModal"
-                  >
-                    <template #icon>
-                      <diff-outlined />
-                    </template>
-                    差异视图
                   </a-button>
                 </div>
 
@@ -1015,60 +1004,6 @@
       @click="hideContextMenu"
       @contextmenu.prevent="hideContextMenu"
     ></div>
-
-    <!-- 差异视图弹窗 -->
-    <a-modal
-      v-model:open="showDiffModal"
-      title="文件差异对比"
-      width="90%"
-      :footer="null"
-      class="diff-modal"
-      @cancel="closeDiffModal"
-    >
-      <template #title>
-        <div style="display: flex; align-items: center; gap: 8px">
-          <diff-outlined style="color: #1890ff" />
-          <span>文件差异对比</span>
-          <a-tag v-if="selectedHistoryItem" color="blue" size="small">
-            {{ selectedHistoryItem.description }}
-          </a-tag>
-        </div>
-      </template>
-
-      <div class="diff-container">
-        <!-- 差异编辑器容器 -->
-        <div
-          ref="diffModalContainer"
-          class="diff-editor-container"
-          style="height: 70vh; width: 100%; border: 1px solid #d9d9d9; border-radius: 6px"
-        ></div>
-
-        <!-- 操作按钮栏 -->
-        <div class="diff-actions" style="margin-top: 16px; text-align: center">
-          <a-space>
-            <a-button
-              v-if="selectedHistoryItem && !selectedHistoryItem.isCurrent"
-              type="primary"
-              :loading="isRestoringHistory"
-              @click="restoreFromDiff"
-            >
-              <template #icon>
-                <redo-outlined />
-              </template>
-              恢复到此版本
-            </a-button>
-
-            <a-button @click="closeDiffModal">
-              <template #icon>
-                <close-outlined />
-              </template>
-              关闭
-            </a-button>
-          </a-space>
-        </div>
-      </div>
-    </a-modal>
-
     <!-- 函数详情气泡浮窗 -->
     <div
       v-if="functionTooltip.show"
@@ -1219,7 +1154,6 @@ import {
   FileTextOutlined,
   RedoOutlined,
   DeleteOutlined,
-  DiffOutlined,
   SaveOutlined
 } from '@ant-design/icons-vue'
 import MarkdownIt from 'markdown-it'
@@ -1278,6 +1212,45 @@ let monacoInstance = null
 let searchDecorations = [] // 搜索高亮装饰ID数组
 let monacoReady = false // 标记Monaco编辑器是否完全初始化完成
 let pendingScrollActions = [] // 缓存等待执行的滚动操作
+let inlineProvDisposable = null
+let inlineTriggerTimer = null
+let inlineKeybindingsRegistered = false
+let inlineTriggerDisposables = []
+const inlineSession = {
+  items: [],
+  idx: 0,
+  lastTriggerVersionId: 0,
+  aborter: null
+}
+function inlineMockEnabled() {
+  return typeof window !== 'undefined' && window.__INLINE_COMPLETION_USE_MOCK__ === true
+}
+
+function getMockInlineSuggestions(payload) {
+  if (!inlineMockEnabled()) return []
+
+  const baseComment = `// Mock inline suggestion for ${
+    payload?.filePath ? window.electron?.path?.basename?.(payload.filePath) || payload.filePath : '当前文件'
+  }`
+  const mockSnippets = [
+    `${baseComment}\nconsole.log('[mock inline]', ${Date.now()});`,
+    [
+      baseComment,
+      'if (!result) {',
+      "  throw new Error('模拟补全：请在这里添加实际逻辑')",
+      '}',
+      'return result;'
+    ].join('\n'),
+    ['// TODO(mock): 重构此函数，提高可读性', 'return computedValue;', ''].join('\n')
+  ]
+
+  console.debug('[Inline] 使用模拟补全数据', {
+    filePath: payload?.filePath,
+    suggestionCount: mockSnippets.length
+  })
+
+  return mockSnippets
+}
 
 // 文件编辑锁定状态
 const fileEditLocked = ref(true) // 默认为只读模式
@@ -1288,16 +1261,7 @@ const isAutoSaving = ref(false) // 是否正在自动保存
 const showTimeline = ref(false)
 const fileHistory = ref([]) // 文件历史记录
 const currentHistoryIndex = ref(-1) // 当前查看的历史版本索引
-const showDiffMode = ref(false) // 是否显示差异模式
-const diffEditor = ref(null) // Monaco差异编辑器实例
-const selectedHistoryItem = ref(null) // 当前选中的历史项
-const originalContent = ref('') // 原始内容（用于差异对比）
 const historyStats = ref(null) // 历史统计信息
-
-// 差异视图弹窗相关状态
-const showDiffModal = ref(false) // 是否显示差异弹窗
-const diffModalEditor = ref(null) // 弹窗中的差异编辑器实例
-const diffModalContainer = ref(null) // 弹窗中的编辑器容器引用
 
 /* NEW ─ onEditorMounted：注册快捷键、补全、装饰 */
 function onEditorMounted(editor, monaco) {
@@ -1324,6 +1288,7 @@ function onEditorMounted(editor, monaco) {
 
   setupContentChangeListener(editor)
   setupEditorShortcuts(editor)
+  refreshInlineCompletionFeature()
 
   const model = editor.getModel?.()
   const langId = model?.getLanguageId?.() || 'plaintext'
@@ -1357,6 +1322,287 @@ function onEditorMounted(editor, monaco) {
       editor.onDidDispose(() => editor.deltaDecorations(deco, []))
     }
   }
+}
+
+function inlineFeatureShouldEnable() {
+  const enabled = !!(
+    monacoInstance &&
+    monacoGlobal?.languages?.registerInlineCompletionsProvider &&
+    isCodeFile.value &&
+    !fileEditLocked.value
+  )
+  console.debug(
+    '[Inline] 状态检查',
+    JSON.stringify({
+      hasEditor: !!monacoInstance,
+      hasAPI: !!monacoGlobal?.languages?.registerInlineCompletionsProvider,
+      isCodeFile: isCodeFile.value,
+      isLocked: fileEditLocked.value,
+      enabled
+    })
+  )
+  return enabled
+}
+
+async function fetchInlineSuggestions(payload, signal) {
+  const fetchImpl =
+    typeof window !== 'undefined' && typeof window.fetch === 'function' ? window.fetch.bind(window) : null
+  if (!fetchImpl) return []
+  try {
+    console.debug('[Inline] 准备发送补全请求', {
+      filePath: payload.filePath,
+      languageId: payload.languageId,
+      prefixLength: payload.prefix?.length || 0,
+      suffixLength: payload.suffix?.length || 0
+    })
+    const resp = await fetchImpl('/api/inline-complete', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+      headers: { 'Content-Type': 'application/json' },
+      signal
+    })
+    if (!resp.ok) return []
+    const data = await resp.json().catch(() => ({}))
+    const suggestions = Array.isArray(data?.suggestions) ? data.suggestions : []
+    console.debug('[Inline] 收到补全响应', {
+      filePath: payload.filePath,
+      suggestionCount: suggestions.length
+    })
+    if (suggestions.length === 0) {
+      const mock = getMockInlineSuggestions(payload)
+      if (mock.length > 0) return mock
+    }
+    return suggestions
+  } catch (error) {
+    if (signal?.aborted) return []
+    console.warn('[inline] 请求失败', error)
+    const mock = getMockInlineSuggestions(payload)
+    if (mock.length > 0) return mock
+    return []
+  }
+}
+
+function collectContext(model, position, { preMax = 8000, sufMax = 1500 } = {}) {
+  const fullText = model.getValue()
+  const offset = model.getOffsetAt(position)
+  const start = Math.max(0, offset - preMax)
+  const end = Math.min(fullText.length, offset + sufMax)
+  return {
+    prefix: fullText.slice(start, offset),
+    suffix: fullText.slice(offset, end)
+  }
+}
+
+function normalizeIndent(text, model, position) {
+  const adjusted = text.replace(/\r\n/g, '\n')
+  const lines = adjusted.split('\n')
+  if (lines.length === 0) return ''
+  const currentLine = model.getLineContent(position.lineNumber)
+  const indent = currentLine.match(/^\s*/)?.[0] ?? ''
+  for (let i = 1; i < lines.length; i += 1) {
+    if (lines[i].length === 0) continue
+    lines[i] = indent + lines[i]
+  }
+  return lines.join('\n')
+}
+
+function disposeInlineCompletionFeature() {
+  inlineProvDisposable?.dispose()
+  if (inlineProvDisposable) {
+    console.debug('[Inline] 已注销补全 provider')
+  }
+  inlineProvDisposable = null
+  inlineSession.aborter?.abort()
+  inlineSession.aborter = null
+  inlineSession.items = []
+  inlineSession.idx = 0
+  inlineSession.lastTriggerVersionId = 0
+  inlineTriggerDisposables.forEach((d) => d?.dispose?.())
+  inlineTriggerDisposables = []
+  clearTimeout(inlineTriggerTimer)
+  inlineTriggerTimer = null
+}
+
+function setupInlineCompletionFeature(editor) {
+  if (!inlineFeatureShouldEnable()) {
+    disposeInlineCompletionFeature()
+    return
+  }
+
+  const model = editor.getModel?.()
+  if (!model) {
+    disposeInlineCompletionFeature()
+    return
+  }
+
+  const languageId = model.getLanguageId?.() || 'plaintext'
+
+  disposeInlineCompletionFeature()
+
+  console.debug('[Inline] 注册补全 provider', {
+    languageId,
+    path: currentTab.value?.path || selectedFileName.value
+  })
+
+  inlineProvDisposable = monacoGlobal.languages.registerInlineCompletionsProvider(languageId, {
+    provideInlineCompletions: async (model, position, context, token) => {
+      if (!inlineFeatureShouldEnable()) {
+        inlineSession.items = []
+        return { items: [], dispose: () => {} }
+      }
+
+      const versionId = model.getVersionId()
+      if (inlineSession.lastTriggerVersionId === versionId && inlineSession.items.length > 0) {
+        console.debug('[Inline] 复用缓存候选', {
+          versionId,
+          count: inlineSession.items.length
+        })
+        return { items: inlineSession.items, dispose: () => {} }
+      }
+
+      console.debug('[Inline] 请求新的候选', {
+        versionId,
+        position
+      })
+      inlineSession.lastTriggerVersionId = versionId
+
+      if (inlineSession.aborter) inlineSession.aborter.abort()
+      inlineSession.aborter = new AbortController()
+
+      const { prefix, suffix } = collectContext(model, position, {
+        preMax: 8000,
+        sufMax: 1500
+      })
+
+      const payload = {
+        languageId,
+        filePath: currentTab.value?.path || selectedFileName.value,
+        prefix,
+        suffix
+      }
+
+      let suggestions = []
+      try {
+        suggestions = await fetchInlineSuggestions(payload, inlineSession.aborter.signal)
+      } catch (error) {
+        if (!token.isCancellationRequested) {
+          console.warn('[inline] 获取建议失败', error)
+        }
+      } finally {
+        inlineSession.aborter = null
+      }
+
+      if (token.isCancellationRequested) {
+        inlineSession.items = []
+        return { items: [], dispose: () => {} }
+      }
+
+      const range = new monacoGlobal.Range(
+        position.lineNumber,
+        position.column,
+        position.lineNumber,
+        position.column
+      )
+
+      const cleaned = (suggestions || []).filter((text) => typeof text === 'string' && text.length > 0)
+
+      console.debug('[Inline] 格式化候选', {
+        originalCount: suggestions?.length || 0,
+        cleanedCount: cleaned.length
+      })
+
+      inlineSession.items = cleaned.map((text) => ({
+        insertText: normalizeIndent(text, model, position),
+        range
+      }))
+      inlineSession.idx = 0
+
+      if (inlineSession.items.length === 0) {
+        console.debug('[Inline] 无可用候选')
+        inlineSession.lastTriggerVersionId = 0
+      }
+
+      return { items: inlineSession.items, dispose: () => {} }
+    },
+    freeInlineCompletions: () => {}
+  })
+
+  const softTrigger = () => {
+    clearTimeout(inlineTriggerTimer)
+    inlineTriggerTimer = setTimeout(() => {
+      if (!inlineFeatureShouldEnable()) return
+      console.debug('[Inline] 触发 provider 检查')
+      const controller = editor.getContribution('editor.contrib.inlineCompletionsController')
+      controller?.trigger?.()
+    }, 220)
+  }
+
+  inlineTriggerDisposables = [
+    editor.onDidChangeModelContent(() => inlineFeatureShouldEnable() && softTrigger()),
+    editor.onDidChangeCursorSelection(() => inlineFeatureShouldEnable() && softTrigger())
+  ]
+
+  const focusListener = editor.onDidFocusEditorText?.(() => inlineFeatureShouldEnable() && softTrigger())
+  if (focusListener) inlineTriggerDisposables.push(focusListener)
+
+  const modelChangeListener = editor.onDidChangeModel(() => {
+    console.debug('[Inline] model 变化，重置会话')
+    inlineSession.lastTriggerVersionId = 0
+    setTimeout(() => refreshInlineCompletionFeature(), 0)
+  })
+  inlineTriggerDisposables.push(modelChangeListener)
+
+  if (!inlineKeybindingsRegistered) {
+    inlineKeybindingsRegistered = true
+
+    editor.addCommand(monacoGlobal.KeyCode.Tab, () => {
+      const controller = editor.getContribution('editor.contrib.inlineCompletionsController')
+      if (controller?.acceptNextSuggestion?.()) return
+      controller?.accept?.()
+      console.debug('[Inline] Tab 接受建议')
+    })
+
+    editor.addCommand(
+      monacoGlobal.KeyMod.Alt | monacoGlobal.KeyCode.BracketRight,
+      () => {
+        const controller = editor.getContribution('editor.contrib.inlineCompletionsController')
+        controller?.showNext?.()
+        console.debug('[Inline] Alt+] 下一条建议')
+      }
+    )
+
+    editor.addCommand(
+      monacoGlobal.KeyMod.Alt | monacoGlobal.KeyCode.BracketLeft,
+      () => {
+        const controller = editor.getContribution('editor.contrib.inlineCompletionsController')
+        controller?.showPrevious?.()
+        console.debug('[Inline] Alt+[ 上一条建议')
+      }
+    )
+
+    editor.addCommand(monacoGlobal.KeyCode.Escape, () => {
+      const controller = editor.getContribution('editor.contrib.inlineCompletionsController')
+      controller?.hide?.()
+      console.debug('[Inline] Esc 隐藏建议')
+    })
+  }
+
+  softTrigger()
+}
+
+function refreshInlineCompletionFeature() {
+  if (!monacoInstance || !monacoGlobal) {
+    console.debug('[Inline] 刷新：缺少编辑器实例，直接释放')
+    disposeInlineCompletionFeature()
+    return
+  }
+  if (!inlineFeatureShouldEnable()) {
+    console.debug('[Inline] 刷新：当前条件不满足，释放资源')
+    disposeInlineCompletionFeature()
+    return
+  }
+  console.debug('[Inline] 刷新：条件满足，准备启用')
+  setupInlineCompletionFeature(monacoInstance)
 }
 
 /**
@@ -1728,6 +1974,9 @@ onUnmounted(() => {
     themeObservers = null
     console.log('[FileBrowser] 主题观察器已清理')
   }
+
+  disposeInlineCompletionFeature()
+  inlineKeybindingsRegistered = false
 })
 
 // 定义 props（支持传入本地路径及一些控制参数）
@@ -2861,55 +3110,81 @@ async function openOutside(breadcrumbsArray, shouldFile) {
   }
 }
 
-// 使用导入的 isFilePath 函数判断文件路径，需要传入必要的参数
-
-// 已移除最大递归深度限制，一次性加载所有目录结构
-
-const MAX_NODES = 12000
-const MAX_DEPTH = 12
+const MAX_NODES = 40000
+const MAX_DEPTH = 18
 let builtNodes = 0
 
-// 递归获取目录树，带深度与节点数量的守卫，避免大仓库阻塞
-async function getDirectoryTree(targetPath, depth = 0) {
-  if (depth > MAX_DEPTH || builtNodes > MAX_NODES) return []
+// 使用广度优先遍历构建目录树，带节点数量与深度守卫，避免大仓库阻塞
+async function getDirectoryTree(targetPath) {
+  if (builtNodes > MAX_NODES) return []
 
-  let root
-  try {
-    root = await window.electron.readDirectory(targetPath)
-  } catch {
-    return []
+  const queue = []
+  const rootChildren = []
+
+  queue.push({
+    path: targetPath,
+    depth: 0,
+    children: rootChildren
+  })
+
+  while (queue.length && builtNodes <= MAX_NODES) {
+    const current = queue.shift()
+    if (!current) break
+
+    if (current.depth > MAX_DEPTH) {
+      console.debug('[DirectoryTree] 深度超限，跳过子目录', current.path)
+      continue
+    }
+
+    let entries
+    try {
+      entries = await window.electron.readDirectory(current.path)
+    } catch (error) {
+      console.warn('[DirectoryTree] 读取目录失败', current.path, error)
+      continue
+    }
+
+    const filtered = entries.filter((child) => !child.name.startsWith('.'))
+    const directories = filtered.filter((child) => child.isDirectory)
+    const files = filtered.filter((child) => !child.isDirectory)
+
+    for (const dir of directories) {
+      if (builtNodes >= MAX_NODES) break
+      const childNode = {
+        name: dir.name,
+        path: dir.fullPath,
+        isDirectory: true,
+        children: []
+      }
+      current.children.push(childNode)
+      builtNodes++
+
+      if (current.depth + 1 <= MAX_DEPTH && builtNodes < MAX_NODES) {
+        queue.push({
+          path: dir.fullPath,
+          depth: current.depth + 1,
+          children: childNode.children
+        })
+      }
+    }
+
+    for (const file of files) {
+      if (builtNodes >= MAX_NODES) break
+      current.children.push({
+        name: file.name,
+        path: file.fullPath,
+        isDirectory: false,
+        children: undefined
+      })
+      builtNodes++
+    }
   }
 
-  const filteredRoot = root.filter((child) => !child.name.startsWith('.'))
-  const directories = filteredRoot.filter((child) => child.isDirectory)
-  const files = filteredRoot.filter((child) => !child.isDirectory)
-
-  const dirNodes = []
-  for (const child of directories) {
-    if (builtNodes > MAX_NODES) break
-    const children = await getDirectoryTree(child.fullPath, depth + 1)
-    dirNodes.push({
-      name: child.name,
-      path: child.fullPath,
-      isDirectory: true,
-      children
-    })
-    builtNodes++
+  if (builtNodes >= MAX_NODES) {
+    console.warn('[DirectoryTree] 达到节点上限，已提前停止构建', builtNodes)
   }
 
-  const fileNodes = []
-  for (const child of files) {
-    if (builtNodes > MAX_NODES) break
-    fileNodes.push({
-      name: child.name,
-      path: child.fullPath,
-      isDirectory: false,
-      children: undefined
-    })
-    builtNodes++
-  }
-
-  return [...dirNodes, ...fileNodes]
+  return rootChildren
 }
 
 // 重置目录树：仅在用户选定路径后调用
@@ -3137,6 +3412,22 @@ watch(newRootPath, (newPath) => {
     onPathSelectionChanged(null)
   }
 })
+
+watch(
+  [isCodeFile, fileEditLocked],
+  () => {
+    refreshInlineCompletionFeature()
+  },
+  { immediate: true }
+)
+
+watch(
+  () => currentTab.value?.path,
+  () => {
+    inlineSession.lastTriggerVersionId = 0
+    refreshInlineCompletionFeature()
+  }
+)
 // Filter tree data based on search query
 const filterTree = async () => {
   if (!searchQuery.value || searchQuery.value.trim() === '') {
@@ -3879,8 +4170,6 @@ onMounted(async () => {
   // 添加全局鼠标移动监听，用于隐藏悬停提示
   document.addEventListener('mousemove', handleGlobalMouseMove)
 
-  // 添加窗口大小改变监听器，用于重新布局差异编辑器
-  window.addEventListener('resize', handleWindowResize)
 })
 
 // 组件卸载时清理
@@ -3897,18 +4186,6 @@ onUnmounted(() => {
     globalShortcutsCleanup = null
   }
 
-  // 清理差异编辑器
-  if (diffEditor.value) {
-    diffEditor.value.dispose()
-    diffEditor.value = null
-  }
-
-  // 清理弹窗差异编辑器
-  if (diffModalEditor.value) {
-    diffModalEditor.value.dispose()
-    diffModalEditor.value = null
-  }
-
   // 关闭 IndexedDB 连接
   fileHistoryDB.close()
 
@@ -3917,7 +4194,6 @@ onUnmounted(() => {
   document.removeEventListener('mousemove', handleGlobalMouseMove)
   window.removeEventListener('mousemove', onResizing)
   window.removeEventListener('mouseup', stopResizing)
-  window.removeEventListener('resize', handleWindowResize)
   resetIndexConfirmations()
 })
 
@@ -4771,11 +5047,6 @@ async function toggleTimeline() {
     // 获取当前文件的完整路径
     const currentFilePath = currentTab.value?.path || selectedFileName.value
     await loadFileHistory(currentFilePath)
-  } else {
-    // 退出差异模式
-    if (showDiffMode.value) {
-      exitDiffMode()
-    }
   }
 }
 
@@ -4859,7 +5130,6 @@ async function loadFileHistory(filePath) {
     }
 
     currentHistoryIndex.value = 0 // 默认选中当前版本
-    originalContent.value = fileContent.value // 保存原始内容
 
     // 加载统计信息
     historyStats.value = await fileHistoryDB.getHistoryStats(filePath)
@@ -4875,118 +5145,6 @@ async function loadFileHistory(filePath) {
       color: 'error'
     })
   }
-}
-
-// 查看历史版本 - 支持差异模式
-async function viewHistoryVersion(index) {
-  if (index >= 0 && index < fileHistory.value.length) {
-    const historyItem = fileHistory.value[index]
-    currentHistoryIndex.value = index
-    selectedHistoryItem.value = historyItem
-
-    // 切换到差异模式
-    if (!historyItem.isCurrent && originalContent.value) {
-      showDiffMode.value = true
-      await createDiffEditor(originalContent.value, historyItem.content)
-    } else {
-      // 如果是当前版本，使用普通编辑器
-      showDiffMode.value = false
-      if (monacoInstance) {
-        monacoInstance.setValue(historyItem.content)
-      }
-    }
-  }
-}
-
-// 创建 Monaco 差异编辑器
-async function createDiffEditor(originalContent, modifiedContent) {
-  try {
-    if (!monacoGlobal) {
-      console.warn('Monaco 编辑器尚未初始化')
-      return
-    }
-
-    // 获取编辑器容器 - 直接查询DOM元素
-    const mainContainer = document.querySelector('.monaco-container')
-    if (!mainContainer) {
-      console.warn('Monaco 容器未找到')
-      return
-    }
-
-    // 清空容器
-    mainContainer.innerHTML = ''
-
-    // 确保容器有足够的尺寸
-    mainContainer.style.height = '100%'
-    mainContainer.style.width = '100%'
-    mainContainer.style.minHeight = '400px'
-
-    // 创建差异编辑器
-    diffEditor.value = monacoGlobal.editor.createDiffEditor(mainContainer, {
-      theme: currentTheme.value,
-      readOnly: true,
-      automaticLayout: true,
-      renderSideBySide: true,
-      ignoreTrimWhitespace: false,
-      renderOverviewRuler: true,
-      diffWordWrap: 'on',
-      originalEditable: false,
-      modifiedEditable: false,
-      scrollBeyondLastLine: false,
-      minimap: { enabled: false },
-      contextmenu: false
-    })
-
-    // 创建模型
-    const language = getFileLanguage(selectedFileName.value)
-    const originalModel = monacoGlobal.editor.createModel(originalContent, language)
-    const modifiedModel = monacoGlobal.editor.createModel(modifiedContent, language)
-
-    // 设置模型
-    diffEditor.value.setModel({
-      original: originalModel,
-      modified: modifiedModel
-    })
-
-    // 强制布局更新 - 多次尝试确保正确显示
-    setTimeout(() => {
-      if (diffEditor.value) {
-        diffEditor.value.layout()
-        // 再次强制更新布局
-        setTimeout(() => {
-          if (diffEditor.value) {
-            diffEditor.value.layout()
-          }
-        }, 200)
-      }
-    }, 100)
-
-    console.log('差异编辑器创建成功')
-  } catch (error) {
-    console.error('创建差异编辑器失败:', error)
-    store.dispatch('snackbar/showSnackbar', {
-      message: `差异显示失败：${error.message}`,
-      color: 'error'
-    })
-  }
-}
-
-// 退出差异模式
-function exitDiffMode() {
-  showDiffMode.value = false
-
-  if (diffEditor.value) {
-    diffEditor.value.dispose()
-    diffEditor.value = null
-  }
-
-  // 恢复普通编辑器
-  nextTick(() => {
-    if (originalContent.value && selectedFileName.value) {
-      // 重新设置文件内容到 Monaco 编辑器
-      fileContent.value = originalContent.value
-    }
-  })
 }
 
 // 设置全局快捷键监听
@@ -5013,123 +5171,6 @@ function setupGlobalShortcuts() {
   // 返回清理函数
   return () => {
     document.removeEventListener('keydown', handleKeydown)
-  }
-}
-// 打开差异视图弹窗
-function openDiffModal() {
-  if (selectedHistoryItem.value && !selectedHistoryItem.value.isCurrent) {
-    showDiffModal.value = true
-    // 等待DOM更新后创建差异编辑器
-    nextTick(() => {
-      createDiffModalEditor(originalContent.value, selectedHistoryItem.value.content)
-    })
-  }
-}
-
-// 关闭差异视图弹窗
-function closeDiffModal() {
-  showDiffModal.value = false
-  // 清理差异编辑器实例
-  if (diffModalEditor.value) {
-    diffModalEditor.value.dispose()
-    diffModalEditor.value = null
-  }
-}
-
-// 在弹窗中创建 Monaco 差异编辑器
-async function createDiffModalEditor(originalContent, modifiedContent) {
-  try {
-    if (!monacoGlobal) {
-      console.warn('Monaco 编辑器尚未初始化')
-      return
-    }
-
-    // 获取弹窗中的编辑器容器
-    if (!diffModalContainer.value) {
-      console.warn('差异弹窗容器未找到')
-      return
-    }
-
-    // 清空容器
-    diffModalContainer.value.innerHTML = ''
-
-    // 确保容器有足够的尺寸
-    diffModalContainer.value.style.height = '70vh'
-    diffModalContainer.value.style.width = '100%'
-    diffModalContainer.value.style.minHeight = '500px'
-
-    // 创建差异编辑器
-    diffModalEditor.value = monacoGlobal.editor.createDiffEditor(diffModalContainer.value, {
-      theme: currentTheme.value,
-      readOnly: true,
-      automaticLayout: true,
-      renderSideBySide: true,
-      ignoreTrimWhitespace: false,
-      renderOverviewRuler: true,
-      diffWordWrap: 'on',
-      originalEditable: false,
-      modifiedEditable: false,
-      scrollBeyondLastLine: false,
-      minimap: { enabled: true },
-      contextmenu: true,
-      lineNumbers: 'on',
-      glyphMargin: true,
-      folding: true
-    })
-
-    // 创建模型
-    const language = getFileLanguage(selectedFileName.value)
-    const originalModel = monacoGlobal.editor.createModel(originalContent, language)
-    const modifiedModel = monacoGlobal.editor.createModel(modifiedContent, language)
-
-    // 设置模型
-    diffModalEditor.value.setModel({
-      original: originalModel,
-      modified: modifiedModel
-    })
-
-    // 强制布局更新 - 多次尝试确保正确显示
-    setTimeout(() => {
-      if (diffModalEditor.value) {
-        diffModalEditor.value.layout()
-        // 再次强制更新布局
-        setTimeout(() => {
-          if (diffModalEditor.value) {
-            diffModalEditor.value.layout()
-          }
-        }, 200)
-      }
-    }, 100)
-
-    console.log('弹窗差异编辑器创建成功')
-  } catch (error) {
-    console.error('创建弹窗差异编辑器失败:', error)
-    store.dispatch('snackbar/showSnackbar', {
-      message: `差异显示失败：${error.message}`,
-      color: 'error'
-    })
-  }
-}
-
-// 从差异视图中恢复版本
-async function restoreFromDiff() {
-  if (selectedHistoryItem.value && !selectedHistoryItem.value.isCurrent) {
-    // 关闭差异弹窗
-    closeDiffModal()
-    // 执行恢复操作
-    await restoreToHistoryVersion(currentHistoryIndex.value)
-  }
-}
-
-// 监听窗口大小改变，重新布局差异编辑器
-function handleWindowResize() {
-  if (diffModalEditor.value && showDiffModal.value) {
-    // 延迟重新布局，等待窗口大小改变完成
-    setTimeout(() => {
-      if (diffModalEditor.value) {
-        diffModalEditor.value.layout()
-      }
-    }, 100)
   }
 }
 function restoreCurrentVersion() {
@@ -5199,14 +5240,6 @@ async function restoreToHistoryVersion(index) {
           console.log('恢复的内容与历史记录重复，跳过保存')
         }
 
-        // 退出差异模式
-        if (showDiffMode.value) {
-          exitDiffMode()
-        }
-
-        // 更新原始内容引用
-        originalContent.value = historyItem.content
-
         // 标记为已保存状态
         hasUnsavedChanges.value = false
 
@@ -5261,11 +5294,6 @@ async function deleteHistoryVersion(index) {
             currentHistoryIndex.value,
             fileHistory.value.length - 1
           )
-        }
-
-        // 如果当前在差异模式且删除的是选中的项，退出差异模式
-        if (showDiffMode.value && selectedHistoryItem.value?.id === historyItem.id) {
-          exitDiffMode()
         }
 
         store.dispatch('snackbar/showSnackbar', {
@@ -6383,6 +6411,10 @@ function closeAllTabs() {
 
 .myLineHighlight {
   background: rgba(25, 118, 210, 0.08);
+}
+
+:deep(.monaco-editor .inline-completion) {
+  opacity: 0.6;
 }
 
 .line-number {
@@ -7564,64 +7596,5 @@ body.resizing .resizer::after {
 
 .v-theme--dark .timeline-panel .anticon:hover {
   color: #ffffff !important;
-}
-
-/* 差异视图弹窗样式 */
-.diff-modal {
-  z-index: 2000;
-}
-
-.diff-modal :deep(.ant-modal-content) {
-  height: 80vh;
-  display: flex;
-  flex-direction: column;
-}
-
-.diff-modal :deep(.ant-modal-body) {
-  flex: 1;
-  padding: 16px;
-  overflow: hidden;
-}
-
-.diff-container {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-}
-
-.diff-editor-container {
-  flex: 1;
-  position: relative;
-  border: 1px solid #d9d9d9;
-  border-radius: 6px;
-  overflow: hidden;
-}
-
-/* 深色主题下的差异弹窗样式 */
-.v-theme--dark .diff-modal :deep(.ant-modal-content) {
-  background-color: #1f1f1f !important;
-  color: #e0e0e0 !important;
-}
-
-.v-theme--dark .diff-modal :deep(.ant-modal-header) {
-  background-color: #1f1f1f !important;
-  border-bottom-color: #434343 !important;
-}
-
-.v-theme--dark .diff-modal :deep(.ant-modal-title) {
-  color: #e0e0e0 !important;
-}
-
-.v-theme--dark .diff-modal :deep(.ant-modal-close) {
-  color: #a0a0a0 !important;
-}
-
-.v-theme--dark .diff-modal :deep(.ant-modal-close:hover) {
-  color: #ffffff !important;
-}
-
-.v-theme--dark .diff-editor-container {
-  border-color: #434343 !important;
-  background-color: #1e1e1e !important;
 }
 </style>
