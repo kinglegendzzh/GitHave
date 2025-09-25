@@ -718,6 +718,7 @@
                       class="pa-2 function-card"
                       :class="{ 'elevation-2': hoveredFunction === functionItem.name }"
                       style="cursor: pointer; transition: all 0.2s"
+                      @click="handleFunctionSelect(functionItem)"
                       @mouseenter="
                         ((hoveredFunction = functionItem.name),
                         (hoveredFilePath = filePath),
@@ -1138,6 +1139,7 @@ window.MonacoEnvironment = {
 }
 import 'highlight.js/styles/default.css'
 import { ref, computed, onMounted, onUnmounted, onActivated, watch, nextTick, reactive } from 'vue'
+import * as monacoApi from 'monaco-editor/esm/vs/editor/editor.api'
 import { useStore } from 'vuex'
 import { isFilePath } from '../service/file'
 import mammoth from 'mammoth'
@@ -1203,27 +1205,67 @@ const monacoOptions = reactive({
   wordWrap: 'on',
   minimap: { enabled: true },
   theme: currentTheme.value,
-  fontSize: 14
+  fontSize: 14,
+  inlineSuggest: { enabled: false }
 })
 
 // Monaco编辑器实例和装饰引用
 let monacoGlobal = null
 let monacoInstance = null
 let searchDecorations = [] // 搜索高亮装饰ID数组
+let functionHighlightDecorations = [] // 函数索引高亮装饰ID数组
 let monacoReady = false // 标记Monaco编辑器是否完全初始化完成
 let pendingScrollActions = [] // 缓存等待执行的滚动操作
 let inlineProvDisposable = null
 let inlineTriggerTimer = null
 let inlineKeybindingsRegistered = false
 let inlineTriggerDisposables = []
+let inlineDebugProviders = []
 const inlineSession = {
   items: [],
   idx: 0,
   lastTriggerVersionId: 0,
   aborter: null
 }
+
+function resolveMonacoGlobal(candidate, editor) {
+  const candidates = [candidate, monacoGlobal, monacoApi, editor?.$monaco]
+  if (typeof window !== 'undefined') {
+    candidates.push(window.monaco, window.__monaco__, window?.monaco?.monaco)
+  }
+
+  for (const item of candidates) {
+    if (item && typeof item.languages?.registerInlineCompletionsProvider === 'function') {
+      monacoGlobal = item
+      break
+    }
+  }
+
+  return !!monacoGlobal
+}
+
+function flushPendingScrollActions() {
+  if (!pendingScrollActions.length) return
+  if (!monacoReady || !monacoInstance) return
+
+  const tasks = [...pendingScrollActions]
+  pendingScrollActions = []
+
+  tasks.forEach((action, idx) => {
+    try {
+      console.log('[FileBrowser][FunctionSelect] 执行待处理定位任务', idx + 1)
+      action()
+    } catch (error) {
+      console.error('[FileBrowser][FunctionSelect] 执行待处理定位任务失败', error)
+    }
+  })
+}
 function inlineMockEnabled() {
   return typeof window !== 'undefined' && window.__INLINE_COMPLETION_USE_MOCK__ === true
+}
+
+if (typeof window !== 'undefined' && window.__INLINE_COMPLETION_USE_MOCK__ === undefined) {
+  window.__INLINE_COMPLETION_USE_MOCK__ = true
 }
 
 function getMockInlineSuggestions(payload) {
@@ -1252,6 +1294,59 @@ function getMockInlineSuggestions(payload) {
   return mockSnippets
 }
 
+function shouldInstallInlineDebugProvider() {
+  return inlineMockEnabled() || window.__INLINE_TEST_INLINE__ === true
+}
+
+function ensureInlineDebugProviders() {
+  if (!shouldInstallInlineDebugProvider()) return
+  if (!resolveMonacoGlobal(monacoGlobal, monacoInstance)) return
+  if (!monacoGlobal?.languages) return
+  if (inlineDebugProviders.length > 0) return
+
+  const languages = ['python', 'javascript', 'typescript', 'plaintext']
+  const provider = {
+    provideInlineCompletions(model, position) {
+      const line = model.getLineContent(position.lineNumber)
+      const prefix = line.slice(0, Math.max(0, position.column - 1))
+      if (!/\bpri$/i.test(prefix)) {
+        return { items: [], dispose: () => {} }
+      }
+
+      const range = new monacoGlobal.Range(
+        position.lineNumber,
+        position.column,
+        position.lineNumber,
+        position.column
+      )
+
+      return {
+        items: [
+          {
+            insertText: 'nt("hello, inline!")',
+            range
+          }
+        ],
+        dispose: () => {}
+      }
+    },
+    freeInlineCompletions: () => {}
+  }
+
+  inlineDebugProviders = languages.map((lang) =>
+    monacoGlobal.languages.registerInlineCompletionsProvider(lang, provider)
+  )
+
+  console.debug('[Inline][Debug] Mock provider已注册', languages)
+}
+
+function disposeInlineDebugProviders() {
+  if (!inlineDebugProviders.length) return
+  inlineDebugProviders.forEach((d) => d?.dispose?.())
+  inlineDebugProviders = []
+  console.debug('[Inline][Debug] Mock provider已注销')
+}
+
 // 文件编辑锁定状态
 const fileEditLocked = ref(true) // 默认为只读模式
 const hasUnsavedChanges = ref(false) // 是否有未保存的更改
@@ -1268,7 +1363,7 @@ function onEditorMounted(editor, monaco) {
   if (!editor) return
   console.log('Monaco编辑器正在挂载')
 
-  monacoGlobal = monaco || editor.$monaco
+  resolveMonacoGlobal(monaco, editor)
   monacoInstance = editor
   monacoReady = true
   console.log('Monaco编辑器初始化完成')
@@ -1277,23 +1372,23 @@ function onEditorMounted(editor, monaco) {
     theme: currentTheme.value,
     readOnly: fileEditLocked.value,
     suggestOnTriggerCharacters: true,
-    snippetSuggestions: 'inline'
+    snippetSuggestions: 'inline',
+    inlineSuggest: { enabled: !fileEditLocked.value }
   })
 
-  if (pendingScrollActions.length > 0) {
-    console.log(`执行 ${pendingScrollActions.length} 个缓存的滚动操作`)
-    pendingScrollActions.forEach((action) => action())
-    pendingScrollActions = []
-  }
+  flushPendingScrollActions()
+  ensureInlineDebugProviders()
 
   setupContentChangeListener(editor)
   setupEditorShortcuts(editor)
   refreshInlineCompletionFeature()
+  queueMicrotask(() => refreshInlineCompletionFeature())
+  console.log('[Inline] resolveMonacoGlobal result:', !!monacoGlobal)
 
   const model = editor.getModel?.()
   const langId = model?.getLanguageId?.() || 'plaintext'
 
-  if (monacoGlobal?.languages) {
+  if (resolveMonacoGlobal(monacoGlobal, editor) && monacoGlobal?.languages) {
     monacoGlobal.languages.registerCompletionItemProvider(langId, {
       triggerCharacters: ['.'],
       provideCompletionItems: () => ({
@@ -1308,19 +1403,6 @@ function onEditorMounted(editor, monaco) {
         ]
       })
     })
-
-    if (monacoGlobal.Range) {
-      const deco = editor.deltaDecorations(
-        [],
-        [
-          {
-            range: new monacoGlobal.Range(1, 1, 1, 1),
-            options: { isWholeLine: true, className: 'myLineHighlight' }
-          }
-        ]
-      )
-      editor.onDidDispose(() => editor.deltaDecorations(deco, []))
-    }
   }
 }
 
@@ -1331,7 +1413,7 @@ function inlineFeatureShouldEnable() {
     isCodeFile.value &&
     !fileEditLocked.value
   )
-  console.debug(
+  console.log(
     '[Inline] 状态检查',
     JSON.stringify({
       hasEditor: !!monacoInstance,
@@ -1439,12 +1521,20 @@ function setupInlineCompletionFeature(editor) {
 
   disposeInlineCompletionFeature()
 
+  if (!resolveMonacoGlobal(monacoGlobal, editor)) {
+    console.log('[Inline] 无法获取 monaco 全局对象，跳过注册')
+    return
+  }
+
+  const languageTargets = Array.from(new Set([languageId, 'plaintext']))
   console.debug('[Inline] 注册补全 provider', {
-    languageId,
-    path: currentTab.value?.path || selectedFileName.value
+    languages: languageTargets,
+    path: getActiveFilePath()
   })
 
-  inlineProvDisposable = monacoGlobal.languages.registerInlineCompletionsProvider(languageId, {
+  const RangeCtor = monacoGlobal.Range || monacoApi.Range
+
+  const provider = {
     provideInlineCompletions: async (model, position, context, token) => {
       if (!inlineFeatureShouldEnable()) {
         inlineSession.items = []
@@ -1462,7 +1552,8 @@ function setupInlineCompletionFeature(editor) {
 
       console.debug('[Inline] 请求新的候选', {
         versionId,
-        position
+        position,
+        language: model.getLanguageId()
       })
       inlineSession.lastTriggerVersionId = versionId
 
@@ -1475,8 +1566,8 @@ function setupInlineCompletionFeature(editor) {
       })
 
       const payload = {
-        languageId,
-        filePath: currentTab.value?.path || selectedFileName.value,
+        languageId: model.getLanguageId?.() || languageId,
+        filePath: getActiveFilePath(),
         prefix,
         suffix
       }
@@ -1497,12 +1588,9 @@ function setupInlineCompletionFeature(editor) {
         return { items: [], dispose: () => {} }
       }
 
-      const range = new monacoGlobal.Range(
-        position.lineNumber,
-        position.column,
-        position.lineNumber,
-        position.column
-      )
+      if ((!suggestions || suggestions.length === 0) && inlineMockEnabled()) {
+        suggestions = getMockInlineSuggestions(payload)
+      }
 
       const cleaned = (suggestions || []).filter((text) => typeof text === 'string' && text.length > 0)
 
@@ -1513,7 +1601,12 @@ function setupInlineCompletionFeature(editor) {
 
       inlineSession.items = cleaned.map((text) => ({
         insertText: normalizeIndent(text, model, position),
-        range
+        range: new RangeCtor(
+          position.lineNumber,
+          position.column,
+          position.lineNumber,
+          position.column
+        )
       }))
       inlineSession.idx = 0
 
@@ -1525,15 +1618,21 @@ function setupInlineCompletionFeature(editor) {
       return { items: inlineSession.items, dispose: () => {} }
     },
     freeInlineCompletions: () => {}
-  })
+  }
+
+  const disposers = languageTargets.map((lang) =>
+    monacoGlobal.languages.registerInlineCompletionsProvider(lang, provider)
+  )
+  inlineProvDisposable = {
+    dispose: () => disposers.forEach((d) => d?.dispose?.())
+  }
 
   const softTrigger = () => {
     clearTimeout(inlineTriggerTimer)
     inlineTriggerTimer = setTimeout(() => {
       if (!inlineFeatureShouldEnable()) return
       console.debug('[Inline] 触发 provider 检查')
-      const controller = editor.getContribution('editor.contrib.inlineCompletionsController')
-      controller?.trigger?.()
+      editor.trigger('inline', 'editor.action.inlineSuggest.trigger', {})
     }, 220)
   }
 
@@ -1591,17 +1690,19 @@ function setupInlineCompletionFeature(editor) {
 }
 
 function refreshInlineCompletionFeature() {
+  resolveMonacoGlobal(monacoGlobal, monacoInstance)
   if (!monacoInstance || !monacoGlobal) {
-    console.debug('[Inline] 刷新：缺少编辑器实例，直接释放')
+    console.log('[Inline] 刷新：缺少编辑器实例，直接释放')
     disposeInlineCompletionFeature()
     return
   }
   if (!inlineFeatureShouldEnable()) {
-    console.debug('[Inline] 刷新：当前条件不满足，释放资源')
+    console.log('[Inline] 刷新：当前条件不满足，释放资源')
     disposeInlineCompletionFeature()
     return
   }
-  console.debug('[Inline] 刷新：条件满足，准备启用')
+  console.log('[Inline] 刷新：条件满足，准备启用')
+  ensureInlineDebugProviders()
   setupInlineCompletionFeature(monacoInstance)
 }
 
@@ -1705,7 +1806,7 @@ function setupEditorShortcuts(editor) {
 
 // 保存当前文件
 async function saveCurrentFile() {
-  if (fileEditLocked.value || !selectedFileName.value || !fileContent.value) {
+  if (fileEditLocked.value || !selectedFileName.value) {
     store.dispatch('snackbar/showSnackbar', {
       message: '无法保存：文件处于只读模式或没有内容',
       color: 'warning'
@@ -1715,7 +1816,7 @@ async function saveCurrentFile() {
 
   try {
     isAutoSaving.value = true
-    const currentFilePath = currentTab.value?.path || selectedFileName.value
+    const currentFilePath = getActiveFilePath()
 
     // 保存文件到磁盘
     await window.electron.saveFile(currentFilePath, fileContent.value, { encoding: 'utf-8' })
@@ -1747,6 +1848,27 @@ function getFileLanguage(filename) {
   const ext = window.electron.path.extname(filename).slice(1).toLowerCase()
 
   return languageMap[ext] || 'shell'
+}
+
+function ensureEditorModelLanguage(filePath) {
+  if (!monacoInstance || !monacoGlobal?.editor || !filePath) return
+  resolveMonacoGlobal(null, monacoInstance)
+  if (!monacoGlobal?.editor) return
+  const model = monacoInstance.getModel?.()
+  if (!model) return
+
+  const filename = window.electron.path.basename(filePath)
+  const languageId = getFileLanguage(filename)
+
+  if (languageId && model.getLanguageId?.() !== languageId) {
+    try {
+      monacoGlobal.editor.setModelLanguage(model, languageId)
+      console.debug('[Inline] 已将模型语言切换为', languageId)
+      refreshInlineCompletionFeature()
+    } catch (error) {
+      console.warn('[Inline] 设置模型语言失败', error)
+    }
+  }
 }
 
 // 可选的亮色主题列表
@@ -1975,7 +2097,9 @@ onUnmounted(() => {
     console.log('[FileBrowser] 主题观察器已清理')
   }
 
+  clearFunctionHighlight()
   disposeInlineCompletionFeature()
+  disposeInlineDebugProviders()
   inlineKeybindingsRegistered = false
 })
 
@@ -2081,6 +2205,7 @@ const breadcrumbs = ref([])
 const currentTab = ref(null)
 const fileContent = ref('')
 const selectedFileName = ref('')
+const selectedFilePath = ref('')
 const renderedDocx = ref('')
 const renderedXlsx = ref('')
 const selectedFileUrl = ref('')
@@ -2402,12 +2527,17 @@ const md = new MarkdownIt({
 const isCodeFile = ref(false)
 
 // 更新isCodeFile状态的函数
+function getActiveFilePath() {
+  if (currentTab.value?.path) return currentTab.value.path
+  if (selectedFilePath.value) return selectedFilePath.value
+  if (selectedFileName.value && newRootPath.value) {
+    return window.electron.path.resolve(newRootPath.value, selectedFileName.value)
+  }
+  return ''
+}
+
 async function updateIsCodeFile() {
-  const absPath =
-    currentTab.value?.path ||
-    (selectedFileName.value && newRootPath.value
-      ? window.electron.path.resolve(newRootPath.value, selectedFileName.value)
-      : '')
+  const absPath = getActiveFilePath()
 
   if (!absPath) {
     isCodeFile.value = false
@@ -2548,6 +2678,7 @@ function onPathSelectionChanged(newPath) {
     renderedXlsx.value = ''
     selectedFileUrl.value = ''
     selectedFileName.value = ''
+    selectedFilePath.value = ''
     updateIsCodeFile() // 更新代码文件状态
   } else {
     // 用户清除了路径选择（包括 undefined/null/空字符串）
@@ -2559,6 +2690,7 @@ function onPathSelectionChanged(newPath) {
     renderedXlsx.value = ''
     selectedFileUrl.value = ''
     selectedFileName.value = ''
+    selectedFilePath.value = ''
     updateIsCodeFile() // 更新代码文件状态
   }
   showLeftPanel.value = true
@@ -2671,6 +2803,7 @@ async function loadFileByType(selectedPath) {
 
 function updateFileState(selectedPath, updates) {
   selectedFileName.value = window.electron.path.basename(selectedPath)
+  selectedFilePath.value = selectedPath
   updateIsCodeFile() // 更新代码文件状态
   Object.keys(updates).forEach((key) => {
     if (key === 'fileContent') {
@@ -2684,8 +2817,19 @@ function updateFileState(selectedPath, updates) {
     }
   })
 
+  clearFunctionHighlight()
+
   // 加载代码索引（异步执行，不阻塞界面）
   nextTick(() => {
+    if (selectedPath && monacoInstance) {
+      ensureEditorModelLanguage(selectedPath)
+      monacoInstance.updateOptions({
+        readOnly: fileEditLocked.value,
+        inlineSuggest: { enabled: !fileEditLocked.value }
+      })
+      refreshInlineCompletionFeature()
+    }
+
     if (isCodeFile.value && selectedPath) {
       loadCodeIndex(selectedPath)
       // 同时加载 AI 描述
@@ -2699,12 +2843,24 @@ function updateFileState(selectedPath, updates) {
 
 function restoreState(tab) {
   selectedFileName.value = tab.selectedFileName || window.electron.path.basename(tab.path)
+  selectedFilePath.value = tab.path || ''
   updateIsCodeFile() // 更新代码文件状态
   fileContent.value = tab.fileContent || ''
   renderedDocx.value = tab.renderedDocx || ''
   renderedXlsx.value = tab.renderedXlsx || ''
   selectedFileUrl.value = tab.selectedFileUrl || ''
   breadcrumbs.value = tab.breadcrumbs || []
+
+  clearFunctionHighlight()
+
+  if (tab.path && monacoInstance) {
+    ensureEditorModelLanguage(tab.path)
+    monacoInstance.updateOptions({
+      readOnly: fileEditLocked.value,
+      inlineSuggest: { enabled: !fileEditLocked.value }
+    })
+    refreshInlineCompletionFeature()
+  }
 
   // 如果是代码文件，加载代码索引和 AI 描述
   if (isCodeFile.value && tab.path) {
@@ -2863,7 +3019,7 @@ async function processLocalImages() {
   try {
     // 获取当前文件所在目录
     // const path = window.electron.path
-    const currentFilePath = currentTab.value?.path
+    const currentFilePath = getActiveFilePath()
     if (!currentFilePath) return
 
     const markdownDir = window.electron.path.dirname(currentFilePath)
@@ -3375,6 +3531,7 @@ watch(
     renderedXlsx.value = ''
     selectedFileUrl.value = ''
     selectedFileName.value = ''
+    selectedFilePath.value = ''
     updateIsCodeFile() // 更新代码文件状态
 
     if (newPath) {
@@ -5027,14 +5184,20 @@ async function toggleFileLock() {
 
   // 更新Monaco编辑器的只读状态
   monacoOptions.readOnly = fileEditLocked.value
+  monacoOptions.inlineSuggest = { enabled: !fileEditLocked.value }
 
   if (monacoInstance) {
-    monacoInstance.updateOptions({ readOnly: fileEditLocked.value })
+    monacoInstance.updateOptions({
+      readOnly: fileEditLocked.value,
+      inlineSuggest: { enabled: !fileEditLocked.value }
+    })
   }
+
+  refreshInlineCompletionFeature()
 
   // 如果切换到编辑模式，保存当前文件状态到历史
   if (!fileEditLocked.value && selectedFileName.value && fileContent.value) {
-    const currentFilePath = currentTab.value?.path || selectedFileName.value
+    const currentFilePath = getActiveFilePath()
     await saveToHistory(currentFilePath, fileContent.value, '切换到编辑模式')
   }
 }
@@ -5045,7 +5208,7 @@ async function toggleTimeline() {
 
   if (showTimeline.value && selectedFileName.value && fileContent.value) {
     // 获取当前文件的完整路径
-    const currentFilePath = currentTab.value?.path || selectedFileName.value
+    const currentFilePath = getActiveFilePath()
     await loadFileHistory(currentFilePath)
   }
 }
@@ -5223,7 +5386,7 @@ async function restoreToHistoryVersion(index) {
         }
 
         // 只有在内容确实不同时才保存到历史
-        const currentFilePath = currentTab.value?.path || selectedFileName.value
+        const currentFilePath = getActiveFilePath()
 
         // 检查是否真的需要保存（避免重复内容）
         const isDuplicate = await fileHistoryDB.isDuplicateContent(
@@ -5343,7 +5506,7 @@ async function handleContentChange() {
     // 设置新的定时器，3秒后保存
     saveHistoryTimer = setTimeout(async () => {
       if (fileContent.value && !isRestoringHistory) {
-        const currentFilePath = currentTab.value?.path || selectedFileName.value
+        const currentFilePath = getActiveFilePath()
         await saveToHistory(currentFilePath, fileContent.value, '自动保存')
         // 自动保存后仍然有未保存的更改（只是保存到历史，未保存到磁盘）
         // hasUnsavedChanges.value = true 保持为 true
@@ -5480,6 +5643,7 @@ function jumpToResult(index) {
   if (!monacoReady) {
     console.log(`Monaco编辑器尚未准备好，缓存跳转操作到索引 ${index}`)
     pendingScrollActions.push(() => jumpToResult(index))
+    queueMicrotask(() => flushPendingScrollActions())
     return
   }
 
@@ -5497,6 +5661,102 @@ function jumpToResult(index) {
 
   // 选中文本
   monacoInstance.setSelection(match.range)
+}
+
+// 处理函数索引点击：高亮并滚动到指定行
+function handleFunctionSelect(functionItem) {
+  if (!functionItem) return
+
+  const startLine = Number(functionItem.start_line) || 1
+  const endLine = Number(functionItem.end_line) || startLine
+
+  console.log('[FileBrowser][FunctionSelect] Triggered', {
+    name: functionItem.name,
+    startLine,
+    endLine,
+    monacoReady,
+    hasInstance: !!monacoInstance,
+    hasMonaco: !!monacoGlobal
+  })
+
+  const runHighlight = () => {
+    if (!monacoInstance) {
+      console.warn('[FileBrowser][FunctionSelect] Monaco实例不可用，无法定位函数', {
+        hasInstance: !!monacoInstance,
+        hasMonaco: !!monacoGlobal
+      })
+      return
+    }
+
+    const model = monacoInstance.getModel?.()
+    if (!model) {
+      console.warn('[FileBrowser][FunctionSelect] Monaco模型不可用，无法定位函数')
+      return
+    }
+
+    const maxLine = model.getLineCount()
+    const safeStart = Math.min(Math.max(1, startLine), maxLine)
+    const safeEnd = Math.min(Math.max(safeStart, endLine), maxLine)
+    const startColumn = 1
+    const endColumn = model.getLineMaxColumn(safeEnd)
+
+    const range = {
+      startLineNumber: safeStart,
+      startColumn,
+      endLineNumber: safeEnd,
+      endColumn
+    }
+
+    console.log('[FileBrowser][FunctionSelect] Applying highlight', {
+      safeStart,
+      safeEnd,
+      startColumn,
+      endColumn
+    })
+
+    functionHighlightDecorations = monacoInstance.deltaDecorations(functionHighlightDecorations, [
+      {
+        range,
+        options: {
+          isWholeLine: true,
+          className: 'monaco-function-highlight',
+          linesDecorationsClassName: 'monaco-function-highlight-margin'
+        }
+      }
+    ])
+
+    console.log('[FileBrowser][FunctionSelect] Highlight applied', {
+      decorationCount: functionHighlightDecorations.length
+    })
+
+    monacoInstance.revealRangeInCenter(range)
+    monacoInstance.setSelection(range)
+    monacoInstance.focus()
+  }
+
+  if (!monacoReady || !monacoInstance) {
+    console.log('[FileBrowser][FunctionSelect] Monaco未就绪，加入待执行队列')
+    pendingScrollActions.push(runHighlight)
+    console.log('[FileBrowser][FunctionSelect] 当前待执行队列长度', pendingScrollActions.length)
+    queueMicrotask(() => flushPendingScrollActions())
+    return
+  }
+
+  console.log('[FileBrowser][FunctionSelect] Monaco已就绪，直接执行定位')
+  runHighlight()
+}
+
+function clearFunctionHighlight() {
+  if (monacoInstance && functionHighlightDecorations.length) {
+    console.log('[FileBrowser][FunctionSelect] 清除函数高亮', {
+      decorationCount: functionHighlightDecorations.length
+    })
+    functionHighlightDecorations = monacoInstance.deltaDecorations(
+      functionHighlightDecorations,
+      []
+    )
+  }
+  functionHighlightDecorations = []
 }
 
 // 查找下一个结果
@@ -5597,9 +5857,8 @@ async function confirmCreateFile() {
       }
     } else {
       // 从其他方式触发（如快捷键）
-      currentDir = currentTab.value?.path
-        ? window.electron.path.dirname(currentTab.value.path)
-        : newRootPath.value
+      const activePath = getActiveFilePath()
+      currentDir = activePath ? window.electron.path.dirname(activePath) : newRootPath.value
     }
 
     const newFilePath = window.electron.path.join(currentDir, newFileName.value)
@@ -5654,9 +5913,8 @@ async function confirmCreateFolder() {
       }
     } else {
       // 从其他方式触发（如快捷键）
-      currentDir = currentTab.value?.path
-        ? window.electron.path.dirname(currentTab.value.path)
-        : newRootPath.value
+      const activePath = getActiveFilePath()
+      currentDir = activePath ? window.electron.path.dirname(activePath) : newRootPath.value
     }
 
     const newFolderPath = window.electron.path.join(currentDir, newFolderName.value)
@@ -6388,6 +6646,7 @@ function closeAllTabs() {
   activeTab.value = -1
   fileContent.value = ''
   selectedFileName.value = ''
+  selectedFilePath.value = ''
 }
 </script>
 
@@ -6454,6 +6713,18 @@ function closeAllTabs() {
   background-color: rgba(255, 165, 0, 0.4);
   border-radius: 2px;
   padding: 1px;
+}
+
+:deep(.monaco-editor .monaco-function-highlight) {
+  background-color: rgba(56, 189, 248, 0.25);
+}
+
+:deep(.v-theme--dark .monaco-editor .monaco-function-highlight) {
+  background-color: rgba(56, 189, 248, 0.35);
+}
+
+:deep(.monaco-editor .monaco-function-highlight-margin) {
+  border-left: 3px solid rgba(56, 189, 248, 0.9);
 }
 
 /* 搜索结果文件夹样式 */
