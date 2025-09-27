@@ -217,21 +217,9 @@
     </div>
     <!-- 主体区域：条件渲染 router-view 或加载状态 -->
     <v-main class="custom-main">
-      <!-- 标签页切换loading覆盖层 -->
-      <div v-if="isTabSwitching" class="tab-switching-overlay">
-        <div class="tab-switching-content">
-          <v-progress-circular
-            indeterminate
-            size="32"
-            color="primary"
-            class="mb-3"
-          ></v-progress-circular>
-        </div>
-      </div>
-
       <!-- 服务未准备就绪时显示加载状态 -->
       <div
-        v-else-if="!servicesReady && !isStandalonePage && !isBypassLoadingPage"
+        v-if="!servicesReady && !isStandalonePage && !isBypassLoadingPage"
         class="loading-container"
       >
         <div class="loading-content">
@@ -335,6 +323,18 @@
             </KeepAlive>
           </Suspense>
         </RouterView>
+      </div>
+
+      <!-- 标签页切换loading覆盖层 -->
+      <div v-if="isTabSwitching" class="tab-switching-overlay">
+        <div class="tab-switching-content">
+          <v-progress-circular
+            indeterminate
+            size="32"
+            color="primary"
+            class="mb-3"
+          ></v-progress-circular>
+        </div>
       </div>
       <v-snackbar
         v-model="showConfigSnackbar"
@@ -957,32 +957,25 @@ export default {
       serviceLogListening: false,
       navItems: [
         { title: '快速开始', to: '/start', icon: 'mdi-home' },
+        { title: '代码视窗', to: '/finder', icon: 'mdi-code-block-tags' },
         { title: '脉络感知', to: '/module-graphs', icon: 'mdi-chart-bar-stacked' },
         { title: '空间透镜', to: '/space', icon: 'mdi-telescope' },
         { title: '深度搜索', to: '/search', icon: 'mdi-book-search' },
         { title: '文件枢纽', to: '/report', icon: 'mdi-microsoft-word' },
         { title: '提交审查', to: '/commits/history', icon: 'mdi-github' },
         // { title: '代码记忆', to: '/memory', icon: 'mdi-brain' },
-        { title: '代码视窗', to: '/finder', icon: 'mdi-code-block-tags' },
-        { title: '推送机器人', to: '/sender', icon: 'mdi-robot' },
         // { title: "Ant Design 演示", to: "/ant-design-demo", icon: "mdi-palette" },
         // { title: 'Monaco测试', to: '/monaco-demo', icon: 'mdi-code-braces' },
-        {
-          title: '代码管理',
-          icon: 'mdi-source-repository',
-          expanded: false,
-          children: [
-            { title: '仓库', to: '/repo', icon: 'mdi-github' },
-            { title: '上下文索引', to: '/scan', icon: 'mdi-credit-card-scan' }
-          ]
-        },
         {
           title: '配置管理',
           icon: 'mdi-cogs',
           expanded: false,
           children: [
+            { title: '仓库', to: '/repo', icon: 'mdi-github' },
+            { title: '上下文索引', to: '/scan', icon: 'mdi-credit-card-scan' },
             { title: '模型', to: '/model', icon: 'mdi-cards-playing-club-multiple-outline' },
-            { title: '智能体', to: '/agent', icon: 'mdi-robot-happy-outline' }
+            { title: '智能体', to: '/agent', icon: 'mdi-robot-happy-outline' },
+            { title: '推送机器人', to: '/sender', icon: 'mdi-robot' }
           ]
         }
         // { title: 'IDE (研究预览版)', to: '/ide', icon: 'mdi-code-greater-than', standalone: true }
@@ -3576,6 +3569,10 @@ export default {
   v-btn {
     -webkit-app-region: no-drag;
   }
+}
+
+.custom-main {
+  position: relative;
 }
 
 /* 隐藏所有滚动条 */
