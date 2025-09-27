@@ -171,16 +171,6 @@
           </v-btn>
         </div>
         <div class="tabs-scroll-wrapper">
-          <v-btn
-            icon
-            size="small"
-            variant="text"
-            class="mr-1 no-drag-region"
-            :disabled="!tabsCanScrollPrev"
-            @click="pageTabs('prev')"
-          >
-            <v-icon size="small">mdi-chevron-left</v-icon>
-          </v-btn>
           <div class="tabs-viewport">
             <v-tabs
               v-if="openTabs.length > 0"
@@ -216,16 +206,6 @@
               </v-tab>
             </v-tabs>
           </div>
-          <v-btn
-            icon
-            size="small"
-            variant="text"
-            class="ml-1 no-drag-region"
-            :disabled="!tabsCanScrollNext"
-            @click="pageTabs('next')"
-          >
-            <v-icon size="small">mdi-chevron-right</v-icon>
-          </v-btn>
         </div>
         <div v-if="openTabs.length === 0" class="empty-tabs">
           <span class="text-caption text-medium-emphasis">暂无打开的页面</span>
@@ -237,9 +217,21 @@
     </div>
     <!-- 主体区域：条件渲染 router-view 或加载状态 -->
     <v-main class="custom-main">
+      <!-- 标签页切换loading覆盖层 -->
+      <div v-if="isTabSwitching" class="tab-switching-overlay">
+        <div class="tab-switching-content">
+          <v-progress-circular
+            indeterminate
+            size="32"
+            color="primary"
+            class="mb-3"
+          ></v-progress-circular>
+        </div>
+      </div>
+
       <!-- 服务未准备就绪时显示加载状态 -->
       <div
-        v-if="!servicesReady && !isStandalonePage && !isBypassLoadingPage"
+        v-else-if="!servicesReady && !isStandalonePage && !isBypassLoadingPage"
         class="loading-container"
       >
         <div class="loading-content">
@@ -331,13 +323,19 @@
       </div>
 
       <!-- 服务准备就绪或独立页面时显示正常内容 -->
-      <RouterView v-else v-slot="{ Component }">
-        <Suspense>
-          <KeepAlive>
-            <component :is="Component" :key="viewCacheKey" />
-          </KeepAlive>
-        </Suspense>
-      </RouterView>
+      <div
+        v-else
+        class="router-view-container"
+        :style="{ visibility: isTabSwitching ? 'hidden' : 'visible' }"
+      >
+        <RouterView v-slot="{ Component }">
+          <Suspense>
+            <KeepAlive>
+              <component :is="Component" :key="viewCacheKey" />
+            </KeepAlive>
+          </Suspense>
+        </RouterView>
+      </div>
       <v-snackbar
         v-model="showConfigSnackbar"
         :timeout="15000"
@@ -932,6 +930,7 @@ export default {
       tabsCanScrollNext: false,
       activeTabIndex: 0, // 当前激活的标签页索引
       tabIdCounter: 0, // 标签页ID计数器
+      isTabSwitching: false, // 标签页切换loading状态
       // 健康状态枚举：支持 "正在重启"、"已关闭"、"已启动"
       toggleAppTip: '强制关闭核心服务',
       appHealthState: '正在重启',
@@ -1040,7 +1039,9 @@ export default {
       dialogNonce: 0,
       // 标签页会话缓存相关
       sessionSaveTimer: null,
-      lastSaveData: null
+      lastSaveData: null,
+      // 标签页状态缓存
+      tabStates: new Map() // 存储每个标签页的状态数据
     }
   },
   computed: {
@@ -1213,6 +1214,10 @@ export default {
 
         console.log('收到新增标签页事件:', { route, title })
 
+        // 显示loading状态
+        this.isTabSwitching = true
+        console.log('新增标签页 - 显示loading状态')
+
         // 创建新标签页
         const newTab = {
           id: ++this.tabIdCounter,
@@ -1228,7 +1233,21 @@ export default {
         this.lastNavigatedTabId = newTab.id
 
         // 跳转到新页面
-        this.$router.push(route)
+        this.$router
+          .push(route)
+          .then(() => {
+            // 路由跳转完成后，等待页面渲染完成再隐藏loading
+            this.$nextTick(() => {
+              setTimeout(() => {
+                this.isTabSwitching = false
+                console.log('新增标签页 - 隐藏loading状态')
+              }, 100)
+            })
+          })
+          .catch((err) => {
+            console.error('新增标签页路由跳转失败:', err)
+            this.isTabSwitching = false
+          })
 
         // 自动保存标签页会话
         this.debouncedSaveTabSession()
@@ -1236,6 +1255,7 @@ export default {
         console.log('新增标签页成功:', newTab)
       } catch (err) {
         console.error('新增标签页失败:', err)
+        this.isTabSwitching = false
       }
     },
 
@@ -1267,7 +1287,7 @@ export default {
             const s = decodeURIComponent(p)
             const segs = s.split(/[/\\]/).filter(Boolean)
             return segs[segs.length - 1] || s
-          } catch (error) {
+          } catch {
             return p
           }
         }
@@ -1289,7 +1309,7 @@ export default {
           return extra ? `${base} · ${extra}` : base
         }
         return base
-      } catch (error) {
+      } catch {
         return route.meta?.title || route.name || '页面'
       }
     },
@@ -1486,6 +1506,10 @@ export default {
 
     // 打开新标签页（允许重复路由）
     openTab(item) {
+      // 显示loading状态
+      this.isTabSwitching = true
+      console.log('打开标签页 - 显示loading状态')
+
       const newTab = {
         id: ++this.tabIdCounter,
         title: item.title,
@@ -1500,7 +1524,21 @@ export default {
       this.lastNavigatedTabId = newTab.id
 
       // 跳转到新页面（路由相同也可重复打开）
-      this.$router.push(item.to)
+      this.$router
+        .push(item.to)
+        .then(() => {
+          // 路由跳转完成后，等待页面渲染完成再隐藏loading
+          this.$nextTick(() => {
+            setTimeout(() => {
+              this.isTabSwitching = false
+              console.log('打开标签页 - 隐藏loading状态')
+            }, 100)
+          })
+        })
+        .catch((err) => {
+          console.error('打开标签页路由跳转失败:', err)
+          this.isTabSwitching = false
+        })
 
       // 自动保存标签页会话
       this.debouncedSaveTabSession()
@@ -1511,10 +1549,38 @@ export default {
 
     // 切换到指定标签页
     switchToTab(tab) {
+      console.log('[TabSwitch] 开始切换标签页:', tab.title)
+
+      // 保存当前标签页的状态（如果有的话）
+      const currentTab = this.openTabs[this.activeTabIndex]
+      if (currentTab && currentTab.id !== tab.id) {
+        // 这里可以保存当前页面的滚动位置、表单数据等状态
+        // 具体的状态数据需要从各个页面组件中获取
+        console.log(`[TabState] 准备保存当前标签页 ${currentTab.id} 的状态`)
+      }
+
+      // 切换标签页时不显示loading界面，直接进行路由跳转
       this.lastNavigatedTabId = tab.id
       const target = tab.history?.stack?.[tab.history.index] || tab.to
       tab.to = target
-      this.$router.push(target)
+
+      // 直接进行路由跳转，不显示loading
+      this.$router
+        .push(target)
+        .then(() => {
+          console.log('[TabSwitch] 标签页切换完成:', tab.title)
+
+          // 恢复目标标签页的状态（如果有的话）
+          const savedState = this.getTabState(tab.id)
+          if (savedState) {
+            console.log(`[TabState] 恢复标签页 ${tab.id} 的状态:`, savedState)
+            // 这里可以恢复页面的滚动位置、表单数据等状态
+            // 具体的恢复逻辑需要与各个页面组件配合
+          }
+        })
+        .catch(() => {
+          console.log('[TabSwitch] 标签页切换失败')
+        })
 
       // 自动保存标签页会话
       this.debouncedSaveTabSession()
@@ -1553,7 +1619,16 @@ export default {
 
     // 关闭标签页
     closeTab(index) {
+      // 获取要关闭的标签页ID，用于清除状态
+      const tabToClose = this.openTabs[index]
+      const tabId = tabToClose?.id
+
       this.openTabs.splice(index, 1)
+
+      // 清除关闭标签页的状态
+      if (tabId) {
+        this.clearTabState(tabId)
+      }
 
       // 如果关闭的是当前激活的标签页
       if (index === this.activeTabIndex) {
@@ -1920,7 +1995,7 @@ export default {
         const nextBtn = host.querySelector('.v-slide-group__next')
         this.tabsCanScrollPrev = prevBtn ? !prevBtn.hasAttribute('disabled') : false
         this.tabsCanScrollNext = nextBtn ? !nextBtn.hasAttribute('disabled') : false
-      } catch (error) {
+      } catch {
         this.tabsCanScrollPrev = false
         this.tabsCanScrollNext = false
       }
@@ -2439,8 +2514,7 @@ export default {
             owner: ownerName,
             repo: repoName,
             branch: 'main',
-            description: `通过索引导入自动克隆的仓库: ${ownerName}/${repoName}。
-          ${existingRepo.description}`,
+            description: `通过索引导入自动克隆的仓库: ${ownerName}/${repoName}${existingRepo?.description ? `。${existingRepo.description}` : ''}`,
             isPrivate: false,
             token
           })
@@ -3291,6 +3365,54 @@ export default {
       }, 1000) // 1秒防抖延迟
     },
 
+    // 标签页状态管理方法
+    saveTabState(tabId, stateData) {
+      try {
+        console.log(`[TabState] 保存标签页 ${tabId} 的状态:`, stateData)
+        this.tabStates.set(tabId, {
+          ...stateData,
+          timestamp: Date.now()
+        })
+      } catch (error) {
+        console.error(`[TabState] 保存标签页 ${tabId} 状态失败:`, error)
+      }
+    },
+
+    getTabState(tabId) {
+      try {
+        const state = this.tabStates.get(tabId)
+        if (state) {
+          console.log(`[TabState] 获取标签页 ${tabId} 的状态:`, state)
+          return state
+        }
+        console.log(`[TabState] 标签页 ${tabId} 没有保存的状态`)
+        return null
+      } catch (error) {
+        console.error(`[TabState] 获取标签页 ${tabId} 状态失败:`, error)
+        return null
+      }
+    },
+
+    clearTabState(tabId) {
+      try {
+        if (this.tabStates.has(tabId)) {
+          this.tabStates.delete(tabId)
+          console.log(`[TabState] 已清除标签页 ${tabId} 的状态`)
+        }
+      } catch (error) {
+        console.error(`[TabState] 清除标签页 ${tabId} 状态失败:`, error)
+      }
+    },
+
+    clearAllTabStates() {
+      try {
+        this.tabStates.clear()
+        console.log('[TabState] 已清除所有标签页状态')
+      } catch (error) {
+        console.error('[TabState] 清除所有标签页状态失败:', error)
+      }
+    },
+
     // 标签页操作完成后恢复剪切板监听
     onTabOperationComplete() {
       console.log('标签页操作完成，触发剪切板监听恢复')
@@ -3376,7 +3498,7 @@ export default {
         // 自动保存标签页会话
         this.debouncedSaveTabSession()
       }
-    }
+    },
   },
   async mounted() {
     // 首先尝试恢复标签页会话
@@ -3628,6 +3750,29 @@ export default {
   align-items: center;
   min-height: calc(100vh - 64px);
   padding: 24px;
+}
+
+/* 标签页切换loading覆盖层样式 */
+.tab-switching-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(var(--v-theme-surface), 0.9);
+  backdrop-filter: blur(2px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.tab-switching-content {
+  text-align: center;
+  padding: 24px;
+  border-radius: 12px;
+  background-color: rgba(var(--v-theme-surface), 0.95);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
 .loading-content {
@@ -3894,6 +4039,14 @@ export default {
   font-size: 0.7rem;
   margin-left: 2px;
 }
+
+/* RouterView容器样式 */
+.router-view-container {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
 :deep(.v-chip) {
   .theme-chip-text {
     color: #ff6200 !important;
