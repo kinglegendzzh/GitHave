@@ -227,7 +227,7 @@
         <template #item.message="{ item }">
           <v-tooltip interactive>
             <template #activator="{ props }">
-              <span v-bind="props" class="text-truncate" style="max-width: 40%;">{{ omit(item.message,50) }}</span>
+              <span v-bind="props" class="text-truncate" style="max-width: 40%;">{{ omit(item.message,120) }}</span>
             </template>
             <span>{{ item.message }}</span>
           </v-tooltip>

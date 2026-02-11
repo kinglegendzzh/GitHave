@@ -716,7 +716,7 @@ const steps = ref([
       {
         title: '脉络感知',
         icon: 'mdi-sitemap-outline',
-        route: '/module-graphs'
+        value: '/module-graphs'
       },
       {
         title: '提交审查',
@@ -939,7 +939,11 @@ function selectSubStep(step, subStep) {
  */
 async function jumpToRoute(route) {
   console.log('新增标签页跳转:', route)
-  
+  if (!route) {
+    console.warn('新增标签页跳转缺少路由信息')
+    return
+  }
+
   if (route === '/ide') {
     console.log('跳转IDE')
     // 构造要打开的完整 URL
@@ -948,7 +952,7 @@ async function jumpToRoute(route) {
     await window.electron.openNewWindowIDE(url)
     return
   }
-  
+
   if (route === '/onboarding') {
     console.log('跳转新手引导时，清除相关localStorage')
     localStorage.removeItem('onboarding_completed')

@@ -197,11 +197,11 @@
                   <div class="text-caption text-grey-darken-1">一键导入社区优质项目索引</div>
                 </div>
               </div>
-              <div class="text-body-2 mb-3">
+              <!-- <div class="text-body-2 mb-3">
                 • 海量开源项目索引库<br>
                 • 免费下载，即用即得<br>
                 • 社区维护，质量保证
-              </div>
+              </div> -->
             </v-card>
           </v-col>
 
@@ -219,11 +219,11 @@
                   <div class="text-caption text-grey-darken-1">分享索引，赚取丰厚tokens</div>
                 </div>
               </div>
-              <div class="text-body-2 mb-3">
+              <!-- <div class="text-body-2 mb-3">
                 • 分享你的项目索引<br>
                 • 根据热度赚取tokens<br>
                 • 贡献社区，获得收益
-              </div>
+              </div> -->
             </v-card>
           </v-col>
         </v-row>
@@ -851,6 +851,7 @@ watch(currentPage, (val) => {
 
 // GitHave AI 登录相关状态
 const isLoggedIn = ref(false)
+const isProcessingLogin = ref(false)
 const loginExpired = ref(false)
 const jumpToDash = async () => {
   const fmConfigResponse = await getFmConfig()
@@ -882,7 +883,7 @@ const maskedToken = computed(() => {
 })
 
 import { VDataTable } from 'vuetify/components';
-import { listRepos, listFunctions, buildIndex, deleteIndexApi, incrementalIndex, resetIndexApi, getExcludeApi, updateExcludeApi, getModuleGraphTaskStatus, getFmConfig } from "../service/api.js";
+import { listRepos, listFunctions, buildIndex, deleteIndexApi, incrementalIndex, resetIndexApi, getExcludeApi, updateExcludeApi, getModuleGraphTaskStatus, getFmConfig, updateFmConfig, getConfig, updateConfig } from "../service/api.js";
 import { omit } from "../service/str.js";
 import { useStore } from "vuex";
 import ExcludeFileModal from '../components/ExcludeFileModal.vue'
@@ -899,7 +900,7 @@ const show = computed({
 const snackbar = computed(() => store.state.snackbar)
 import { loadRepoProgress, removeRepoProgress, RepoProgress, saveRepoProgress } from "../storage/progress-storage";
 
-const normalizeApiUrl = (url: string) => {
+const normalizeApiUrl = (url) => {
   if (!url) return url
   return url.replace(/^http:\/\/(api\.githave\.com)/i, 'https://$1')
 }
@@ -908,7 +909,7 @@ import TipBanner from "../components/TipBanner.vue";
 const dialogVisible = ref(false);
 const dialogTitle = ref('');
 const dialogMessage = ref('');
-const dialogRepo = ref<any | null>(null);
+const dialogRepo = ref(null);
 const dialogProgress = ref(0);
 const dialogFunctionsTotal = ref(0);
 const dialogScannedCount = ref(0);
@@ -918,7 +919,7 @@ const dialogHasIndex = ref(false);
 const dialogBuildButton = ref('确认构建');
 // 用来控制 Modal 显示，以及记录当前编辑的 repo
 const excludeShow = ref(false);
-const currentRepo = ref<any | null>(null);
+const currentRepo = ref(null);
 // 点击齿轮时调用
 async function openExclude(item) {
   if (!Array.isArray(item.excludeRule)) {
@@ -965,7 +966,7 @@ const headers = [
   { title: '操作', key: 'actions', maxWidth: '500px'},
 ]
 
-const messages: any = ref([
+const messages = ref([
   // {
   //   date: '2025.5.5',
   //   message:
@@ -974,7 +975,7 @@ const messages: any = ref([
   // },
 ])
 
-const repositories: any = ref([]);
+const repositories = ref([]);
 const loading = ref(true);
 const refreshing = ref(false);
 // 搜索相关
@@ -1012,8 +1013,8 @@ const fetchRepositories = async (isRefresh = false) => {
     const repos = response.status === 200 && Array.isArray(response.data) ? response.data.sort((a, b) => b.id - a.id) : response.data;
 
     repositories.value = await Promise.all(
-      repos.map(async (repo: any) => {
-        const { exists, indexing, hasFullIndex, moduleAnalyzing } = await (window as any).electron.checkMemoryFlashStatus(repo.local_path);
+      repos.map(async (repo) => {
+        const { exists, indexing, hasFullIndex, moduleAnalyzing } = await window.electron.checkMemoryFlashStatus(repo.local_path);
         if (moduleAnalyzing) {
           // 二次接口判断确认
           const resp = await getModuleGraphTaskStatus('', repo.local_path);
@@ -1044,7 +1045,7 @@ const fetchRepositories = async (isRefresh = false) => {
             }
             repo.taskData = taskData
             const oldProgress = loadRepoProgress(repo.id);
-              const updatedProgress: RepoProgress = {
+              const updatedProgress = {
                 functionsTotal: oldProgress?.functionsTotal || 0,
                 scannedCount: oldProgress?.scannedCount || 0,
                 indexProgress: oldProgress?.indexProgress || 0,
@@ -1059,7 +1060,7 @@ const fetchRepositories = async (isRefresh = false) => {
 
         // 新：尝试从 localStorage 读取进度
         const saved = loadRepoProgress(repo.id);
-        const fallback: RepoProgress = {
+        const fallback = {
           functionsTotal: 0,
           scannedCount: 0,
           indexProgress: 0,
@@ -1080,7 +1081,7 @@ const fetchRepositories = async (isRefresh = false) => {
           hasFullIndex,
           estimating: false, // 初始化为非估算状态
           totalFileCount,
-        } as any;
+        }
       })
     );
 
@@ -1105,7 +1106,7 @@ const fetchRepositories = async (isRefresh = false) => {
   }
 };
 
-const jumpToModuleGraphs = (repo: any) => {
+const jumpToModuleGraphs = (repo) => {
   // 二次确认
   if (!confirm(`确定要跳转到仓库 ${repo.name} 的脉络感知页面吗？`)) {
     return;
@@ -1119,7 +1120,7 @@ const jumpToModuleGraphs = (repo: any) => {
   })
 }
 
-const clickProgress = async (repo: any) => {
+const clickProgress = async (repo) => {
   // 防止重复点击，如果当前仓库正在估算中则直接返回
   if (repo.loading || repo.estimating) {
     return;
@@ -1132,24 +1133,24 @@ const clickProgress = async (repo: any) => {
   await viewProgress(repo)
 }
 
-const viewProgress = async (repo: any) => {
+const viewProgress = async (repo) => {
   // 设置用于估算的特殊标记，防止自动刷新任务重置 loading 状态
   repo.estimating = true;
   repo.loading = true;
   try {
     const fn = await listFunctions(repo.local_path);
     const fnRes = fn.data;
-    let functionsList: any[] = [];
+    let functionsList = [];
     if (Array.isArray(fnRes.data)) {
       functionsList = fnRes.data;
-    } else if (fnRes.data && Array.isArray((fnRes.data as any).functions)) {
-      functionsList = (fnRes.data as any).functions;
+    } else if (fnRes.data && Array.isArray(fnRes.data.functions)) {
+      functionsList = fnRes.data.functions;
     } else {
       console.warn('Unexpected functions response format:', fnRes.data);
     }
 
     const total   = functionsList.length;
-    const scanned = functionsList.filter((f: any) => f.scan).length;
+    const scanned = functionsList.filter((f) => f.scan).length;
     const progress= total > 0 ? Math.floor((scanned / total) * 100) : 0;
 
     // 更新 UI
@@ -1158,7 +1159,7 @@ const viewProgress = async (repo: any) => {
     // repo.indexProgress   = progress;
 
     // 新：保存到 localStorage
-    const p: RepoProgress = { functionsTotal: total, scannedCount: scanned, indexProgress: progress, totalFileCount: repo.totalFileCount || 0 };
+    const p = { functionsTotal: total, scannedCount: scanned, indexProgress: progress, totalFileCount: repo.totalFileCount || 0 };
     saveRepoProgress(repo.id, p);
     console.log('saveRepoProgress', repo.id, p);
 
@@ -1202,9 +1203,9 @@ const viewProgress = async (repo: any) => {
 
 
 // 检查仓库是否已构建函数索引
-const checkMemoryFlashStatus = async (local_path: string): Promise<boolean> => {
+const checkMemoryFlashStatus = async (local_path) => {
   try {
-    const { exists, indexing } = await (window as any).electron.checkMemoryFlashStatus(local_path)
+    const { exists, indexing } = await window.electron.checkMemoryFlashStatus(local_path)
     console.log(`仓库 ${local_path} 函数索引状态:`, exists);
     return exists;
   } catch (error) {
@@ -1214,18 +1215,18 @@ const checkMemoryFlashStatus = async (local_path: string): Promise<boolean> => {
 };
 
 // 构建函数索引
-const buildMemoryFlash = async (repo: any) => {
+const buildMemoryFlash = async (repo) => {
   try {
     // 1. 检查是否已构建函数索引
-    const { exists, indexing } = await (window as any).electron.checkMemoryFlashStatus(repo.local_path);
+    const { exists, indexing } = await window.electron.checkMemoryFlashStatus(repo.local_path);
     dialogHasIndex.value = exists;
     console.log('hasIndex', exists);
 
     // 2. 获取函数总量，判断仓库大小
-    let total: number = 0
-    let scanned: number = 0
-    let progress: number = 0
-    let saved: RepoProgress | null = loadRepoProgress(repo.id);
+    let total = 0
+    let scanned = 0
+    let progress = 0
+    let saved = loadRepoProgress(repo.id);
     if (saved == null) {
       console.log('从 API 获取进度');
       await store.dispatch('snackbar/showSnackbar', {
@@ -1321,7 +1322,7 @@ const confirmBuildIndex = async () => {
   if (!dialogRepo.value) return;
 
   try {
-    const { exists, indexing } = await (window as any).electron.checkMemoryFlashStatus(dialogRepo.value.local_path);
+    const { exists, indexing } = await window.electron.checkMemoryFlashStatus(dialogRepo.value.local_path);
     dialogVisible.value = false
     console.log('if should rebuild', indexing, dialogProgress.value)
     if (!Array.isArray(dialogRepo.value.excludeRule)) {
@@ -1362,7 +1363,7 @@ const confirmBuildIndex = async () => {
     dialogRepo.value.resetText = '重置索引';
     dialogRepo.value.resetIcon = 'mdi-backspace-outline';
     // 更新状态
-    const index = repositories.value.findIndex(r => r.id === dialogRepo.value!.id);
+    const index = repositories.value.findIndex(r => r.id === dialogRepo.value.id);
     if (index !== -1) {
       repositories.value[index].hasMemoryFlash = true;
     }
@@ -1377,7 +1378,7 @@ const cancelBuildIndex = () => {
   dialogVisible.value = false;
 };
 
-async function deleteRepo(repo: any) {
+async function deleteRepo(repo) {
   await deleteIndexApi(repo.local_path);
   // …从 repositories.value 中移除…
   removeRepoProgress(repo.id);
@@ -1385,7 +1386,7 @@ async function deleteRepo(repo: any) {
   await fetchRepositories()
 }
 
-async function resetClick(repo: any) {
+async function resetClick(repo) {
   if (repo.indexing) {
     const confirmed = window.confirm(`确定要停止构建吗？`)
     if (!confirmed) return
@@ -1397,7 +1398,7 @@ async function resetClick(repo: any) {
   await fetchRepositories()
 }
 
-async function deleteClick(repo: any) {
+async function deleteClick(repo) {
   const confirmed = window.confirm(`确定清除“${repo.name}”构建的全部内容吗？`)
   if (!confirmed) return
   await deleteRepo(repo)
@@ -1428,22 +1429,22 @@ const jumpToRepo = async () => {
 }
 
 
-const exportMemoryFlash = async (repo: any) => {
+const exportMemoryFlash = async (repo) => {
   try {
     // 二次确认
     const confirmed = window.confirm(`确定要导出“${repo.name}”的函数索引吗？`)
     if (!confirmed) return
-    const path = await (window as any).electron.path
+    const path = await window.electron.path
     repo.loading = true;
     const tarGzFile = path.join(repo.local_path, `${repo.name}.gitgo.tar.gz`);
-    const {success, message} = await (window as any).electron.tarGzFiles(path.join(repo.local_path, '.gitgo'), tarGzFile);
+    const {success, message} = await window.electron.tarGzFiles(path.join(repo.local_path, '.gitgo'), tarGzFile);
     if (success) {
       store.dispatch('snackbar/showSnackbar', {
         message: `导出函数索引成功: ${tarGzFile}`,
         color: 'success'
       });
       // 跳转至文件夹
-      (window as any).electron.shell.openPath(path.dirname(tarGzFile));
+      window.electron.shell.openPath(path.dirname(tarGzFile));
     } else {
       store.dispatch('snackbar/showSnackbar', {
         message: `导出函数索引失败: ${message}`,
@@ -1458,7 +1459,7 @@ const exportMemoryFlash = async (repo: any) => {
 };
 
 // 定时器 ID
-let intervalId: NodeJS.Timeout | undefined = undefined;
+let intervalId = undefined;
 
 // 定时任务：每5秒刷新一次
 const startAutoRefresh = () => {
@@ -1519,7 +1520,7 @@ const startAutoRefresh = () => {
           const currentRepo = repositories.value[repoIndex];
 
           // 优先检查 hasFullIndex
-          const status = await (window as any).electron.checkMemoryFlashStatus(repo.local_path);
+          const status = await window.electron.checkMemoryFlashStatus(repo.local_path);
           if (status.moduleAnalyzing) {
             // 二次接口判断确认
             const resp = await getModuleGraphTaskStatus('', repo.local_path);
@@ -1573,7 +1574,7 @@ const startAutoRefresh = () => {
               }
               currentRepo.taskData = taskData
               const oldProgress = loadRepoProgress(repo.id);
-              const updatedProgress: RepoProgress = {
+              const updatedProgress = {
                 functionsTotal: oldProgress?.functionsTotal || 0,
                 scannedCount: oldProgress?.scannedCount || 0,
                 indexProgress: oldProgress?.indexProgress || 0,
@@ -1689,7 +1690,7 @@ onBeforeRouteLeave((to, from, next) => {
 
 
 // GitHave AI 登录相关方法
-const copyToClipboard = async (text: string) => {
+const copyToClipboard = async (text) => {
   if (!text) return
   try {
     await navigator.clipboard.writeText(text)
@@ -1717,6 +1718,11 @@ const checkGithaveLoginStatus = async () => {
           loginTime: userData.loginTime || 0,
           verified: userData.verified || false
         })
+        console.info('[MemoryCard] GitHave 登录有效', {
+          user_id: userData.user_id,
+          username: userData.username,
+          expires: new Date(userData.expires || 0).toISOString()
+        })
         return true
       } else if (userData.expires <= Date.now()) {
         localStorage.removeItem('githave_login_data')
@@ -1730,6 +1736,11 @@ const checkGithaveLoginStatus = async () => {
           expires: userData.expires || 0,
           loginTime: userData.loginTime || 0,
           verified: userData.verified || false
+        })
+        console.warn('[MemoryCard] GitHave 登录已过期，已自动登出', {
+          user_id: userData.user_id,
+          username: userData.username,
+          expires: new Date(userData.expires || 0).toISOString()
         })
       }
     }
@@ -1791,10 +1802,16 @@ const loginToGithave = async () => {
 }
 
 const logoutGithave = async () => {
-  const confirmed = window.confirm('确认退出 GitHave 登录？')
+  const confirmed = window.confirm('确认退出 GitHave 登录？\n操作将：\n1) 清除本地缓存中的 GitHave 登录凭证\n2) 更新本地配置，清除 GitHave API Key\n3) 重启服务以应用更改')
   if (!confirmed) return
 
   try {
+    store.dispatch('snackbar/showSnackbar', {
+      message: '正在退出登录并清理配置...',
+      color: 'info'
+    })
+
+    // 1. 清理本地状态
     localStorage.removeItem('githave_login_data')
     isLoggedIn.value = false
     showToken.value = false
@@ -1807,8 +1824,68 @@ const logoutGithave = async () => {
       loginTime: 0,
       verified: false
     })
+
+    // 2. 获取并清理配置
+    const [fmConfigResp, configResp] = await Promise.all([getFmConfig(), getConfig()])
+    const fmConfig = fmConfigResp.data
+    const config = configResp.data
+
+    // 清除 GitHave 相关 API 配置
+    if (fmConfig && fmConfig.default_cloud_model) {
+      fmConfig.default_cloud_model.api = ''
+    }
+    if (fmConfig && fmConfig.embedding_cloud_model) {
+      fmConfig.embedding_cloud_model.api = ''
+    }
+    if (Array.isArray(fmConfig?.model_configs)) {
+      fmConfig.model_configs.forEach((mc) => {
+        if (mc && mc.cloud_model) {
+          mc.cloud_model.api = ''
+        }
+      })
+    }
+    const roles = ['coder', 'chatter', 'officer']
+    if (config && config.custom) {
+      roles.forEach((role) => {
+        if (config.custom[role]) {
+          config.custom[role].api = ''
+        }
+      })
+    }
+
+    // 3. 保存配置
+    await Promise.all([updateConfig(config), updateFmConfig(fmConfig)])
+
+    // 4. 重启服务
     store.dispatch('snackbar/showSnackbar', {
-      message: '已退出 GitHave 登录',
+      message: '正在重启服务以应用更改...',
+      color: 'info'
+    })
+
+    if (window.electron) {
+      await window.electron.stopApp()
+      await window.electron.stopFmHttp()
+      // 等待一点时间确保端口释放
+      await new Promise(resolve => setTimeout(resolve, 2000))
+      
+      const sysConfigResp = await window.electron.sysConfig()
+      await window.electron.startApp(sysConfigResp.configPath)
+
+      const fmConfigResp = await window.electron.fmConfig()
+      await window.electron.startFmHttp(fmConfigResp.configPath)
+    }
+
+    // 退出登录后跳转至模型配置页面
+    const event = new CustomEvent('addNewTab', {
+      detail: {
+        route: '/model',
+        title: '模型配置'
+      }
+    })
+    window.dispatchEvent(event)
+
+    store.dispatch('snackbar/showSnackbar', {
+      message: '已退出 GitHave 登录，并清除了相关 API 配置',
       color: 'success'
     })
   } catch (error) {
@@ -1823,8 +1900,8 @@ const logoutGithave = async () => {
 const openGithaveWebsite = async () => {
   try {
     const websiteUrl = 'http://localhost:3000'
-    if ((window as any).electron && (window as any).electron.shell && (window as any).electron.shell.openExternal) {
-      await (window as any).electron.shell.openExternal(websiteUrl)
+    if (window.electron && window.electron.shell && window.electron.shell.openExternal) {
+      await window.electron.shell.openExternal(websiteUrl)
     } else {
       window.open(websiteUrl, '_blank')
     }
@@ -1839,9 +1916,9 @@ const openGithaveWebsite = async () => {
 
 // 导入索引弹窗相关状态
 const importDialogVisible = ref(false)
-const githubRepositories = ref<any[]>([])
-const selectedRepo = ref<any | null>(null)
-const publicIndexStatus = ref<{[key: number]: boolean | null}>({})
+const githubRepositories = ref([])
+const selectedRepo = ref(null)
+const publicIndexStatus = ref({})
 
 // 排序后的GitHub仓库列表（有公共索引的排在前面）
 const sortedGithubRepositories = computed(() => {
@@ -1859,8 +1936,9 @@ const sortedGithubRepositories = computed(() => {
 })
 
 // 检查仓库是否有公共索引
-const checkPublicIndexStatus = async (repo: any) => {
+const checkPublicIndexStatus = async (repo) => {
   try {
+    console.log('检查公共索引状态:', repo.name);
     const fmConfigResponse = await getFmConfig()
     const apiUrlSimple = normalizeApiUrl(
       fmConfigResponse.data?.api_url_simple || 'http://localhost:5202'
@@ -2404,77 +2482,121 @@ const cancelUploadIndex = () => {
 
 // 协议回调处理
 const handleProtocolCallback = async (event: any) => {
-  // 处理来自MainLayout的登录广播事件
-  const data = event.detail || event
-  console.log('收到登录回调:', data)
-  if (data && data.type === 'githave-auth' && data.success) {
-    // 登录成功，保存用户数据
-    const userData = {
-      user_id: data.user_id || '',
-      username: data.username || '',
-      email: data.email || '',
-      token: data.token || '',
-      expires: data.expires || 0,
-      loginTime: Date.now(),
-      verified: data.verified || false
+  // 防止重复处理登录回调
+  if (isProcessingLogin.value) return
+  isProcessingLogin.value = true
+
+  try {
+    // 处理来自MainLayout的登录广播事件
+    const data = event.detail || event
+    console.log('收到登录回调:', data)
+    if (data && data.type === 'githave-auth' && data.success) {
+      // 登录成功，保存用户数据
+      const userData = {
+        user_id: data.user_id || '',
+        username: data.username || '',
+        email: data.email || '',
+        token: data.token || '',
+        expires: data.expires || 0,
+        loginTime: Date.now(),
+        verified: data.verified || false
+      }
+
+      localStorage.setItem('githave_login_data', JSON.stringify(userData))
+
+      // 强制刷新登录状态
+      console.log('登录成功，开始更新组件状态...')
+
+      // 先清空状态，再重新设置，确保Vue响应式系统能检测到变化
+      isLoggedIn.value = false
+      loginExpired.value = false
+      showToken.value = false
+
+      // 使用nextTick确保状态更新在下个渲染周期生效
+      await nextTick()
+
+      // 更新组件状态
+      isLoggedIn.value = true
+      loginExpired.value = false
+      Object.assign(githaveUser, {
+        user_id: '',
+        username: '',
+        email: '',
+        token: '',
+        expires: 0,
+        loginTime: 0,
+        verified: false
+      })
+
+      // 再次使用nextTick确保前一步状态清空已完成
+      await nextTick()
+
+      // 设置正确的用户数据
+      Object.assign(githaveUser, userData)
+
+      console.log('组件状态更新完成:', {
+        isLoggedIn: isLoggedIn.value,
+        loginExpired: loginExpired.value,
+        username: githaveUser.username
+      })
+
+      // 刷新GitHave AI组件状态（这个可能是多余的，但保险起见保留）
+      await checkGithaveLoginStatus()
+
+      store.dispatch('snackbar/showSnackbar', {
+        message: `GitHave 登录成功，已为你打开「模型配置」页面，请在其中点击订阅模型后生效`,
+        color: 'success'
+      })
+
+      // 刷新仓库列表
+      await fetchRepositories()
+
+      console.log('GitHave 登录成功，准备跳转到模型配置页面进行订阅提示')
+      try {
+        const event = new CustomEvent('addNewTab', {
+          detail: {
+            route: '/model',
+            title: '模型配置'
+          }
+        })
+        window.dispatchEvent(event)
+        console.log('已通过标签系统打开模型配置页面')
+        localStorage.setItem('githave_subscribe_required', '1')
+        const subscribeEvent = new CustomEvent('githave-subscribe-required', {
+          detail: {
+            source: 'memory-card',
+            user_id: userData.user_id,
+            username: userData.username
+          }
+        })
+        window.dispatchEvent(subscribeEvent)
+        console.log('已发送GitHave订阅提示事件')
+      } catch (error) {
+        console.error('通过标签系统打开模型配置页面失败，降级为普通路由跳转:', error)
+        router
+          .push({
+            path: '/model'
+          })
+          .catch((err) => {
+            if (err.name !== 'NavigationDuplicated') {
+              console.error('模型配置页面路由跳转失败:', err)
+            }
+          })
+      }
+
+      console.log('登录回调处理完成')
+    } else if (data && data.type === 'githave-auth' && !data.success) {
+      // 登录失败
+      store.dispatch('snackbar/showSnackbar', {
+        message: data.message || '登录失败，请重试',
+        color: 'error'
+      })
     }
-
-    localStorage.setItem('githave_login_data', JSON.stringify(userData))
-
-    // 强制刷新登录状态
-    console.log('登录成功，开始更新组件状态...')
-
-    // 先清空状态，再重新设置，确保Vue响应式系统能检测到变化
-    isLoggedIn.value = false
-    loginExpired.value = false
-    showToken.value = false
-
-    // 使用nextTick确保状态更新在下个渲染周期生效
-    await nextTick()
-
-    // 更新组件状态
-    isLoggedIn.value = true
-    loginExpired.value = false
-    Object.assign(githaveUser, {
-      user_id: '',
-      username: '',
-      email: '',
-      token: '',
-      expires: 0,
-      loginTime: 0,
-      verified: false
-    })
-
-    // 再次使用nextTick确保前一步状态清空已完成
-    await nextTick()
-
-    // 设置正确的用户数据
-    Object.assign(githaveUser, userData)
-
-    console.log('组件状态更新完成:', {
-      isLoggedIn: isLoggedIn.value,
-      loginExpired: loginExpired.value,
-      username: githaveUser.username
-    })
-
-    // 刷新GitHave AI组件状态（这个可能是多余的，但保险起见保留）
-    await checkGithaveLoginStatus()
-
-    store.dispatch('snackbar/showSnackbar', {
-      message: `欢迎回来，${userData.username || '用户'}！`,
-      color: 'success'
-    })
-
-    // 刷新仓库列表
-    await fetchRepositories()
-
-    console.log('登录回调处理完成')
-  } else if (data && data.type === 'githave-auth' && !data.success) {
-    // 登录失败
-    store.dispatch('snackbar/showSnackbar', {
-      message: data.message || '登录失败，请重试',
-      color: 'error'
-    })
+  } finally {
+    // 延迟重置处理标志，防止短时间内重复触发
+    setTimeout(() => {
+      isProcessingLogin.value = false
+    }, 2000)
   }
 }
 

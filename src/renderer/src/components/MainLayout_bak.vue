@@ -12,7 +12,6 @@
       class="drag-region app-drawer"
     >
       <v-list dense>
-
         <v-divider></v-divider>
 
         <!-- 遍历导航项 -->
@@ -134,7 +133,15 @@
           <template #prepend>
             <v-icon size="small">{{
               isCompactMode ? 'mdi-magnify-plus' : 'mdi-magnify-minus'
-              }}</v-icon>
+            }}</v-icon>
+          </template>
+        </v-list-item>
+
+        <!-- GitHub连接状态 -->
+        <v-list-item class="no-drag-region">
+          <v-tooltip activator="parent" location="end"> GitHub连接状态 </v-tooltip>
+          <template #prepend>
+            <ProxyStatus />
           </template>
         </v-list-item>
 
@@ -149,7 +156,10 @@
     </v-navigation-drawer>
 
     <!-- 顶部标签栏 -->
-    <div class="tabs-toolbar drag-region" :class="{ 'dark-toolbar': isDark }">
+    <div
+      class="tabs-toolbar drag-region"
+      :class="{ 'dark-toolbar': isDark, 'macos-toolbar': isMacOS }"
+    >
       <div class="tabs-container drag-region">
         <!-- 导航：返回 / 前进 -->
         <div class="toolbar-nav-buttons no-drag-region mr-2">
@@ -161,20 +171,10 @@
           </v-btn>
         </div>
         <div class="tabs-scroll-wrapper">
-          <v-btn
-            icon
-            size="small"
-            variant="text"
-            class="mr-1 no-drag-region"
-            :disabled="!tabsCanScrollPrev"
-            @click="pageTabs('prev')"
-          >
-            <v-icon size="small">mdi-chevron-left</v-icon>
-          </v-btn>
           <div class="tabs-viewport">
             <v-tabs
-              ref="tabsRef"
               v-if="openTabs.length > 0"
+              ref="tabsRef"
               v-model="activeTabIndex"
               density="compact"
               height="40"
@@ -206,16 +206,6 @@
               </v-tab>
             </v-tabs>
           </div>
-          <v-btn
-            icon
-            size="small"
-            variant="text"
-            class="ml-1 no-drag-region"
-            :disabled="!tabsCanScrollNext"
-            @click="pageTabs('next')"
-          >
-            <v-icon size="small">mdi-chevron-right</v-icon>
-          </v-btn>
         </div>
         <div v-if="openTabs.length === 0" class="empty-tabs">
           <span class="text-caption text-medium-emphasis">暂无打开的页面</span>
@@ -223,8 +213,7 @@
       </div>
 
       <!-- 右侧主题指示器 -->
-      <div class="toolbar-right no-drag-region">
-      </div>
+      <div class="toolbar-right no-drag-region"></div>
     </div>
     <!-- 主体区域：条件渲染 router-view 或加载状态 -->
     <v-main class="custom-main">
@@ -298,11 +287,11 @@
                   class="mr-2"
                 >
                   {{
-                  log.type === 'error'
-                  ? 'mdi-alert-circle'
-                  : log.type === 'success'
-                  ? 'mdi-check-circle'
-                  : 'mdi-information'
+                    log.type === 'error'
+                      ? 'mdi-alert-circle'
+                      : log.type === 'success'
+                        ? 'mdi-check-circle'
+                        : 'mdi-information'
                   }}
                 </v-icon>
                 <span class="log-service">[{{ log.serviceName === 'app' ? '核心' : '索引' }}]</span>
@@ -322,13 +311,31 @@
       </div>
 
       <!-- 服务准备就绪或独立页面时显示正常内容 -->
-      <RouterView v-else v-slot="{ Component }">
-        <Suspense>
-          <KeepAlive>
-            <component :is="Component" :key="viewCacheKey" />
-          </KeepAlive>
-        </Suspense>
-      </RouterView>
+      <div
+        v-else
+        class="router-view-container"
+        :style="{ visibility: isTabSwitching ? 'hidden' : 'visible' }"
+      >
+        <RouterView v-slot="{ Component }">
+          <Suspense>
+            <KeepAlive>
+              <component :is="Component" :key="viewCacheKey" />
+            </KeepAlive>
+          </Suspense>
+        </RouterView>
+      </div>
+
+      <!-- 标签页切换loading覆盖层 -->
+      <div v-if="isTabSwitching" class="tab-switching-overlay">
+        <div class="tab-switching-content">
+          <v-progress-circular
+            indeterminate
+            size="32"
+            color="primary"
+            class="mb-3"
+          ></v-progress-circular>
+        </div>
+      </div>
       <v-snackbar
         v-model="showConfigSnackbar"
         :timeout="15000"
@@ -581,7 +588,7 @@
                 color:
                   log.type === 'error' ? '#ff4d4f' : log.type === 'success' ? '#52c41a' : '#1677ff'
               }"
-            >●</span
+              >●</span
             >
             <span class="log-message">{{ log.message }}</span>
           </div>
@@ -705,7 +712,9 @@
             <!-- 默认路径显示 -->
             <div v-if="cloneMode === 'quick'" class="mb-2">
               <p class="text-body-2 text-grey-600">
-                <strong>本地路径：</strong> 你的用户根目录/githave/{{ operationData.repo }}
+                <strong>本地路径：</strong> {{ getDefaultClonePathDisplay() }}/githave/{{
+                  operationData.repo
+                }}
               </p>
             </div>
 
@@ -841,10 +850,10 @@
                 <div class="d-flex flex-column">
                   <span class="font-weight-medium">{{ repo.name }}</span>
                   <span class="text-caption text-grey"
-                  >ID: {{ repo.id }} | 路径: {{ repo.local_path }}</span
+                    >ID: {{ repo.id }} | 路径: {{ repo.local_path }}</span
                   >
                   <span class="text-caption text-grey"
-                  >创建时间: {{ new Date(repo.created_at).toLocaleString() }} | 描述：{{
+                    >创建时间: {{ new Date(repo.created_at).toLocaleString() }} | 描述：{{
                       omitDesc(repo.desc, 20)
                     }}</span
                   >
@@ -882,6 +891,7 @@ import titleNSrc from '../assets/title-night.svg'
 import { RouterView } from 'vue-router'
 import { fmHealthCheck, appHealthCheck, faissHealthCheck } from '../service/api'
 import LogConsole from './LogConsole.vue'
+import ProxyStatus from './ProxyStatus.vue'
 import {
   SyncOutlined,
   LoadingOutlined,
@@ -900,6 +910,7 @@ export default {
   components: {
     RouterView,
     LogConsole,
+    ProxyStatus,
     SyncOutlined,
     LoadingOutlined,
     CheckCircleTwoTone,
@@ -919,6 +930,7 @@ export default {
       tabsCanScrollNext: false,
       activeTabIndex: 0, // 当前激活的标签页索引
       tabIdCounter: 0, // 标签页ID计数器
+      isTabSwitching: false, // 标签页切换loading状态
       // 健康状态枚举：支持 "正在重启"、"已关闭"、"已启动"
       toggleAppTip: '强制关闭核心服务',
       appHealthState: '正在重启',
@@ -945,32 +957,25 @@ export default {
       serviceLogListening: false,
       navItems: [
         { title: '快速开始', to: '/start', icon: 'mdi-home' },
+        { title: '代码视窗', to: '/finder', icon: 'mdi-code-block-tags' },
         { title: '脉络感知', to: '/module-graphs', icon: 'mdi-chart-bar-stacked' },
         { title: '空间透镜', to: '/space', icon: 'mdi-telescope' },
         { title: '深度搜索', to: '/search', icon: 'mdi-book-search' },
         { title: '文件枢纽', to: '/report', icon: 'mdi-microsoft-word' },
         { title: '提交审查', to: '/commits/history', icon: 'mdi-github' },
         // { title: '代码记忆', to: '/memory', icon: 'mdi-brain' },
-        { title: '代码视窗', to: '/finder', icon: 'mdi-code-block-tags' },
-        { title: '推送机器人', to: '/sender', icon: 'mdi-robot' },
         // { title: "Ant Design 演示", to: "/ant-design-demo", icon: "mdi-palette" },
         // { title: 'Monaco测试', to: '/monaco-demo', icon: 'mdi-code-braces' },
-        {
-          title: '代码管理',
-          icon: 'mdi-source-repository',
-          expanded: false,
-          children: [
-            { title: '仓库', to: '/repo', icon: 'mdi-github' },
-            { title: '上下文索引', to: '/scan', icon: 'mdi-credit-card-scan' }
-          ]
-        },
         {
           title: '配置管理',
           icon: 'mdi-cogs',
           expanded: false,
           children: [
+            { title: '仓库', to: '/repo', icon: 'mdi-github' },
+            { title: '上下文索引', to: '/scan', icon: 'mdi-credit-card-scan' },
             { title: '模型', to: '/model', icon: 'mdi-cards-playing-club-multiple-outline' },
-            { title: '智能体', to: '/agent', icon: 'mdi-robot-happy-outline' }
+            { title: '智能体', to: '/agent', icon: 'mdi-robot-happy-outline' },
+            { title: '推送机器人', to: '/sender', icon: 'mdi-robot' }
           ]
         }
         // { title: 'IDE (研究预览版)', to: '/ide', icon: 'mdi-code-greater-than', standalone: true }
@@ -1024,7 +1029,12 @@ export default {
         interface: ''
       },
       // 弹窗强制重挂载计数器
-      dialogNonce: 0
+      dialogNonce: 0,
+      // 标签页会话缓存相关
+      sessionSaveTimer: null,
+      lastSaveData: null,
+      // 标签页状态缓存
+      tabStates: new Map() // 存储每个标签页的状态数据
     }
   },
   computed: {
@@ -1060,6 +1070,9 @@ export default {
     },
     isWindows() {
       return navigator.platform.indexOf('Win') > -1
+    },
+    isMacOS() {
+      return navigator.platform.indexOf('Mac') > -1
     },
     fmHttpChipColor() {
       if (this.fmHttpHealthState === '正在重启') return 'orange'
@@ -1121,7 +1134,7 @@ export default {
     },
     // 判断当前路由是否需要绕过加载页面
     isBypassLoadingPage() {
-      const standaloneRoutes = ['/', '/start', '/ide', '/model']
+      const standaloneRoutes = ['/', '/start', '/ide']
       return standaloneRoutes.includes(this.$route.path)
     }
   },
@@ -1142,6 +1155,15 @@ export default {
     }, 3000)
   },
   beforeUnmount() {
+    // 保存当前标签页会话
+    this.saveTabSession()
+
+    // 清理会话保存定时器
+    if (this.sessionSaveTimer) {
+      clearTimeout(this.sessionSaveTimer)
+      this.sessionSaveTimer = null
+    }
+
     if (this.healthInterval) {
       clearInterval(this.healthInterval)
     }
@@ -1165,6 +1187,9 @@ export default {
           active.title = title
           // 标记该标签具有自定义标题，防止被路由变化覆盖
           active.hasCustomTitle = true
+
+          // 自动保存标签页会话
+          this.debouncedSaveTabSession()
         }
       } catch (err) {
         console.warn('更新标签标题失败:', err)
@@ -1182,6 +1207,10 @@ export default {
 
         console.log('收到新增标签页事件:', { route, title })
 
+        // 显示loading状态
+        this.isTabSwitching = true
+        console.log('新增标签页 - 显示loading状态')
+
         // 创建新标签页
         const newTab = {
           id: ++this.tabIdCounter,
@@ -1197,11 +1226,29 @@ export default {
         this.lastNavigatedTabId = newTab.id
 
         // 跳转到新页面
-        this.$router.push(route)
+        this.$router
+          .push(route)
+          .then(() => {
+            // 路由跳转完成后，等待页面渲染完成再隐藏loading
+            this.$nextTick(() => {
+              setTimeout(() => {
+                this.isTabSwitching = false
+                console.log('新增标签页 - 隐藏loading状态')
+              }, 100)
+            })
+          })
+          .catch((err) => {
+            console.error('新增标签页路由跳转失败:', err)
+            this.isTabSwitching = false
+          })
+
+        // 自动保存标签页会话
+        this.debouncedSaveTabSession()
 
         console.log('新增标签页成功:', newTab)
       } catch (err) {
         console.error('新增标签页失败:', err)
+        this.isTabSwitching = false
       }
     },
 
@@ -1233,7 +1280,7 @@ export default {
             const s = decodeURIComponent(p)
             const segs = s.split(/[/\\]/).filter(Boolean)
             return segs[segs.length - 1] || s
-          } catch (e) {
+          } catch {
             return p
           }
         }
@@ -1255,12 +1302,20 @@ export default {
           return extra ? `${base} · ${extra}` : base
         }
         return base
-      } catch (e) {
+      } catch {
         return route.meta?.title || route.name || '页面'
       }
     },
     omitDesc(str, limit) {
       return omit(str, limit)
+    },
+    // 获取默认克隆路径显示文本
+    getDefaultClonePathDisplay() {
+      if (window.electron.platform === 'win32') {
+        return '你的文档目录'
+      } else {
+        return '你的用户根目录'
+      }
     },
     // 初始化默认标签页
     initializeDefaultTab() {
@@ -1345,7 +1400,6 @@ export default {
         }
 
         return false // 如果当前版本小于或等于目标版本
-
       } catch {
         this.pythonInstalled = false
         return false
@@ -1384,20 +1438,6 @@ export default {
           break
         default:
           this.fmHttpToggleTip = '操作索引服务'
-      }
-    },
-
-    updateTabsScrollState() {
-      try {
-        const host = this.$refs.tabsRef && this.$refs.tabsRef.$el
-        if (!host) return
-        const prevBtn = host.querySelector('.v-slide-group__prev')
-        const nextBtn = host.querySelector('.v-slide-group__next')
-        this.tabsCanScrollPrev = prevBtn ? !prevBtn.hasAttribute('disabled') : false
-        this.tabsCanScrollNext = nextBtn ? !nextBtn.hasAttribute('disabled') : false
-      } catch {
-        this.tabsCanScrollPrev = false
-        this.tabsCanScrollNext = false
       }
     },
 
@@ -1459,6 +1499,10 @@ export default {
 
     // 打开新标签页（允许重复路由）
     openTab(item) {
+      // 显示loading状态
+      this.isTabSwitching = true
+      console.log('打开标签页 - 显示loading状态')
+
       const newTab = {
         id: ++this.tabIdCounter,
         title: item.title,
@@ -1473,15 +1517,66 @@ export default {
       this.lastNavigatedTabId = newTab.id
 
       // 跳转到新页面（路由相同也可重复打开）
-      this.$router.push(item.to)
+      this.$router
+        .push(item.to)
+        .then(() => {
+          // 路由跳转完成后，等待页面渲染完成再隐藏loading
+          this.$nextTick(() => {
+            setTimeout(() => {
+              this.isTabSwitching = false
+              console.log('打开标签页 - 隐藏loading状态')
+            }, 100)
+          })
+        })
+        .catch((err) => {
+          console.error('打开标签页路由跳转失败:', err)
+          this.isTabSwitching = false
+        })
+
+      // 自动保存标签页会话
+      this.debouncedSaveTabSession()
+
+      // 触发剪切板监听恢复
+      this.onTabOperationComplete()
     },
 
     // 切换到指定标签页
     switchToTab(tab) {
+      console.log('[TabSwitch] 开始切换标签页:', tab.title)
+
+      // 保存当前标签页的状态（如果有的话）
+      const currentTab = this.openTabs[this.activeTabIndex]
+      if (currentTab && currentTab.id !== tab.id) {
+        // 这里可以保存当前页面的滚动位置、表单数据等状态
+        // 具体的状态数据需要从各个页面组件中获取
+        console.log(`[TabState] 准备保存当前标签页 ${currentTab.id} 的状态`)
+      }
+
+      // 切换标签页时不显示loading界面，直接进行路由跳转
       this.lastNavigatedTabId = tab.id
       const target = tab.history?.stack?.[tab.history.index] || tab.to
       tab.to = target
-      this.$router.push(target)
+
+      // 直接进行路由跳转，不显示loading
+      this.$router
+        .push(target)
+        .then(() => {
+          console.log('[TabSwitch] 标签页切换完成:', tab.title)
+
+          // 恢复目标标签页的状态（如果有的话）
+          const savedState = this.getTabState(tab.id)
+          if (savedState) {
+            console.log(`[TabState] 恢复标签页 ${tab.id} 的状态:`, savedState)
+            // 这里可以恢复页面的滚动位置、表单数据等状态
+            // 具体的恢复逻辑需要与各个页面组件配合
+          }
+        })
+        .catch(() => {
+          console.log('[TabSwitch] 标签页切换失败')
+        })
+
+      // 自动保存标签页会话
+      this.debouncedSaveTabSession()
     },
 
     // 当前标签返回
@@ -1494,6 +1589,9 @@ export default {
         tab.to = target
         this.lastNavigatedTabId = tab.id
         this.$router.push(target)
+
+        // 自动保存标签页会话
+        this.debouncedSaveTabSession()
       }
     },
     // 当前标签前进
@@ -1506,12 +1604,24 @@ export default {
         tab.to = target
         this.lastNavigatedTabId = tab.id
         this.$router.push(target)
+
+        // 自动保存标签页会话
+        this.debouncedSaveTabSession()
       }
     },
 
     // 关闭标签页
     closeTab(index) {
+      // 获取要关闭的标签页ID，用于清除状态
+      const tabToClose = this.openTabs[index]
+      const tabId = tabToClose?.id
+
       this.openTabs.splice(index, 1)
+
+      // 清除关闭标签页的状态
+      if (tabId) {
+        this.clearTabState(tabId)
+      }
 
       // 如果关闭的是当前激活的标签页
       if (index === this.activeTabIndex) {
@@ -1525,6 +1635,12 @@ export default {
         // 如果关闭的标签页在当前激活标签页之前，调整索引
         this.activeTabIndex--
       }
+
+      // 自动保存标签页会话
+      this.debouncedSaveTabSession()
+
+      // 触发剪切板监听恢复
+      this.onTabOperationComplete()
     },
 
     // —— 标签拖拽排序 ——
@@ -1551,6 +1667,9 @@ export default {
       if (newActiveIndex !== -1) {
         this.activeTabIndex = newActiveIndex
       }
+
+      // 自动保存标签页会话
+      this.debouncedSaveTabSession()
     },
     async toggleCompactMode() {
       this.isCompactMode = !this.isCompactMode
@@ -1869,7 +1988,7 @@ export default {
         const nextBtn = host.querySelector('.v-slide-group__next')
         this.tabsCanScrollPrev = prevBtn ? !prevBtn.hasAttribute('disabled') : false
         this.tabsCanScrollNext = nextBtn ? !nextBtn.hasAttribute('disabled') : false
-      } catch (err) {
+      } catch {
         this.tabsCanScrollPrev = false
         this.tabsCanScrollNext = false
       }
@@ -2388,7 +2507,7 @@ export default {
             owner: ownerName,
             repo: repoName,
             branch: 'main',
-            description: `通过索引导入自动克隆的仓库: ${ownerName}/${repoName}`,
+            description: `通过索引导入自动克隆的仓库: ${ownerName}/${repoName}${existingRepo?.description ? `。${existingRepo.description}` : ''}`,
             isPrivate: false,
             token
           })
@@ -2794,6 +2913,34 @@ export default {
         throw new Error('请先选择保存目录')
       }
 
+      // 检查GitHub连接状态
+      this.progressText = '正在检查GitHub连接状态...'
+      this.progressValue = 10
+
+      try {
+        const proxyResult = await window.electron.getProxyConfig()
+        if (proxyResult.success && proxyResult.test) {
+          if (!proxyResult.test.success) {
+            this.$store?.dispatch('snackbar/showSnackbar', {
+              message: '⚠️ GitHub连接异常，请检查VPN或网络代理设置',
+              color: 'warning'
+            })
+            // 继续执行，但给用户提示
+          } else {
+            this.$store?.dispatch('snackbar/showSnackbar', {
+              message: '✅ GitHub连接正常，开始克隆仓库',
+              color: 'success'
+            })
+          }
+        }
+      } catch (error) {
+        console.warn('检查GitHub连接状态失败:', error)
+        this.$store?.dispatch('snackbar/showSnackbar', {
+          message: '⚠️ 无法检测GitHub连接状态，请确保网络正常',
+          color: 'warning'
+        })
+      }
+
       // 启动网络监控
       await this.startNetworkMonitoring()
 
@@ -2803,10 +2950,17 @@ export default {
 
       let localPath
       if (this.cloneMode === 'quick') {
-        // 快速克隆：使用默认路径
-        const homeDir = window.electron.homeDir || (await window.electron.homeDir)
+        // 快速克隆：根据系统类型使用不同的默认路径
+        let baseDir
+        if (window.electron.platform === 'win32') {
+          // Windows系统使用Documents目录
+          baseDir = await window.electron.getDocumentsPath()
+        } else {
+          // macOS和Linux使用用户主目录
+          baseDir = window.electron.homeDir || (await window.electron.homeDir)
+        }
         const path = window.electron.path
-        localPath = path.join(homeDir, 'githave', repo)
+        localPath = path.join(baseDir, 'githave', repo)
       } else {
         // 自定义目录：使用用户选择的路径
         const path = window.electron.path
@@ -2876,7 +3030,27 @@ export default {
 
         return result.data
       } else {
-        throw new Error(result.message || '克隆仓库失败')
+        // 详细错误信息回显
+        const errorMessage = result.data?.message || result.message || '克隆仓库失败'
+        const errorDetails = result.data?.details || ''
+
+        console.error('克隆仓库失败:', {
+          status: result.status,
+          message: errorMessage,
+          details: errorDetails,
+          fullResponse: result
+        })
+
+        // 停止网络监控
+        await this.stopNetworkMonitoring()
+
+        // 显示详细错误信息
+        this.$store?.dispatch('snackbar/showSnackbar', {
+          message: `❌ 克隆失败: ${errorMessage}${errorDetails ? ` (${errorDetails})` : ''}`,
+          color: 'error'
+        })
+
+        throw new Error(`${errorMessage}${errorDetails ? ` - ${errorDetails}` : ''}`)
       }
     },
 
@@ -3020,8 +3194,225 @@ export default {
           })
 
           console.log('GitHave登录成功，用户信息:', { user_id, username, email })
+
+          // 重要：广播登录成功事件给其他组件（如MemoryCard.vue）
+          const loginSuccessEvent = new CustomEvent('githave-login-success', {
+            detail: {
+              type: 'githave-auth',
+              success: true,
+              user_id,
+              username,
+              email,
+              token,
+              expires: Date.now() + 30 * 24 * 60 * 60 * 1000,
+              verified: isVerified
+            }
+          })
+          window.dispatchEvent(loginSuccessEvent)
+          console.log('已广播GitHave登录成功事件给其他组件')
         }
       }
+    },
+
+    // 标签页会话缓存管理
+    saveTabSession() {
+      try {
+        const sessionData = {
+          tabs: this.openTabs.map((tab) => ({
+            id: tab.id,
+            title: tab.title,
+            to: tab.to,
+            icon: tab.icon,
+            closable: tab.closable,
+            history: tab.history,
+            hasCustomTitle: tab.hasCustomTitle || false
+          })),
+          activeTabIndex: this.activeTabIndex,
+          lastNavigatedTabId: this.lastNavigatedTabId,
+          tabIdCounter: this.tabIdCounter,
+          timestamp: Date.now()
+        }
+
+        localStorage.setItem('githave_tab_session', JSON.stringify(sessionData))
+        console.log('[TabSession] 标签页会话已保存，标签页数量:', this.openTabs.length)
+      } catch (error) {
+        console.error('[TabSession] 保存标签页会话失败:', error)
+      }
+    },
+
+    // 从本地存储恢复标签页会话
+    restoreTabSession() {
+      try {
+        const sessionDataStr = localStorage.getItem('githave_tab_session')
+        if (!sessionDataStr) {
+          console.log('[TabSession] 没有找到保存的标签页会话数据')
+          return false
+        }
+
+        const sessionData = JSON.parse(sessionDataStr)
+
+        // 验证会话数据结构
+        if (!sessionData || typeof sessionData !== 'object') {
+          console.warn('[TabSession] 标签页会话数据结构无效')
+          localStorage.removeItem('githave_tab_session')
+          return false
+        }
+
+        // 检查会话数据是否过期（7天）
+        const maxAge = 7 * 24 * 60 * 60 * 1000 // 7天
+        if (!sessionData.timestamp || Date.now() - sessionData.timestamp > maxAge) {
+          console.log('[TabSession] 标签页会话数据已过期，清除缓存')
+          localStorage.removeItem('githave_tab_session')
+          return false
+        }
+
+        // 恢复标签页
+        if (sessionData.tabs && Array.isArray(sessionData.tabs) && sessionData.tabs.length > 0) {
+          // 验证标签页数据结构
+          const validTabs = sessionData.tabs.filter((tab) => {
+            return (
+              tab &&
+              typeof tab === 'object' &&
+              typeof tab.id === 'number' &&
+              typeof tab.title === 'string' &&
+              typeof tab.to === 'string'
+            )
+          })
+
+          if (validTabs.length > 0) {
+            this.openTabs = validTabs
+
+            // 恢复计数器
+            if (typeof sessionData.tabIdCounter === 'number') {
+              this.tabIdCounter = Math.max(sessionData.tabIdCounter, ...validTabs.map((t) => t.id))
+            }
+
+            // 确保 activeTabIndex 在有效范围内
+            const validActiveTab = Math.max(
+              0,
+              Math.min(sessionData.activeTabIndex || 0, validTabs.length - 1)
+            )
+            this.activeTabIndex = validActiveTab
+
+            // 恢复最后导航的标签ID
+            if (typeof sessionData.lastNavigatedTabId === 'number') {
+              this.lastNavigatedTabId = sessionData.lastNavigatedTabId
+            }
+
+            console.log('[TabSession] 标签页会话已恢复，标签页数量:', this.openTabs.length)
+            return true
+          } else {
+            console.log('[TabSession] 没有有效的标签页可以恢复')
+          }
+        }
+
+        return false
+      } catch (error) {
+        console.error('[TabSession] 恢复标签页会话失败:', error)
+        // 清除损坏的会话数据
+        try {
+          localStorage.removeItem('githave_tab_session')
+        } catch (e) {
+          console.error('[TabSession] 清除损坏的标签页会话数据失败:', e)
+        }
+        return false
+      }
+    },
+
+    // 清除标签页会话缓存
+    clearTabSession() {
+      localStorage.removeItem('githave_tab_session')
+      console.log('[TabSession] 标签页会话缓存已清除')
+    },
+
+    // 防抖保存标签页会话
+    debouncedSaveTabSession() {
+      if (this.sessionSaveTimer) {
+        clearTimeout(this.sessionSaveTimer)
+      }
+
+      this.sessionSaveTimer = setTimeout(() => {
+        // 检查数据是否发生变化
+        const currentData = JSON.stringify({
+          tabs: this.openTabs.map((tab) => ({
+            id: tab.id,
+            title: tab.title,
+            to: tab.to,
+            icon: tab.icon,
+            closable: tab.closable,
+            hasCustomTitle: tab.hasCustomTitle || false
+          })),
+          activeTabIndex: this.activeTabIndex,
+          lastNavigatedTabId: this.lastNavigatedTabId,
+          tabIdCounter: this.tabIdCounter
+        })
+
+        if (currentData !== this.lastSaveData) {
+          this.saveTabSession()
+          this.lastSaveData = currentData
+        } else {
+          console.log('[TabSession] 标签页数据未变化，跳过保存')
+        }
+
+        this.sessionSaveTimer = null
+      }, 1000) // 1秒防抖延迟
+    },
+
+    // 标签页状态管理方法
+    saveTabState(tabId, stateData) {
+      try {
+        console.log(`[TabState] 保存标签页 ${tabId} 的状态:`, stateData)
+        this.tabStates.set(tabId, {
+          ...stateData,
+          timestamp: Date.now()
+        })
+      } catch (error) {
+        console.error(`[TabState] 保存标签页 ${tabId} 状态失败:`, error)
+      }
+    },
+
+    getTabState(tabId) {
+      try {
+        const state = this.tabStates.get(tabId)
+        if (state) {
+          console.log(`[TabState] 获取标签页 ${tabId} 的状态:`, state)
+          return state
+        }
+        console.log(`[TabState] 标签页 ${tabId} 没有保存的状态`)
+        return null
+      } catch (error) {
+        console.error(`[TabState] 获取标签页 ${tabId} 状态失败:`, error)
+        return null
+      }
+    },
+
+    clearTabState(tabId) {
+      try {
+        if (this.tabStates.has(tabId)) {
+          this.tabStates.delete(tabId)
+          console.log(`[TabState] 已清除标签页 ${tabId} 的状态`)
+        }
+      } catch (error) {
+        console.error(`[TabState] 清除标签页 ${tabId} 状态失败:`, error)
+      }
+    },
+
+    clearAllTabStates() {
+      try {
+        this.tabStates.clear()
+        console.log('[TabState] 已清除所有标签页状态')
+      } catch (error) {
+        console.error('[TabState] 清除所有标签页状态失败:', error)
+      }
+    },
+
+    // 标签页操作完成后恢复剪切板监听
+    onTabOperationComplete() {
+      console.log('标签页操作完成，触发剪切板监听恢复')
+      // 延迟一点时间确保组件已经重新挂载
+      setTimeout(() => {
+        window.dispatchEvent(new CustomEvent('githave:restore-clipboard'))
+      }, 100)
     }
   },
   watch: {
@@ -3064,12 +3455,10 @@ export default {
       this.saveNavigationToHistory(navigationItem)
 
       // 更新当前激活的标签页索引（支持重复路由：优先匹配最近导航的tab，否则选择最后一个匹配项）
-      const matches = this.openTabs
-        .map((t, i) => ({ t, i }))
-        .filter((x) => x.t.to === to.path)
+      const matches = this.openTabs.map((t, i) => ({ t, i })).filter((x) => x.t.to === to.path)
       if (matches.length > 0) {
         const byLast = matches.find((m) => m.t.id === this.lastNavigatedTabId)
-        this.activeTabIndex = (byLast ? byLast.i : matches[matches.length - 1].i)
+        this.activeTabIndex = byLast ? byLast.i : matches[matches.length - 1].i
       }
 
       // 将本次路由变更记录到当前活动标签的历史堆栈（确保实例内导航可被后退/前进）
@@ -3098,12 +3487,20 @@ export default {
           activeTab.history.index = activeTab.history.stack.length - 1
           activeTab.to = full
         }
+
+        // 自动保存标签页会话
+        this.debouncedSaveTabSession()
       }
-    }
+    },
   },
   async mounted() {
-    // 初始化标签页系统
-    this.initializeDefaultTab()
+    // 首先尝试恢复标签页会话
+    const sessionRestored = this.restoreTabSession()
+
+    if (!sessionRestored) {
+      // 会话恢复失败，使用默认初始化
+      this.initializeDefaultTab()
+    }
 
     // 初始化导航历史
     this.initializeFromSavedNavigation()
@@ -3143,6 +3540,14 @@ export default {
     // 监听新增标签页事件
     window.addEventListener('addNewTab', this.onAddNewTab)
 
+    // 监听标签页操作完成事件，恢复剪切板监听
+    window.addEventListener('githave:tab-operation-complete', this.onTabOperationComplete)
+
+    // 添加页面刷新/关闭时的会话保存
+    window.addEventListener('beforeunload', () => {
+      this.saveTabSession()
+    })
+
     // 取消通过全局 store 同步标题的逻辑，改由路由自身管理
 
     // 初始化 tabs 翻页可用状态
@@ -3156,133 +3561,140 @@ export default {
 </script>
 
 <style scoped>
-  .drag-region {
+.drag-region {
   -webkit-app-region: drag;
   .no-drag-region,
   v-tooltip,
   v-switch,
   v-btn {
-  -webkit-app-region: no-drag;
-}
+    -webkit-app-region: no-drag;
+  }
 }
 
-  /* 隐藏所有滚动条 */
-  :deep(*) {
+.custom-main {
+  position: relative;
+}
+
+/* 隐藏所有滚动条 */
+:deep(*) {
   scrollbar-width: none !important; /* Firefox */
   -ms-overflow-style: none !important; /* IE和Edge */
 }
 
-  :deep(*::-webkit-scrollbar) {
+:deep(*::-webkit-scrollbar) {
   display: none !important; /* Chrome, Safari, Opera */
   width: 0 !important;
   height: 0 !important;
 }
 
-  /* 确保主要容器的滚动条也被隐藏 */
-  :deep(.v-main),
-  :deep(.v-container),
-  :deep(.v-navigation-drawer),
-  :deep(.loading-container),
-  :deep(.service-logs-content),
-  :deep(.log-container) {
+/* 确保主要容器的滚动条也被隐藏 */
+:deep(.v-main),
+:deep(.v-container),
+:deep(.v-navigation-drawer),
+:deep(.loading-container),
+:deep(.service-logs-content),
+:deep(.log-container) {
   scrollbar-width: none !important;
   -ms-overflow-style: none !important;
 }
 
-  :deep(.v-main::-webkit-scrollbar),
-  :deep(.v-container::-webkit-scrollbar),
-  :deep(.v-navigation-drawer::-webkit-scrollbar),
-  :deep(.loading-container::-webkit-scrollbar),
-  :deep(.service-logs-content::-webkit-scrollbar),
-  :deep(.log-container::-webkit-scrollbar) {
+:deep(.v-main::-webkit-scrollbar),
+:deep(.v-container::-webkit-scrollbar),
+:deep(.v-navigation-drawer::-webkit-scrollbar),
+:deep(.loading-container::-webkit-scrollbar),
+:deep(.service-logs-content::-webkit-scrollbar),
+:deep(.log-container::-webkit-scrollbar) {
   display: none !important;
   width: 0 !important;
   height: 0 !important;
 }
 
-  .v-list-group__items .v-list-item {
+.v-list-group__items .v-list-item {
   padding-left: 32px !important;
 }
 
-  .active-link {
+.active-link {
   background-color: rgba(var(--v-theme-primary), 0.12);
 }
 
-  :deep(.v-navigation-drawer .v-list-item-title) {
+:deep(.v-navigation-drawer .v-list-item-title) {
   font-size: 0.8rem !important;
 }
-  :deep(.v-main) {
+:deep(.v-main) {
   :deep(.v-container) {
-  height: calc(100vh - 60px);
-  overflow-y: auto;
-}
+    height: calc(100vh - 60px);
+    overflow-y: auto;
+  }
 }
 
-  /* 紧凑模式样式 */
-  .compact-btn {
+/* 紧凑模式样式 */
+.compact-btn {
   width: 32px !important;
   height: 32px !important;
   min-width: 32px !important;
 }
 
-  .compact-switch {
+.compact-switch {
   transform: scale(0.85);
   margin-right: -8px !important;
 }
 
-  /* 减少chip之间的间距 */
-  .v-chip.ml-1 {
+/* 减少chip之间的间距 */
+.v-chip.ml-1 {
   margin-left: 6px !important;
   margin-right: 2px !important;
   font-size: 0.75rem !important;
   height: 24px !important;
 }
 
-  /* 减少按钮间距 */
-  .v-btn.ml-1 {
+/* 减少按钮间距 */
+.v-btn.ml-1 {
   margin-left: 6px !important;
 }
 
-  /* 标签栏样式 */
-  .tabs-toolbar {
+/* 标签栏样式 */
+.tabs-toolbar {
   display: flex;
   align-items: center;
   height: 40px;
   border-bottom: 1px solid rgba(var(--v-theme-outline), 0.12);
   background-color: rgba(var(--v-theme-surface), 1);
-  padding-left: 200px;
   position: sticky;
   top: 0;
   z-index: 200; /* 保证覆盖侧边抽屉 */
 }
 
-  .tabs-toolbar.dark-toolbar {
+.tabs-toolbar.dark-toolbar {
   background-color: rgba(var(--v-theme-surface), 1);
 }
 
-  .tabs-container {
+.tabs-toolbar.macos-toolbar {
+  padding-left: 200px;
+}
+
+.tabs-container {
   flex: 1;
   display: flex;
   align-items: center;
 }
 
-  .tabs-wrapper {
+.tabs-wrapper {
   flex: 1;
 }
 
-  /* Tabs总宽度限制与滚动翻页区域 */
-  .tabs-scroll-wrapper {
+/* Tabs总宽度限制与滚动翻页区域 */
+.tabs-scroll-wrapper {
   display: flex;
   align-items: center;
-  max-width: 70vw; /* 限制总宽度，可按需调整 */
+  max-width: 100vw; /* 限制总宽度，可按需调整 */
   overflow: hidden;
 }
-  .tabs-viewport {
+.tabs-viewport {
   overflow: hidden;
-  max-width: 68vw;
+  max-width: 70vw;
 }
 
-  .tab-item {
+.tab-item {
   /* 自适应内容宽度：不强制最小/最大宽度，按内容伸缩 */
   min-width: 0 !important;
   max-width: none !important;
@@ -3291,7 +3703,7 @@ export default {
   flex: 0 0 auto; /* 不占据剩余空间，按内容渲染 */
 }
 
-  .tab-text {
+.tab-text {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3299,37 +3711,37 @@ export default {
   font-size: 0.875rem;
 }
 
-  .tab-close-btn {
+.tab-close-btn {
   opacity: 0.7;
   transition: opacity 0.2s;
 }
 
-  .tab-close-btn:hover {
+.tab-close-btn:hover {
   opacity: 1;
 }
 
-  .empty-tabs {
+.empty-tabs {
   padding: 8px 16px;
   display: flex;
   align-items: center;
 }
 
-  .toolbar-right {
+.toolbar-right {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-  .theme-chip {
+.theme-chip {
   font-size: 0.75rem !important;
 }
 
-  .theme-chip-text {
+.theme-chip-text {
   margin-left: 4px;
 }
 
-  /* 加载页面样式 */
-  .loading-container {
+/* 加载页面样式 */
+.loading-container {
   display: flex;
   justify-content: center;
   align-items: center;
@@ -3337,20 +3749,43 @@ export default {
   padding: 24px;
 }
 
-  .loading-content {
+/* 标签页切换loading覆盖层样式 */
+.tab-switching-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(var(--v-theme-surface), 0.9);
+  backdrop-filter: blur(2px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.tab-switching-content {
+  text-align: center;
+  padding: 24px;
+  border-radius: 12px;
+  background-color: rgba(var(--v-theme-surface), 0.95);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.loading-content {
   text-align: center;
   max-width: 600px;
   width: 100%;
 }
 
-  .service-status {
+.service-status {
   display: flex;
   flex-direction: column;
   gap: 12px;
   margin: 24px 0;
 }
 
-  .status-item {
+.status-item {
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -3360,20 +3795,20 @@ export default {
   font-size: 0.875rem;
 }
 
-  .skeleton-container {
+.skeleton-container {
   max-width: 300px;
   margin: 0 auto;
 }
 
-  /* 服务日志样式 */
-  .service-logs {
+/* 服务日志样式 */
+.service-logs {
   border: 1px solid rgba(var(--v-theme-outline), 0.2);
   border-radius: 8px;
   padding: 12px;
   background-color: rgba(var(--v-theme-surface-variant), 0.05);
 }
 
-  .log-container {
+.log-container {
   max-height: 200px;
   overflow-y: auto;
   font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
@@ -3382,28 +3817,28 @@ export default {
   min-width: 500px;
 }
 
-  /* 重启对话框中的服务日志样式 */
-  .service-logs-container {
+/* 重启对话框中的服务日志样式 */
+.service-logs-container {
   border: 1px solid rgba(var(--v-theme-outline), 0.2);
   border-radius: 8px;
   background-color: rgba(var(--v-theme-surface-variant), 0.05);
   margin-top: 16px;
 }
 
-  .service-logs-header {
+.service-logs-header {
   display: flex;
   align-items: center;
   padding: 12px 16px 8px;
   border-bottom: 1px solid rgba(var(--v-theme-outline), 0.1);
 }
 
-  .service-logs-title {
+.service-logs-title {
   font-size: 0.875rem;
   font-weight: 500;
   color: rgba(var(--v-theme-on-surface), 0.87);
 }
 
-  .service-logs-content {
+.service-logs-content {
   max-height: 200px;
   overflow-y: auto;
   padding: 8px 16px 12px;
@@ -3411,103 +3846,103 @@ export default {
   font-size: 12px;
 }
 
-  .service-log-entry {
+.service-log-entry {
   display: flex;
   align-items: center;
   padding: 4px 0;
   gap: 8px;
 }
 
-  .service-log-entry .log-time {
+.service-log-entry .log-time {
   color: rgba(var(--v-theme-on-surface), 0.6);
   font-size: 11px;
   min-width: 60px;
   flex-shrink: 0;
 }
 
-  .service-log-entry .log-icon {
+.service-log-entry .log-icon {
   flex-shrink: 0;
 }
 
-  .service-log-entry .log-message {
+.service-log-entry .log-message {
   flex: 1;
   word-break: break-word;
 }
 
-  .service-log-entry.log-info .log-message {
+.service-log-entry.log-info .log-message {
   color: rgb(var(--v-theme-info));
 }
 
-  .service-log-entry.log-error .log-message {
+.service-log-entry.log-error .log-message {
   color: rgb(var(--v-theme-error));
 }
 
-  .service-log-entry.log-success .log-message {
+.service-log-entry.log-success .log-message {
   color: rgb(var(--v-theme-success));
 }
 
-  /* 滚动条样式 */
-  .service-logs-content::-webkit-scrollbar {
+/* 滚动条样式 */
+.service-logs-content::-webkit-scrollbar {
   width: 6px;
 }
 
-  .service-logs-content::-webkit-scrollbar-track {
+.service-logs-content::-webkit-scrollbar-track {
   background: rgba(var(--v-theme-outline), 0.1);
   border-radius: 3px;
 }
 
-  .service-logs-content::-webkit-scrollbar-thumb {
+.service-logs-content::-webkit-scrollbar-thumb {
   background: rgba(var(--v-theme-outline), 0.3);
   border-radius: 3px;
 }
 
-  .service-logs-content::-webkit-scrollbar-thumb:hover {
+.service-logs-content::-webkit-scrollbar-thumb:hover {
   background: rgba(var(--v-theme-outline), 0.5);
 }
 
-  .log-entry {
+.log-entry {
   display: flex;
   align-items: center;
   padding: 4px 0;
   border-bottom: 1px solid rgba(var(--v-theme-outline), 0.1);
 }
 
-  .log-entry:last-child {
+.log-entry:last-child {
   border-bottom: none;
 }
 
-  .log-service {
+.log-service {
   font-weight: bold;
   margin-right: 8px;
   min-width: 40px;
 }
 
-  .log-message {
+.log-message {
   flex: 1;
   margin-right: 8px;
 }
 
-  .log-time {
+.log-time {
   color: rgba(var(--v-theme-on-surface), 0.6);
   font-size: 11px;
   min-width: 60px;
   text-align: right;
 }
 
-  .log-info {
+.log-info {
   color: rgb(var(--v-theme-info));
 }
 
-  .log-error {
+.log-error {
   color: rgb(var(--v-theme-error));
 }
 
-  .log-success {
+.log-success {
   color: rgb(var(--v-theme-success));
 }
 
-  /* 自定义工具栏样式 */
-  .custom-toolbar {
+/* 自定义工具栏样式 */
+.custom-toolbar {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -3523,24 +3958,24 @@ export default {
   z-index: 100;
 }
 
-  /* 侧边抽屉层级略低于顶部标签栏 */
-  :deep(.app-drawer) {
+/* 侧边抽屉层级略低于顶部标签栏 */
+:deep(.app-drawer) {
   z-index: 150 !important;
 }
 
-  .dark-toolbar {
+.dark-toolbar {
   background-color: #1e1e1e;
   border-bottom: 1px solid #333;
 }
 
-  .toolbar-left {
+.toolbar-left {
   display: flex;
   align-items: center;
   flex: 1;
   margin-left: 20%;
 }
 
-  .toolbar-nav-buttons {
+.toolbar-nav-buttons {
   display: flex;
   gap: 4px;
 }
@@ -3556,7 +3991,7 @@ export default {
   pointer-events: none;
 }
 
-  .toolbar-center {
+.toolbar-center {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3564,52 +3999,60 @@ export default {
   flex: 4;
 }
 
-  .status-chips {
+.status-chips {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
 }
 
-  .status-chip {
+.status-chip {
   height: 20px !important;
   padding: 0 4px !important;
 }
 
-  .toolbar-right {
+.toolbar-right {
   display: flex;
   align-items: center;
   flex: 1;
   justify-content: flex-end;
 }
 
-  .theme-chip {
+.theme-chip {
   height: 20px !important;
 }
 
-  .toolbar-actions {
+.toolbar-actions {
   display: flex;
   gap: 2px;
 }
 
-  .toolbar-btn {
+.toolbar-btn {
   margin: 0 !important;
   padding: 0 !important;
 }
 
-  .chip-text {
+.chip-text {
   font-size: 0.7rem;
   margin-left: 2px;
 }
-  :deep(.v-chip) {
-  .theme-chip-text {
-  color: #ff6200 !important;
-}
+
+/* RouterView容器样式 */
+.router-view-container {
+  width: 100%;
+  height: 100%;
+  position: relative;
 }
 
-  @media (prefers-color-scheme: dark) {
-  :deep(.v-chip) .theme-chip-text {
-  color: #fff !important;
+:deep(.v-chip) {
+  .theme-chip-text {
+    color: #ff6200 !important;
+  }
 }
+
+@media (prefers-color-scheme: dark) {
+  :deep(.v-chip) .theme-chip-text {
+    color: #fff !important;
+  }
 }
 </style>

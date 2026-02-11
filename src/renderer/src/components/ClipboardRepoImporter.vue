@@ -77,7 +77,7 @@
               @click="selectDirectory"
             ></v-text-field>
             <p v-if="customPath" class="text-body-2 text-grey-600 mt-1">
-              <strong>完整路径：</strong> {{ customPath }}/{{ clipboardRepoName }}
+              <strong>完整路径：</strong> {{ getCustomFullPathDisplay() }}
             </p>
           </div>
         </div>
@@ -186,6 +186,10 @@ const clipboardRepoUrl = ref('')
 const clipboardRepoName = ref('')
 const lastClipboardContent = ref('')
 const clipboardCheckInterval = ref(null)
+
+/* ───── 定时器健康检查 ───── */
+const healthCheckInterval = ref(null)
+const lastHealthCheckTime = ref(Date.now())
 
 /* ───── 导入模式和路径选择 ───── */
 const importMode = ref('quick') // 'quick' 或 'custom'
@@ -331,6 +335,9 @@ const startClipboardMonitoring = () => {
 
   // 将定时器ID存储到全局，用于状态检查
   window.githaveClipboardInterval = clipboardCheckInterval.value
+  
+  // 启动健康检查
+  startHealthCheck()
 }
 
 // 停止剪切板监听
@@ -344,6 +351,68 @@ const stopClipboardMonitoring = () => {
   if (window.githaveClipboardInterval) {
     clearInterval(window.githaveClipboardInterval)
     window.githaveClipboardInterval = null
+  }
+  
+  // 停止健康检查
+  stopHealthCheck()
+}
+
+// 启动定时器健康检查
+const startHealthCheck = () => {
+  // 清理之前的健康检查定时器
+  if (healthCheckInterval.value) {
+    clearInterval(healthCheckInterval.value)
+  }
+  
+  // 每5秒检查一次定时器健康状态
+  healthCheckInterval.value = setInterval(() => {
+    const now = Date.now()
+    
+    // 检查剪切板监听定时器是否还在运行
+    const isClipboardIntervalActive = clipboardCheckInterval.value !== null
+    const isGlobalIntervalActive = window.githaveClipboardInterval !== null
+    
+    // 如果定时器被异常清理，重新启动
+    if (!isClipboardIntervalActive || !isGlobalIntervalActive) {
+      console.warn('检测到剪切板监听定时器被异常清理，正在重新启动...')
+      
+      // 重新启动剪切板监听
+      if (clipboardCheckInterval.value) {
+        clearInterval(clipboardCheckInterval.value)
+      }
+      if (window.githaveClipboardInterval) {
+        clearInterval(window.githaveClipboardInterval)
+      }
+      
+      // 重新启动监听（不包括健康检查，避免递归）
+      clipboardCheckInterval.value = setInterval(checkClipboard, 2000)
+      window.githaveClipboardInterval = clipboardCheckInterval.value
+      
+      console.log('剪切板监听定时器已重新启动')
+    }
+    
+    // 更新最后检查时间
+    lastHealthCheckTime.value = now
+    
+    // 输出健康状态日志（每分钟输出一次，避免日志过多）
+    if (now % 60000 < 5000) {
+      console.debug('剪切板监听健康检查:', {
+        clipboardInterval: isClipboardIntervalActive,
+        globalInterval: isGlobalIntervalActive,
+        lastCheck: new Date(lastHealthCheckTime.value).toLocaleTimeString()
+      })
+    }
+  }, 5000) // 每5秒检查一次
+  
+  console.log('剪切板监听健康检查已启动')
+}
+
+// 停止定时器健康检查
+const stopHealthCheck = () => {
+  if (healthCheckInterval.value) {
+    clearInterval(healthCheckInterval.value)
+    healthCheckInterval.value = null
+    console.log('剪切板监听健康检查已停止')
   }
 }
 
@@ -472,6 +541,28 @@ const showSnackbar = (text, color = 'success') => {
   snackbar.show = true
 }
 
+const getSafeRepoFolderName = () => {
+  const rawName = (clipboardRepoName.value || '').trim()
+  if (!rawName) return 'unknown'
+  const safeName = rawName.replace(/\./g, '').replace(/\.git$/, '')
+  return safeName || rawName
+}
+
+const getCustomFullPathDisplay = () => {
+  if (!customPath.value) return ''
+  const repoFolderName = getSafeRepoFolderName()
+  const path = window.electron?.path
+  const joinFn = path?.join
+  const baseNameFn = path?.basename
+  const baseName = typeof baseNameFn === 'function' ? baseNameFn(customPath.value) : ''
+  if (baseName && (baseName === repoFolderName || baseName === clipboardRepoName.value)) {
+    return customPath.value
+  }
+  return typeof joinFn === 'function'
+    ? joinFn(customPath.value, clipboardRepoName.value)
+    : `${customPath.value}/${clipboardRepoName.value}`
+}
+
 // 选择目录
 const selectDirectory = async () => {
   try {
@@ -484,6 +575,20 @@ const selectDirectory = async () => {
       const selectedPath = result.filePaths[0]
       const fs = await window.electron.fs
       const path = await window.electron.path
+      const repoFolderName = getSafeRepoFolderName()
+      const selectedBaseName = path.basename(selectedPath)
+
+      console.info('[ClipboardRepoImporter] 选择目录', {
+        selectedPath,
+        selectedBaseName,
+        repoFolderName
+      })
+
+      if (selectedBaseName === repoFolderName) {
+        customPath.value = selectedPath
+        showSnackbar('选中的目录已是仓库目录，将直接使用该目录。', 'info')
+        return
+      }
 
       // 判断选中文件夹是否为空
       const folderContent = fs.readdirSync(selectedPath)
@@ -492,11 +597,12 @@ const selectDirectory = async () => {
         showSnackbar('选中的文件夹为空，直接使用该目录。', 'info')
       } else {
         // 文件夹不为空，自动创建子文件夹，去掉名称里的所有点和.git后缀
-        const safeName = clipboardRepoName.value.replace(/\./g, '').replace(/\.git$/, '')
-        const newFolderPath = path.join(selectedPath, safeName)
+        const newFolderPath = path.join(selectedPath, repoFolderName)
         if (!fs.existsSync(newFolderPath)) {
           fs.mkdirSync(newFolderPath)
           showSnackbar(`已自动创建 ${newFolderPath} 文件夹`, 'info')
+        } else {
+          showSnackbar(`目录非空，将使用已存在的 ${newFolderPath} 文件夹`, 'info')
         }
         customPath.value = newFolderPath
       }
@@ -515,6 +621,43 @@ const confirmClipboardImport = async () => {
   if (importMode.value === 'custom' && !customPath.value) {
     showSnackbar('请先选择保存目录', 'warning')
     return
+  }
+
+  // 检查目标目录是否为空
+  try {
+    let checkPath
+    if (importMode.value === 'quick') {
+      let baseDir
+      if (window.electron.platform === 'win32') {
+        baseDir = await window.electron.getDocumentsPath()
+      } else {
+        baseDir = await window.electron.homeDir
+      }
+      checkPath = window.electron.path.join(baseDir, 'githave', clipboardRepoName.value)
+    } else {
+      const repoFolderName = getSafeRepoFolderName()
+      const baseName = window.electron.path.basename(customPath.value)
+      if (baseName === repoFolderName || baseName === clipboardRepoName.value) {
+        checkPath = customPath.value
+      } else {
+        checkPath = window.electron.path.join(customPath.value, clipboardRepoName.value)
+      }
+    }
+
+    const exists = await window.electron.checkPathExists(checkPath)
+    if (exists) {
+      const files = await window.electron.fs.promises.readdir(checkPath)
+      const validFiles = files.filter(
+        (f) => f !== '.DS_Store' && f !== 'Thumbs.db' && f !== '.git' && f !== '.vscode'
+      )
+      if (validFiles.length > 0) {
+        showSnackbar('目标目录不为空，请清空该文件夹或选择其他目录', 'error')
+        await window.electron.shell.openPath(checkPath)
+        return
+      }
+    }
+  } catch (error) {
+    console.error('检查目录状态失败:', error)
   }
 
   // 关闭确认对话框
@@ -539,8 +682,20 @@ const confirmClipboardImport = async () => {
       localPath = window.electron.path.join(baseDir, 'githave', clipboardRepoName.value)
     } else {
       // 自定义目录：使用用户选择的路径
-      localPath = window.electron.path.join(customPath.value, clipboardRepoName.value)
+      const repoFolderName = getSafeRepoFolderName()
+      const baseName = window.electron.path.basename(customPath.value)
+      if (baseName === repoFolderName || baseName === clipboardRepoName.value) {
+        localPath = customPath.value
+      } else {
+        localPath = window.electron.path.join(customPath.value, clipboardRepoName.value)
+      }
     }
+
+    console.info('[ClipboardRepoImporter] 开始导入仓库', {
+      importMode: importMode.value,
+      repoName: clipboardRepoName.value,
+      localPath
+    })
 
     await createRepo({
       name: clipboardRepoName.value,
@@ -607,22 +762,33 @@ onActivated(() => {
 
 // 全局剪切板监听恢复机制
 const restoreClipboardMonitoring = () => {
-  // 检查全局定时器是否存在且有效
+  console.log('尝试恢复剪切板监听...')
+  
+  // 清理可能存在的无效定时器
   if (window.githaveClipboardInterval) {
     try {
-      // 尝试清理可能存在的无效定时器
       clearInterval(window.githaveClipboardInterval)
-    } catch (error) {
-      console.log('清理无效的全局定时器:', error)
+    } catch (e) {
+      console.warn('清理全局定时器时出错:', e)
     }
     window.githaveClipboardInterval = null
   }
-
-  // 重新启动监听
-  if (!clipboardCheckInterval.value) {
-    console.log('恢复剪切板监听')
-    startClipboardMonitoring()
+  
+  if (clipboardCheckInterval.value) {
+    try {
+      clearInterval(clipboardCheckInterval.value)
+    } catch (e) {
+      console.warn('清理本地定时器时出错:', e)
+    }
+    clipboardCheckInterval.value = null
   }
+  
+  // 停止旧的健康检查
+  stopHealthCheck()
+  
+  // 重新启动监听
+  startClipboardMonitoring()
+  console.log('剪切板监听已恢复')
 }
 
 // 监听全局事件，用于恢复剪切板监听
@@ -630,8 +796,20 @@ window.addEventListener('githave:restore-clipboard', restoreClipboardMonitoring)
 
 // 组件卸载时停止监听
 onUnmounted(async () => {
-  console.log('ClipboardRepoImporter 组件卸载，清理定时器')
+  console.log('ClipboardRepoImporter 组件卸载')
+  
+  // 停止剪切板监听
   stopClipboardMonitoring()
+  
+  // 清理全局事件监听器
+  window.removeEventListener('githave:restore-clipboard', restoreClipboardMonitoring)
+  
+  // 清理全局定时器引用
+  if (window.githaveClipboardInterval) {
+    clearInterval(window.githaveClipboardInterval)
+    window.githaveClipboardInterval = null
+  }
+  
   if (progressInterval.value) {
     clearInterval(progressInterval.value)
     progressInterval.value = null

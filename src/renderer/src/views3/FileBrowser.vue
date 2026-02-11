@@ -1164,6 +1164,7 @@ import MonacoEditor from 'monaco-editor-vue3'
 
 import fileHistoryDB from '../utils/fileHistoryDB.js'
 import * as XLSX from 'xlsx'
+import { monacoBridge } from '../utils/monacoToolkit.js'
 import {
   listRepos,
   pullRepo,
@@ -1268,6 +1269,11 @@ function onEditorMounted(editor, monaco) {
   monacoInstance = editor
   monacoReady = true
   console.log('Monaco编辑器初始化完成')
+
+  monacoBridge.register(editor, monaco, {
+    markerOwner: 'filebrowser.monaco',
+    theme: currentTheme.value
+  })
 
   editor.updateOptions({
     theme: currentTheme.value,
@@ -1461,6 +1467,7 @@ function ensureEditorModelLanguage(filePath) {
     try {
       monacoGlobal.editor.setModelLanguage(model, languageId)
       console.debug('[FileBrowser] 已将模型语言切换为', languageId)
+      monacoBridge.updateModelLanguage(languageId)
     } catch (error) {
       console.warn('[FileBrowser] 设置模型语言失败', error)
     }
@@ -1665,6 +1672,8 @@ onMounted(() => {
     if (monacoInstance) {
       monacoInstance.updateOptions({ theme: currentTheme.value })
     }
+    monacoBridge.updateOptions({ theme: currentTheme.value })
+    monacoBridge.ensureTheme(currentTheme.value)
   }
 })
 
@@ -1694,6 +1703,7 @@ onUnmounted(() => {
   }
 
   clearFunctionHighlight()
+  monacoBridge.release()
 })
 
 // 定义 props（支持传入本地路径及一些控制参数）
@@ -2419,6 +2429,7 @@ function updateFileState(selectedPath, updates) {
       monacoInstance.updateOptions({
         readOnly: fileEditLocked.value
       })
+      monacoBridge.updateOptions({ readOnly: fileEditLocked.value })
     }
 
     if (isCodeFile.value && selectedPath) {
@@ -2449,6 +2460,7 @@ function restoreState(tab) {
     monacoInstance.updateOptions({
       readOnly: fileEditLocked.value
     })
+    monacoBridge.updateOptions({ readOnly: fileEditLocked.value })
   }
 
   // 如果是代码文件，加载代码索引和 AI 描述
@@ -4762,6 +4774,7 @@ async function toggleFileLock() {
       readOnly: fileEditLocked.value
     })
   }
+  monacoBridge.updateOptions({ readOnly: fileEditLocked.value })
 
   // 如果切换到编辑模式，保存当前文件状态到历史
   if (!fileEditLocked.value && selectedFileName.value && fileContent.value) {
@@ -4907,6 +4920,7 @@ function setupGlobalShortcuts() {
 function restoreCurrentVersion() {
   if (fileContent.value && monacoInstance) {
     monacoInstance.setValue(fileContent.value)
+    monacoBridge.setValue(fileContent.value)
     currentHistoryIndex.value = fileHistory.value.length - 1
 
     store.dispatch('snackbar/showSnackbar', {
@@ -4950,7 +4964,10 @@ async function restoreToHistoryVersion(index) {
             ])
           } else {
             monacoInstance.setValue(historyItem.content)
+            monacoBridge.setValue(historyItem.content)
           }
+        } else {
+          monacoBridge.setValue(historyItem.content)
         }
 
         // 只有在内容确实不同时才保存到历史
@@ -5360,6 +5377,8 @@ function changeHighlightTheme() {
   if (monacoInstance) {
     monacoInstance.updateOptions({ theme: currentTheme.value })
   }
+  monacoBridge.updateOptions({ theme: currentTheme.value })
+  monacoBridge.ensureTheme(currentTheme.value)
 }
 
 // 切换左侧面板显示状态

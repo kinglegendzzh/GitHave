@@ -81,6 +81,8 @@ mac:
       # arch: arm64
       # arch: [ x64, arm64, universal ]
       arch: [ x64, arm64 ]
+    - target: zip
+      arch: [ x64, arm64 ]
   compression: maximum
   category: public.app-category.developer-tools
   files:
@@ -127,8 +129,22 @@ appImage:
 npmRebuild: false
 
 publish:
-  provider: generic
-  url: https://example.com/auto-updates
+  provider: github
+  owner: 'kinglegendzzh'
+  repo: 'githave'
+  releaseType: 'release'
+
+releaseInfo:
+  releaseNotes: |
+    ## GitHave-v1.0.0 更新日志
+
+    1. 修复Windows下Pandoc无法一键安装、强制homebrew问题、托盘退出回显等问题；
+    2. 修复ollama本地模型构建索引失败的问题；
+    3. 新增支持推理最大并发数、嵌入最大并发数、数据库写入重试策略、LLM响应超时时间的配置；
+    4. 支持自动更新/发布流水线；
+    5. 修复Windows系统下无法一键导入GitHub仓库的问题。
+
+
 
 electronDownload:
   mirror: https://npmmirror.com/mirrors/electron/

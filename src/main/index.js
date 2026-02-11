@@ -11,6 +11,7 @@ const {
   Menu,
   globalShortcut
 } = require('electron')
+const { autoUpdater } = require('electron-updater')
 const { spawn, exec, spawnSync } = require('child_process')
 const path = require('path')
 const fs = require('fs')
@@ -54,8 +55,37 @@ let tray = null
 let mainWindow = null
 let trayMenuUpdateTimer = null
 let mainWindowCreationPromise = null
-const quitAccelerator = process.platform === 'darwin' ? 'Cmd+Q' : 'Ctrl+Q'
 let quitShortcutRegistered = false
+let macTrayHideInProgress = false
+let macTrayHidden = false
+let trayContextMenu = null
+
+function hideWindowToTray(win) {
+  if (!win || win.isDestroyed()) {
+    return
+  }
+
+  if (process.platform === 'darwin') {
+    macTrayHideInProgress = true
+    macTrayHidden = true
+  }
+
+  win.hide()
+}
+
+async function showMainWindowFromTray() {
+  const win = await ensureMainWindow()
+  if (!win) {
+    console.error('无法创建或访问主窗口')
+    return
+  }
+
+  if (!win.isVisible()) {
+    win.show()
+  }
+  win.focus()
+  scheduleTrayMenuUpdate()
+}
 
 // 检查并确保主窗口存在
 async function ensureMainWindow() {
@@ -95,6 +125,13 @@ function updateTrayMenu() {
 
   const menuItems = [
     {
+      label: '打开主界面',
+      click: async () => {
+        await showMainWindowFromTray()
+      }
+    },
+    { type: 'separator' },
+    {
       label: windowIsVisible ? '隐藏到托盘' : '显示主窗口',
       click: async () => {
         if (mainWindowCreationPromise) {
@@ -106,7 +143,7 @@ function updateTrayMenu() {
         if (win) {
           if (win.isVisible()) {
             console.log('托盘菜单：隐藏到托盘')
-            win.hide()
+            hideWindowToTray(win)
             console.log('主窗口已隐藏到托盘')
           } else {
             console.log('托盘菜单：显示主窗口')
@@ -131,8 +168,9 @@ function updateTrayMenu() {
     }
   ]
 
-  const contextMenu = Menu.buildFromTemplate(menuItems)
-  tray.setContextMenu(contextMenu)
+  trayContextMenu = Menu.buildFromTemplate(menuItems)
+  // 在 Windows 上，显式调用 setContextMenu 可以确保右键菜单正常工作
+  tray.setContextMenu(trayContextMenu)
 }
 
 function scheduleTrayMenuUpdate(delay = 100) {
@@ -181,7 +219,7 @@ function registerMainWindow(win) {
         console.log('窗口关闭事件触发')
 
         event.preventDefault()
-        win.hide()
+        hideWindowToTray(win)
         console.log('窗口已隐藏到系统托盘，程序继续在后台运行')
         scheduleTrayMenuUpdate()
       })
@@ -197,7 +235,7 @@ function registerMainWindow(win) {
       if (process.platform === 'win32') {
         win.on('minimize', () => {
           console.log('窗口最小化事件触发')
-          win.hide()
+          hideWindowToTray(win)
           console.log('窗口最小化时隐藏到托盘')
           scheduleTrayMenuUpdate()
         })
@@ -205,13 +243,22 @@ function registerMainWindow(win) {
 
       if (process.platform === 'darwin') {
         win.on('hide', () => {
-          console.log('macOS: 窗口隐藏，隐藏Dock图标')
-          app.dock.hide()
+          if (macTrayHideInProgress) {
+            console.log('macOS: 窗口隐藏（托盘操作），隐藏Dock图标')
+            app.dock.hide()
+          } else {
+            console.log('macOS: 窗口隐藏（系统行为），保持Dock图标可见')
+            app.dock.show()
+            macTrayHidden = false
+          }
+          macTrayHideInProgress = false
           scheduleTrayMenuUpdate()
         })
 
         win.on('show', () => {
           console.log('macOS: 窗口显示，显示Dock图标')
+          macTrayHideInProgress = false
+          macTrayHidden = false
           app.dock.show()
           scheduleTrayMenuUpdate()
         })
@@ -323,72 +370,6 @@ async function performExit() {
   } finally {
     // 强制退出程序
     app.exit(0)
-  }
-}
-
-// 创建应用菜单
-function createApplicationMenu() {
-  // 判断是否为生产模式
-  const isDevelopment = process.env.NODE_ENV === 'development' || process.env.ELECTRON_IS_DEV === '1'
-  
-  if (isDevelopment) {
-    // 开发模式下恢复默认菜单
-    console.log('开发模式：使用默认应用菜单')
-    return
-  }
-  
-  // 生产模式下创建自定义菜单
-  console.log('生产模式：创建自定义应用菜单')
-  
-  if (process.platform === 'darwin') {
-    const template = [
-      {
-        label: app.name,
-        submenu: [
-          { role: 'about' },
-          { type: 'separator' },
-          { role: 'services' },
-          { type: 'separator' },
-          { role: 'hide' },
-          { role: 'hideOthers' },
-          { role: 'unhide' },
-          { type: 'separator' },
-          {
-            label: '退出',
-            accelerator: 'Command+Q',
-            click: () => {
-              console.log('菜单退出选项被点击')
-              showExitConfirmation()
-            }
-          }
-        ]
-      },
-      {
-        label: '编辑',
-        submenu: [
-          { role: 'undo' },
-          { role: 'redo' },
-          { type: 'separator' },
-          { role: 'cut' },
-          { role: 'copy' },
-          { role: 'paste' }
-        ]
-      },
-      {
-        label: '窗口',
-        submenu: [
-          { role: 'minimize' },
-          { role: 'zoom' },
-          { type: 'separator' },
-          { role: 'front' }
-        ]
-      }
-    ]
-    const menu = Menu.buildFromTemplate(template)
-    Menu.setApplicationMenu(menu)
-  } else {
-    // 在Windows和Linux上可以设置为null或者简化版菜单
-    Menu.setApplicationMenu(null)
   }
 }
 
@@ -506,29 +487,31 @@ function createTray() {
   // 设置初始右键菜单
   updateTrayMenu()
 
-  // 双击托盘图标切换窗口显示/隐藏状态
-  tray.on('double-click', async () => {
-    console.log('托盘双击事件触发')
+  tray.on('click', async () => {
     if (mainWindowCreationPromise) {
-      console.log('主窗口正在初始化，忽略托盘双击切换')
+      console.log('主窗口正在初始化，忽略托盘单击')
       return
     }
+    console.log('托盘单击事件：打开主界面')
+    await showMainWindowFromTray()
+  })
 
-    const win = await ensureMainWindow()
-    if (win) {
-      if (win.isVisible()) {
-        console.log('窗口当前可见，隐藏到托盘')
-        win.hide()
-      } else {
-        console.log('窗口当前隐藏，显示窗口')
-        win.show()
-        win.focus()
-      }
-      // 更新菜单状态
-      scheduleTrayMenuUpdate()
-    } else {
-      console.error('无法创建或访问主窗口')
+  tray.on('right-click', () => {
+    console.log('托盘右键事件：显示菜单')
+    // 在 Windows 上，使用了 setContextMenu 后，系统会自动处理右键菜单弹出
+    // 只有在非 Windows 平台，或者有特殊需求时才手动弹出
+    if (process.platform !== 'win32' && trayContextMenu) {
+      tray.popUpContextMenu(trayContextMenu)
     }
+  })
+
+  tray.on('double-click', async () => {
+    if (mainWindowCreationPromise) {
+      console.log('主窗口正在初始化，忽略托盘双击')
+      return
+    }
+    console.log('托盘双击事件：打开主界面')
+    await showMainWindowFromTray()
   })
 }
 
@@ -2148,7 +2131,14 @@ async function installPackage(pkgName, event = null) {
         }
         case 'git': {
           installCommand = 'winget'
-          installArgs = ['install', '--id', 'Git.Git', '-e']
+          installArgs = [
+            'install',
+            '--id',
+            'Git.Git',
+            '-e',
+            '--accept-source-agreements',
+            '--accept-package-agreements'
+          ]
           break
         }
         case 'pandoc': {
@@ -2159,7 +2149,9 @@ async function installPackage(pkgName, event = null) {
             'winget',
             '--exact',
             '--id',
-            'JohnMacFarlane.Pandoc'
+            'JohnMacFarlane.Pandoc',
+            '--accept-source-agreements',
+            '--accept-package-agreements'
           ]
           break
         }
@@ -3409,8 +3401,100 @@ async function loadMainInterface(win) {
   }
 }
 
+// 处理自动更新逻辑
+function handleUpdate() {
+  const message = {
+    error: '检查更新出错',
+    checking: '正在检查更新...',
+    updateAva: '检测到新版本',
+    updateNotAva: '当前为最新版本',
+  }
+  let lastUpdateProgressStage = -1
+
+  autoUpdater.autoDownload = false // 手动下载
+  autoUpdater.autoInstallOnAppQuit = false
+
+  // 发送消息给渲染进程
+  function sendUpdateMessage(data) {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('message', data)
+    }
+  }
+
+  autoUpdater.on('error', (error) => {
+    sendUpdateMessage({ type: 'error', text: message.error, info: error })
+  })
+  autoUpdater.on('checking-for-update', () => {
+    sendUpdateMessage({ type: 'checking', text: message.checking })
+  })
+  autoUpdater.on('update-available', (info) => {
+    console.log('update-available info:', {
+      version: info?.version,
+      hasReleaseNotes: !!info?.releaseNotes,
+      releaseNotesType: Array.isArray(info?.releaseNotes) ? 'array' : typeof info?.releaseNotes
+    })
+    sendUpdateMessage({ type: 'updateAva', text: message.updateAva, info: info })
+  })
+  autoUpdater.on('update-not-available', (info) => {
+    sendUpdateMessage({ type: 'updateNotAva', text: message.updateNotAva, info: info })
+  })
+  autoUpdater.on('download-progress', (progressObj) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('downloadProgress', progressObj)
+    }
+    const percent = Number(progressObj?.percent || 0)
+    const stage = Math.floor(percent / 10)
+    if (stage > lastUpdateProgressStage) {
+      lastUpdateProgressStage = stage
+      console.log('更新下载进度:', `${percent.toFixed(1)}%`)
+    }
+  })
+  autoUpdater.on('update-downloaded', (info) => {
+    console.log('更新下载完成:', { version: info?.version })
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('isUpdateNow', info)
+    }
+  })
+
+  ipcMain.handle('check-update', () => {
+    // 在开发环境和打包环境下都检查更新
+    if (app.isPackaged || process.env.NODE_ENV === 'development') {
+      if (process.env.NODE_ENV === 'development') {
+        console.log('开发环境开启更新检查')
+        autoUpdater.forceDevUpdateConfig = true
+      }
+      autoUpdater.checkForUpdates().catch(err => {
+        console.error('Check for updates failed:', err)
+      })
+    } else {
+      console.log('环境跳过更新检查')
+    }
+  })
+  
+  ipcMain.handle('start-download', () => {
+    console.log('开始下载更新')
+    autoUpdater.downloadUpdate()
+  })
+  
+  ipcMain.handle('quit-install', () => {
+    const isPackaged = app.isPackaged
+    const isDev = process.env.NODE_ENV === 'development'
+    if (!isPackaged) {
+      console.warn('开发环境禁止执行更新安装', { isPackaged, isDev })
+      return { skipped: true, reason: 'dev' }
+    }
+    console.log('执行退出并安装更新')
+    autoUpdater.quitAndInstall()
+    return { started: true }
+  })
+}
+
 app.on('ready', async () => {
   console.log('[main] app ready')
+  
+  // 初始化自动更新
+  handleUpdate()
+  
   registerProtocol()
 
   // 在Windows和macOS下创建系统托盘
@@ -3576,11 +3660,19 @@ if (process.platform === 'darwin') {
   // 防止应用被隐藏
   app.on('browser-window-blur', () => {
     // 确保应用在Dock中保持可见
-    app.dock.show();
+    if (macTrayHideInProgress || macTrayHidden) {
+      console.log('macOS: 忽略 Dock 显示请求（窗口已隐藏到托盘）')
+      return
+    }
+    app.dock.show()
   });
   
   // 当应用被激活时确保窗口可见
   app.on('browser-window-focus', () => {
+    if (macTrayHidden) {
+      console.log('macOS: 主窗口隐藏到托盘，忽略自动显示')
+      return
+    }
     if (mainWindow && !mainWindow.isVisible()) {
       mainWindow.show();
     }

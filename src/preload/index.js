@@ -448,6 +448,26 @@ const api = {
    */
   removeProtocolListener() {
     ipcRenderer.removeAllListeners('protocol-url')
+  },
+
+  /* ─── 自动更新相关 ─── */
+  checkUpdate: () => ipcRenderer.invoke('check-update'),
+  startDownload: () => ipcRenderer.invoke('start-download'),
+  quitInstall: () => ipcRenderer.invoke('quit-install'),
+  onUpdateMessage: (callback) => {
+    const listener = (event, data) => callback(data)
+    ipcRenderer.on('message', listener)
+    return () => ipcRenderer.removeListener('message', listener)
+  },
+  onDownloadProgress: (callback) => {
+    const listener = (event, data) => callback(data)
+    ipcRenderer.on('downloadProgress', listener)
+    return () => ipcRenderer.removeListener('downloadProgress', listener)
+  },
+  onUpdateDownloaded: (callback) => {
+    const listener = (event, data) => callback(data)
+    ipcRenderer.on('isUpdateNow', listener)
+    return () => ipcRenderer.removeListener('isUpdateNow', listener)
   }
 }
 

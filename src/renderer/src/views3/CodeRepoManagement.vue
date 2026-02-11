@@ -111,13 +111,9 @@
           </div>
           <div class="text-body-2">
             系统自动检测并一键导入 GitHave！
-            <v-chip size="small" color="primary" variant="outlined" class="ml-2">
-              <v-icon start>mdi-lightning-bolt</v-icon>
-              超便捷
-            </v-chip>
           </div>
         </div>
-        <v-btn
+        <!-- <v-btn
           color="primary"
           variant="outlined"
           size="small"
@@ -126,7 +122,7 @@
         >
           <v-icon start>mdi-download</v-icon>
           手动导入
-        </v-btn>
+        </v-btn> -->
       </div>
     </v-alert>
 
@@ -1102,6 +1098,34 @@ const saveRepo = async () => {
     if (!githubPattern.test(repoForm.repo_url.trim())) {
       showErrorSnackbar('请输入有效的 GitHub HTTPS 链接格式，例如：https://github.com/username/project')
       return
+    }
+  }
+
+  // 检查目标目录是否为空（仅新增仓库时）
+  if (!selectedRepo.value && repoForm.local_path && repoForm.local_path.trim()) {
+    const targetPath = repoForm.local_path.trim()
+    try {
+      // 检查目录是否存在
+      const exists = await window.electron.checkPathExists(targetPath)
+      if (exists) {
+        // 读取目录内容
+        const files = await window.electron.fs.promises.readdir(targetPath)
+        // 过滤掉常见的系统文件
+        const validFiles = files.filter(
+          (f) => f !== '.DS_Store' && f !== 'Thumbs.db' && f !== '.git' && f !== '.vscode'
+        )
+
+        if (validFiles.length > 0) {
+          showErrorSnackbar('目标目录不为空，请清空该文件夹或选择其他目录')
+          // 打开目录供用户清理
+          await window.electron.shell.openPath(targetPath)
+          return
+        }
+      }
+    } catch (error) {
+      console.error('检查目录状态失败:', error)
+      // 如果只是读取失败，可能存在权限问题，可以提醒用户但暂不阻止（或者阻止更安全）
+      // 这里选择不阻止，让后续流程处理
     }
   }
 

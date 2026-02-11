@@ -1228,7 +1228,13 @@ export default {
   },
   beforeUnmount() {
     // 清理所有定时器，防止内存泄漏
-    this.clearAllTimers()
+    try {
+      if (this && typeof this.clearAllTimers === 'function') {
+        this.clearAllTimers()
+      }
+    } catch (error) {
+      console.error('组件卸载时清理定时器失败:', error)
+    }
   },
   beforeRouteEnter(to, from, next) {
     // 路由进入时的处理
@@ -1242,7 +1248,10 @@ export default {
     // 只有在真正离开文件枢纽页面时才停止定时器
     if (to.path !== '/report' && !to.path.includes('/report')) {
       console.log('GitResearch 路由离开，清除定时任务')
-      this.clearAllTimers()
+      // 添加安全检查，确保组件实例存在
+      if (this && typeof this.clearAllTimers === 'function') {
+        this.clearAllTimers()
+      }
     }
     next()
   },
@@ -2570,6 +2579,8 @@ export default {
               const originalSrc = img.getAttribute('data-original-src')
               if (!originalSrc) continue
 
+              console.log('处理本地图片原始路径:', originalSrc)
+
               // 解析相对路径为绝对路径
               let imagePath
               if (path.isAbsolute(originalSrc)) {
@@ -2581,7 +2592,18 @@ export default {
               // 修复：在 Windows 系统下将反斜杠转换为正斜杠，避免 URL 编码问题
               imagePath = imagePath.replace(/\\/g, '/')
 
-              console.log('加载本地图片:', imagePath)
+              console.log('解析后的图片路径:', imagePath)
+
+              // 检查路径是否存在空格或特殊字符
+              if (imagePath.includes(' ') || imagePath.includes('%')) {
+                console.log('检测到包含空格或特殊字符的路径，进行规范化处理')
+                // 对于包含空格的路径，确保路径被正确处理
+                // 不进行URL编码，因为readImageBlob应该接收原始文件系统路径
+                imagePath = path.normalize(imagePath)
+                console.log('规范化后的路径:', imagePath)
+              }
+
+              console.log('最终加载本地图片路径:', imagePath)
 
               // 使用readImageBlob读取图片并转换为base64
               const imageDataUrl = await window.electron.readImageBlob(imagePath)
@@ -2590,15 +2612,15 @@ export default {
                 img.src = imageDataUrl
                 img.removeAttribute('data-original-src')
                 img.classList.remove('local-image-placeholder')
-                console.log('本地图片加载成功:', originalSrc)
+                console.log('本地图片加载成功:', originalSrc, '-> 数据长度:', imageDataUrl.length)
               } else {
                 // 图片加载失败，显示占位符
                 img.alt = `图片加载失败: ${originalSrc}`
                 img.classList.add('local-image-error')
-                console.warn('本地图片加载失败:', originalSrc)
+                console.warn('本地图片加载失败:', originalSrc, '最终路径:', imagePath)
               }
             } catch (error) {
-              console.error('处理本地图片时出错:', error)
+              console.error('处理本地图片时出错:', error, '原始路径:', img.getAttribute('data-original-src'))
               img.alt = `图片加载出错: ${img.getAttribute('data-original-src')}`
               img.classList.add('local-image-error')
             }
@@ -2724,22 +2746,26 @@ export default {
 
     // 清理所有定时器
     clearAllTimers() {
-      // 清理刷新定时器
-      this.clearRefreshTimer()
+      try {
+        // 清理刷新定时器
+        this.clearRefreshTimer()
 
-      // 清理调整大小定时器
-      if (this.resizeTimer) {
-        clearTimeout(this.resizeTimer)
-        this.resizeTimer = null
+        // 清理调整大小定时器
+        if (this.resizeTimer) {
+          clearTimeout(this.resizeTimer)
+          this.resizeTimer = null
+        }
+
+        // 清理搜索任务定时器
+        if (this.searchTask) {
+          clearTimeout(this.searchTask)
+          this.searchTask = null
+        }
+
+        console.log('GitResearch 所有定时任务已清理完毕')
+      } catch (error) {
+        console.error('清理定时器时发生错误:', error)
       }
-
-      // 清理搜索任务定时器
-      if (this.searchTask) {
-        clearTimeout(this.searchTask)
-        this.searchTask = null
-      }
-
-      console.log('GitResearch 所有定时任务已清理完毕')
     }
   }
 }

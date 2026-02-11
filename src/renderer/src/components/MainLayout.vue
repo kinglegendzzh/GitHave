@@ -12,6 +12,18 @@
       class="drag-region app-drawer"
     >
       <v-list dense>
+        <!-- 发现新版本 (置顶) -->
+        <v-list-item
+          v-if="updateAvailable"
+          class="no-drag-region"
+          @click="showUpdateDialog = true"
+        >
+          <v-tooltip activator="parent" location="end"> 新版本可用: {{ updateInfo?.version }} </v-tooltip>
+          <template #prepend>
+             <v-icon color="error" size="large">mdi-cloud-download</v-icon>
+          </template>
+        </v-list-item>
+
         <v-divider></v-divider>
 
         <!-- 遍历导航项 -->
@@ -82,12 +94,12 @@
 
         <!-- 功能按钮区域 -->
         <!-- 环境状态 -->
-        <v-list-item class="no-drag-region" @click="goToConfig">
+        <!-- <v-list-item class="no-drag-region" @click="goToConfig">
           <v-tooltip activator="parent" location="end"> 环境配置 </v-tooltip>
           <template #prepend>
             <v-icon :color="healthChipColor" size="small">{{ healthChipIcon }}</v-icon>
           </template>
-        </v-list-item>
+        </v-list-item> -->
 
         <!-- 核心服务 -->
         <v-list-item class="no-drag-region" :disabled="isTogglingApp" @click="coreDialog = true">
@@ -136,6 +148,7 @@
             }}</v-icon>
           </template>
         </v-list-item>
+
 
         <!-- GitHub连接状态 -->
         <v-list-item class="no-drag-region">
@@ -761,13 +774,21 @@
         <v-card-text class="pa-4">
           <div class="text-center mb-4">
             <p class="text-body-1 mb-3">{{ progressText }}</p>
-            <v-progress-linear
-              :model-value="progressValue"
+            <v-progress-circular
+              v-if="isIndexImportOperation"
+              indeterminate
+              size="32"
               color="primary"
-              height="8"
-              rounded
-            ></v-progress-linear>
-            <p class="text-caption mt-2">{{ progressValue }}%</p>
+            ></v-progress-circular>
+            <template v-else>
+              <v-progress-linear
+                :model-value="progressValue"
+                color="primary"
+                height="8"
+                rounded
+              ></v-progress-linear>
+              <p class="text-caption mt-2">{{ progressValue }}%</p>
+            </template>
 
             <!-- 网络速度显示 -->
             <div v-if="networkSpeed.show" class="mt-3 pa-2 bg-grey-lighten-5 rounded">
@@ -880,6 +901,84 @@
         </v-card-actions>
       </v-card>
     </v-dialog>
+
+    <!-- 自动更新弹窗 -->
+    <v-dialog v-model="showUpdateDialog" max-width="500px" persistent>
+      <v-card>
+        <v-card-title class="d-flex align-center pa-4">
+          <v-icon class="mr-2" color="primary">mdi-cloud-download</v-icon>
+          <span class="text-h6">发现新版本 {{ updateInfo?.version }}</span>
+        </v-card-title>
+
+        <v-card-text class="pa-4">
+          <div class="mb-4">
+            <div class="text-subtitle-2 mb-2">更新内容：</div>
+            <div 
+              v-if="updateInfo?.releaseNotes" 
+              class="text-body-2 bg-grey-lighten-4 pa-3 rounded overflow-y-auto"
+              style="max-height: 200px; white-space: pre-wrap;"
+              v-html="typeof updateInfo.releaseNotes === 'string' ? updateInfo.releaseNotes : updateInfo.releaseNotes.map(n => n.note).join('\n')"
+            ></div>
+            <div v-else class="text-body-2 text-grey">暂无更新日志</div>
+          </div>
+
+          <div v-if="isDownloading || isUpdateDownloaded" class="mb-2">
+            <div class="d-flex justify-space-between mb-1">
+              <span class="text-caption">{{ isUpdateDownloaded ? '下载完成' : '下载中...' }}</span>
+              <span class="text-caption">{{ downloadProgress.toFixed(1) }}%</span>
+            </div>
+            <v-progress-linear
+              :model-value="downloadProgress"
+              color="primary"
+              height="8"
+              rounded
+              striped
+              :active="isDownloading"
+            ></v-progress-linear>
+          </div>
+        </v-card-text>
+
+        <v-card-actions class="pa-4 pt-0">
+          <v-btn 
+            color="error" 
+            variant="text" 
+            size="small" 
+            @click="ignoreUpdate" 
+            :disabled="isDownloading"
+          >
+            这个版本不再提醒
+          </v-btn>
+          <v-spacer></v-spacer>
+          <v-btn 
+            color="grey" 
+            variant="text" 
+            size="small" 
+            @click="showUpdateDialog = false" 
+            :disabled="isDownloading"
+          >
+            下次再提醒
+          </v-btn>
+          <v-btn 
+            v-if="!isDownloading && !isUpdateDownloaded"
+            color="primary" 
+            variant="elevated" 
+            size="small" 
+            @click="startDownload"
+          >
+            立即更新
+          </v-btn>
+          <v-btn 
+            v-if="isUpdateDownloaded"
+            color="success" 
+            variant="elevated" 
+            size="small" 
+            @click="quitInstall"
+          >
+            重启并安装
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
   </v-app>
 </template>
 
@@ -973,9 +1072,9 @@ export default {
           children: [
             { title: '仓库', to: '/repo', icon: 'mdi-github' },
             { title: '上下文索引', to: '/scan', icon: 'mdi-credit-card-scan' },
-            { title: '模型', to: '/model', icon: 'mdi-cards-playing-club-multiple-outline' },
+            { title: '模型与环境', to: '/model', icon: 'mdi-cards-playing-club-multiple-outline' },
             { title: '智能体', to: '/agent', icon: 'mdi-robot-happy-outline' },
-            { title: '推送机器人', to: '/sender', icon: 'mdi-robot' }
+            { title: '消息推送', to: '/sender', icon: 'mdi-robot' }
           ]
         }
         // { title: 'IDE (研究预览版)', to: '/ide', icon: 'mdi-code-greater-than', standalone: true }
@@ -1034,7 +1133,18 @@ export default {
       sessionSaveTimer: null,
       lastSaveData: null,
       // 标签页状态缓存
-      tabStates: new Map() // 存储每个标签页的状态数据
+      tabStates: new Map(), // 存储每个标签页的状态数据
+      // 自动更新相关
+      updateAvailable: false,
+      updateInfo: null,
+      showUpdateDialog: false,
+      isDownloading: false,
+      isUpdateDownloaded: false,
+      downloadProgress: 0,
+      updateListenerRemover: null,
+      downloadProgressRemover: null,
+      updateDownloadedRemover: null,
+      lastProgressLog: -1
     }
   },
   computed: {
@@ -1136,6 +1246,9 @@ export default {
     isBypassLoadingPage() {
       const standaloneRoutes = ['/', '/start', '/ide']
       return standaloneRoutes.includes(this.$route.path)
+    },
+    isIndexImportOperation() {
+      return this.operationData && this.operationData.route === 'import'
     }
   },
   async created() {
@@ -1153,8 +1266,71 @@ export default {
     this.healthInterval = setInterval(async () => {
       await this.checkAllServicesStatus()
     }, 3000)
+
+    // 监听自动更新消息
+    if (window.electron && window.electron.onUpdateMessage) {
+      this.updateListenerRemover = window.electron.onUpdateMessage((data) => {
+        console.log('收到更新消息:', data)
+        switch (data.type) {
+          case 'checking':
+            console.log('正在检查更新...')
+            break
+          case 'updateAva':
+            this.updateAvailable = true
+            this.updateInfo = data.info
+            if (localStorage.getItem('ignoredUpdateVersion') !== data.info.version) {
+              this.showUpdateDialog = true
+            }
+            break
+          case 'updateNotAva':
+            console.log('当前为最新版本')
+            break
+          case 'error':
+            console.error('更新出错:', data.info)
+            break
+        }
+      })
+
+      if (window.electron.onDownloadProgress) {
+        this.downloadProgressRemover = window.electron.onDownloadProgress((progressObj) => {
+          const percent = Number(progressObj?.percent || 0)
+          this.isDownloading = true
+          this.downloadProgress = percent
+          const stage = Math.floor(percent / 10)
+          if (stage > this.lastProgressLog) {
+            this.lastProgressLog = stage
+            console.log('下载进度:', `${percent.toFixed(1)}%`)
+          }
+        })
+      }
+
+      if (window.electron.onUpdateDownloaded) {
+        this.updateDownloadedRemover = window.electron.onUpdateDownloaded((info) => {
+          console.log('更新下载完成:', { version: info?.version })
+          this.isDownloading = false
+          this.isUpdateDownloaded = true
+          this.downloadProgress = 100
+        })
+      }
+
+      // 开发环境或打包后检查更新
+      setTimeout(() => {
+        window.electron.checkUpdate().catch(err => {
+          console.error('检查更新失败:', err)
+        })
+      }, 5000) // 延迟5秒检查，避免启动时抢占资源
+    }
   },
   beforeUnmount() {
+    if (this.updateListenerRemover) {
+      this.updateListenerRemover()
+    }
+    if (this.downloadProgressRemover) {
+      this.downloadProgressRemover()
+    }
+    if (this.updateDownloadedRemover) {
+      this.updateDownloadedRemover()
+    }
     // 保存当前标签页会话
     this.saveTabSession()
 
@@ -1177,6 +1353,51 @@ export default {
     window.removeEventListener('addNewTab', this.onAddNewTab)
   },
   methods: {
+    // 自动更新相关方法
+    async startDownload() {
+      try {
+        this.isDownloading = true
+        this.lastProgressLog = -1
+        console.log('开始下载更新')
+        await window.electron.startDownload()
+      } catch (error) {
+        console.error('Failed to start download:', error)
+        this.isDownloading = false
+      }
+    },
+    
+    async quitInstall() {
+      try {
+        const isDev = import.meta.env.MODE === 'development'
+        if (isDev) {
+          console.warn('开发环境不支持安装更新')
+          this.$store?.dispatch('snackbar/showSnackbar', {
+            message: '开发环境不支持安装更新，请打包后测试',
+            color: 'warning'
+          })
+          return
+        }
+        console.log('开始执行重启安装')
+        const result = await window.electron.quitInstall()
+        if (result?.skipped) {
+          console.warn('更新安装已跳过:', result?.reason)
+          this.$store?.dispatch('snackbar/showSnackbar', {
+            message: '当前环境跳过更新安装',
+            color: 'warning'
+          })
+        }
+      } catch (error) {
+        console.error('Failed to quit and install:', error)
+      }
+    },
+
+    ignoreUpdate() {
+      if (this.updateInfo && this.updateInfo.version) {
+        localStorage.setItem('ignoredUpdateVersion', this.updateInfo.version)
+        this.showUpdateDialog = false
+      }
+    },
+
     // 接收子页面事件，更新当前活动标签标题
     onSetTabTitle(e) {
       try {
@@ -1206,6 +1427,36 @@ export default {
         }
 
         console.log('收到新增标签页事件:', { route, title })
+
+        const existingIndex = this.openTabs.findIndex((tab) => {
+          if (tab.to === route) return true
+          if (tab.history?.stack?.includes(route)) return true
+          return false
+        })
+        if (existingIndex !== -1) {
+          const existingTab = this.openTabs[existingIndex]
+          this.activeTabIndex = existingIndex
+          this.lastNavigatedTabId = existingTab.id
+          const target = existingTab.history?.stack?.[existingTab.history.index] || route
+          existingTab.to = target
+          this.isTabSwitching = true
+          this.$router
+            .push(target)
+            .then(() => {
+              this.$nextTick(() => {
+                setTimeout(() => {
+                  this.isTabSwitching = false
+                  console.log('已存在标签页，切换完成:', existingTab.title)
+                }, 100)
+              })
+            })
+            .catch((err) => {
+              console.error('切换到已存在标签页失败:', err)
+              this.isTabSwitching = false
+            })
+          this.debouncedSaveTabSession()
+          return
+        }
 
         // 显示loading状态
         this.isTabSwitching = true
@@ -2616,6 +2867,42 @@ export default {
           return
         }
 
+        // 检查目标目录是否为空
+        if (this.operationData && this.operationData.repo) {
+          let targetPath
+          if (this.cloneMode === 'quick') {
+            let baseDir
+            if (window.electron.platform === 'win32') {
+              baseDir = await window.electron.getDocumentsPath()
+            } else {
+              baseDir = await window.electron.homeDir
+            }
+            targetPath = window.electron.path.join(baseDir, 'githave', this.operationData.repo)
+          } else {
+            targetPath = this.customClonePath
+          }
+
+          try {
+            const exists = await window.electron.checkPathExists(targetPath)
+            if (exists) {
+              const files = await window.electron.fs.promises.readdir(targetPath)
+              const validFiles = files.filter(
+                (f) => f !== '.DS_Store' && f !== 'Thumbs.db' && f !== '.git' && f !== '.vscode'
+              )
+              if (validFiles.length > 0) {
+                this.$store?.dispatch('snackbar/showSnackbar', {
+                  message: '目标目录不为空，请清空该文件夹或选择其他目录',
+                  color: 'error'
+                })
+                await window.electron.shell.openPath(targetPath)
+                return
+              }
+            }
+          } catch (error) {
+            console.error('检查目录状态失败:', error)
+          }
+        }
+
         console.log('✅ [DEBUG] 关闭克隆弹窗，开始执行克隆操作')
         this.cloneDialog = false
         await this.executeCloneOperation(this.operationData)
@@ -2730,13 +3017,14 @@ export default {
 
     // 确认仓库选择
     async confirmRepoSelection() {
+      const operationData = this.operationData
       this.repoSelectionDialog = false
       const selectedRepo = this.selectedRepo
       this.duplicateRepos = []
       this.selectedRepo = null
 
       // 继续执行导入操作
-      await this.proceedWithImport(selectedRepo)
+      await this.proceedWithImport(selectedRepo, operationData)
     },
 
     // 继续执行克隆操作
@@ -2790,8 +3078,8 @@ export default {
     },
 
     // 继续执行导入操作
-    async proceedWithImport(existingRepo) {
-      const { download, filename, token } = this.operationData
+    async proceedWithImport(existingRepo, operationData) {
+      const { download, filename, token } = operationData
 
       this.operationProgress = true
 
@@ -3001,32 +3289,45 @@ export default {
         // 停止网络监控
         await this.stopNetworkMonitoring()
 
-        setTimeout(() => {
-          this.operationProgress = false
-          this.progressValue = 0
-          this.progressText = '正在处理...'
-
-          // 重置克隆相关状态
-          this.cloneMode = 'quick'
-          this.customClonePath = ''
-        }, 1500)
-
-        this.$store?.dispatch('snackbar/showSnackbar', {
-          message: `仓库 ${owner}/${repo} 克隆成功`,
-          color: 'success'
+        const isImportFlow = this.operationData && this.operationData.route === 'import'
+        console.info('[MainLayout] 仓库克隆成功', {
+          github,
+          owner,
+          repo,
+          isImportFlow
         })
 
-        // 发出仓库导入成功事件
-        window.dispatchEvent(
-          new CustomEvent('repo-imported', {
-            detail: { repoName: repo, repoUrl: github }
+        if (isImportFlow) {
+          this.progressText = '仓库克隆完成，准备导入索引文件...'
+          this.$store?.dispatch('snackbar/showSnackbar', {
+            message: `仓库 ${owner}/${repo} 克隆完成，正在导入索引文件...`,
+            color: 'info'
           })
-        )
+        } else {
+          setTimeout(() => {
+            this.operationProgress = false
+            this.progressValue = 0
+            this.progressText = '正在处理...'
 
-        // 延迟跳转到仓库页面
-        setTimeout(() => {
-          this.$router.push('/repo')
-        }, 2000)
+            this.cloneMode = 'quick'
+            this.customClonePath = ''
+          }, 1500)
+
+          this.$store?.dispatch('snackbar/showSnackbar', {
+            message: `仓库 ${owner}/${repo} 克隆成功`,
+            color: 'success'
+          })
+
+          window.dispatchEvent(
+            new CustomEvent('repo-imported', {
+              detail: { repoName: repo, repoUrl: github }
+            })
+          )
+
+          setTimeout(() => {
+            this.$router.push('/repo')
+          }, 2000)
+        }
 
         return result.data
       } else {
@@ -3056,118 +3357,116 @@ export default {
 
     // 下载和解压索引文件的公共方法
     async downloadAndExtractIndex(existingRepo, download, filename, token) {
-      // 下载索引文件
       this.progressText = '正在下载索引文件...'
       this.progressValue = 60
 
       console.log('开始下载索引文件...')
 
-      // 获取API基础URL
-      const { getFmConfig } = await import('../service/api')
-      const configResponse = await getFmConfig()
-      if (configResponse.status !== 200) {
-        throw new Error('获取API配置失败')
-      }
-
-      const apiBaseUrl = normalizeApiUrl(configResponse.data.api_url_simple)
-      const fullDownloadUrl = `${apiBaseUrl}${download}`
-      console.log('完整下载地址:', fullDownloadUrl)
-
-      const headers = {}
-      if (token) {
-        headers['Authorization'] = `Bearer ${token}`
-      }
-
-      const response = await fetch(fullDownloadUrl, { headers })
-      if (!response.ok) {
-        throw new Error(`下载失败: ${response.status} ${response.statusText}`)
-      }
-
-      const blob = await response.blob()
-      console.log('下载完成，文件大小:', blob.size, 'bytes')
-
-      this.progressValue = 75
-
-      // 保存文件到临时目录
-      this.progressText = '正在处理文件...'
-      const arrayBuffer = await blob.arrayBuffer()
-      const uint8Array = new Uint8Array(arrayBuffer)
-      const path = window.electron.path
-      const tempDir = window.electron.tmpdir || (await window.electron.homeDir)
-      const tempFilePath = path.join(tempDir, filename)
-
-      await window.electron.fs.writeFileSync(tempFilePath, uint8Array)
-      console.log('文件已保存到临时目录:', tempFilePath)
-
-      // 验证文件格式
-      const fileContent = new TextDecoder().decode(uint8Array.slice(0, 100))
-      console.log('文件头部内容:', fileContent)
-
-      // 检查是否为HTML错误页面
-      if (
-        fileContent.toLowerCase().includes('<html') ||
-        fileContent.toLowerCase().includes('<!doctype')
-      ) {
-        throw new Error('下载的文件是HTML页面，可能是访问权限问题或链接错误')
-      }
-
-      // 检查tar.gz文件头
-      const magicBytes = uint8Array.slice(0, 3)
-      const isGzip = magicBytes[0] === 0x1f && magicBytes[1] === 0x8b && magicBytes[2] === 0x08
-      if (!isGzip) {
-        throw new Error(
-          `文件格式错误：期望tar.gz格式，但检测到的文件头为 [${Array.from(magicBytes)
-            .map((b) => '0x' + b.toString(16).padStart(2, '0'))
-            .join(', ')}]`
-        )
-      }
-
-      this.progressValue = 85
-
-      // 解压到仓库的.gitgo目录
-      this.progressText = '正在解压索引文件...'
-      const targetDir = path.join(existingRepo.local_path)
-
-      // 确保目标目录存在
-      if (!window.electron.fs.existsSync(targetDir)) {
-        window.electron.fs.mkdirSync(targetDir, { recursive: true })
-      }
-      console.log('目标目录:', targetDir)
-
-      // 解压文件
-      const { success, message } = await window.electron.extractTarGz(tempFilePath, targetDir)
-
-      if (!success) {
-        throw new Error(`解压失败: ${message}`)
-      }
-
-      this.progressValue = 95
-
-      // 清理临时文件
+      await this.startNetworkMonitoring()
       try {
-        window.electron.fs.unlinkSync(tempFilePath)
-      } catch (cleanupError) {
-        console.warn('清理临时文件失败:', cleanupError)
+        const { getFmConfig } = await import('../service/api')
+        const configResponse = await getFmConfig()
+        if (configResponse.status !== 200) {
+          throw new Error('获取API配置失败')
+        }
+
+        const apiBaseUrl = normalizeApiUrl(configResponse.data.api_url_simple)
+        const fullDownloadUrl = `${apiBaseUrl}${download}`
+        console.log('完整下载地址:', fullDownloadUrl)
+
+        const headers = {}
+        if (token) {
+          headers['Authorization'] = `Bearer ${token}`
+        }
+
+        const response = await fetch(fullDownloadUrl, { headers })
+        if (!response.ok) {
+          throw new Error(`下载失败: ${response.status} ${response.statusText}`)
+        }
+
+        const blob = await response.blob()
+        console.log('下载完成，文件大小:', blob.size, 'bytes')
+
+        this.progressValue = 75
+
+        this.progressText = '正在处理文件...'
+        const arrayBuffer = await blob.arrayBuffer()
+        const uint8Array = new Uint8Array(arrayBuffer)
+        const path = window.electron.path
+        const tempDir = window.electron.tmpdir || (await window.electron.homeDir)
+        const tempFilePath = path.join(tempDir, filename)
+
+        await window.electron.fs.writeFileSync(tempFilePath, uint8Array)
+        console.log('文件已保存到临时目录:', tempFilePath)
+
+        const fileContent = new TextDecoder().decode(uint8Array.slice(0, 100))
+        console.log('文件头部内容:', fileContent)
+
+        if (
+          fileContent.toLowerCase().includes('<html') ||
+          fileContent.toLowerCase().includes('<!doctype')
+        ) {
+          throw new Error('下载的文件是HTML页面，可能是访问权限问题或链接错误')
+        }
+
+        const magicBytes = uint8Array.slice(0, 3)
+        const isGzip = magicBytes[0] === 0x1f && magicBytes[1] === 0x8b && magicBytes[2] === 0x08
+        if (!isGzip) {
+          throw new Error(
+            `文件格式错误：期望tar.gz格式，但检测到的文件头为 [${Array.from(magicBytes)
+              .map((b) => '0x' + b.toString(16).padStart(2, '0'))
+              .join(', ')}]`
+          )
+        }
+
+        this.progressValue = 85
+
+        this.progressText = '正在解压索引文件...'
+        const targetDir = path.join(existingRepo.local_path)
+
+        if (!window.electron.fs.existsSync(targetDir)) {
+          window.electron.fs.mkdirSync(targetDir, { recursive: true })
+        }
+        console.log('目标目录:', targetDir)
+
+        const { success, message } = await window.electron.extractTarGz(tempFilePath, targetDir)
+
+        if (!success) {
+          throw new Error(`解压失败: ${message}`)
+        }
+
+        this.progressValue = 95
+
+        try {
+          window.electron.fs.unlinkSync(tempFilePath)
+        } catch (cleanupError) {
+          console.warn('清理临时文件失败:', cleanupError)
+        }
+
+        this.progressValue = 100
+        this.progressText = '导入完成！'
+
+        setTimeout(() => {
+          this.operationProgress = false
+          this.progressValue = 0
+          this.progressText = '正在处理...'
+        }, 1500)
+
+        this.$store?.dispatch('snackbar/showSnackbar', {
+          message: `索引文件 ${filename} 导入成功，已解压到 ${existingRepo.name} 仓库`,
+          color: 'success'
+        })
+
+        setTimeout(() => {
+          this.$router.push('/scan')
+        }, 2000)
+      } finally {
+        try {
+          await this.stopNetworkMonitoring()
+        } catch (e) {
+          console.warn('停止索引下载网络监控失败:', e)
+        }
       }
-
-      this.progressValue = 100
-      this.progressText = '导入完成！'
-
-      setTimeout(() => {
-        this.operationProgress = false
-        this.progressValue = 0
-        this.progressText = '正在处理...'
-      }, 1500)
-
-      this.$store?.dispatch('snackbar/showSnackbar', {
-        message: `索引文件 ${filename} 导入成功，已解压到 ${existingRepo.name} 仓库`,
-        color: 'success'
-      })
-
-      // 跳转到上下文索引页面
-      setTimeout(() => {
-        this.$router.push('/scan')
-      }, 2000)
     },
 
     // 处理登录回调
