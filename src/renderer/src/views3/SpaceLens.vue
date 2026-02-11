@@ -2689,6 +2689,65 @@ const generateArchitectureMapInternal = async (
   }
 }
 
+// 判断目录是否应该被过滤
+const shouldFilterDirectory = (dirPath) => {
+  const dirName = path.basename(dirPath)
+  
+  // 过滤规则列表
+  const filterRules = [
+    // 隐藏目录
+    dirName.startsWith('.'),
+    // 常见的构建和依赖目录
+    dirName === 'node_modules',
+    dirName === 'dist',
+    dirName === 'build',
+    dirName === '.git',
+    dirName === '.idea',
+    dirName === '.vscode',
+    dirName === 'target', // Java/Rust构建目录
+    dirName === 'bin',
+    dirName === 'obj', // .NET构建目录
+    dirName === 'vendor', // PHP/Go依赖目录
+    dirName === 'coverage',
+    dirName === '__pycache__', // Python缓存
+    dirName === 'venv', // Python虚拟环境
+    dirName === 'env',
+    dirName === '.env'
+  ]
+  
+  return filterRules.some(rule => rule === true)
+}
+
+// 判断文件是否应该被过滤
+const shouldFilterFile = (fileName, dirPath) => {
+  // 过滤规则列表
+  const filterRules = [
+    // 隐藏文件
+    fileName.startsWith('.'),
+    // 常见的临时文件和编译产物
+    fileName.endsWith('.pyc'),
+    fileName.endsWith('.class'),
+    fileName.endsWith('.o'),
+    fileName.endsWith('.obj'),
+    fileName.endsWith('.exe'),
+    fileName.endsWith('.dll'),
+    fileName.endsWith('.so'),
+    fileName.endsWith('.dylib'),
+    fileName.endsWith('.log'),
+    fileName.endsWith('.tmp'),
+    fileName.endsWith('.temp'),
+    fileName.endsWith('.swp'),
+    // 锁文件
+    fileName === 'package-lock.json',
+    fileName === 'yarn.lock',
+    fileName === 'pnpm-lock.yaml',
+    fileName === 'Gemfile.lock',
+    fileName === 'Cargo.lock'
+  ]
+  
+  return filterRules.some(rule => rule === true)
+}
+
 const applyLensPath = async () => {
   if (lensPath.value) {
     console.log(`用户输入的路径: ${lensPath.value}`)
@@ -2697,7 +2756,7 @@ const applyLensPath = async () => {
       // 规范路径格式
       lensPath.value = window.electron.normalize(lensPath.value)
       const parts = lensPath.value.split(window.electron.sep).filter(Boolean)
-      
+
       // 更新标签页标题
       const selectedRepo = pathSuggestions.value.find(item => item.value === lensPath.value)
       if (selectedRepo) {
@@ -2976,8 +3035,26 @@ const buildFileTreeAsync = async (dirPath, parentName = '', d = 0, maxDepth = de
   let totalCount = 0 // 添加总计数变量，用于计算所有子文件和子文件夹的文件总数
   let children = []
   let files
+  
+  // 检查当前目录是否应该被过滤
+  if (shouldFilterDirectory(dirPath)) {
+    console.log(`过滤掉目录: ${dirPath}`)
+    return {
+      name,
+      size: 0,
+      count: 0,
+      group: parentName,
+      fullPath: dirPath,
+      isDirectory: true,
+      children: [],
+      filtered: true
+    }
+  }
+  
   try {
-    files = (await fs.promises.readdir(dirPath)).filter((file) => !file.startsWith('.'))
+    files = await fs.promises.readdir(dirPath)
+    // 过滤掉隐藏文件和其他不需要的文件
+    files = files.filter(file => !shouldFilterFile(file, dirPath))
   } catch (err) {
     if (err.code === 'EPERM') {
       console.warn(`权限不足，跳过目录：${dirPath}`)

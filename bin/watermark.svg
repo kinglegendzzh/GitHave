@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1000" height="150" viewBox="0 0 1000 150"
+     preserveAspectRatio="xMidYMid meet">
+
+  <!-- 整体透明度，便于做水印 -->
+  <g opacity="0.4">
+    <!-- ▶ 左侧圆形 Logo（简化狗头 + 放大镜 + 代码标签） -->
+    <g transform="translate(60 75)">
+      <!-- 背景圆 -->
+      <circle cx="0" cy="0" r="50" fill="#7BDCB5"/>
+
+      <!-- 狗头 -->
+      <g fill="#fff" stroke="#333" stroke-width="4">
+        <circle cx="0" cy="-5" r="28"/>
+        <!-- 耳朵 -->
+        <path d="M-24,-15 q-12,-18 16,-18"/>
+        <path d="M24,-15 q12,-18 -16,-18"/>
+      </g>
+
+      <!-- 眼鼻嘴 -->
+      <g fill="#333">
+        <circle cx="-10" cy="-15" r="4"/>
+        <circle cx="10" cy="-15" r="4"/>
+        <circle cx="0" cy="-2" r="4"/>
+        <path d="M -12 8 Q 0 18 12 8" stroke="#333" stroke-width="3" fill="none"/>
+      </g>
+
+      <!-- 放大镜 -->
+      <g transform="translate(28,28) rotate(45)">
+        <circle cx="0" cy="0" r="10" fill="none" stroke="#333" stroke-width="4"/>
+        <rect x="-2" y="10" width="4" height="18" fill="#333"/>
+      </g>
+
+      <!-- 代码标签 -->
+      <text x="-20" y="44" fill="#fff"
+            font-family="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif"
+            font-size="10" font-weight="bold">&lt;/&gt;</text>
+    </g>
+
+    <!-- ▶ 右侧文字区 -->
+    <g transform="translate(140,0)">
+      <style>
+        .big   { font: bold 80px "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Arial, sans-serif; }
+        .small { font: 32px "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Arial, sans-serif; }
+        .x-small { font: 24px "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Arial, sans-serif; }
+      </style>
+
+      <!-- 大标题 GitHave -->
+      <text class="big" x="0" y="88" fill="#000">
+        G<tspan x="60" y="88">i</tspan>tHave
+      </text>
+
+      <!-- Git 分支图标替换 i 的点 -->
+      <g transform="translate(50,32) rotate(45)">
+        <rect x="-6" y="-6" width="12" height="12" fill="#000"/>
+        <circle cx="-4" cy="0" r="2" fill="#fff"/>
+        <circle cx="4" cy="0" r="2" fill="#fff"/>
+        <circle cx="0" cy="4" r="2" fill="#fff"/>
+        <path d="M -4,0 L 0,4 L 4,0" stroke="#fff" stroke-width="2" fill="none"/>
+      </g>
+
+      <!-- 小标题 -->
+      <text class="small" x="0" y="120" fill="#000">此文档由 GitHave AI 生成</text>
+      <text class="x-small" x="0" y="145" fill="#000">power by githave</text>
+    </g>
+
+  </g>
+</svg>

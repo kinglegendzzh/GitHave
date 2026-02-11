@@ -142,11 +142,11 @@
 
 <script setup lang="ts">
 import { ref, watch, computed, nextTick, onUnmounted } from 'vue'
-import type { CSSProperties } from 'vue'
+import { CSSProperties } from 'vue'
 import MarkdownIt from 'markdown-it'
 import { deepResearch, flowChart, deleteFile, commitsResearch, generateWeeklyReport } from '../../service/api.js'
 import { useStore } from 'vuex'
-import mermaid from 'mermaid/dist/mermaid.esm.min.mjs'
+import mermaid from 'mermaid'
 import html2canvas from 'html2canvas'
 
 const mermaidContainer = ref<HTMLElement|null>(null)
@@ -307,7 +307,7 @@ md.renderer.rules.fence = (tokens, idx, options, env, self) => {
     const code = token.content.trim()
     return `<div class=\"mermaid\">${code}</div>`
   }
-  return self.renderToken(tokens, idx, options)
+  return self.renderToken(tokens, idx, options, env)
 }
 const renderedMarkdown = computed(() => md.render(markdownContent.value))
 
@@ -315,6 +315,29 @@ const renderedMarkdown = computed(() => md.render(markdownContent.value))
 const lastRenderedMermaid = ref('')
 let renderTimer: number | null = null
 let streamingClosedFence = false
+
+function normalizeMermaidCode(raw: string): string {
+  if (!raw) return raw
+  let code = raw.replace(/\r\n/g, '\n').replace(/\r/g, '\n')
+  code = code.replace(/[\u200B-\u200D\uFEFF]/g, '')
+  code = code.replace(/[^\S\n]+$/gm, '')
+  code = code.replace(/（/g, '(').replace(/）/g, ')')
+  code = code.replace(/｜/g, '|')
+  code = code.replace(/[—–]/g, '-')
+  code = code.replace(/([A-Za-z0-9_:-]+)\s+\[/g, '$1[')
+  code = code.replace(/\|\s+([A-Za-z0-9_:-]+)\s*\[/g, '|$1[')
+  code = code.replace(/\[(?!["`])([^\]\n]*[()]+[^\]\n]*)\]/g, '["$1"]')
+  return code
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
 
 function extractMermaidCodeFromMarkdown(mdAll: string): { code: string; explanation: string } {
   const m = mdAll.match(/```mermaid\s*([\s\S]*?)```/)
@@ -338,7 +361,8 @@ function scheduleRenderMermaid() {
 async function renderMermaidOnce() {
   if (props.api !== 'flowChart') { isRenderingChart.value = false; return }
   // 以增量解析得到的 code 为准
-  const code = mermaidCode.value || extractMermaidCodeFromMarkdown(markdownContent.value).code
+  const rawCode = mermaidCode.value || extractMermaidCodeFromMarkdown(markdownContent.value).code
+  const code = normalizeMermaidCode(rawCode)
   if (!code) { isRenderingChart.value = false; return }
   if (!streamingClosedFence) { isRenderingChart.value = false; return }
   if (code === lastRenderedMermaid.value) { isRenderingChart.value = false; return }
@@ -364,8 +388,32 @@ async function renderMermaidOnce() {
       // 记录已渲染代码，避免重复渲染
       lastRenderedMermaid.value = code
     }
+  if (rawCode !== code) {
+    console.warn('Mermaid 代码已规范化后渲染', {
+      rawLength: rawCode.length,
+      normalizedLength: code.length
+    })
+  }
   } catch (e) {
-    // 解析未通过时跳过
+    const errMessage = (e as Error)?.message || String(e)
+    console.error('Mermaid 解析失败:', e)
+    console.error('Mermaid 代码片段:', code.split('\n').slice(0, 12).join('\n'))
+    store.dispatch('snackbar/showSnackbar', {
+      message: '流程图解析失败，请检查 Mermaid 语法或重试',
+      color: 'error'
+    })
+    if (mermaidContainer.value) {
+      const safeMessage = escapeHtml(errMessage)
+      const safeCode = escapeHtml(code)
+      mermaidContainer.value.innerHTML = `
+        <div style="padding: 12px; border: 1px solid #f5c2c7; background: #f8d7da; color: #842029; border-radius: 8px;">
+          <div style="font-weight: 600; margin-bottom: 6px;">流程图解析失败</div>
+          <div style="margin-bottom: 8px;">失败原因：${safeMessage}</div>
+          <div style="font-weight: 600; margin-bottom: 6px;">Mermaid 源代码</div>
+          <pre style="white-space: pre-wrap; background: #fff; padding: 10px; border-radius: 6px; border: 1px solid #f1aeb5; color: #1f2328; max-height: 280px; overflow: auto;">${safeCode}</pre>
+        </div>
+      `
+    }
   } finally {
     isRenderingChart.value = false
   }
@@ -384,21 +432,155 @@ watch(visible, (val) => {
 
 async function exportDiagram() {
   if (!mermaidContainer.value) return
-  const canvas = await html2canvas(mermaidContainer.value, {
-    scale: 2,
-    backgroundColor: 'white'
-  })
-  canvas.toBlob(blob => {
-    if (!blob) return
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = scopeText.value + '.png'
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    URL.revokeObjectURL(url)
-  })
+  
+  // 查找包含完整内容的容器（flow-area包含mermaid图表和解释面板）
+  const flowArea = mermaidContainer.value.closest('.flow-area')
+  const targetElement = flowArea || mermaidContainer.value
+  
+  // 临时保存原始样式
+  const originalStyles = new Map()
+  const elementsToRestore = []
+  
+  // 处理可能的滚动容器，确保完整内容可见
+  const scrollContainers = []
+  let element = targetElement
+  while (element && element !== document.body) {
+    if (element.scrollHeight > element.clientHeight || element.scrollWidth > element.clientWidth) {
+      scrollContainers.push({
+        element: element,
+        scrollTop: element.scrollTop,
+        scrollLeft: element.scrollLeft,
+        overflow: element.style.overflow,
+        maxHeight: element.style.maxHeight,
+        maxWidth: element.style.maxWidth
+      })
+    }
+    element = element.parentElement
+  }
+  
+  try {
+    console.log('导出前目标元素尺寸:', {
+      clientWidth: targetElement.clientWidth,
+      clientHeight: targetElement.clientHeight,
+      scrollWidth: targetElement.scrollWidth,
+      scrollHeight: targetElement.scrollHeight
+    })
+    
+    // 临时移除滚动限制，让内容完全展开
+    scrollContainers.forEach(container => {
+      container.element.style.overflow = 'visible'
+      container.element.style.maxHeight = 'none'
+      container.element.style.maxWidth = 'none'
+      container.element.style.minWidth = 'max-content'
+      container.element.style.width = 'max-content'
+      container.element.scrollTop = 0
+      container.element.scrollLeft = 0
+    })
+    
+    // 处理目标元素本身的宽度限制
+    const targetOriginalStyles = {
+      width: targetElement.style.width,
+      maxWidth: targetElement.style.maxWidth,
+      minWidth: targetElement.style.minWidth,
+      overflow: targetElement.style.overflow,
+      whiteSpace: targetElement.style.whiteSpace
+    }
+    
+    targetElement.style.width = 'max-content'
+    targetElement.style.maxWidth = 'none'
+    targetElement.style.minWidth = 'max-content'
+    targetElement.style.overflow = 'visible'
+    targetElement.style.whiteSpace = 'nowrap'
+    
+    // 确保解释面板展开（如果存在）
+    const explainPanel = targetElement.querySelector('.explain-panel')
+    if (explainPanel) {
+      originalStyles.set(explainPanel, {
+        maxHeight: explainPanel.style.maxHeight,
+        maxWidth: explainPanel.style.maxWidth,
+        width: explainPanel.style.width,
+        overflow: explainPanel.style.overflow
+      })
+      explainPanel.style.maxHeight = 'none'
+      explainPanel.style.maxWidth = 'none'
+      explainPanel.style.width = 'max-content'
+      explainPanel.style.overflow = 'visible'
+      elementsToRestore.push(explainPanel)
+    }
+    
+    // 处理mermaid容器的宽度
+    if (mermaidContainer.value) {
+      originalStyles.set(mermaidContainer.value, {
+        width: mermaidContainer.value.style.width,
+        maxWidth: mermaidContainer.value.style.maxWidth,
+        minWidth: mermaidContainer.value.style.minWidth
+      })
+      mermaidContainer.value.style.width = 'max-content'
+      mermaidContainer.value.style.maxWidth = 'none'
+      mermaidContainer.value.style.minWidth = 'max-content'
+      elementsToRestore.push(mermaidContainer.value)
+    }
+    
+    // 等待一小段时间让布局稳定
+    await new Promise(resolve => setTimeout(resolve, 200))
+    
+    console.log('导出时目标元素尺寸:', {
+      clientWidth: targetElement.clientWidth,
+      clientHeight: targetElement.clientHeight,
+      scrollWidth: targetElement.scrollWidth,
+      scrollHeight: targetElement.scrollHeight
+    })
+    
+    const canvas = await html2canvas(targetElement, {
+      scale: 2,
+      backgroundColor: 'white',
+      useCORS: true,
+      allowTaint: true,
+      scrollX: 0,
+      scrollY: 0,
+      width: targetElement.scrollWidth,
+      height: targetElement.scrollHeight,
+      windowWidth: targetElement.scrollWidth,
+      windowHeight: targetElement.scrollHeight
+    })
+    
+    // 恢复目标元素样式
+    Object.assign(targetElement.style, targetOriginalStyles)
+    
+    canvas.toBlob(blob => {
+      if (!blob) return
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = scopeText.value + '.png'
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      URL.revokeObjectURL(url)
+    })
+    
+  } finally {
+    // 恢复原始样式
+    scrollContainers.forEach(container => {
+      container.element.style.overflow = container.overflow
+      container.element.style.maxHeight = container.maxHeight
+      container.element.style.maxWidth = container.maxWidth
+      container.element.style.minWidth = ''
+      container.element.style.width = ''
+      container.element.scrollTop = container.scrollTop
+      container.element.scrollLeft = container.scrollLeft
+    })
+    
+    elementsToRestore.forEach(element => {
+      const styles = originalStyles.get(element)
+      if (styles) {
+        element.style.maxHeight = styles.maxHeight || ''
+        element.style.maxWidth = styles.maxWidth || ''
+        element.style.width = styles.width || ''
+        element.style.overflow = styles.overflow || ''
+      }
+    })
+  }
 }
 
 function confirmRenderLarge() {

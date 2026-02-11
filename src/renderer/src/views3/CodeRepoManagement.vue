@@ -111,13 +111,9 @@
           </div>
           <div class="text-body-2">
             系统自动检测并一键导入 GitHave！
-            <v-chip size="small" color="primary" variant="outlined" class="ml-2">
-              <v-icon start>mdi-lightning-bolt</v-icon>
-              超便捷
-            </v-chip>
           </div>
         </div>
-        <v-btn
+        <!-- <v-btn
           color="primary"
           variant="outlined"
           size="small"
@@ -126,7 +122,7 @@
         >
           <v-icon start>mdi-download</v-icon>
           手动导入
-        </v-btn>
+        </v-btn> -->
       </div>
     </v-alert>
 
@@ -421,6 +417,31 @@
       <v-card>
         <v-card-title class="text-h6">快速导入 GitHub 仓库</v-card-title>
         <v-card-text>
+          <!-- 网络连接检查提示 -->
+          <v-alert
+            type="info"
+            variant="tonal"
+            density="compact"
+            class="mb-4"
+            prepend-icon="mdi-information"
+          >
+            <div class="text-body-2">
+              <strong>网络检查：</strong>请确保VPN或网络代理设置正常，能够访问GitHub
+              <div class="mt-1">
+                <v-btn
+                  size="x-small"
+                  variant="outlined"
+                  color="primary"
+                  prepend-icon="mdi-github"
+                  :loading="isCheckingConnection"
+                  @click="checkGitHubConnection"
+                >
+                  检查GitHub连接
+                </v-btn>
+              </div>
+            </div>
+          </v-alert>
+
           <v-form ref="importFormRef" v-model="importFormValid">
             <v-text-field
               v-model="importForm.repo_url"
@@ -652,6 +673,9 @@ const networkSpeed = ref({
   uploadSpeedFormatted: '0 B/s',
   interfaceName: ''
 })
+
+// GitHub连接检查相关数据
+const isCheckingConnection = ref(false)
 
 // 仓库表单数据采用 reactive 管理
 const repoForm = reactive({
@@ -962,6 +986,33 @@ const stopNetworkMonitoring = async () => {
   }
 }
 
+// 检查GitHub连接状态
+const checkGitHubConnection = async () => {
+  isCheckingConnection.value = true
+  try {
+    const proxyResult = await window.electron.getProxyConfig()
+    if (proxyResult.success && proxyResult.test) {
+      if (proxyResult.test.success) {
+        snackbar.message = '✅ GitHub连接正常，可以开始导入'
+        snackbar.color = 'success'
+      } else {
+        snackbar.message = '⚠️ GitHub连接异常，请检查VPN或网络代理设置'
+        snackbar.color = 'warning'
+      }
+    } else {
+      snackbar.message = '⚠️ 无法检测GitHub连接状态，请确保网络正常'
+      snackbar.color = 'warning'
+    }
+  } catch (error) {
+    console.warn('检查GitHub连接状态失败:', error)
+    snackbar.message = '⚠️ 检查GitHub连接失败，请确保网络正常'
+    snackbar.color = 'error'
+  } finally {
+    isCheckingConnection.value = false
+    snackbar.show = true
+  }
+}
+
 // 启动进度条模拟
 const startProgressSimulation = () => {
   // 设置初始状态
@@ -1047,6 +1098,34 @@ const saveRepo = async () => {
     if (!githubPattern.test(repoForm.repo_url.trim())) {
       showErrorSnackbar('请输入有效的 GitHub HTTPS 链接格式，例如：https://github.com/username/project')
       return
+    }
+  }
+
+  // 检查目标目录是否为空（仅新增仓库时）
+  if (!selectedRepo.value && repoForm.local_path && repoForm.local_path.trim()) {
+    const targetPath = repoForm.local_path.trim()
+    try {
+      // 检查目录是否存在
+      const exists = await window.electron.checkPathExists(targetPath)
+      if (exists) {
+        // 读取目录内容
+        const files = await window.electron.fs.promises.readdir(targetPath)
+        // 过滤掉常见的系统文件
+        const validFiles = files.filter(
+          (f) => f !== '.DS_Store' && f !== 'Thumbs.db' && f !== '.git' && f !== '.vscode'
+        )
+
+        if (validFiles.length > 0) {
+          showErrorSnackbar('目标目录不为空，请清空该文件夹或选择其他目录')
+          // 打开目录供用户清理
+          await window.electron.shell.openPath(targetPath)
+          return
+        }
+      }
+    } catch (error) {
+      console.error('检查目录状态失败:', error)
+      // 如果只是读取失败，可能存在权限问题，可以提醒用户但暂不阻止（或者阻止更安全）
+      // 这里选择不阻止，让后续流程处理
     }
   }
 

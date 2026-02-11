@@ -1395,10 +1395,12 @@ export default {
 
     const installSinglePackage = async (packageName) => {
       // 先检查 Homebrew 是否安装
-      const hasHomebrew = await checkBrewInstalled()
-      if (!hasHomebrew) {
-        alert('请先安装 Homebrew，然后再尝试安装。\n可访问 https://brew.sh 获取安装指南。')
-        return
+      if (isMacOS.value) {
+        const hasHomebrew = await checkBrewInstalled()
+        if (!hasHomebrew) {
+          alert('请先安装 Homebrew，然后再尝试安装。\n可访问 https://brew.sh 获取安装指南。')
+          return
+        }
       }
 
       try {
@@ -1979,10 +1981,20 @@ export default {
               loginTime: userData.loginTime || 0,
               verified: userData.verified || false
             })
+            console.info('[OnboardingGuide] GitHave 登录有效', {
+              user_id: userData.user_id,
+              username: userData.username,
+              expires: new Date(userData.expires || 0).toISOString()
+            })
             return true
           } else if (userData.expires <= Date.now()) {
             localStorage.removeItem('githave_login_data')
             isLoggedIn.value = false
+            console.warn('[OnboardingGuide] GitHave 登录已过期，已自动登出', {
+              user_id: userData.user_id,
+              username: userData.username,
+              expires: new Date(userData.expires || 0).toISOString()
+            })
           }
         }
         return false

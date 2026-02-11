@@ -310,18 +310,15 @@
                     </v-chip>
                   </div>
                   <v-spacer></v-spacer>
-                  <v-switch
-                    :model-value="allCloudModelsEnabled"
-                    color="info"
-                    hide-details
-                    density="compact"
-                    :label="allCloudModelsEnabled ? '切换至本地模型' : '切换至云端模型'"
-                    @update:model-value="toggleAllCloudModels"
-                  ></v-switch>
-                </div>
-                <div class="text-caption mt-2">
-                  <v-icon small color="info">mdi-information-outline</v-icon>
-                  <span> 一键切换当前所有模型的启用状态。 </span>
+                  <v-btn
+                    color="primary"
+                    variant="tonal"
+                    size="small"
+                    class="mt-2 mt-sm-0"
+                    @click="openWorkerConcurrencyConfirm"
+                  >
+                    切换模式
+                  </v-btn>
                 </div>
               </v-alert>
             </v-row>
@@ -466,7 +463,7 @@
                         :loading="isSubscribing"
                         @click="subscribeGithaveAI"
                       >
-                        一键使用
+                        一键订阅
                       </v-btn>
                     </div>
 
@@ -1688,14 +1685,6 @@
                           </v-col>
                           <v-col cols="12" md="6">
                             <v-text-field
-                              v-model.number="fmConfig.embedding_max_worker"
-                              label="嵌入最大工作线程"
-                              type="number"
-                              outlined
-                            />
-                          </v-col>
-                          <v-col cols="12" md="6">
-                            <v-text-field
                               v-model.number="fmConfig.code_limit"
                               label="代码限制"
                               type="number"
@@ -1723,6 +1712,92 @@
                               v-model.number="fmConfig.parser_code_chunk_limit"
                               label="批量增强解析代码块数上限"
                               type="number"
+                              outlined
+                            />
+                          </v-col>
+                        </v-row>
+                      </v-card-text>
+                    </v-card>
+
+                    <v-card class="pa-4 mt-4" outlined>
+                      <v-card-title class="subtitle-1">模型并发配置</v-card-title>
+                      <v-card-text>
+                        <v-row>
+                          <v-col cols="12" md="6">
+                            <v-text-field
+                              v-model.number="fmConfig.default_max_worker"
+                              label="最大推理并发（default_max_worker）"
+                              type="number"
+                              min="1"
+                              max="16"
+                              outlined
+                            />
+                          </v-col>
+                          <v-col cols="12" md="6">
+                            <v-text-field
+                              v-model.number="fmConfig.embedding_max_worker"
+                              label="最大嵌入并发（embedding_max_worker）"
+                              type="number"
+                              min="1"
+                              max="16"
+                              outlined
+                            />
+                          </v-col>
+                          <v-col cols="12" md="6">
+                            <v-text-field
+                              v-model.number="fmConfig.llm_local_timeout_sec"
+                              label="本地LLM响应超时时间（秒）"
+                              type="number"
+                              min="30"
+                              max="3600"
+                              outlined
+                            />
+                          </v-col>
+                          <v-col cols="12" md="6">
+                            <v-text-field
+                              v-model.number="fmConfig.llm_cloud_timeout_sec"
+                              label="云端LLM响应超时时间（秒）"
+                              type="number"
+                              min="10"
+                              max="600"
+                              outlined
+                            />
+                          </v-col>
+                        </v-row>
+                      </v-card-text>
+                    </v-card>
+
+                    <v-card class="pa-4 mt-4" outlined>
+                      <v-card-title class="subtitle-1">数据库写入重试配置</v-card-title>
+                      <v-card-text>
+                        <v-row>
+                          <v-col cols="12" md="4">
+                            <v-text-field
+                              v-model.number="fmConfig.db_writer_queue_size"
+                              label="缓冲队列大小（db_writer_queue_size）"
+                              type="number"
+                              min="10"
+                              max="10000"
+                              outlined
+                            />
+                          </v-col>
+                          <v-col cols="12" md="4">
+                            <v-text-field
+                              v-model.number="fmConfig.db_writer_max_retries"
+                              label="最大重试次数（db_writer_max_retries）"
+                              type="number"
+                              min="1"
+                              max="50"
+                              outlined
+                            />
+                          </v-col>
+                          <v-col cols="12" md="4">
+                            <v-text-field
+                              v-model.number="fmConfig.db_writer_retry_interval_ms"
+                              label="初始重试间隔(ms)（db_writer_retry_interval_ms）"
+                              type="number"
+                              min="10"
+                              max="5000"
                               outlined
                             />
                           </v-col>
@@ -2076,6 +2151,44 @@
       {{ snackbar.message }}
     </v-snackbar>
 
+    <a-modal
+      v-model:open="showSubscribeModal"
+      :footer="null"
+      width="560px"
+      :mask-closable="false"
+    >
+      <template #title>
+        <div class="d-flex align-center">
+          <ExclamationCircleOutlined style="color: #faad14" class="mr-2" />
+          模型订阅
+        </div>
+      </template>
+      <a-alert type="info" show-icon class="mb-3">
+        <template #message>
+          <div>已登录 GitHave，请选择大模型并完成订阅以启用云端能力。</div>
+        </template>
+      </a-alert>
+      <div class="mb-3">
+        <div class="mb-2 font-weight-bold">选择大模型</div>
+        <a-select v-model:value="selectedGithaveModel" style="width: 100%">
+          <a-select-option value="auto">GitHave-auto</a-select-option>
+          <a-select-option value="openai">GitHave-o1</a-select-option>
+          <a-select-option value="qwen">GitHave-q1</a-select-option>
+        </a-select>
+      </div>
+      <div class="d-flex justify-end">
+        <v-btn @click="showSubscribeModal = false">稍后</v-btn>
+        <v-btn
+          color="primary"
+          class="ml-2"
+          :loading="isSubscribing"
+          @click="subscribeFromModal"
+        >
+          一键订阅并重启
+        </v-btn>
+      </div>
+    </a-modal>
+
     <!-- 模型切换确认对话框 -->
     <a-modal
       v-model:open="showSwitchConfirmDialog"
@@ -2106,15 +2219,187 @@
       </a-alert>
 
       <div class="mb-3">
-        <span class="font-weight-bold">即将切换到：</span>
-        <a-tag :color="pendingSwitchValue ? 'blue' : 'green'" class="ml-2">
-          {{ pendingSwitchValue ? '云端模型' : '本地模型' }}
-        </a-tag>
+        <div class="d-flex align-center mb-2">
+          <span class="font-weight-bold mr-2">选择目标模型模式：</span>
+          <a-switch
+            :checked="pendingSwitchValue"
+            checked-children="云端模型"
+            un-checked-children="本地模型"
+            @change="handlePendingSwitchChange"
+          />
+        </div>
+        <div>
+          <span class="font-weight-bold">即将切换到：</span>
+          <a-tag :color="pendingSwitchValue ? 'blue' : 'green'" class="ml-2">
+            {{ pendingSwitchValue ? '云端模型' : '本地模型' }}
+          </a-tag>
+        </div>
       </div>
 
-      <div class="text-body-2 text-grey-darken-1">
+      <div class="text-body-2 text-grey-darken-1 mb-3">
         请确保当前没有重要任务正在进行，然后点击确认继续。
       </div>
+
+      <div class="mb-3">
+        <div class="font-weight-bold mb-2">最大并发设置</div>
+        <div class="mb-3">
+          <div class="d-flex justify-space-between align-center mb-1">
+            <span>推理最大并发（default_max_worker）</span>
+            <span class="text-caption text-grey-darken-1">
+              推荐值：{{ pendingSwitchValue ? 3 : 1 }}
+            </span>
+          </div>
+          <a-slider
+            v-model:value="pendingFmConfig.default_max_worker"
+            :min="1"
+            :max="16"
+            :step="1"
+          />
+        </div>
+        <div class="mb-2">
+          <div class="d-flex justify-space-between align-center mb-1">
+            <span>嵌入最大并发（embedding_max_worker）</span>
+            <span class="text-caption text-grey-darken-1">
+              推荐值：{{ pendingSwitchValue ? 3 : 2 }}
+            </span>
+          </div>
+          <a-slider
+            v-model:value="pendingFmConfig.embedding_max_worker"
+            :min="1"
+            :max="16"
+            :step="1"
+          />
+        </div>
+        <div
+          v-if="!pendingSwitchValue"
+          class="text-caption text-grey-darken-1"
+        >
+          本地模式下，并发数与显卡算力和模型参数规模相关。较低端显卡建议设置小一些，高端显卡可以适当调大，以提升索引构建速度。
+        </div>
+      </div>
+
+      <a-collapse class="mb-3">
+        <a-collapse-panel key="db-writer-advanced" header="高级配置：数据库写入重试机制">
+          <div class="text-caption text-grey-darken-1 mb-2">
+            并发任务较多且模型响应较慢时，数据库写入可能因锁等待超时而触发重试。可以根据算力选择合适的缓冲队列和重试策略。
+          </div>
+
+          <div class="mb-3">
+            <div class="d-flex align-center mb-2">
+              <span class="mr-2">算力预设档位</span>
+              <a-segmented
+                v-model:value="dbWriterPresetLevel"
+                :options="[
+                  { label: '低端算力', value: 'low' },
+                  { label: '中等算力', value: 'medium' },
+                  { label: '高端算力', value: 'high' }
+                ]"
+                @change="applyDbWriterPreset"
+              />
+            </div>
+          </div>
+
+          <a-row :gutter="16">
+            <a-col :span="12">
+              <div class="mb-2">
+                <div class="d-flex justify-space-between align-center mb-1">
+                  <span>缓冲队列大小</span>
+                </div>
+                <a-input-number
+                  v-model:value="pendingFmConfig.db_writer_queue_size"
+                  :min="10"
+                  :max="10000"
+                  :step="10"
+                  style="width: 100%"
+                />
+              </div>
+            </a-col>
+            <a-col :span="12">
+              <div class="mb-2">
+                <div class="d-flex justify-space-between align-center mb-1">
+                  <span>最大重试次数</span>
+                </div>
+                <a-input-number
+                  v-model:value="pendingFmConfig.db_writer_max_retries"
+                  :min="1"
+                  :max="50"
+                  :step="1"
+                  style="width: 100%"
+                />
+              </div>
+            </a-col>
+          </a-row>
+
+          <a-row :gutter="16">
+            <a-col :span="12">
+              <div class="mb-2">
+                <div class="d-flex justify-space-between align-center mb-1">
+                  <span>初始重试间隔</span>
+                </div>
+                <a-input-number
+                  v-model:value="pendingFmConfig.db_writer_retry_interval_ms"
+                  :min="10"
+                  :max="5000"
+                  :step="10"
+                  style="width: 100%"
+                />
+              </div>
+            </a-col>
+            <a-col :span="12">
+              <div class="text-caption text-grey-darken-1">
+                低端算力建议减小队列和重试次数以降低数据库压力，高端算力可以适当放大以提升吞吐。
+              </div>
+            </a-col>
+          </a-row>
+        </a-collapse-panel>
+        <a-collapse-panel key="llm-timeout-advanced" header="高级配置：LLM响应超时时间">
+          <div class="text-caption text-grey-darken-1 mb-2">
+            本地与云端LLM在长时间无响应时会触发超时，避免单次任务占用所有并发资源。可以根据任务复杂度和网络状况分别调整超时时间。
+          </div>
+          <a-row :gutter="16">
+            <a-col :span="12">
+              <div class="mb-2">
+                <div class="d-flex justify-space-between align-center mb-1">
+                  <span>本地LLM响应超时时间</span>
+                </div>
+                <a-input-number
+                  v-model:value="pendingFmConfig.llm_local_timeout_sec"
+                  :min="30"
+                  :max="3600"
+                  :step="10"
+                  style="width: 100%"
+                />
+              </div>
+            </a-col>
+            <a-col :span="12">
+              <div class="mb-2">
+                <div class="d-flex justify-space-between align-center mb-1">
+                  <span>云端LLM响应超时时间</span>
+                </div>
+                <a-input-number
+                  v-model:value="fmConfig.llm_cloud_timeout_sec"
+                  :min="10"
+                  :max="600"
+                  :step="5"
+                  style="width: 100%"
+                />
+              </div>
+            </a-col>
+          </a-row>
+          <a-row :gutter="16">
+            <a-col :span="12">
+              <div class="text-caption text-grey-darken-1">
+                本地一般建议设置在 60–600 秒之间，代码解释和长上下文分析可适当调大。
+              </div>
+            </a-col>
+            <a-col :span="12">
+              <div class="text-caption text-grey-darken-1">
+                云端一般建议设置在 10–120 秒之间，防止网络异常或服务波动时长时间占用连接。
+              </div>
+            </a-col>
+          </a-row>
+        </a-collapse-panel>
+      </a-collapse>
 
       <template #footer>
         <div style="text-align: right">
@@ -2216,10 +2501,16 @@ const fmConfig = reactive({
   default_model: '',
   default_format: '',
   default_temp: 0.1,
+  default_max_worker: 3,
   normalize_model: '',
   embedding_model: '',
   embedding_max_batch: 50,
   embedding_max_worker: 3,
+  db_writer_queue_size: 100,
+  db_writer_max_retries: 5,
+  db_writer_retry_interval_ms: 50,
+  llm_local_timeout_sec: 300,
+  llm_cloud_timeout_sec: 300,
   llm_parser_prompts: '',
   embedding_cloud_model: {
     api: '',
@@ -2243,6 +2534,16 @@ const fmConfig = reactive({
   parser_code_line_limit: 500,
   parser_code_chunk_limit: 10
 })
+
+const pendingFmConfig = reactive({})
+
+const resetPendingFmConfig = () => {
+  const snapshot = JSON.parse(JSON.stringify(fmConfig))
+  Object.keys(pendingFmConfig).forEach((key) => {
+    delete pendingFmConfig[key]
+  })
+  Object.assign(pendingFmConfig, snapshot)
+}
 
 // —— 环境检测状态 ——
 const ollamaInstalled = ref(null)
@@ -2412,6 +2713,8 @@ const isLoggedIn = ref(false)
 const selectedGithaveModel = ref('auto')
 const isSubscribing = ref(false)
 const loginExpired = ref(false)
+const subscribePromptShown = ref(false)
+const showSubscribeModal = ref(false)
 // 登录用户信息与展示控制
 const githaveUser = reactive({
   user_id: '',
@@ -2434,6 +2737,44 @@ const maskedToken = computed(() => {
   if (!t) return '—'
   if (showToken.value) return t
   return t.length > 8 ? `${t.slice(0, 4)}••••${t.slice(-4)}` : '••••'
+})
+const isGithaveSubscribed = computed(() => {
+  // 1. 检查默认云模型
+  const def = fmConfig?.default_cloud_model
+  if (!def?.enabled || def?.type !== 'githave' || !def?.api?.trim()) return false
+
+  // 2. 检查嵌入云模型
+  const emb = fmConfig?.embedding_cloud_model
+  if (!emb?.enabled || emb?.type !== 'githave' || !emb?.api?.trim()) return false
+
+  // 3. 检查所有 model_configs 的云模型
+  if (Array.isArray(fmConfig?.model_configs)) {
+    for (const mc of fmConfig.model_configs) {
+      const cloud = mc.cloud_model
+      if (!cloud?.enabled || cloud?.type !== 'githave' || !cloud?.api?.trim()) {
+        return false
+      }
+    }
+  }
+
+  return true
+})
+
+const isPureLocalMode = computed(() => {
+  // 1. 检查默认云模型是否禁用
+  if (fmConfig?.default_cloud_model?.enabled) return false
+
+  // 2. 检查嵌入云模型是否禁用
+  if (fmConfig?.embedding_cloud_model?.enabled) return false
+
+  // 3. 检查所有 model_configs 的云模型是否禁用
+  if (Array.isArray(fmConfig?.model_configs)) {
+    for (const mc of fmConfig.model_configs) {
+      if (mc?.cloud_model?.enabled) return false
+    }
+  }
+
+  return true
 })
 
 const copyToClipboard = async (text) => {
@@ -2556,20 +2897,50 @@ const loginToGithave = async () => {
   }
 }
 
-const subscribeGithaveAI = async () => {
-  const confirmResult = await window.electron.showMessageBox({
-    type: 'question',
-    buttons: ['继续', '取消'],
-    defaultId: 0,
-    cancelId: 1,
-    title: '确认订阅 GitHave AI',
-    message: '将使用 GitHave 云端模型，并写入当前配置。是否继续？',
-    detail:
-      '操作将：\n1) 为索引相关的大小模型写入 GitHave 提供商与凭证\n2) 为三个AI助手写入 GitHave 提供商与凭证\n3) 保存配置并进入统一切换与重启流程\n（注意：此操作会覆盖现有的云端模型配置，请及时保存）',
-    noLink: true
-  })
-  if (!confirmResult || confirmResult.response !== 0) {
+const triggerGithaveSubscribePrompt = async (source) => {
+  if (!isLoggedIn.value) return
+  if (isGithaveSubscribed.value) return
+  // 使用 isPureLocalMode.value 检查是否为纯本地模式
+  if (isPureLocalMode.value) {
+    console.info('当前为纯本地模式，跳过订阅提示', { source })
     return
+  }
+  if (subscribePromptShown.value) return
+  subscribePromptShown.value = true
+  console.info('触发GitHave订阅提示:', {
+    source,
+    selectedTab: selectedTab.value,
+    hasToken: !!githaveUser.token
+  })
+  showSubscribeModal.value = true
+  store.dispatch('snackbar/showSnackbar', {
+    message: '请在「模型配置」完成 GitHave 订阅后生效',
+    color: 'info'
+  })
+}
+
+const markSubscribeRequired = (source) => {
+  localStorage.setItem('githave_subscribe_required', '1')
+  console.info('记录订阅提示标记:', { source })
+}
+
+const subscribeGithaveAI = async (options = {}) => {
+  const { skipConfirm = false } = options
+  if (!skipConfirm) {
+    const confirmResult = await window.electron.showMessageBox({
+      type: 'question',
+      buttons: ['继续', '取消'],
+      defaultId: 0,
+      cancelId: 1,
+      title: '确认订阅 GitHave AI',
+      message: '将使用 GitHave 云端模型，是否继续？',
+      // detail:
+      //   '操作将：\n1) 为索引相关的大小模型写入 GitHave 提供商与凭证\n2) 为三个AI助手写入 GitHave 提供商与凭证\n3) 保存配置并进入统一切换与重启流程\n（注意：此操作会覆盖现有的云端模型配置，请及时保存）',
+      noLink: true
+    })
+    if (!confirmResult || confirmResult.response !== 0) {
+      return
+    }
   }
 
   if (!isLoggedIn.value) {
@@ -2672,6 +3043,7 @@ const subscribeGithaveAI = async () => {
       message: 'GitHave AI订阅配置成功！正在重启服务…',
       color: 'success'
     })
+    showSubscribeModal.value = false
   } catch (error) {
     console.error('GitHave AI订阅失败:', error)
     store.dispatch('snackbar/showSnackbar', {
@@ -2681,6 +3053,10 @@ const subscribeGithaveAI = async () => {
   } finally {
     isSubscribing.value = false
   }
+}
+
+const subscribeFromModal = async () => {
+  await subscribeGithaveAI({ skipConfirm: true })
 }
 
 // 退出 GitHave 登录：清理本地缓存并更新状态
@@ -2815,6 +3191,8 @@ const handleProtocolCallback = (data) => {
       })
 
       console.log('GitHave登录成功，用户信息:', { user_id, username, email })
+      markSubscribeRequired('protocol-callback')
+      triggerGithaveSubscribePrompt('protocol-callback')
     } else {
       console.error('协议回调缺少token参数')
       store.dispatch('snackbar/showSnackbar', {
@@ -2825,6 +3203,26 @@ const handleProtocolCallback = (data) => {
   } else {
     console.log('收到其他协议回调:', data)
   }
+}
+
+const handleLoginSuccessEvent = async (event) => {
+  const data = event?.detail || event
+  if (!data || data.type !== 'githave-auth' || !data.success) return
+  console.info('收到登录成功事件:', {
+    user_id: data.user_id,
+    username: data.username,
+    expires: data.expires
+  })
+  markSubscribeRequired('login-success-event')
+  await checkGithaveLoginStatus()
+  await triggerGithaveSubscribePrompt('login-success-event')
+}
+
+const handleSubscribeRequiredEvent = async (event) => {
+  console.info('收到订阅提示事件:', event?.detail || {})
+  markSubscribeRequired('subscribe-required-event')
+  await checkGithaveLoginStatus()
+  await triggerGithaveSubscribePrompt('subscribe-required-event')
 }
 
 // —— 拖拽处理 ——
@@ -3358,6 +3756,7 @@ const fetchFmConfig = async () => {
           }
         }
       })
+      resetPendingFmConfig()
       console.log('FM配置加载成功', fmConfig)
     }
   } catch (e) {
@@ -4219,43 +4618,30 @@ const allCloudModelsEnabled = computed({
     // 如果有任何一个云端模型未启用，则返回false
     // 1. 检查config.custom中的模型
     for (const cfg of Object.values(config.custom)) {
-      if (cfg.api && cfg.api.trim() && !cfg.enabled) {
+      if (!cfg.enabled) {
         return false
       }
     }
 
     // 2. 检查fmConfig.embedding_cloud_model
-    if (
-      fmConfig.embedding_cloud_model.api &&
-      fmConfig.embedding_cloud_model.api.trim() &&
-      !fmConfig.embedding_cloud_model.enabled
-    ) {
+    if (!fmConfig.embedding_cloud_model.enabled) {
       return false
     }
 
     // 3. 检查fmConfig.default_cloud_model
-    if (
-      fmConfig.default_cloud_model.api &&
-      fmConfig.default_cloud_model.api.trim() &&
-      !fmConfig.default_cloud_model.enabled
-    ) {
+    if (!fmConfig.default_cloud_model.enabled) {
       return false
     }
 
     // 4. 检查fmConfig.model_configs中的云端模型
     for (const model of fmConfig.model_configs) {
-      if (
-        model.cloud_model &&
-        model.cloud_model.api &&
-        model.cloud_model.api.trim() &&
-        !model.cloud_model.enabled
-      ) {
+      if (model.cloud_model && !model.cloud_model.enabled) {
         return false
       }
     }
 
-    // 如果所有模型都已启用或没有配置API，则返回true
-    return cloudApiCount.value > 0
+    // 如果所有模型都已启用，则返回true
+    return true
   },
   set: () => {
     // 这里不需要实现setter，因为我们使用toggleAllCloudModels方法来更新状态
@@ -4293,24 +4679,104 @@ const restartPercent = computed(() => {
   return Math.min(pct, 100)
 })
 
-// 显示切换确认对话框
-const toggleAllCloudModels = async (newValue) => {
-  console.log('toggleAllCloudModels', newValue)
+const dbWriterPresetLevel = ref('medium')
 
-  // 保存待切换的值并显示确认对话框
-  pendingSwitchValue.value = newValue
+const applyDbWriterPresetTo = (targetConfig, value) => {
+  if (value === 'low') {
+    targetConfig.db_writer_queue_size = 50
+    targetConfig.db_writer_max_retries = 3
+    targetConfig.db_writer_retry_interval_ms = 100
+  } else if (value === 'high') {
+    targetConfig.db_writer_queue_size = 300
+    targetConfig.db_writer_max_retries = 7
+    targetConfig.db_writer_retry_interval_ms = 30
+  } else {
+    targetConfig.db_writer_queue_size = 100
+    targetConfig.db_writer_max_retries = 5
+    targetConfig.db_writer_retry_interval_ms = 50
+  }
+  console.info('[ModelConfig] 已应用数据库写入重试预设', {
+    level: value,
+    queue_size: targetConfig.db_writer_queue_size,
+    max_retries: targetConfig.db_writer_max_retries,
+    retry_interval_ms: targetConfig.db_writer_retry_interval_ms
+  })
+}
+const applyDbWriterPreset = (value) => {
+  applyDbWriterPresetTo(pendingFmConfig, value)
+}
+const applyConcurrencyPresetByMode = (targetCloud, targetConfig) => {
+  if (targetCloud) {
+    targetConfig.default_max_worker = 3
+    targetConfig.embedding_max_worker = 3
+    dbWriterPresetLevel.value = 'high'
+    applyDbWriterPresetTo(targetConfig, 'high')
+  } else {
+    targetConfig.default_max_worker = 1
+    targetConfig.embedding_max_worker = 2
+  }
+  console.info('[ModelConfig] 已根据目标模型模式预设最大并发 worker', {
+    targetCloud: !!targetCloud,
+    default_max_worker: targetConfig.default_max_worker,
+    embedding_max_worker: targetConfig.embedding_max_worker
+  })
+}
+
+const openWorkerConcurrencyConfirm = () => {
+  const targetCloud = !allCloudModelsEnabled.value
+  resetPendingFmConfig()
+  pendingSwitchValue.value = targetCloud
+  applyConcurrencyPresetByMode(targetCloud, pendingFmConfig)
   showSwitchConfirmDialog.value = true
+  console.info('[ModelConfig] 打开模式切换确认弹窗', {
+    targetCloud,
+    pending: {
+      default_max_worker: pendingFmConfig.default_max_worker,
+      embedding_max_worker: pendingFmConfig.embedding_max_worker
+    }
+  })
+}
+
+const handlePendingSwitchChange = (newValue) => {
+  pendingSwitchValue.value = newValue
+  applyConcurrencyPresetByMode(newValue, pendingFmConfig)
+  console.info('[ModelConfig] 切换待确认的模型模式', {
+    targetCloud: !!newValue,
+    pending: {
+      default_max_worker: pendingFmConfig.default_max_worker,
+      embedding_max_worker: pendingFmConfig.embedding_max_worker
+    }
+  })
 }
 
 // 取消切换
 const cancelSwitch = () => {
   showSwitchConfirmDialog.value = false
   pendingSwitchValue.value = false
+  resetPendingFmConfig()
+  console.info('[ModelConfig] 已取消模式切换，待确认配置已重置')
 }
 
 // 确认切换并执行实际的切换逻辑
 const confirmSwitch = async () => {
   showSwitchConfirmDialog.value = false
+  fmConfig.default_max_worker = pendingFmConfig.default_max_worker
+  fmConfig.embedding_max_worker = pendingFmConfig.embedding_max_worker
+  fmConfig.db_writer_queue_size = pendingFmConfig.db_writer_queue_size
+  fmConfig.db_writer_max_retries = pendingFmConfig.db_writer_max_retries
+  fmConfig.db_writer_retry_interval_ms = pendingFmConfig.db_writer_retry_interval_ms
+  fmConfig.llm_local_timeout_sec = pendingFmConfig.llm_local_timeout_sec
+  fmConfig.llm_cloud_timeout_sec = pendingFmConfig.llm_cloud_timeout_sec
+  console.info('[ModelConfig] 已确认模式切换并写入并发与超时配置', {
+    targetCloud: !!pendingSwitchValue.value,
+    default_max_worker: fmConfig.default_max_worker,
+    embedding_max_worker: fmConfig.embedding_max_worker,
+    db_writer_queue_size: fmConfig.db_writer_queue_size,
+    db_writer_max_retries: fmConfig.db_writer_max_retries,
+    db_writer_retry_interval_ms: fmConfig.db_writer_retry_interval_ms,
+    llm_local_timeout_sec: fmConfig.llm_local_timeout_sec,
+    llm_cloud_timeout_sec: fmConfig.llm_cloud_timeout_sec
+  })
   await executeModelSwitch(pendingSwitchValue.value)
 }
 
@@ -4335,19 +4801,32 @@ const executeModelSwitch = async (newValue) => {
     const def = fmConfig.default_cloud_model || {}
 
     // 1) custom.* 三个常规助手
-    Object.entries(config.custom).forEach(([cfg]) => {
-      if (cfg.api && cfg.api.trim()) {
-        cfg.enabled = newValue
-      }
-    })
+    try {
+      const roles = ['coder', 'chatter', 'officer']
+      const before = roles.reduce((acc, r) => {
+        acc[r] = !!config?.custom?.[r]?.enabled
+        return acc
+      }, {})
+      roles.forEach((role) => {
+        if (!config.custom[role]) config.custom[role] = {}
+        config.custom[role].enabled = !!newValue
+      })
+      const after = roles.reduce((acc, r) => {
+        acc[r] = !!config?.custom?.[r]?.enabled
+        return acc
+      }, {})
+      console.info('[ModelConfig] 已同步 custom 三角色 enabled', { newValue: !!newValue, before, after })
+    } catch (e) {
+      console.warn('[ModelConfig] 同步 custom enabled 失败', e)
+    }
 
     // 2) 嵌入云模型
-    if (fmConfig.embedding_cloud_model?.api?.trim()) {
+    if (fmConfig.embedding_cloud_model) {
       fmConfig.embedding_cloud_model.enabled = newValue
     }
 
     // 3) 默认云模型
-    if (def.api && def.api.trim()) {
+    if (def) {
       fmConfig.default_cloud_model.enabled = newValue
     }
 
@@ -4355,10 +4834,15 @@ const executeModelSwitch = async (newValue) => {
     if (!Array.isArray(fmConfig.model_configs)) fmConfig.model_configs = []
     fmConfig.model_configs.forEach((m) => {
       if (!m.cloud_model) m.cloud_model = {}
-      const t = m.cloud_model
-      if (t.api && t.api.trim()) {
-        t.enabled = newValue
-      }
+      m.cloud_model.enabled = newValue
+    })
+
+    console.info('[ModelConfig] 即将保存 FM 并发与超时配置', {
+      targetCloud: !!newValue,
+      default_max_worker: fmConfig.default_max_worker,
+      embedding_max_worker: fmConfig.embedding_max_worker,
+      llm_local_timeout_sec: fmConfig.llm_local_timeout_sec,
+      llm_cloud_timeout_sec: fmConfig.llm_cloud_timeout_sec
     })
 
     // 持久化（两个配置都要写）
@@ -4436,6 +4920,8 @@ const executeModelSwitch = async (newValue) => {
     }, 3000)
   }
 }
+// 协议监听器清理函数
+let protocolListenerCleanup = null
 
 onMounted(async () => {
   await fetchConfig()
@@ -4472,6 +4958,24 @@ onMounted(async () => {
   collectEmbeddingConfigs()
 
   initExpertSlotsFromConfig()
+
+  // —— 合并后的初始化逻辑 (原第二个onMounted) ——
+  await checkGithaveLoginStatus()
+  
+  // 此时 fmConfig 已由 fetchFmConfig 加载完成，isGithaveSubscribed 计算属性可用
+  const subscribeFlag = localStorage.getItem('githave_subscribe_required')
+  if (subscribeFlag) {
+    localStorage.removeItem('githave_subscribe_required')
+    await triggerGithaveSubscribePrompt('subscribe-required-flag')
+  } else {
+    await triggerGithaveSubscribePrompt('page-mounted')
+  }
+
+  if (window.electron && window.electron.onProtocolUrl) {
+    protocolListenerCleanup = window.electron.onProtocolUrl(handleProtocolCallback)
+  }
+  window.addEventListener('githave-login-success', handleLoginSuccessEvent)
+  window.addEventListener('githave-subscribe-required', handleSubscribeRequiredEvent)
 })
 
 // 设置定时检查依赖安装进度
@@ -4490,19 +4994,8 @@ if (window.electron && window.electron.onInstallLog) {
   })
 }
 
-// 协议监听器清理函数
-let protocolListenerCleanup = null
+// (已合并到上方 onMounted)
 
-// 监听协议回调
-onMounted(() => {
-  // 检查初始登录状态
-  checkGithaveLoginStatus()
-
-  // 监听协议回调 - 使用返回的清理函数
-  if (window.electron && window.electron.onProtocolUrl) {
-    protocolListenerCleanup = window.electron.onProtocolUrl(handleProtocolCallback)
-  }
-})
 
 // 组件卸载时清除定时器
 onBeforeUnmount(() => {
@@ -4518,6 +5011,8 @@ onBeforeUnmount(() => {
     protocolListenerCleanup()
     protocolListenerCleanup = null
   }
+  window.removeEventListener('githave-login-success', handleLoginSuccessEvent)
+  window.removeEventListener('githave-subscribe-required', handleSubscribeRequiredEvent)
 })
 </script>
 

@@ -31,9 +31,9 @@
       <v-card-text class="log-console-content">
         <div class="log-filters mb-3">
           <v-chip-group v-model="selectedLogTypes" multiple>
-            <v-chip filter outlined value="info" color="info"> 信息 </v-chip>
-            <v-chip filter outlined value="success" color="success"> 成功 </v-chip>
-            <v-chip filter outlined value="error" color="error"> 错误 </v-chip>
+            <v-chip filter outlined value="info" color="info"> Electron-Core </v-chip>
+            <v-chip filter outlined value="success" color="success"> BotGo-Core </v-chip>
+            <v-chip filter outlined value="error" color="error"> FlashMemory-Core </v-chip>
           </v-chip-group>
 
           <v-chip-group v-model="selectedServices" multiple>

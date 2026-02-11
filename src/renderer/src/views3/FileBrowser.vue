@@ -233,7 +233,7 @@
             <el-tree
               :key="treeKey"
               ref="treeRef"
-              style="height: 78vh; overflow-y: scroll"
+              style="height: 78vh; overflow-y: auto"
               :data="filteredTreeData"
               :props="{
                 label: 'name',
@@ -243,10 +243,7 @@
               :expand-on-click-node="false"
               :default-expanded-keys="openNodes"
               node-key="path"
-              :item-size="26"
               :empty-text="searchQuery ? '未找到匹配项' : '暂无文件'"
-              virtual-scrolling
-              :scroll="{ x: true, y: true }"
               @node-click="handleNodeClick"
               @node-expand="handleNodeExpand"
               @node-collapse="handleNodeCollapse"
@@ -397,7 +394,8 @@
                         <!-- 保存按钮 -->
                         <a-button
                           size="small"
-                          :type="hasUnsavedChanges ? 'primary' : 'default'"
+                          :danger="hasUnsavedChanges"
+                          :type="hasUnsavedChanges ? 'dashed' : 'default'"
                           :loading="isAutoSaving"
                           :title="'保存文件 (Ctrl+S)'"
                           @click="saveCurrentFile"
@@ -444,7 +442,7 @@
                       :language="getFileLanguage(selectedFileName)"
                       :theme="currentTheme"
                       :options="monacoOptions"
-                      @mount="onEditorMounted"
+                      @editorDidMount="onEditorMounted"
                     />
                   </div>
                   <!-- 其他文本文件预览 -->
@@ -589,18 +587,6 @@
                     </template>
                     当前版本
                   </a-button>
-
-                  <a-button
-                    v-if="selectedHistoryItem && !selectedHistoryItem.isCurrent"
-                    size="small"
-                    type="default"
-                    @click="openDiffModal"
-                  >
-                    <template #icon>
-                      <diff-outlined />
-                    </template>
-                    差异视图
-                  </a-button>
                 </div>
 
                 <a-divider style="margin: 12px 0" />
@@ -732,6 +718,7 @@
                       class="pa-2 function-card"
                       :class="{ 'elevation-2': hoveredFunction === functionItem.name }"
                       style="cursor: pointer; transition: all 0.2s"
+                      @click="handleFunctionSelect(functionItem)"
                       @mouseenter="
                         ((hoveredFunction = functionItem.name),
                         (hoveredFilePath = filePath),
@@ -817,11 +804,7 @@
           pointerEvents: 'none'
         }"
       >
-        <v-card
-        variant="elevated"
-        class="pa-3 hover-tooltip-card"
-        style="max-width: 500px"
-        >
+        <v-card variant="elevated" class="pa-3 hover-tooltip-card" style="max-width: 500px">
           <div v-if="hoverTooltip.loading" class="d-flex align-center">
             <v-progress-circular indeterminate size="16" class="mr-2"></v-progress-circular>
             <span class="text-caption">{{ hoverTooltip.content }}</span>
@@ -1022,60 +1005,6 @@
       @click="hideContextMenu"
       @contextmenu.prevent="hideContextMenu"
     ></div>
-
-    <!-- 差异视图弹窗 -->
-    <a-modal
-      v-model:open="showDiffModal"
-      title="文件差异对比"
-      width="90%"
-      :footer="null"
-      class="diff-modal"
-      @cancel="closeDiffModal"
-    >
-      <template #title>
-        <div style="display: flex; align-items: center; gap: 8px">
-          <diff-outlined style="color: #1890ff" />
-          <span>文件差异对比</span>
-          <a-tag v-if="selectedHistoryItem" color="blue" size="small">
-            {{ selectedHistoryItem.description }}
-          </a-tag>
-        </div>
-      </template>
-
-      <div class="diff-container">
-        <!-- 差异编辑器容器 -->
-        <div
-          ref="diffModalContainer"
-          class="diff-editor-container"
-          style="height: 70vh; width: 100%; border: 1px solid #d9d9d9; border-radius: 6px"
-        ></div>
-
-        <!-- 操作按钮栏 -->
-        <div class="diff-actions" style="margin-top: 16px; text-align: center">
-          <a-space>
-            <a-button
-              v-if="selectedHistoryItem && !selectedHistoryItem.isCurrent"
-              type="primary"
-              :loading="isRestoringHistory"
-              @click="restoreFromDiff"
-            >
-              <template #icon>
-                <redo-outlined />
-              </template>
-              恢复到此版本
-            </a-button>
-
-            <a-button @click="closeDiffModal">
-              <template #icon>
-                <close-outlined />
-              </template>
-              关闭
-            </a-button>
-          </a-space>
-        </div>
-      </div>
-    </a-modal>
-
     <!-- 函数详情气泡浮窗 -->
     <div
       v-if="functionTooltip.show"
@@ -1210,6 +1139,7 @@ window.MonacoEnvironment = {
 }
 import 'highlight.js/styles/default.css'
 import { ref, computed, onMounted, onUnmounted, onActivated, watch, nextTick, reactive } from 'vue'
+import * as monacoApi from 'monaco-editor/esm/vs/editor/editor.api'
 import { useStore } from 'vuex'
 import { isFilePath } from '../service/file'
 import mammoth from 'mammoth'
@@ -1226,7 +1156,6 @@ import {
   FileTextOutlined,
   RedoOutlined,
   DeleteOutlined,
-  DiffOutlined,
   SaveOutlined
 } from '@ant-design/icons-vue'
 import MarkdownIt from 'markdown-it'
@@ -1235,6 +1164,7 @@ import MonacoEditor from 'monaco-editor-vue3'
 
 import fileHistoryDB from '../utils/fileHistoryDB.js'
 import * as XLSX from 'xlsx'
+import { monacoBridge } from '../utils/monacoToolkit.js'
 import {
   listRepos,
   pullRepo,
@@ -1283,9 +1213,42 @@ const monacoOptions = reactive({
 let monacoGlobal = null
 let monacoInstance = null
 let searchDecorations = [] // 搜索高亮装饰ID数组
+let functionHighlightDecorations = [] // 函数索引高亮装饰ID数组
 let monacoReady = false // 标记Monaco编辑器是否完全初始化完成
 let pendingScrollActions = [] // 缓存等待执行的滚动操作
 
+function resolveMonacoGlobal(candidate, editor) {
+  const candidates = [candidate, monacoGlobal, monacoApi, editor?.$monaco]
+  if (typeof window !== 'undefined') {
+    candidates.push(window.monaco, window.__monaco__, window?.monaco?.monaco)
+  }
+
+  for (const item of candidates) {
+    if (item && typeof item.languages?.registerCompletionItemProvider === 'function') {
+      monacoGlobal = item
+      break
+    }
+  }
+
+  return !!monacoGlobal
+}
+
+function flushPendingScrollActions() {
+  if (!pendingScrollActions.length) return
+  if (!monacoReady || !monacoInstance) return
+
+  const tasks = [...pendingScrollActions]
+  pendingScrollActions = []
+
+  tasks.forEach((action, idx) => {
+    try {
+      console.log('[FileBrowser][FunctionSelect] 执行待处理定位任务', idx + 1)
+      action()
+    } catch (error) {
+      console.error('[FileBrowser][FunctionSelect] 执行待处理定位任务失败', error)
+    }
+  })
+}
 // 文件编辑锁定状态
 const fileEditLocked = ref(true) // 默认为只读模式
 const hasUnsavedChanges = ref(false) // 是否有未保存的更改
@@ -1295,87 +1258,55 @@ const isAutoSaving = ref(false) // 是否正在自动保存
 const showTimeline = ref(false)
 const fileHistory = ref([]) // 文件历史记录
 const currentHistoryIndex = ref(-1) // 当前查看的历史版本索引
-const showDiffMode = ref(false) // 是否显示差异模式
-const diffEditor = ref(null) // Monaco差异编辑器实例
-const selectedHistoryItem = ref(null) // 当前选中的历史项
-const originalContent = ref('') // 原始内容（用于差异对比）
 const historyStats = ref(null) // 历史统计信息
 
-// 差异视图弹窗相关状态
-const showDiffModal = ref(false) // 是否显示差异弹窗
-const diffModalEditor = ref(null) // 弹窗中的差异编辑器实例
-const diffModalContainer = ref(null) // 弹窗中的编辑器容器引用
-
 /* NEW ─ onEditorMounted：注册快捷键、补全、装饰 */
-function onEditorMounted(editor) {
+function onEditorMounted(editor, monaco) {
+  if (!editor) return
   console.log('Monaco编辑器正在挂载')
-  // 获取Monaco全局对象和编辑器实例
-  monacoGlobal = editor.$monaco
-  monacoInstance = editor
 
-  // 标记编辑器已就绪
+  resolveMonacoGlobal(monaco, editor)
+  monacoInstance = editor
   monacoReady = true
   console.log('Monaco编辑器初始化完成')
 
-  // 修复点2：每次编辑器挂载时显式应用当前主题，避免重建后回落默认
-  editor.updateOptions({
-    theme: currentTheme.value,
-    readOnly: fileEditLocked.value // 同步文件锁定状态
+  monacoBridge.register(editor, monaco, {
+    markerOwner: 'filebrowser.monaco',
+    theme: currentTheme.value
   })
 
-  // 执行之前缓存的滚动操作
-  if (pendingScrollActions.length > 0) {
-    console.log(`执行 ${pendingScrollActions.length} 个缓存的滚动操作`)
-    pendingScrollActions.forEach((action) => action())
-    pendingScrollActions = []
-  }
-
-  // 添加内容变化监听
-  setupContentChangeListener(editor)
-
-  // 设置编辑器快捷键
-  setupEditorShortcuts(editor)
-
-  // 1. 强制开启触发字符补全和片段建议
   editor.updateOptions({
+    theme: currentTheme.value,
+    readOnly: fileEditLocked.value,
     suggestOnTriggerCharacters: true,
     snippetSuggestions: 'inline'
   })
 
-  // 2. 获取当前模型的语言 ID
-  const model = editor.getModel()
-  const langId = model.getLanguageId()
+  flushPendingScrollActions()
 
-  // 3. 针对当前语言注册补全 provider
-  monacoGlobal.languages.registerCompletionItemProvider(langId, {
-    triggerCharacters: ['.'],
-    provideCompletionItems: () => {
-      return {
+  setupContentChangeListener(editor)
+  setupEditorShortcuts(editor)
+  console.log('Monaco全局对象解析结果:', !!monacoGlobal)
+
+  const model = editor.getModel?.()
+  const langId = model?.getLanguageId?.() || 'plaintext'
+
+  if (resolveMonacoGlobal(monacoGlobal, editor) && monacoGlobal?.languages) {
+    monacoGlobal.languages.registerCompletionItemProvider(langId, {
+      triggerCharacters: ['.'],
+      provideCompletionItems: () => ({
         suggestions: [
           {
             label: 'helloWorld',
             kind: monacoGlobal.languages.CompletionItemKind.Snippet,
             insertText: 'console.log("Hello, Monaco!");',
-            // 确保这是以 snippet 形式插入
             insertTextRules: monacoGlobal.languages.CompletionItemInsertTextRule.InsertAsSnippet,
             documentation: '打印 "Hello, Monaco!" 到控制台'
           }
         ]
-      }
-    }
-  })
-
-  // 3. 行高亮装饰示例
-  const deco = editor.deltaDecorations(
-    [],
-    [
-      {
-        range: new monacoGlobal.Range(1, 1, 1, 1),
-        options: { isWholeLine: true, className: 'myLineHighlight' }
-      }
-    ]
-  )
-  editor.onDidDispose(() => editor.deltaDecorations(deco, []))
+      })
+    })
+  }
 }
 
 /**
@@ -1478,7 +1409,7 @@ function setupEditorShortcuts(editor) {
 
 // 保存当前文件
 async function saveCurrentFile() {
-  if (fileEditLocked.value || !selectedFileName.value || !fileContent.value) {
+  if (fileEditLocked.value || !selectedFileName.value) {
     store.dispatch('snackbar/showSnackbar', {
       message: '无法保存：文件处于只读模式或没有内容',
       color: 'warning'
@@ -1488,7 +1419,7 @@ async function saveCurrentFile() {
 
   try {
     isAutoSaving.value = true
-    const currentFilePath = currentTab.value?.path || selectedFileName.value
+    const currentFilePath = getActiveFilePath()
 
     // 保存文件到磁盘
     await window.electron.saveFile(currentFilePath, fileContent.value, { encoding: 'utf-8' })
@@ -1520,6 +1451,27 @@ function getFileLanguage(filename) {
   const ext = window.electron.path.extname(filename).slice(1).toLowerCase()
 
   return languageMap[ext] || 'shell'
+}
+
+function ensureEditorModelLanguage(filePath) {
+  if (!monacoInstance || !monacoGlobal?.editor || !filePath) return
+  resolveMonacoGlobal(null, monacoInstance)
+  if (!monacoGlobal?.editor) return
+  const model = monacoInstance.getModel?.()
+  if (!model) return
+
+  const filename = window.electron.path.basename(filePath)
+  const languageId = getFileLanguage(filename)
+
+  if (languageId && model.getLanguageId?.() !== languageId) {
+    try {
+      monacoGlobal.editor.setModelLanguage(model, languageId)
+      console.debug('[FileBrowser] 已将模型语言切换为', languageId)
+      monacoBridge.updateModelLanguage(languageId)
+    } catch (error) {
+      console.warn('[FileBrowser] 设置模型语言失败', error)
+    }
+  }
 }
 
 // 可选的亮色主题列表
@@ -1621,55 +1573,49 @@ const checkTheme = () => {
 
   // 更新各种输入框和选择器样式
   nextTick(() => {
-    // 更新搜索框样式
-    const searchInputs = document.querySelectorAll('.custom-search-input, .quick-find-input')
-    searchInputs.forEach((input) => {
+    const applyImportant = (el, prop, val) => el?.style?.setProperty(prop, val, 'important')
+
+    document.querySelectorAll('.custom-search-input, .quick-find-input').forEach((el) => {
       if (isDark) {
-        input.style.background = '#1e1e1e'
-        input.style.color = '#e2e8f0'
-        input.style.border = '1px solid #4a5568'
+        applyImportant(el, 'background', '#1e1e1e')
+        applyImportant(el, 'color', '#e2e8f0')
+        applyImportant(el, 'border', '1px solid #4a5568')
       } else {
-        input.style.background = 'white'
-        input.style.color = 'inherit'
-        input.style.border = '1px solid #d1d5db'
+        applyImportant(el, 'background', 'white')
+        applyImportant(el, 'color', 'inherit')
+        applyImportant(el, 'border', '1px solid #d1d5db')
       }
     })
 
-    // 更新Ant Design选择器样式
-    const antSelectors = document.querySelectorAll('.ant-select-selector')
-    antSelectors.forEach((selector) => {
+    document.querySelectorAll('.ant-select-selector').forEach((el) => {
       if (isDark) {
-        selector.style.background = '#1e1e1e !important'
-        selector.style.borderColor = '#4a5568 !important'
-        selector.style.color = '#e2e8f0 !important'
+        applyImportant(el, 'background', '#1e1e1e')
+        applyImportant(el, 'border-color', '#4a5568')
+        applyImportant(el, 'color', '#e2e8f0')
       } else {
-        selector.style.background = 'white !important'
-        selector.style.borderColor = '#d1d5db !important'
-        selector.style.color = 'inherit !important'
+        applyImportant(el, 'background', 'white')
+        applyImportant(el, 'border-color', '#d1d5db')
+        applyImportant(el, 'color', 'inherit')
       }
     })
 
-    // 更新Ant Design下拉框样式
-    const antDropdowns = document.querySelectorAll('.ant-select-dropdown')
-    antDropdowns.forEach((dropdown) => {
+    document.querySelectorAll('.ant-select-dropdown').forEach((el) => {
       if (isDark) {
-        dropdown.style.background = '#1e1e1e !important'
-        dropdown.style.borderColor = '#4a5568 !important'
+        applyImportant(el, 'background', '#1e1e1e')
+        applyImportant(el, 'border-color', '#4a5568')
       } else {
-        dropdown.style.background = 'white !important'
-        dropdown.style.borderColor = '#d1d5db !important'
+        applyImportant(el, 'background', 'white')
+        applyImportant(el, 'border-color', '#d1d5db')
       }
     })
 
-    // 更新Ant Design选项样式
-    const antOptions = document.querySelectorAll('.ant-select-item')
-    antOptions.forEach((option) => {
+    document.querySelectorAll('.ant-select-item').forEach((el) => {
       if (isDark) {
-        option.style.color = '#e2e8f0 !important'
-        option.style.background = 'transparent !important'
+        applyImportant(el, 'color', '#e2e8f0')
+        applyImportant(el, 'background', 'transparent')
       } else {
-        option.style.color = 'inherit !important'
-        option.style.background = 'transparent !important'
+        applyImportant(el, 'color', 'inherit')
+        applyImportant(el, 'background', 'transparent')
       }
     })
   })
@@ -1726,6 +1672,8 @@ onMounted(() => {
     if (monacoInstance) {
       monacoInstance.updateOptions({ theme: currentTheme.value })
     }
+    monacoBridge.updateOptions({ theme: currentTheme.value })
+    monacoBridge.ensureTheme(currentTheme.value)
   }
 })
 
@@ -1753,6 +1701,9 @@ onUnmounted(() => {
     themeObservers = null
     console.log('[FileBrowser] 主题观察器已清理')
   }
+
+  clearFunctionHighlight()
+  monacoBridge.release()
 })
 
 // 定义 props（支持传入本地路径及一些控制参数）
@@ -1795,6 +1746,38 @@ const indexProgressData = ref({
 })
 let indexProgressTimer = null
 const pendingReportAction = ref(null)
+const confirmedIndexTargets = new Map()
+
+function getIndexConfirmKey(targetPath) {
+  try {
+    if (newRootPath.value) {
+      const relative = window.electron.path.relative(
+        newRootPath.value,
+        targetPath || newRootPath.value
+      )
+      return `${newRootPath.value}::${relative || '__root__'}`
+    }
+  } catch (error) {
+    console.warn('[FileBrowser] 生成索引确认键失败:', error)
+  }
+  return targetPath || '__unknown__'
+}
+
+function markIndexConfirmed(targetPath) {
+  confirmedIndexTargets.set(getIndexConfirmKey(targetPath), true)
+}
+
+function clearIndexConfirmation(targetPath) {
+  confirmedIndexTargets.delete(getIndexConfirmKey(targetPath))
+}
+
+function resetIndexConfirmations() {
+  confirmedIndexTargets.clear()
+}
+
+function hasConfirmedIndex(targetPath) {
+  return confirmedIndexTargets.has(getIndexConfirmKey(targetPath))
+}
 
 // —— 报告/流程图弹窗（SpaceLens 同款）——
 const analysisReportDrawerVisible = ref(false)
@@ -1825,6 +1808,7 @@ const breadcrumbs = ref([])
 const currentTab = ref(null)
 const fileContent = ref('')
 const selectedFileName = ref('')
+const selectedFilePath = ref('')
 const renderedDocx = ref('')
 const renderedXlsx = ref('')
 const selectedFileUrl = ref('')
@@ -2146,33 +2130,24 @@ const md = new MarkdownIt({
 const isCodeFile = ref(false)
 
 // 更新isCodeFile状态的函数
+function getActiveFilePath() {
+  if (currentTab.value?.path) return currentTab.value.path
+  if (selectedFilePath.value) return selectedFilePath.value
+  if (selectedFileName.value && newRootPath.value) {
+    return window.electron.path.resolve(newRootPath.value, selectedFileName.value)
+  }
+  return ''
+}
+
 async function updateIsCodeFile() {
-  if (!selectedFileName.value) {
+  const absPath = getActiveFilePath()
+
+  if (!absPath) {
     isCodeFile.value = false
     return
   }
-  // 1. 先尝试在 treeData 中查找对应的节点，获取完整路径
-  let absPath = ''
-  if (treeData.value && typeof findNodeByPath === 'function') {
-    // 遍历 treeData，找到 name 匹配的节点
-    const stack = Array.isArray(treeData.value) ? [...treeData.value] : [treeData.value]
-    while (stack.length) {
-      const node = stack.pop()
-      if (node && node.name === selectedFileName.value) {
-        absPath = node.path || node.fullPath || ''
-        break
-      }
-      if (node && node.children && Array.isArray(node.children)) {
-        stack.push(...node.children)
-      }
-    }
-  }
-  // 2. 如果 treeData 没查到，则拼接 newRootPath
-  if (!absPath && newRootPath.value) {
-    absPath = window.electron.path.resolve(newRootPath.value, selectedFileName.value)
-  }
-  const fileName = window.electron.path.basename(absPath || selectedFileName.value)
-  console.log('[FileBrowser] selectedFileName:', selectedFileName.value, '完整路径:', absPath)
+
+  const fileName = window.electron.path.basename(absPath)
   const isTextFile = await checkIfTextFile(absPath)
   isCodeFile.value = (isTextFile || allowedFileName.includes(fileName)) && !isMarkdown(absPath)
 }
@@ -2275,6 +2250,7 @@ function resetRoot() {
 // 处理路径选择变更，只在用户实际选择或清除路径时触发重置
 function onPathSelectionChanged(newPath) {
   console.log('[FileBrowser] 路径选择变更：', newPath)
+  resetIndexConfirmations()
   // 如果用户选择了路径（新路径或者已有路径）
   if (newPath !== null && newPath !== undefined && newPath !== '') {
     // 更新标签页标题：代码视窗·{repo.name}
@@ -2305,6 +2281,7 @@ function onPathSelectionChanged(newPath) {
     renderedXlsx.value = ''
     selectedFileUrl.value = ''
     selectedFileName.value = ''
+    selectedFilePath.value = ''
     updateIsCodeFile() // 更新代码文件状态
   } else {
     // 用户清除了路径选择（包括 undefined/null/空字符串）
@@ -2316,6 +2293,7 @@ function onPathSelectionChanged(newPath) {
     renderedXlsx.value = ''
     selectedFileUrl.value = ''
     selectedFileName.value = ''
+    selectedFilePath.value = ''
     updateIsCodeFile() // 更新代码文件状态
   }
   showLeftPanel.value = true
@@ -2338,6 +2316,8 @@ function isMarkdown(fileName) {
 function getPDFUrl() {
   return selectedFileUrl.value
 }
+
+const LARGE_FILE_MAX_LINES = 100000
 
 async function loadFileByType(selectedPath) {
   // —— 先判定是否目录 ——
@@ -2390,15 +2370,17 @@ async function loadFileByType(selectedPath) {
         const stat = await window.electron.stat(selectedPath)
         const maxSize = 10 * 1024 * 1024
         if (stat.size > maxSize) {
-          // 懒加载逻辑：先加载前100000行
+          // 懒加载逻辑：先加载固定行数上限
           const stream = await window.electron.createReadStream(selectedPath, { encoding: 'utf-8' })
           let content = ''
-          const maxLines = 100000
+          const maxLines = LARGE_FILE_MAX_LINES
           for await (const chunk of stream) {
             content += chunk
             let lines = content.split(/\r?\n/)
             if (lines.length >= maxLines) {
-              content = lines.slice(0, maxLines).join('\n') + '\n...\n(文件过大，仅显示前100000行)'
+              content =
+                lines.slice(0, maxLines).join('\n') +
+                `\n...\n(文件过大，仅显示前${LARGE_FILE_MAX_LINES}行)`
               break
             }
           }
@@ -2424,6 +2406,7 @@ async function loadFileByType(selectedPath) {
 
 function updateFileState(selectedPath, updates) {
   selectedFileName.value = window.electron.path.basename(selectedPath)
+  selectedFilePath.value = selectedPath
   updateIsCodeFile() // 更新代码文件状态
   Object.keys(updates).forEach((key) => {
     if (key === 'fileContent') {
@@ -2437,8 +2420,18 @@ function updateFileState(selectedPath, updates) {
     }
   })
 
+  clearFunctionHighlight()
+
   // 加载代码索引（异步执行，不阻塞界面）
   nextTick(() => {
+    if (selectedPath && monacoInstance) {
+      ensureEditorModelLanguage(selectedPath)
+      monacoInstance.updateOptions({
+        readOnly: fileEditLocked.value
+      })
+      monacoBridge.updateOptions({ readOnly: fileEditLocked.value })
+    }
+
     if (isCodeFile.value && selectedPath) {
       loadCodeIndex(selectedPath)
       // 同时加载 AI 描述
@@ -2452,12 +2445,23 @@ function updateFileState(selectedPath, updates) {
 
 function restoreState(tab) {
   selectedFileName.value = tab.selectedFileName || window.electron.path.basename(tab.path)
+  selectedFilePath.value = tab.path || ''
   updateIsCodeFile() // 更新代码文件状态
   fileContent.value = tab.fileContent || ''
   renderedDocx.value = tab.renderedDocx || ''
   renderedXlsx.value = tab.renderedXlsx || ''
   selectedFileUrl.value = tab.selectedFileUrl || ''
   breadcrumbs.value = tab.breadcrumbs || []
+
+  clearFunctionHighlight()
+
+  if (tab.path && monacoInstance) {
+    ensureEditorModelLanguage(tab.path)
+    monacoInstance.updateOptions({
+      readOnly: fileEditLocked.value
+    })
+    monacoBridge.updateOptions({ readOnly: fileEditLocked.value })
+  }
 
   // 如果是代码文件，加载代码索引和 AI 描述
   if (isCodeFile.value && tab.path) {
@@ -2616,7 +2620,7 @@ async function processLocalImages() {
   try {
     // 获取当前文件所在目录
     // const path = window.electron.path
-    const currentFilePath = currentTab.value?.path
+    const currentFilePath = getActiveFilePath()
     if (!currentFilePath) return
 
     const markdownDir = window.electron.path.dirname(currentFilePath)
@@ -2705,32 +2709,30 @@ function renderXlsx(buffer) {
 }
 
 async function expandToPath(targetPath) {
-  const homeDir = await window.electron.homeDir
-  if (!targetPath.startsWith(homeDir)) return
-  const relativePath = window.electron.path.relative(homeDir, targetPath)
-  const segments = relativePath.split(window.electron.path.sep)
-  let currentNode = treeData.value[0]
-  let openPaths = [currentNode.path]
+  if (!targetPath || !treeData.value?.length) return
+  const rootNode = treeData.value[0]
+  if (!targetPath.startsWith(rootNode.path)) return
+
+  const relativePath = window.electron.path.relative(rootNode.path, targetPath)
+  const segments = relativePath ? relativePath.split(window.electron.path.sep).filter(Boolean) : []
+  let currentNode = rootNode
+  const openPaths = [rootNode.path]
+
   for (const segment of segments) {
-    // 由于我们已经一次性加载了所有目录树，不再需要懒加载逻辑
-    // 直接查找子节点即可
-    if (!currentNode.children || currentNode.children.length === 0) {
-      // 如果没有子节点，则无法继续导航
-      return
-    }
-    const child = currentNode.children.find((child) => child.name === segment)
+    if (!currentNode?.children?.length) return
+    const child = currentNode.children.find((c) => c.name === segment)
     if (!child) return
     openPaths.push(child.path)
     currentNode = child
   }
+
   openNodes.value = openPaths
+
   nextTick(() => {
     const targetId = 'node-' + currentNode.path.replace(/[^a-zA-Z0-9]/g, '-')
-    const targetEl = document.getElementById(targetId)
-    if (targetEl) {
-      targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    }
+    document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   })
+
   handleNodeSelection([currentNode.path])
 }
 
@@ -2749,7 +2751,7 @@ async function autoExpandPath(targetPath, selectNode = true) {
   }
 
   // 查找路径对应的节点
-  const node = findNodeByPath(targetPath, treeData.value)
+  const node = findNodeByPath(treeData.value, targetPath)
   if (!node) {
     console.warn('无法找到路径对应的节点:', targetPath)
     return
@@ -2865,50 +2867,81 @@ async function openOutside(breadcrumbsArray, shouldFile) {
   }
 }
 
-// 使用导入的 isFilePath 函数判断文件路径，需要传入必要的参数
+const MAX_NODES = 40000
+const MAX_DEPTH = 18
+let builtNodes = 0
 
-// 已移除最大递归深度限制，一次性加载所有目录结构
-
-// 递归获取目录树，不带深度阈值，一次性加载全部内容
+// 使用广度优先遍历构建目录树，带节点数量与深度守卫，避免大仓库阻塞
 async function getDirectoryTree(targetPath) {
-  let root
-  try {
-    root = await window.electron.readDirectory(targetPath)
-  } catch {
-    return [] // 目录不可读
-  }
-  console.log('[DEBUG] getDirectoryTree 原始子项数量:', root.length, '路径:', targetPath)
-  const filteredRoot = root.filter((child) => !child.name.startsWith('.'))
-  console.log('[DEBUG] 过滤隐藏文件后数量:', filteredRoot.length)
-  // 先分组，再递归
-  const directories = filteredRoot.filter((child) => child.isDirectory)
-  const files = filteredRoot.filter((child) => !child.isDirectory)
-  console.log('[DEBUG] 目录数量:', directories.length, '文件数量:', files.length)
-  console.log(
-    '[DEBUG] 目录名称:',
-    directories.map((d) => d.name)
-  )
+  if (builtNodes > MAX_NODES) return []
 
-  const dirNodes = await Promise.all(
-    directories.map(async (child) => {
-      const children = await getDirectoryTree(child.fullPath)
-      return {
-        name: child.name,
-        path: child.fullPath,
+  const queue = []
+  const rootChildren = []
+
+  queue.push({
+    path: targetPath,
+    depth: 0,
+    children: rootChildren
+  })
+
+  while (queue.length && builtNodes <= MAX_NODES) {
+    const current = queue.shift()
+    if (!current) break
+
+    if (current.depth > MAX_DEPTH) {
+      console.debug('[DirectoryTree] 深度超限，跳过子目录', current.path)
+      continue
+    }
+
+    let entries
+    try {
+      entries = await window.electron.readDirectory(current.path)
+    } catch (error) {
+      console.warn('[DirectoryTree] 读取目录失败', current.path, error)
+      continue
+    }
+
+    const filtered = entries.filter((child) => !child.name.startsWith('.'))
+    const directories = filtered.filter((child) => child.isDirectory)
+    const files = filtered.filter((child) => !child.isDirectory)
+
+    for (const dir of directories) {
+      if (builtNodes >= MAX_NODES) break
+      const childNode = {
+        name: dir.name,
+        path: dir.fullPath,
         isDirectory: true,
-        children: children
+        children: []
       }
-    })
-  )
+      current.children.push(childNode)
+      builtNodes++
 
-  const fileNodes = files.map((child) => ({
-    name: child.name,
-    path: child.fullPath,
-    isDirectory: false,
-    children: undefined
-  }))
+      if (current.depth + 1 <= MAX_DEPTH && builtNodes < MAX_NODES) {
+        queue.push({
+          path: dir.fullPath,
+          depth: current.depth + 1,
+          children: childNode.children
+        })
+      }
+    }
 
-  return [...dirNodes, ...fileNodes]
+    for (const file of files) {
+      if (builtNodes >= MAX_NODES) break
+      current.children.push({
+        name: file.name,
+        path: file.fullPath,
+        isDirectory: false,
+        children: undefined
+      })
+      builtNodes++
+    }
+  }
+
+  if (builtNodes >= MAX_NODES) {
+    console.warn('[DirectoryTree] 达到节点上限，已提前停止构建', builtNodes)
+  }
+
+  return rootChildren
 }
 
 // 重置目录树：仅在用户选定路径后调用
@@ -2925,6 +2958,7 @@ async function resetTree(newPath) {
     : newPath
   console.log('[DEBUG] 目标路径确定为:', targetPath)
   try {
+    builtNodes = 0
     const children = await getDirectoryTree(targetPath)
     console.log('[DEBUG] 获取到子目录数量:', children?.length || 0)
     treeData.value = [
@@ -3098,6 +3132,7 @@ watch(
     renderedXlsx.value = ''
     selectedFileUrl.value = ''
     selectedFileName.value = ''
+    selectedFilePath.value = ''
     updateIsCodeFile() // 更新代码文件状态
 
     if (newPath) {
@@ -3877,8 +3912,6 @@ onMounted(async () => {
   // 添加全局鼠标移动监听，用于隐藏悬停提示
   document.addEventListener('mousemove', handleGlobalMouseMove)
 
-  // 添加窗口大小改变监听器，用于重新布局差异编辑器
-  window.addEventListener('resize', handleWindowResize)
 })
 
 // 组件卸载时清理
@@ -3895,18 +3928,6 @@ onUnmounted(() => {
     globalShortcutsCleanup = null
   }
 
-  // 清理差异编辑器
-  if (diffEditor.value) {
-    diffEditor.value.dispose()
-    diffEditor.value = null
-  }
-
-  // 清理弹窗差异编辑器
-  if (diffModalEditor.value) {
-    diffModalEditor.value.dispose()
-    diffModalEditor.value = null
-  }
-
   // 关闭 IndexedDB 连接
   fileHistoryDB.close()
 
@@ -3915,7 +3936,7 @@ onUnmounted(() => {
   document.removeEventListener('mousemove', handleGlobalMouseMove)
   window.removeEventListener('mousemove', onResizing)
   window.removeEventListener('mouseup', stopResizing)
-  window.removeEventListener('resize', handleWindowResize)
+  resetIndexConfirmations()
 })
 
 // 组件激活时重新检查主题（解决返回页面时样式不一致的问题）
@@ -3933,6 +3954,15 @@ const toUnixPath = (path) => {
 // —— 索引与分析功能（从 SpaceLens 迁移）——
 const MIN_INDEX_TIME = 1
 const MAX_INDEX_TIME = 6
+
+function formatEta(seconds) {
+  if (seconds < 60) return `${seconds}秒`
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}分${seconds % 60}秒`
+  const h = Math.floor(seconds / 3600)
+  const m = Math.floor((seconds % 3600) / 60)
+  const s = seconds % 60
+  return `${h}小时${m}分${s}秒`
+}
 
 function hideIndexProcess() {
   stopIndexProgressMonitoring()
@@ -3960,16 +3990,8 @@ function startIndexProgressMonitoring(targetPath) {
 
       const minSeconds = Math.ceil((real_file_count - total_file_count) * MIN_INDEX_TIME)
       const maxSeconds = Math.ceil((real_file_count - total_file_count) * MAX_INDEX_TIME)
-      const formatTime = (seconds) => {
-        if (seconds < 60) return `${seconds}秒`
-        if (seconds < 3600) return `${Math.floor(seconds / 60)}分${seconds % 60}秒`
-        const hours = Math.floor(seconds / 3600)
-        const minutes = Math.floor(seconds % 60)
-        const remainingSeconds = seconds % 60
-        return `${hours}小时${minutes}分${remainingSeconds}秒`
-      }
-      const minTimeFormatted = formatTime(minSeconds)
-      const maxTimeFormatted = formatTime(maxSeconds)
+      const minTimeFormatted = formatEta(minSeconds)
+      const maxTimeFormatted = formatEta(maxSeconds)
 
       const progress =
         real_file_count > 0 ? Math.round(((total_file_count - 1) / real_file_count) * 100) : 0
@@ -4060,6 +4082,7 @@ async function startIndexProcess(targetPath) {
         message: `${targetPath} 的索引构建失败，错误信息：${response?.data?.message || '未知错误'}`,
         color: 'error'
       })
+      clearIndexConfirmation(targetPath)
     }
   } catch (error) {
     console.error('启动索引进程失败:', error)
@@ -4069,6 +4092,7 @@ async function startIndexProcess(targetPath) {
       message: '启动索引进程失败',
       color: 'error'
     })
+    clearIndexConfirmation(targetPath)
     throw error
   }
 }
@@ -4084,16 +4108,8 @@ async function checkIndexStatus4Toolbar(targetPath) {
     if (unindexedFiles > 0) {
       const minSeconds = Math.ceil(unindexedFiles * MIN_INDEX_TIME)
       const maxSeconds = Math.ceil(unindexedFiles * MAX_INDEX_TIME)
-      const formatTime = (seconds) => {
-        if (seconds < 60) return `${seconds}秒`
-        if (seconds < 3600) return `${Math.floor(seconds / 60)}分${seconds % 60}秒`
-        const hours = Math.floor(seconds / 3600)
-        const minutes = Math.floor((seconds % 3600) / 60)
-        const remainingSeconds = seconds % 60
-        return `${hours}小时${minutes}分${remainingSeconds}秒`
-      }
-      const minTimeFormatted = formatTime(minSeconds)
-      const maxTimeFormatted = formatTime(maxSeconds)
+      const minTimeFormatted = formatEta(minSeconds)
+      const maxTimeFormatted = formatEta(maxSeconds)
       const confirmed = window.confirm(
         `检测到当前路径下有 ${unindexedFiles} 个文件未建立索引，\n` +
           `预计需要 ${minTimeFormatted}-${maxTimeFormatted}进行初始化索引。\n\n` +
@@ -4163,30 +4179,28 @@ async function checkIndexStatus(targetPath, onProceed) {
     const { real_file_count, total_file_count } = response.data.data
     const unindexedFiles = real_file_count - total_file_count
     if (unindexedFiles > 0) {
+      if (hasConfirmedIndex(targetPath)) {
+        console.log('[FileBrowser] 已确认过索引构建，跳过重复弹窗')
+        return true
+      }
       const minSeconds = Math.ceil(unindexedFiles * MIN_INDEX_TIME)
       const maxSeconds = Math.ceil(unindexedFiles * MAX_INDEX_TIME)
-      const formatTime = (seconds) => {
-        if (seconds < 60) return `${seconds}秒`
-        if (seconds < 3600) return `${Math.floor(seconds / 60)}分${seconds % 60}秒`
-        const hours = Math.floor(seconds / 3600)
-        const minutes = Math.floor((seconds % 3600) / 60)
-        const remainingSeconds = seconds % 60
-        return `${hours}小时${minutes}分${remainingSeconds}秒`
-      }
-      const minTimeFormatted = formatTime(minSeconds)
-      const maxTimeFormatted = formatTime(maxSeconds)
+      const minTimeFormatted = formatEta(minSeconds)
+      const maxTimeFormatted = formatEta(maxSeconds)
       const confirmed = window.confirm(
         `检测到当前路径下有 ${unindexedFiles} 个文件未建立索引，\n` +
           `预计需要 ${minTimeFormatted}-${maxTimeFormatted}进行初始化索引。\n\n` +
           `确认继续吗？`
       )
       if (!confirmed) return false
+      markIndexConfirmed(targetPath)
       if (onProceed) {
         pendingReportAction.value = onProceed
       }
       await startIndexProcess(targetPath)
       return false
     }
+    clearIndexConfirmation(targetPath)
     return true
   } catch (error) {
     console.error('检查索引状态失败:', error)
@@ -4672,13 +4686,48 @@ async function fetchFunctionDetails(functionName, packageName, filePath) {
     // 根据newRootPath从pathSuggestions中找到对应的项目路径
     let repoPath = newRootPath.value
     if (newRootPath.value && pathSuggestions.value.length > 0) {
-      // 遍历pathSuggestions，找到包含newRootPath的项目
-      const matchedRepo = pathSuggestions.value.find((repo) => {
-        // 检查newRootPath是否包含于或等于repo的local_path
-        return (
-          newRootPath.value.includes(repo.local_path) || repo.local_path.includes(newRootPath.value)
-        )
+      // 首先尝试精确匹配
+      let matchedRepo = pathSuggestions.value.find((repo) => {
+        return newRootPath.value === repo.local_path || newRootPath.value === repo.value
       })
+
+      // 如果没有精确匹配，再尝试基于路径组件的匹配
+      if (!matchedRepo) {
+        // 获取newRootPath的最后一个路径组件（项目名称）
+        const pathParts = newRootPath.value.split('/')
+        const projectName = pathParts[pathParts.length - 1]
+
+        // 查找路径末尾完全匹配项目名的仓库
+        matchedRepo = pathSuggestions.value.find((repo) => {
+          const repoPathParts = repo.local_path.split('/')
+          const repoName = repoPathParts[repoPathParts.length - 1]
+          return projectName === repoName
+        })
+
+        // 如果仍然没有匹配，使用最接近的匹配（但避免子字符串匹配导致的错误）
+        if (!matchedRepo) {
+          console.log('[DEBUG] 尝试查找最接近的匹配项目:', projectName)
+          // 按照路径长度排序，优先选择较短的路径（避免选择如maas_migu_delivery而不是maas_migu）
+          const sortedRepos = [...pathSuggestions.value].sort(
+            (a, b) => a.local_path.length - b.local_path.length
+          )
+
+          for (const repo of sortedRepos) {
+            const repoPathParts = repo.local_path.split('/')
+            const repoName = repoPathParts[repoPathParts.length - 1]
+
+            // 检查是否为完整的项目名称，而不是部分匹配
+            if (
+              repoName === projectName ||
+              newRootPath.value.endsWith(repo.local_path) ||
+              repo.local_path.endsWith(newRootPath.value)
+            ) {
+              matchedRepo = repo
+              break
+            }
+          }
+        }
+      }
 
       if (matchedRepo) {
         repoPath = matchedRepo.local_path
@@ -4720,14 +4769,16 @@ async function toggleFileLock() {
 
   // 更新Monaco编辑器的只读状态
   monacoOptions.readOnly = fileEditLocked.value
-
   if (monacoInstance) {
-    monacoInstance.updateOptions({ readOnly: fileEditLocked.value })
+    monacoInstance.updateOptions({
+      readOnly: fileEditLocked.value
+    })
   }
+  monacoBridge.updateOptions({ readOnly: fileEditLocked.value })
 
   // 如果切换到编辑模式，保存当前文件状态到历史
   if (!fileEditLocked.value && selectedFileName.value && fileContent.value) {
-    const currentFilePath = currentTab.value?.path || selectedFileName.value
+    const currentFilePath = getActiveFilePath()
     await saveToHistory(currentFilePath, fileContent.value, '切换到编辑模式')
   }
 }
@@ -4738,13 +4789,8 @@ async function toggleTimeline() {
 
   if (showTimeline.value && selectedFileName.value && fileContent.value) {
     // 获取当前文件的完整路径
-    const currentFilePath = currentTab.value?.path || selectedFileName.value
+    const currentFilePath = getActiveFilePath()
     await loadFileHistory(currentFilePath)
-  } else {
-    // 退出差异模式
-    if (showDiffMode.value) {
-      exitDiffMode()
-    }
   }
 }
 
@@ -4828,7 +4874,6 @@ async function loadFileHistory(filePath) {
     }
 
     currentHistoryIndex.value = 0 // 默认选中当前版本
-    originalContent.value = fileContent.value // 保存原始内容
 
     // 加载统计信息
     historyStats.value = await fileHistoryDB.getHistoryStats(filePath)
@@ -4844,118 +4889,6 @@ async function loadFileHistory(filePath) {
       color: 'error'
     })
   }
-}
-
-// 查看历史版本 - 支持差异模式
-async function viewHistoryVersion(index) {
-  if (index >= 0 && index < fileHistory.value.length) {
-    const historyItem = fileHistory.value[index]
-    currentHistoryIndex.value = index
-    selectedHistoryItem.value = historyItem
-
-    // 切换到差异模式
-    if (!historyItem.isCurrent && originalContent.value) {
-      showDiffMode.value = true
-      await createDiffEditor(originalContent.value, historyItem.content)
-    } else {
-      // 如果是当前版本，使用普通编辑器
-      showDiffMode.value = false
-      if (monacoInstance) {
-        monacoInstance.setValue(historyItem.content)
-      }
-    }
-  }
-}
-
-// 创建 Monaco 差异编辑器
-async function createDiffEditor(originalContent, modifiedContent) {
-  try {
-    if (!monacoGlobal) {
-      console.warn('Monaco 编辑器尚未初始化')
-      return
-    }
-
-    // 获取编辑器容器 - 直接查询DOM元素
-    const mainContainer = document.querySelector('.monaco-container')
-    if (!mainContainer) {
-      console.warn('Monaco 容器未找到')
-      return
-    }
-
-    // 清空容器
-    mainContainer.innerHTML = ''
-
-    // 确保容器有足够的尺寸
-    mainContainer.style.height = '100%'
-    mainContainer.style.width = '100%'
-    mainContainer.style.minHeight = '400px'
-
-    // 创建差异编辑器
-    diffEditor.value = monacoGlobal.editor.createDiffEditor(mainContainer, {
-      theme: currentTheme.value,
-      readOnly: true,
-      automaticLayout: true,
-      renderSideBySide: true,
-      ignoreTrimWhitespace: false,
-      renderOverviewRuler: true,
-      diffWordWrap: 'on',
-      originalEditable: false,
-      modifiedEditable: false,
-      scrollBeyondLastLine: false,
-      minimap: { enabled: false },
-      contextmenu: false
-    })
-
-    // 创建模型
-    const language = getFileLanguage(selectedFileName.value)
-    const originalModel = monacoGlobal.editor.createModel(originalContent, language)
-    const modifiedModel = monacoGlobal.editor.createModel(modifiedContent, language)
-
-    // 设置模型
-    diffEditor.value.setModel({
-      original: originalModel,
-      modified: modifiedModel
-    })
-
-    // 强制布局更新 - 多次尝试确保正确显示
-    setTimeout(() => {
-      if (diffEditor.value) {
-        diffEditor.value.layout()
-        // 再次强制更新布局
-        setTimeout(() => {
-          if (diffEditor.value) {
-            diffEditor.value.layout()
-          }
-        }, 200)
-      }
-    }, 100)
-
-    console.log('差异编辑器创建成功')
-  } catch (error) {
-    console.error('创建差异编辑器失败:', error)
-    store.dispatch('snackbar/showSnackbar', {
-      message: `差异显示失败：${error.message}`,
-      color: 'error'
-    })
-  }
-}
-
-// 退出差异模式
-function exitDiffMode() {
-  showDiffMode.value = false
-
-  if (diffEditor.value) {
-    diffEditor.value.dispose()
-    diffEditor.value = null
-  }
-
-  // 恢复普通编辑器
-  nextTick(() => {
-    if (originalContent.value && selectedFileName.value) {
-      // 重新设置文件内容到 Monaco 编辑器
-      fileContent.value = originalContent.value
-    }
-  })
 }
 
 // 设置全局快捷键监听
@@ -4984,126 +4917,10 @@ function setupGlobalShortcuts() {
     document.removeEventListener('keydown', handleKeydown)
   }
 }
-// 打开差异视图弹窗
-function openDiffModal() {
-  if (selectedHistoryItem.value && !selectedHistoryItem.value.isCurrent) {
-    showDiffModal.value = true
-    // 等待DOM更新后创建差异编辑器
-    nextTick(() => {
-      createDiffModalEditor(originalContent.value, selectedHistoryItem.value.content)
-    })
-  }
-}
-
-// 关闭差异视图弹窗
-function closeDiffModal() {
-  showDiffModal.value = false
-  // 清理差异编辑器实例
-  if (diffModalEditor.value) {
-    diffModalEditor.value.dispose()
-    diffModalEditor.value = null
-  }
-}
-
-// 在弹窗中创建 Monaco 差异编辑器
-async function createDiffModalEditor(originalContent, modifiedContent) {
-  try {
-    if (!monacoGlobal) {
-      console.warn('Monaco 编辑器尚未初始化')
-      return
-    }
-
-    // 获取弹窗中的编辑器容器
-    if (!diffModalContainer.value) {
-      console.warn('差异弹窗容器未找到')
-      return
-    }
-
-    // 清空容器
-    diffModalContainer.value.innerHTML = ''
-
-    // 确保容器有足够的尺寸
-    diffModalContainer.value.style.height = '70vh'
-    diffModalContainer.value.style.width = '100%'
-    diffModalContainer.value.style.minHeight = '500px'
-
-    // 创建差异编辑器
-    diffModalEditor.value = monacoGlobal.editor.createDiffEditor(diffModalContainer.value, {
-      theme: currentTheme.value,
-      readOnly: true,
-      automaticLayout: true,
-      renderSideBySide: true,
-      ignoreTrimWhitespace: false,
-      renderOverviewRuler: true,
-      diffWordWrap: 'on',
-      originalEditable: false,
-      modifiedEditable: false,
-      scrollBeyondLastLine: false,
-      minimap: { enabled: true },
-      contextmenu: true,
-      lineNumbers: 'on',
-      glyphMargin: true,
-      folding: true
-    })
-
-    // 创建模型
-    const language = getFileLanguage(selectedFileName.value)
-    const originalModel = monacoGlobal.editor.createModel(originalContent, language)
-    const modifiedModel = monacoGlobal.editor.createModel(modifiedContent, language)
-
-    // 设置模型
-    diffModalEditor.value.setModel({
-      original: originalModel,
-      modified: modifiedModel
-    })
-
-    // 强制布局更新 - 多次尝试确保正确显示
-    setTimeout(() => {
-      if (diffModalEditor.value) {
-        diffModalEditor.value.layout()
-        // 再次强制更新布局
-        setTimeout(() => {
-          if (diffModalEditor.value) {
-            diffModalEditor.value.layout()
-          }
-        }, 200)
-      }
-    }, 100)
-
-    console.log('弹窗差异编辑器创建成功')
-  } catch (error) {
-    console.error('创建弹窗差异编辑器失败:', error)
-    store.dispatch('snackbar/showSnackbar', {
-      message: `差异显示失败：${error.message}`,
-      color: 'error'
-    })
-  }
-}
-
-// 从差异视图中恢复版本
-async function restoreFromDiff() {
-  if (selectedHistoryItem.value && !selectedHistoryItem.value.isCurrent) {
-    // 关闭差异弹窗
-    closeDiffModal()
-    // 执行恢复操作
-    await restoreToHistoryVersion(currentHistoryIndex.value)
-  }
-}
-
-// 监听窗口大小改变，重新布局差异编辑器
-function handleWindowResize() {
-  if (diffModalEditor.value && showDiffModal.value) {
-    // 延迟重新布局，等待窗口大小改变完成
-    setTimeout(() => {
-      if (diffModalEditor.value) {
-        diffModalEditor.value.layout()
-      }
-    }, 100)
-  }
-}
 function restoreCurrentVersion() {
   if (fileContent.value && monacoInstance) {
     monacoInstance.setValue(fileContent.value)
+    monacoBridge.setValue(fileContent.value)
     currentHistoryIndex.value = fileHistory.value.length - 1
 
     store.dispatch('snackbar/showSnackbar', {
@@ -5147,11 +4964,14 @@ async function restoreToHistoryVersion(index) {
             ])
           } else {
             monacoInstance.setValue(historyItem.content)
+            monacoBridge.setValue(historyItem.content)
           }
+        } else {
+          monacoBridge.setValue(historyItem.content)
         }
 
         // 只有在内容确实不同时才保存到历史
-        const currentFilePath = currentTab.value?.path || selectedFileName.value
+        const currentFilePath = getActiveFilePath()
 
         // 检查是否真的需要保存（避免重复内容）
         const isDuplicate = await fileHistoryDB.isDuplicateContent(
@@ -5167,14 +4987,6 @@ async function restoreToHistoryVersion(index) {
         } else {
           console.log('恢复的内容与历史记录重复，跳过保存')
         }
-
-        // 退出差异模式
-        if (showDiffMode.value) {
-          exitDiffMode()
-        }
-
-        // 更新原始内容引用
-        originalContent.value = historyItem.content
 
         // 标记为已保存状态
         hasUnsavedChanges.value = false
@@ -5232,11 +5044,6 @@ async function deleteHistoryVersion(index) {
           )
         }
 
-        // 如果当前在差异模式且删除的是选中的项，退出差异模式
-        if (showDiffMode.value && selectedHistoryItem.value?.id === historyItem.id) {
-          exitDiffMode()
-        }
-
         store.dispatch('snackbar/showSnackbar', {
           message: '历史版本已删除',
           color: 'success'
@@ -5284,7 +5091,7 @@ async function handleContentChange() {
     // 设置新的定时器，3秒后保存
     saveHistoryTimer = setTimeout(async () => {
       if (fileContent.value && !isRestoringHistory) {
-        const currentFilePath = currentTab.value?.path || selectedFileName.value
+        const currentFilePath = getActiveFilePath()
         await saveToHistory(currentFilePath, fileContent.value, '自动保存')
         // 自动保存后仍然有未保存的更改（只是保存到历史，未保存到磁盘）
         // hasUnsavedChanges.value = true 保持为 true
@@ -5421,6 +5228,7 @@ function jumpToResult(index) {
   if (!monacoReady) {
     console.log(`Monaco编辑器尚未准备好，缓存跳转操作到索引 ${index}`)
     pendingScrollActions.push(() => jumpToResult(index))
+    queueMicrotask(() => flushPendingScrollActions())
     return
   }
 
@@ -5438,6 +5246,102 @@ function jumpToResult(index) {
 
   // 选中文本
   monacoInstance.setSelection(match.range)
+}
+
+// 处理函数索引点击：高亮并滚动到指定行
+function handleFunctionSelect(functionItem) {
+  if (!functionItem) return
+
+  const startLine = Number(functionItem.start_line) || 1
+  const endLine = Number(functionItem.end_line) || startLine
+
+  console.log('[FileBrowser][FunctionSelect] Triggered', {
+    name: functionItem.name,
+    startLine,
+    endLine,
+    monacoReady,
+    hasInstance: !!monacoInstance,
+    hasMonaco: !!monacoGlobal
+  })
+
+  const runHighlight = () => {
+    if (!monacoInstance) {
+      console.warn('[FileBrowser][FunctionSelect] Monaco实例不可用，无法定位函数', {
+        hasInstance: !!monacoInstance,
+        hasMonaco: !!monacoGlobal
+      })
+      return
+    }
+
+    const model = monacoInstance.getModel?.()
+    if (!model) {
+      console.warn('[FileBrowser][FunctionSelect] Monaco模型不可用，无法定位函数')
+      return
+    }
+
+    const maxLine = model.getLineCount()
+    const safeStart = Math.min(Math.max(1, startLine), maxLine)
+    const safeEnd = Math.min(Math.max(safeStart, endLine), maxLine)
+    const startColumn = 1
+    const endColumn = model.getLineMaxColumn(safeEnd)
+
+    const range = {
+      startLineNumber: safeStart,
+      startColumn,
+      endLineNumber: safeEnd,
+      endColumn
+    }
+
+    console.log('[FileBrowser][FunctionSelect] Applying highlight', {
+      safeStart,
+      safeEnd,
+      startColumn,
+      endColumn
+    })
+
+    functionHighlightDecorations = monacoInstance.deltaDecorations(functionHighlightDecorations, [
+      {
+        range,
+        options: {
+          isWholeLine: true,
+          className: 'monaco-function-highlight',
+          linesDecorationsClassName: 'monaco-function-highlight-margin'
+        }
+      }
+    ])
+
+    console.log('[FileBrowser][FunctionSelect] Highlight applied', {
+      decorationCount: functionHighlightDecorations.length
+    })
+
+    monacoInstance.revealRangeInCenter(range)
+    monacoInstance.setSelection(range)
+    monacoInstance.focus()
+  }
+
+  if (!monacoReady || !monacoInstance) {
+    console.log('[FileBrowser][FunctionSelect] Monaco未就绪，加入待执行队列')
+    pendingScrollActions.push(runHighlight)
+    console.log('[FileBrowser][FunctionSelect] 当前待执行队列长度', pendingScrollActions.length)
+    queueMicrotask(() => flushPendingScrollActions())
+    return
+  }
+
+  console.log('[FileBrowser][FunctionSelect] Monaco已就绪，直接执行定位')
+  runHighlight()
+}
+
+function clearFunctionHighlight() {
+  if (monacoInstance && functionHighlightDecorations.length) {
+    console.log('[FileBrowser][FunctionSelect] 清除函数高亮', {
+      decorationCount: functionHighlightDecorations.length
+    })
+    functionHighlightDecorations = monacoInstance.deltaDecorations(
+      functionHighlightDecorations,
+      []
+    )
+  }
+  functionHighlightDecorations = []
 }
 
 // 查找下一个结果
@@ -5473,6 +5377,8 @@ function changeHighlightTheme() {
   if (monacoInstance) {
     monacoInstance.updateOptions({ theme: currentTheme.value })
   }
+  monacoBridge.updateOptions({ theme: currentTheme.value })
+  monacoBridge.ensureTheme(currentTheme.value)
 }
 
 // 切换左侧面板显示状态
@@ -5538,9 +5444,8 @@ async function confirmCreateFile() {
       }
     } else {
       // 从其他方式触发（如快捷键）
-      currentDir = currentTab.value?.path
-        ? window.electron.path.dirname(currentTab.value.path)
-        : newRootPath.value
+      const activePath = getActiveFilePath()
+      currentDir = activePath ? window.electron.path.dirname(activePath) : newRootPath.value
     }
 
     const newFilePath = window.electron.path.join(currentDir, newFileName.value)
@@ -5595,9 +5500,8 @@ async function confirmCreateFolder() {
       }
     } else {
       // 从其他方式触发（如快捷键）
-      currentDir = currentTab.value?.path
-        ? window.electron.path.dirname(currentTab.value.path)
-        : newRootPath.value
+      const activePath = getActiveFilePath()
+      currentDir = activePath ? window.electron.path.dirname(activePath) : newRootPath.value
     }
 
     const newFolderPath = window.electron.path.join(currentDir, newFolderName.value)
@@ -5758,9 +5662,11 @@ async function deleteFileByPath(filePath) {
     type: 'warning',
     buttons: ['删除', '取消'],
     defaultId: 1,
+    cancelId: 1,
     message: `确定要删除 "${window.electron.path.basename(filePath)}" 吗？`,
     detail: '此操作不可撤销。'
   })
+  console.debug('[FileBrowser] delete confirm result:', confirmed)
 
   if (confirmed.response === 0) {
     try {
@@ -6327,6 +6233,7 @@ function closeAllTabs() {
   activeTab.value = -1
   fileContent.value = ''
   selectedFileName.value = ''
+  selectedFilePath.value = ''
 }
 </script>
 
@@ -6348,6 +6255,9 @@ function closeAllTabs() {
   font-family: monospace;
 }
 
+.myLineHighlight {
+  background: rgba(25, 118, 210, 0.08);
+}
 .line-number {
   color: #999;
   font-size: 0.85rem;
@@ -6385,6 +6295,18 @@ function closeAllTabs() {
   background-color: rgba(255, 165, 0, 0.4);
   border-radius: 2px;
   padding: 1px;
+}
+
+:deep(.monaco-editor .monaco-function-highlight) {
+  background-color: rgba(56, 189, 248, 0.25);
+}
+
+:deep(.v-theme--dark .monaco-editor .monaco-function-highlight) {
+  background-color: rgba(56, 189, 248, 0.35);
+}
+
+:deep(.monaco-editor .monaco-function-highlight-margin) {
+  border-left: 3px solid rgba(56, 189, 248, 0.9);
 }
 
 /* 搜索结果文件夹样式 */
@@ -7527,64 +7449,5 @@ body.resizing .resizer::after {
 
 .v-theme--dark .timeline-panel .anticon:hover {
   color: #ffffff !important;
-}
-
-/* 差异视图弹窗样式 */
-.diff-modal {
-  z-index: 2000;
-}
-
-.diff-modal :deep(.ant-modal-content) {
-  height: 80vh;
-  display: flex;
-  flex-direction: column;
-}
-
-.diff-modal :deep(.ant-modal-body) {
-  flex: 1;
-  padding: 16px;
-  overflow: hidden;
-}
-
-.diff-container {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-}
-
-.diff-editor-container {
-  flex: 1;
-  position: relative;
-  border: 1px solid #d9d9d9;
-  border-radius: 6px;
-  overflow: hidden;
-}
-
-/* 深色主题下的差异弹窗样式 */
-.v-theme--dark .diff-modal :deep(.ant-modal-content) {
-  background-color: #1f1f1f !important;
-  color: #e0e0e0 !important;
-}
-
-.v-theme--dark .diff-modal :deep(.ant-modal-header) {
-  background-color: #1f1f1f !important;
-  border-bottom-color: #434343 !important;
-}
-
-.v-theme--dark .diff-modal :deep(.ant-modal-title) {
-  color: #e0e0e0 !important;
-}
-
-.v-theme--dark .diff-modal :deep(.ant-modal-close) {
-  color: #a0a0a0 !important;
-}
-
-.v-theme--dark .diff-modal :deep(.ant-modal-close:hover) {
-  color: #ffffff !important;
-}
-
-.v-theme--dark .diff-editor-container {
-  border-color: #434343 !important;
-  background-color: #1e1e1e !important;
 }
 </style>

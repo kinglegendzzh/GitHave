@@ -1,5 +1,15 @@
 # 终极操作指南
 
+## 清理发布更新缓存
+
+```bash
+# case 1
+rm -rf ~/Library/Caches/githave-updater
+rm -rf ~/Library/Caches/com.github.Electron.ShipIt
+# case 2
+rm -rf ~/Library/Caches/githave-updater/pending
+```
+
 ## 一键打包
 ```bash
 # mac 全部 系统
