@@ -1,11 +1,7 @@
 <script setup>
-// GitHave Light - Root App Component
+import MainLayout from '@/components/MainLayout.vue'
 </script>
 
 <template>
-  <router-view />
+  <MainLayout />
 </template>
-
-<style>
-/* App-level styles are in styles/global.css */
-</style>
