@@ -47,6 +47,8 @@ func main() {
 			application.NewService(services.NewArchiveService()),
 			// Utility methods
 			application.NewService(services.NewUtilService()),
+			// Go backend binary lifecycle manager (app/bot/fm_http)
+			application.NewService(services.NewGoServiceManager()),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),

@@ -22,6 +22,7 @@ import {
   NetworkService,
   ArchiveService,
   UtilService,
+  GoServiceManager,
 } from '../../bindings/github.com/kinglegendzzh/githave-light/services'
 
 /**
@@ -144,6 +145,18 @@ export const bridge = {
     checkModelInstalled: (model) => UtilService.CheckModelInstalled(model),
     removeModel: (model) => UtilService.RemoveModel(model),
     checkURL: (url) => UtilService.CheckURL(url),
+  },
+
+  // === Go Service Manager (replaces window.electron.startApp/stopBot/startFmHttp) ===
+  goService: {
+    start: (name, configPath) => GoServiceManager.StartService(name, configPath),
+    stop: (name) => GoServiceManager.StopService(name),
+    getStatus: (name) => GoServiceManager.GetStatus(name),
+    getAllStatus: () => GoServiceManager.GetAllStatus(),
+    getLogs: (name, clear) => GoServiceManager.GetLogs(name, clear !== false),
+    checkHealth: (name) => GoServiceManager.CheckHealth(name),
+    stopAll: () => GoServiceManager.StopAll(),
+    getConfigs: () => GoServiceManager.GetServiceConfigs(),
   },
 }
 
