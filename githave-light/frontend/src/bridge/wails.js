@@ -18,6 +18,10 @@ import {
   GitService,
   TerminalService,
   ProxyService,
+  WindowService,
+  NetworkService,
+  ArchiveService,
+  UtilService,
 } from '../../bindings/github.com/kinglegendzzh/githave-light/services'
 
 /**
@@ -100,6 +104,46 @@ export const bridge = {
     detect: () => ProxyService.DetectProxy(),
     set: (http, https) => ProxyService.SetProxy(http, https),
     clear: () => ProxyService.ClearProxy(),
+  },
+
+  // === Window & Shell (replaces window.electron.openNewWindow, showItemInFolder) ===
+  window: {
+    openInBrowser: (url) => WindowService.OpenInBrowser(url),
+    showItemInFolder: (path) => WindowService.ShowItemInFolder(path),
+    openDirectory: (dir) => WindowService.OpenDirectory(dir),
+    getSeparator: () => WindowService.GetSeparator(),
+    normalizePath: (p) => WindowService.NormalizePath(p),
+  },
+
+  // === Network Monitoring (replaces window.electron.getNetworkSpeed, etc.) ===
+  network: {
+    getSpeed: () => NetworkService.GetNetworkSpeed(),
+    startMonitor: (interval) => NetworkService.StartMonitor(interval || 3000),
+    stopMonitor: () => NetworkService.StopMonitor(),
+    getLastSpeed: () => NetworkService.GetLastSpeed(),
+    isMonitorRunning: () => NetworkService.IsMonitorRunning(),
+  },
+
+  // === Archive Operations (replaces window.electron.zipFiles, unzipFile, etc.) ===
+  archive: {
+    zipFiles: (dir, output) => ArchiveService.ZipFiles(dir, output),
+    unzipFile: (zip, output) => ArchiveService.UnzipFile(zip, output),
+    tarGzFiles: (dir, output) => ArchiveService.TarGzFiles(dir, output),
+    untarGzFile: (tar, output) => ArchiveService.UntarGzFile(tar, output),
+  },
+
+  // === Utility (replaces window.electron misc APIs) ===
+  util: {
+    isTextFile: (path) => UtilService.IsTextFile(path),
+    checkPython: () => UtilService.CheckPython(),
+    checkBrewInstalled: () => UtilService.CheckBrewInstalled(),
+    installPackage: (name) => UtilService.InstallPackage(name),
+    getStaticFileList: (dir, sub, isDir) => UtilService.GetStaticFileList(dir, sub, isDir),
+    checkMemoryFlashStatus: (path) => UtilService.CheckMemoryFlashStatus(path),
+    listOllamaModels: () => UtilService.ListOllamaModels(),
+    checkModelInstalled: (model) => UtilService.CheckModelInstalled(model),
+    removeModel: (model) => UtilService.RemoveModel(model),
+    checkURL: (url) => UtilService.CheckURL(url),
   },
 }
 

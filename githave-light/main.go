@@ -39,6 +39,14 @@ func main() {
 			application.NewService(services.NewTerminalService()),
 			// Proxy detection
 			application.NewService(services.NewProxyService()),
+			// Window/shell operations
+			application.NewService(services.NewWindowService()),
+			// Network monitoring
+			application.NewService(services.NewNetworkService()),
+			// Archive (zip/tar.gz) operations
+			application.NewService(services.NewArchiveService()),
+			// Utility methods
+			application.NewService(services.NewUtilService()),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
