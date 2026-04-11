@@ -89,11 +89,14 @@ onMounted(async () => {
         <button class="btn btn-primary" @click="router.push('/diagnostics')">
           🔍 System Diagnostics
         </button>
+        <button class="btn" @click="router.push('/terminal')">
+          💻 Terminal (PTY)
+        </button>
+        <button class="btn" @click="router.push('/editor')">
+          📝 Code Editor
+        </button>
         <a class="btn" data-wml-openURL="https://github.com/kinglegendzzh/githave">
-          📦 GitHub Repository
-        </a>
-        <a class="btn" data-wml-openURL="https://wails.io">
-          📖 Wails Documentation
+          📦 GitHub
         </a>
       </div>
 

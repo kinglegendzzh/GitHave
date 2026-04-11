@@ -85,8 +85,10 @@ export const bridge = {
   // === Terminal (replaces window.electron.terminalInit, terminalWrite) ===
   terminal: {
     init: (options) => TerminalService.Init(options),
+    read: (id) => TerminalService.Read(id),
     write: (id, data) => TerminalService.Write(id, data),
     resize: (id, cols, rows) => TerminalService.Resize(id, cols, rows),
+    isAlive: (id) => TerminalService.IsAlive(id),
     destroy: (id) => TerminalService.Destroy(id),
     destroyAll: () => TerminalService.DestroyAll(),
     getShellPath: () => TerminalService.GetShellPath(),

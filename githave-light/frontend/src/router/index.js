@@ -11,6 +11,16 @@ const routes = [
     name: 'Diagnostics',
     component: () => import('../views/Diagnostics.vue'),
   },
+  {
+    path: '/terminal',
+    name: 'Terminal',
+    component: () => import('../views/TerminalView.vue'),
+  },
+  {
+    path: '/editor',
+    name: 'Editor',
+    component: () => import('../views/EditorView.vue'),
+  },
 ]
 
 const router = createRouter({

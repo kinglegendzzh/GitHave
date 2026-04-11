@@ -3,6 +3,7 @@ module github.com/kinglegendzzh/githave-light
 go 1.25
 
 require (
+	github.com/creack/pty v1.1.24
 	github.com/wailsapp/wails/v3 v3.0.0-alpha.74
 	gopkg.in/yaml.v3 v3.0.1
 )
