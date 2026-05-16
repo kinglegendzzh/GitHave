@@ -40,12 +40,17 @@
       @open-quick-nav="openNavDialog"
     />
 
-    <!-- TODO(spec-001 T11-T12): MgNodeSheet 替换以下原 el-dialog 详情弹窗
-         原弹窗包含：directory-details + el-descriptions + el-tree（子项） +
-                    el-table（模块信息 / 函数信息）。子组件落地时按相同字段渲染。
-         当前阶段：相关 ref (directoryDialogVisible / selectedDirectory /
-                  selectedDirectoryChildren / selectedFunctions / selectedModules)
-                  仍由 showDirectoryDetails() 维护，仅 UI 暂时不可见。 -->
+    <!-- spec-001 T12：MgNodeSheet 接管节点详情 -->
+    <MgNodeSheet
+      :node="directoryDialogVisible ? selectedDirectory : null"
+      :children-list="selectedDirectoryChildren"
+      :modules="selectedModules"
+      :functions="selectedFunctions"
+      :markdown="computedMarkdown"
+      :loading="loading"
+      @close="directoryDialogVisible = false"
+      @jump-to-finder="onJumpToFinder"
+    />
 
     <!-- TODO(spec-001 T13): MgQuickNav 替换原 nav-dialog 浮层
          当前阶段：openNavDialog/closeNavDialog/navResults 等仍维护数据，
@@ -73,6 +78,7 @@ import MarkdownIt from 'markdown-it'
 // spec-001 子组件
 import MgToolbar from '../components/ModuleGraphs/MgToolbar.vue'
 import MgViewTabs from '../components/ModuleGraphs/MgViewTabs.vue'
+import MgNodeSheet from '../components/ModuleGraphs/MgNodeSheet.vue'
 
 defineOptions({ name: 'ModuleGraphs' })
 
@@ -633,6 +639,13 @@ const jumpToScan = () => {
   const res = confirm(`确定要跳转到构建索引页面吗？`)
   if (!res) return
   router.push('/scan')
+}
+
+// spec-001 T12：MgNodeSheet 跳转代码视窗
+const onJumpToFinder = (node) => {
+  if (!node?.path) return
+  const localPath = encodeURIComponent(node.path)
+  router.push(`/finder/${localPath}?rootPath=${encodeURIComponent(projectDir.value || '')}`)
 }
 
 // 处理扁平列表数据，转换为树形结构
