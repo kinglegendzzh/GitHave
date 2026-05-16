@@ -179,6 +179,32 @@
 
   --gh-graph-selected: var(--gh-brand);
   --gh-graph-hover-ring: oklch(55% 0.18 250 / 0.35);
+
+  /* === MARKDOWN READER（spec-003）===
+   * 文件枢纽 reader 内 markdown 排版的字号 / 行高 / 行宽 / 代码块色板。
+   */
+  --gh-md-body: 16px;
+  --gh-md-leading: 1.7;
+  --gh-md-width: 70ch;
+  --gh-md-h1: clamp(1.75rem, 3vw, 2.4rem);
+  --gh-md-h2: 1.875rem;
+  --gh-md-h3: 1.5rem;
+  --gh-md-h4: 1.25rem;
+  --gh-md-h5: 1.1rem;
+  --gh-md-h6: 1rem;
+  --gh-md-h1-mt: 36px;
+  --gh-md-h2-mt: 32px;
+  --gh-md-h3-mt: 24px;
+  --gh-md-paragraph-mb: 16px;
+  --gh-md-code-bg: oklch(97% 0.005 250);    /* 内联 + 块代码浅底 */
+  --gh-md-code-text: oklch(20% 0.01 250);
+  --gh-md-code-block-bg: oklch(98% 0.004 250); /* 代码块比内联更浅一档 */
+  --gh-md-code-border: var(--gh-border-subtle);
+  --gh-md-blockquote-bg: var(--gh-brand-subtle);
+  --gh-md-blockquote-border: var(--gh-brand-muted);
+  --gh-md-table-header-bg: var(--gh-bg-2);
+  --gh-md-table-zebra-bg: var(--gh-bg-1);
+  --gh-md-link: var(--gh-brand);
 }
 
 
@@ -240,4 +266,33 @@
 
   --gh-graph-selected: oklch(72% 0.20 250);  /* dark mode brand 更亮 */
   --gh-graph-hover-ring: oklch(72% 0.20 250 / 0.4);
+
+  /* === MARKDOWN READER (DARK) === */
+  --gh-md-leading: 1.75;  /* 浅字需更松 */
+  --gh-md-code-bg: oklch(20% 0.01 250);
+  --gh-md-code-text: oklch(85% 0.005 250);
+  --gh-md-code-block-bg: oklch(14% 0.008 250);  /* 接近黑，对比正文清晰 */
+  --gh-md-code-border: oklch(28% 0.012 250);
+  --gh-md-blockquote-bg: oklch(20% 0.04 250);
+  --gh-md-blockquote-border: oklch(50% 0.12 250);
+  --gh-md-table-header-bg: oklch(22% 0.01 250);
+  --gh-md-table-zebra-bg: oklch(16% 0.01 250);
+  --gh-md-link: oklch(72% 0.18 250);
+
+  /* Re-bind IDE composite tokens to dark values directly.
+   * Defining them only at :root as `var(--gh-bg-1)` works in spec terms,
+   * but eager re-binding here guarantees dark resolution across
+   * Vue scoped-CSS, teleported popovers, and Electron renderer quirks. */
+  --gh-ide-panel-bg: oklch(16% 0.01 250);          /* = bg-1 dark */
+  --gh-ide-panel-border: oklch(22% 0.008 250);     /* = border-subtle dark */
+  --gh-ide-fn-bg: oklch(12% 0.008 250);            /* = bg-0 dark */
+  --gh-ide-fn-bg-hover: oklch(20% 0.012 250);      /* = bg-2 dark */
+  --gh-ide-fn-bg-active: oklch(24% 0.015 250);     /* = bg-3 dark */
+  --gh-ide-fn-border: oklch(28% 0.01 250);         /* = border dark */
+  --gh-ide-fn-border-hover: oklch(38% 0.012 250);  /* = border-strong dark */
+  --gh-ide-tooltip-bg: oklch(16% 0.01 250);
+  --gh-ide-tooltip-border: oklch(28% 0.01 250);
+  --gh-ide-ctx-bg: oklch(16% 0.01 250);
+  --gh-ide-ctx-hover: oklch(20% 0.012 250);
+  --gh-ide-ctx-border: oklch(22% 0.008 250);
 }
