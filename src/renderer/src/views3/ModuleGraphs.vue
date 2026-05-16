@@ -66,7 +66,7 @@
 
 <script setup>
 // element-plus 图标 Document/Folder/InfoFilled 在 <script setup> 下随 import 自动注册
-import { ref, onMounted, onActivated, watch, nextTick, computed } from 'vue'
+import { ref, onMounted, onBeforeUnmount, onActivated, watch, nextTick, computed } from 'vue'
 import * as d3 from 'd3'
 import { Document, Folder, InfoFilled } from '@element-plus/icons-vue'
 import {
@@ -1853,6 +1853,10 @@ onActivated(() => {
 })
 
 // 组件挂载后初始化
+// spec-001 T16：D3 主题切换订阅
+let themeUnsub = null
+let themeRerenderTimer = null
+
 onMounted(async () => {
   loadPathSuggestions()
   // 优先使用props传入的repoPath，其次从缓存中获取项目目录
@@ -1866,6 +1870,30 @@ onMounted(async () => {
       projectDir.value = cachedDir
     }
   }
+
+  // spec-001 T16：监听 <html data-theme> 切换，200ms 防抖后重渲染当前 tab D3
+  themeUnsub = subscribeTheme((newTheme) => {
+    graphTheme = newTheme
+    if (themeRerenderTimer) clearTimeout(themeRerenderTimer)
+    themeRerenderTimer = setTimeout(() => {
+      // 仅重画 hierarchical / network（决策：sunburst 留 spec-002）
+      if (graphData.value && (activeTab.value === 'hierarchical' || activeTab.value === 'network')) {
+        // 重置渲染缓存以便 renderActiveGraph 强制重画当前 tab
+        graphsRendered.value = {
+          hierarchical: false,
+          network: false,
+          sunburst: false,
+          flat: false
+        }
+        renderActiveGraph()
+      }
+    }, 200)
+  })
+})
+
+onBeforeUnmount(() => {
+  if (themeUnsub) themeUnsub()
+  if (themeRerenderTimer) clearTimeout(themeRerenderTimer)
 })
 
 watch(projectDir, (newDir, oldDir) => {
