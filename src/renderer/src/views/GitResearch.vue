@@ -2854,8 +2854,15 @@ export default {
   padding: 24px;
 }
 
-.v-list-item {
-  /* 修复 recycle-scroller 内 v-list-item 失去 v-list 上下文导致的宽度不一致 */
+/* ============================================================
+ * Vuetify v-list-item 是组件，渲染后带自己的 data-v 作用域，
+ * 父组件 scoped 样式必须用 :deep() 才能穿透生效。
+ * 强制三段式布局：prepend 左 → content 撑开 → append 右。
+ * ============================================================ */
+:deep(.v-list-item) {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
   width: 100% !important;
   max-width: 100% !important;
   box-sizing: border-box;
@@ -2863,34 +2870,62 @@ export default {
   margin-bottom: 8px;
   padding-left: 16px !important;
   padding-right: 16px !important;
-  text-align: left;
-  align-items: center !important;
-  transition: all 0.3s ease;
+  text-align: left !important;
+  transition: background var(--gh-duration-normal) var(--gh-ease);
   animation: fadeInUp 0.5s ease-out forwards;
 }
 
-.v-list-item:hover {
+:deep(.v-list-item:hover) {
   background: rgba(var(--v-theme-surface-rgb), 0.8);
-  transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
-/* subtitle 内的 chips 优雅换行，避免高度参差 */
-.v-list-item-subtitle {
-  display: flex;
+/* 左侧 prepend slot */
+:deep(.v-list-item__prepend) {
+  margin-right: 16px;
+  flex-shrink: 0;
+}
+
+/* 中间内容区：撑满剩余空间，把 append 挤到最右 */
+:deep(.v-list-item__content) {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  text-align: left;
+  overflow: hidden;
+}
+
+/* 右侧 append slot：固定靠右 */
+:deep(.v-list-item__append) {
+  margin-left: auto !important;
+  flex-shrink: 0 !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+:deep(.v-list-item-title) {
+  text-align: left !important;
+  white-space: nowrap !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* subtitle 内的 chips 优雅换行（不影响外层左右布局） */
+:deep(.v-list-item-subtitle) {
+  display: flex !important;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 6px;
+  text-align: left !important;
   white-space: normal !important;
 }
-.v-list-item-subtitle .v-chip {
+
+:deep(.v-list-item-subtitle) .v-chip {
   margin-left: 0 !important;
 }
 
 /* recycle-scroller 容器内的 item 强制铺满 */
-.file-scroller :deep(.vue-recycle-scroller__item-view) {
-  width: 100%;
-}
+.file-scroller :deep(.vue-recycle-scroller__item-view),
 .file-scroller :deep(.vue-recycle-scroller__item-wrapper) {
   width: 100%;
 }

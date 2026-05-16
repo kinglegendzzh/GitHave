@@ -3958,34 +3958,67 @@ watch(selectedPreset, () => {
   background-color: transparent !important; /* Make list transparent to show container's backdrop */
 }
 
+/* ============================================================
+ * Vuetify v-list-item 内部 DOM 在 scoped style 下需要 :deep() 穿透
+ * 强制三段式布局：prepend 左（图标 + meta）→ content 撑开 → append 右（按钮组）
+ * ============================================================ */
 .modern-list-item {
-  /* 显式撑满，避免被父级 flex/inline 上下文压成内容宽度 */
   width: 100% !important;
   max-width: 100% !important;
   box-sizing: border-box;
   text-align: left;
-  transition: background-color 0.2s ease,
-  transform 0.2s ease;
   border-radius: 8px;
   margin: 4px 0;
 }
 
-.modern-list-item:hover {
-  background-color: rgba(var(--v-theme-primary-rgb), 0.1);
-  transform: translateX(3px);
+:deep(.modern-list-item) {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  width: 100% !important;
+  padding-left: 12px !important;
+  padding-right: 12px !important;
+  text-align: left !important;
+  transition: background-color var(--gh-duration-normal) var(--gh-ease);
 }
 
-.modern-list-item .v-list-item-title {
-  font-weight: 500;
+:deep(.modern-list-item:hover) {
+  background-color: rgba(var(--v-theme-primary-rgb), 0.1);
+}
+
+/* 左侧 prepend（avatar / 图标） */
+:deep(.modern-list-item .v-list-item__prepend) {
+  margin-right: 12px;
+  flex-shrink: 0;
+}
+
+/* 中间 content：撑满，把 append 挤到右 */
+:deep(.modern-list-item .v-list-item__content) {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
   text-align: left;
-  /* 长文件名截断而非换行造成行高跳变 */
-  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* 右侧 append（更多操作按钮）：固定靠右 */
+:deep(.modern-list-item .v-list-item__append) {
+  margin-left: auto !important;
+  flex-shrink: 0 !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+:deep(.modern-list-item .v-list-item-title) {
+  font-weight: 500;
+  text-align: left !important;
+  white-space: nowrap !important;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.modern-list-item .v-list-item-subtitle {
-  text-align: left;
+:deep(.modern-list-item .v-list-item-subtitle) {
+  text-align: left !important;
 }
 
 /* Tooltip */
