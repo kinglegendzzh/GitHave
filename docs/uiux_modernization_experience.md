@@ -168,3 +168,95 @@ TODO 注释（spec 决策项 1），将"虚拟列表替换"留至下一轮独立
 ```
 
 参见 `specs/001-module-graphs-ui/RESULTS.md` 获取完整验收矩阵。
+
+---
+
+## 五、文件枢纽 Reader 重构（spec-003）
+
+> 提交日期：2026-05-16 · 14 个原子 commit + SDD 文档 · 实际 ~1 工作日
+> 来源：`/grill-me /brainstorming` 4 轮对话锁定的 7 个核心决策 + 11 个默认决策
+
+### 战术沉淀
+
+**1. 从「模态弹窗」到「Master-Detail + 多 tab」的范式跃迁**
+
+原 `v-dialog max-width:98%` 让用户每打开一个文件就把整页盖住。重构后：
+- 左栏 320px 固定 FpSidebar 永驻
+- 右栏 multi-tab reader（VS Code 风格），单击 = preview 替换、双击 = 钉住永久
+- 顶部「⛶ 全屏」按钮一键隐藏左栏（仅左栏，不破主应用 chrome）
+- `Cmd/Ctrl+\` 快捷键切换
+
+设计上这是一次范式从「modal interruption」到「continuous browsing」的转变。
+准确判断：90% 的用户操作场景是**连续切阅 3-5 个文件**，弹窗模式让每次切换增加
+2 次点击 + 视觉打断。
+
+**2. 「preview tab 替换 vs pinned tab 永久」交互模型**
+
+参考 VS Code Explorer：
+- 单击列表项 → 文件名**斜体**显示在 tab，下次单击另一个文件会**替换**这个 tab
+- 双击列表项 / 在 tab 上双击 → 文件名变正体，**钉住**为永久 tab
+- × 关 tab → 焦点 fallback 右侧 > 左侧 > 空状态
+
+这套交互避免了「我点 10 个文件结果开了 10 个 tab」的混乱，又保留了「我要并排
+对比两个文件」的能力。决策项 11 的精髓在这里。
+
+**3. Markdown 主题化方法论**
+
+新建 `styles/markdown-reader.css`（426 行），作用域限定 `.fp-md` 命名空间，
+**与原 `styles/markdown.css`（其他场景使用）共存不冲突**。
+
+关键技术：
+- **完整 hljs token 重写**：不引入第三方 hljs theme css，直接覆写所有
+  `.hljs-keyword / .hljs-string / .hljs-number` 等 token 颜色，light/dark 双套。
+  好处：色板与 GitHave brand 完全一致，色彩切换无外部依赖。
+- **字号阶层 1.25× ratio**：h1 clamp(1.75rem, 3vw, 2.4rem) → h6 1rem
+- **行宽 cap 70ch**：避免长文档阅读眼动疲劳
+- **暗色 line-height 1.75**（vs light 1.7）：浅字需更多呼吸感
+- **行内 vs 块代码两档背景**：内联 oklch(97%)，块 oklch(98%)（dark 反之）
+
+**4. 微交互：TOC scroll-spy + 代码块复制按钮**
+
+两个非阻塞 utils（utils/markdownTocExtractor.js / utils/copyCodeBlock.js）：
+- `extractToc()` 用 querySelectorAll('h1,h2,h3') + slugify 生成 id 注入
+- `IntersectionObserver` 监听章节可见性，rootMargin `-80px 0 -50% 0`
+  让滚动到屏幕上 1/3 处的章节算作 active，体验最稳
+- `attachCopyButtons()` 在 mounted 后给所有 `<pre>` 注入 `.fp-md-copy` 按钮
+  navigator.clipboard.writeText + 1.6s 「已复制」反馈
+
+这些都是「让阅读 30 分钟报告的用户感到舒服」的细节。
+
+**5. Vuetify scoped 陷阱 + Teleport 主题继承问题（spec-001 已踩，本次复用）**
+
+复用 spec-001 经验：
+- `<v-list-item>` 在 scoped style 下必须用 `:deep()` 才能选中
+- Teleport to body 的 sheet/lightbox 脱离 `<v-app>` 的 `.v-theme--dark` 作用域，
+  需要用 `useTheme() + themeClass` 手动挂回（FpLightbox 已应用）
+
+### 战略意义
+
+spec-003 是 spec-001 之后的**第二次完整 SDD 实战**。验证了：
+
+1. **`/grill-me /brainstorming` 前置对话** + **SDD 三层文档** 的组合非常有效。
+   spec 文档 + 11 项默认决策让执行阶段几乎无回头讨论。
+2. **Master-Detail + multi-tab 是「沉淀页」类视图的最佳形态**——这个模式
+   未来可以复用到「智能体配置」「提交审查」等其他 list-detail 页面。
+3. **Markdown 主题化作为独立 css 文件 + 自定义 hljs token 覆写**比引入外部
+   hljs theme 更可控，色彩与品牌完全一致。
+
+### 工程交付
+
+```
+新建：
+  components/FilePreview/  10 个组件（2341 行）
+  utils/copyCodeBlock.js + markdownTocExtractor.js  (111 行)
+  styles/markdown-reader.css  (426 行)
+  styles/tokens.css  +55 行 --gh-md-* 排版色板
+
+主文件：
+  views/GitResearch.vue  3573 → 3083（-490 行；template -700 行，新增 state/methods +210）
+
+文档：
+  specs/003-file-preview-reader/  spec + plan + tasks + RESULTS（4 文件）
+```
+
+参见 `specs/003-file-preview-reader/RESULTS.md` 获取完整验收矩阵。

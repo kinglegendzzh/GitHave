@@ -22,7 +22,27 @@ A: tokens + md css ─→ B: 骨架 ─→ C: 左栏 + tabs ─→ D: 4 reader �
 
 ## 阶段 A：tokens + markdown 主题（0.5 人天）
 
-- [ ] **T01**：[设计] 在 [`styles/tokens.css`](../../src/renderer/src/styles/tokens.css)
+- [x] **T01** [`cc8bcf8`]：tokens.css 追加 --gh-md-* 排版色板
+- [x] **T02** [`37722a5`]：markdown-reader.css 主题样式
+- [x] **T03** [`cc1101e`]：追加 reader tab 系统状态层（增量策略）
+- [x] **T05** [`3de251a`]：10 个子组件 stub
+- [x] **T06** [`6e43823`]：FpSidebar 实现
+- [x] **T08+T09** [`55ffdc8`]：FpReaderTabs + FpReader 路由壳
+- [x] **T10+T11** [`fc17f35`]：FpMdReader + utils
+- [x] **T12+T13+T14** [`914b161`]：FpCsvReader + FpImageReader + FpLightbox
+- [x] **T15** [`8f09313`]：FpToc 浮动目录
+- [x] **T16** [`28e8d12`]：接通主文件 template + 子组件 import + methods
+- [x] **T18** [`2c169ef`]：清理 unused imports/components
+- [x] **T20+T22** [本提交]：自动化验收 RESULTS.md + 文档追加战术沉淀
+- [ ] **T04**（合并到 T16，无独立 commit）
+- [ ] **T07**（合并到 T16，FpSidebar 接通在父文件 import + template）
+- [ ] **T17** [⏸ 待人工]：跑过 5 个用户故事的功能 / 截图验收
+- [ ] **T19** [⏸ 留下轮]：style 段 700 行死 CSS 清理
+- [ ] **T21** [⏸ 待人工]：暗黑模式逐项截图归档
+
+---
+原 task 文本：
+- [ ] **T01-orig**：[设计] 在 [`styles/tokens.css`](../../src/renderer/src/styles/tokens.css)
   追加 `--gh-md-*` markdown 排版 token（body/leading/width/h1-h6 阶层/code-bg/code-text），
   light + dark 双主题覆写。
 
