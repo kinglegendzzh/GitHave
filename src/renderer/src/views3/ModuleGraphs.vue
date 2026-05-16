@@ -7,112 +7,21 @@
          T13      MgQuickNav    替换以下 .nav-dialog-* 浮层
          全局 toast 替换原 v-snackbar / 确认 v-dialog -->
 
-    <!-- TODO(T06-T07): swap with <MgToolbar ... /> -->
-    <div class="header-section">
-      <div class="project-selector">
-        <v-autocomplete
-          v-model="projectDir"
-          :items="pathSuggestions"
-          :filter="queryPathSuggestions"
-          placeholder="请输入或选择项目目录路径"
-          no-data-text="暂无数据"
-          class="project-input"
-          item-title="title"
-          item-value="value"
-          density="compact"
-          variant="outlined"
-          min-width="500px"
-          hide-details
-          clearable
-          return-object
-          @update:model-value="handlePathSelect"
-        >
-          <template #item="{ item, props }">
-            <v-list-item
-              v-bind="props"
-              :title="item.raw.title"
-              :subtitle="item.raw.value"
-            ></v-list-item>
-          </template>
-        </v-autocomplete>
-        <v-btn
-          class="ml-2"
-          size="small"
-          variant="plain"
-          :loading="loading"
-          @click="fetchModuleGraphs"
-        >
-          刷新
-        </v-btn>
-        <v-btn
-          class="ml-2"
-          size="small"
-          variant="outlined"
-          color="primary"
-          :loading="updating"
-          @click="updateModule"
-        >
-          <v-icon>mdi-robot-excited</v-icon>
-          生成分析
-        </v-btn>
-        <v-btn
-          class="ml-2"
-          size="small"
-          variant="outlined"
-          color="error"
-          :loading="updating"
-          @click="deleteModule"
-        >
-          <v-icon>mdi-delete</v-icon>
-          清除分析
-        </v-btn>
-        <v-tooltip location="bottom">
-          <template #activator="{ props }">
-            <v-icon
-              v-bind="props"
-              class="ml-2"
-              color="grey-lighten-1"
-              size="small"
-              style="margin-top: -2px"
-              @click="jumpToScan"
-            >
-              mdi-information-outline
-            </v-icon>
-          </template>
-          <span>建议先为项目构建索引，再进行AI模块分析，可以大幅提升准确性</span>
-        </v-tooltip>
-      </div>
-      <!-- 分析进度显示 -->
-      <div v-if="analysisProgress.show" class="analysis-progress">
-        <v-progress-linear
-          v-model="analysisProgress.percent"
-          color="primary"
-          height="8"
-          rounded
-          striped
-          class="progress-bar"
-        ></v-progress-linear>
-        <div class="progress-text">
-          <span>分析进度: {{ analysisProgress.completed }}/{{ analysisProgress.total }}</span>
-          <v-icon
-            v-if="analysisProgress.status === 'running'"
-            color="primary"
-            size="small"
-            class="ml-1 loading-icon"
-          >
-            mdi-loading mdi-spin
-          </v-icon>
-          <v-btn
-            :loading="analysisProgress.stopLoading"
-            color="error"
-            variant="outlined"
-            size="x-small"
-            @click="stopAnalysisMonitoring"
-            >停止</v-btn
-          >
-        </div>
-      </div>
-    </div>
+    <!-- spec-001 T07：MgToolbar 接管原 .header-section -->
+    <MgToolbar
+      :repos="pathSuggestions"
+      :selected="selectedRepo"
+      :loading="loading"
+      :updating="updating"
+      :progress="analysisProgress"
+      @update:selected="onToolbarSelect"
+      @refresh="fetchModuleGraphs"
+      @analyze="updateModule"
+      @clear="deleteModule"
+      @cancel-analysis="stopAnalysisMonitoring"
+      @jump-to-scan="jumpToScan"
+      @load-repos="loadPathSuggestions"
+    />
     <el-tabs v-model="activeTab" class="graph-tabs">
       <el-tab-pane label="网络结构" name="network">
         <div class="graph-container">
@@ -320,6 +229,9 @@ import {
 } from '../service/api'
 import { useRouter } from 'vue-router'
 import MarkdownIt from 'markdown-it'
+
+// spec-001 子组件
+import MgToolbar from '../components/ModuleGraphs/MgToolbar.vue'
 
 defineOptions({ name: 'ModuleGraphs' })
 
@@ -617,6 +529,25 @@ const handlePathSelect = (item) => {
   if (item && item.value) {
     projectDir.value = item.value
   }
+}
+
+// MgToolbar 适配层：projectDir 是字符串路径，MgToolbar 需要 { title, value } 对象
+// spec-001 T07
+const selectedRepo = computed(() => {
+  const v = projectDir.value
+  if (!v) return null
+  if (typeof v === 'object') return v
+  return (
+    pathSuggestions.value.find((r) => r.value === v) || { title: v.split('/').pop() || v, value: v }
+  )
+})
+
+function onToolbarSelect(repo) {
+  if (!repo) {
+    projectDir.value = null
+    return
+  }
+  projectDir.value = repo.value
 }
 
 // 获取模块描述信息
