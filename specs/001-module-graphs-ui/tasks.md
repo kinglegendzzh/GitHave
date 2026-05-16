@@ -23,6 +23,21 @@ A: tokens ─→ B: skeleton ─→ C: components ─→ D: D3 theme ─→ E: c
 ## 阶段 A：设计令牌补全（0.5 人天）
 
 - [x] **T01** [`9bbf8ac`]：[设计] 在 [`styles/tokens.css`](../../src/renderer/src/styles/tokens.css) 末尾新增 D3 专用色板
+- [x] **T03** [`44e542a`]：Options API → `<script setup>`
+- [x] **T04** [`4808116`]：删除 dialog/snackbar/el-dialog 模板块
+- [x] **T05** [`18484ec`]：建子组件目录 + 5 个 stub
+- [x] **T06** [`efa9c4a`]：实现 MgToolbar
+- [x] **T07** [`d542531`]：接通 MgToolbar
+- [x] **T08-T09** [`c2f6ffd`]：实现 MgViewTabs（含 el-tree 保留）
+- [x] **T10** [`3160f05`]：接通 MgViewTabs
+- [x] **T11** [`fce9f3a`]：实现 MgNodeSheet
+- [x] **T12** [`50f2484`]：接通 MgNodeSheet
+- [x] **T13** [`26588d5`]：实现 + 接通 MgQuickNav
+- [x] **T14** [`629a03b`]：新建 moduleGraphTheme.js
+- [x] **T15** [`803c6b0`]：D3 渲染代码主题化（hierarchical + network）
+- [x] **T16** [`82589c6`]：D3 主题订阅自动重渲染
+- [x] **T17** [`722c6fd`]：清理重构引入的死代码
+- [x] **T18** [`9d6be27`]：清理 style 段死 CSS（-624 行）
   ```css
   /* === GRAPH (ModuleGraphs / SpaceLens 共用) === */
   --gh-graph-bg: var(--gh-bg-1);
