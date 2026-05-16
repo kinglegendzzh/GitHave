@@ -87,6 +87,12 @@ import MgViewTabs from '../components/ModuleGraphs/MgViewTabs.vue'
 import MgNodeSheet from '../components/ModuleGraphs/MgNodeSheet.vue'
 import MgQuickNav from '../components/ModuleGraphs/MgQuickNav.vue'
 
+// spec-001 T14-T16：D3 主题工具
+import { readGraphTheme, subscribeTheme } from '../utils/moduleGraphTheme'
+
+// spec-001 T15：当前图表主题（每次重绘前读取，支持 light/dark 切换）
+let graphTheme = readGraphTheme()
+
 defineOptions({ name: 'ModuleGraphs' })
 
 const props = defineProps({
@@ -947,8 +953,8 @@ const renderHierarchicalTree = () => {
         .y((d) => d.x)
     )
     .attr('fill', 'none')
-    .attr('stroke', '#888') // 颜色可略深
-    .attr('stroke-width', 2) // 线条更粗
+    .attr('stroke', graphTheme.edge) // spec-001 T15
+    .attr('stroke-width', 2)
 
   // 7. 画节点
   const nodeGroups = g
@@ -967,24 +973,27 @@ const renderHierarchicalTree = () => {
 
   nodeGroups
     .append('circle')
-    .attr('r', (d) => (d.data.type === 'directory' ? 14 : 10)) // 圆圈更大
-    .attr('fill', (d) => (d.data.type === 'directory' ? '#69b3a2' : '#3498db'))
-    .attr('stroke', '#222') // 加粗描边
+    .attr('r', (d) => (d.data.type === 'directory' ? 14 : 10))
+    // spec-001 T15：节点按深度梯度（dir 用深一档 / file 用浅一档）
+    .attr('fill', (d) => {
+      const depth = d.depth || 0
+      const idx = d.data.type === 'directory' ? Math.min(depth + 2, 5) : Math.min(depth, 2)
+      return graphTheme.nodes[idx]
+    })
+    .attr('stroke', graphTheme.edgeStrong)
     .attr('stroke-width', 3)
 
   nodeGroups
     .append('text')
     .attr('dy', '0.36em')
-    .attr('x', (d) => (d.children ? -20 : 20)) // 位置适当右移
-    .attr('y', (d) => (d.children ? -20 : 0)) // 位置适当右移
+    .attr('x', (d) => (d.children ? -20 : 20))
+    .attr('y', (d) => (d.children ? -20 : 0))
     .attr('text-anchor', (d) => (d.children ? 'end' : 'start'))
     .text((d) => d.data.name)
-    .style('font-size', '20px') // 字体更大
-    .style('font-family', 'Arial')
-    .style('font-weight', 'bold') // 加粗字体
-    .style('fill', () =>
-      window.matchMedia('(prefers-color-scheme: dark)').matches ? '#e6e6e6' : '#222'
-    )
+    .style('font-size', '20px')
+    .style('font-family', 'var(--gh-font-sans), Arial')
+    .style('font-weight', 'bold')
+    .style('fill', graphTheme.label) // spec-001 T15
 
   // 8. 提示框（保持原来的逻辑）
   // 文本自动换行函数
@@ -1392,10 +1401,11 @@ const renderNetworkGraph = () => {
         )
 
       // 添加连线
-      const link = g // 将连线添加到g元素
+      // spec-001 T15：边线接 theme.edge（已含 alpha）
+      const link = g
         .append('g')
-        .attr('stroke', '#999')
-        .attr('stroke-opacity', 0.8)
+        .attr('stroke', graphTheme.edge)
+        .attr('stroke-opacity', 1)
         .selectAll('line')
         .data(treeLinks)
         .join('line')
@@ -1416,15 +1426,20 @@ const renderNetworkGraph = () => {
       // === 2. 节点圆形动态大小和颜色 ===
       const minR = 8,
         maxR = 32
+      // spec-001 T15：节点 fill 用单色相梯度（决策 2）
+      // depthRatio 0 (深) → 1 (浅)，所以 (1 - depthRatio) 即"由浅到深"
+      // 单色相梯度只按深度选色；dir/file 用同色相但前者更深一档（区分度）
       node
         .append('circle')
         .attr('r', (d) => minR + (maxR - minR) * (1 - d.depthRatio))
-        .attr('fill', (d) =>
-          d.type === 'directory'
-            ? d3.interpolateBlues(1 - d.depthRatio)
-            : d3.interpolateGreens(1 - d.depthRatio)
-        )
-        .attr('stroke', '#222')
+        .attr('fill', (d) => {
+          const ratio = 1 - d.depthRatio // 0→5 浅至深
+          const baseIdx = Math.round(ratio * (graphTheme.nodes.length - 1))
+          // file 稍浅一档以与 dir 区分
+          const idx = d.type === 'directory' ? baseIdx : Math.max(0, baseIdx - 1)
+          return graphTheme.nodes[idx]
+        })
+        .attr('stroke', graphTheme.edgeStrong)
         .attr('stroke-width', 2)
         .attr('class', 'node-circle')
         .style('transition', 'all 0.2s ease-in-out')
@@ -1436,9 +1451,8 @@ const renderNetworkGraph = () => {
         .attr('dy', 40)
         .attr('text-anchor', 'middle')
         .style('font-size', '12px')
-        .style('fill', () =>
-          window.matchMedia('(prefers-color-scheme: dark)').matches ? '#e6e6e6' : '#222'
-        )
+        .style('font-family', 'var(--gh-font-sans), system-ui, sans-serif')
+        .style('fill', graphTheme.label) // spec-001 T15
         .style('pointer-events', 'none')
 
       simulation.on('tick', () => {
@@ -1455,13 +1469,14 @@ const renderNetworkGraph = () => {
       node
         .on('mouseover', async function (event, d) {
           // 高亮节点
+          // spec-001 T15：hover 高亮接 theme.selected
           d3.select(this)
             .select('circle')
             .transition()
             .duration(200)
-            .attr('stroke', '#409eff')
+            .attr('stroke', graphTheme.selected)
             .attr('stroke-width', 3)
-            .style('filter', 'drop-shadow(0 0 8px rgba(64, 158, 255, 0.5))')
+            .style('filter', `drop-shadow(0 0 8px ${graphTheme.hoverRing})`)
 
           // 显示提示气泡
           try {
@@ -1544,12 +1559,12 @@ const renderNetworkGraph = () => {
           tooltip.style('left', event.offsetX + 20 + 'px').style('top', event.offsetY - 20 + 'px')
         })
         .on('mouseout', function () {
-          // 取消高亮
+          // 取消高亮 — spec-001 T15
           d3.select(this)
             .select('circle')
             .transition()
             .duration(200)
-            .attr('stroke', '#222')
+            .attr('stroke', graphTheme.edgeStrong)
             .attr('stroke-width', 2)
             .style('filter', 'none')
 
@@ -1612,6 +1627,8 @@ const renderNetworkGraph = () => {
   }
 }
 // 渲染旭日图
+// TODO(spec-002 T35): 旭日图配色与 SpaceLens 共享，本次（spec-001 T15）暂不动
+// 紫色调色板 #7C4DFF/#81D4FA/#DAD8FF/#F6F5FE/#3b43a1/#4C4F74 将统一接 graphTheme.nodes
 const renderSunburstChart = () => {
   if (!graphData.value.sunburst) return
 
@@ -2098,11 +2115,11 @@ function jumpToNode(node) {
         svg.call(window.networkZoom)
       })
   }
-  // 只高亮目标节点
-  g.selectAll('.node-circle').attr('stroke', '#222').attr('stroke-width', 2)
-  nodeSelection.select('circle').attr('stroke', '#ff9800').attr('stroke-width', 5)
+  // 只高亮目标节点 — spec-001 T15：选中环用 theme.selected
+  g.selectAll('.node-circle').attr('stroke', graphTheme.edgeStrong).attr('stroke-width', 2)
+  nodeSelection.select('circle').attr('stroke', graphTheme.selected).attr('stroke-width', 5)
   setTimeout(() => {
-    nodeSelection.select('circle').attr('stroke', '#222').attr('stroke-width', 2)
+    nodeSelection.select('circle').attr('stroke', graphTheme.edgeStrong).attr('stroke-width', 2)
   }, 1200)
 }
 // 注：原 setup() return 列表在 <script setup> 下自动通过编译器暴露给 template，无需手动 return。
