@@ -16,7 +16,8 @@ defineOptions({ name: 'FpReader' })
 
 const props = defineProps({
   tab: { type: Object, default: null }, // ReaderTab | null
-  fileContent: { default: null }, // 内容（md / csv / base64 image）
+  fileContent: { default: null }, // 内容（md html / csv / base64 image / docx Uint8Array）
+  loading: { type: Boolean, default: false },
   // md
   displayedMarkdown: { type: String, default: '' },
   mdLoading: { type: Boolean, default: false },
@@ -86,8 +87,14 @@ const isDocx = computed(() => fileType.value === 'docx' || fileType.value === 'd
       @open-external="$emit('open-external', file)"
     />
 
-    <!-- docx -->
-    <FpDocxReader v-else-if="isDocx" :file="file" @open-external="$emit('open-external', file)" />
+    <!-- docx：fileContent 在父组件中由 readFile(path, {encoding:null}) 拿到 Uint8Array -->
+    <FpDocxReader
+      v-else-if="isDocx"
+      :file="file"
+      :buffer="fileContent"
+      :loading="loading"
+      @open-external="$emit('open-external', file)"
+    />
 
     <!-- 未知类型 -->
     <div v-else class="fp-reader__unsupported">

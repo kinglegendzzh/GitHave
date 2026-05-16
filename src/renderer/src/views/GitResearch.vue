@@ -31,6 +31,7 @@
           @pin-file="fpHandlePinFile"
           @open-external="openFile"
           @rename-file="showRenameDialog"
+          @inline-rename="fpHandleInlineRename"
           @remove-file="fpHandleRemoveFile"
           @refresh="refreshAllReports"
         />
@@ -51,6 +52,7 @@
             <FpReader
               :tab="activeReaderTab"
               :file-content="fileContent"
+              :loading="mdLoading"
               :displayed-markdown="displayedMarkdown"
               :md-loading="mdLoading"
               :md-search-text="mdSearchText"
@@ -1157,19 +1159,20 @@ export default {
           this.mdLoading = false
         }
         return
-      } else if (file.type === 'docx') {
-        if (confirm('是否在外部应用中打开Docx文档？')) {
-          const appPath = await this.getAppPath('Microsoft Word')
-          if (appPath) {
-            window.electron.shell.openPath(appPath)
-          } else {
-            // 未找到，通过默认应用打开
-            window.electron.shell.openPath(file.path)
-          }
-          this.fileContent = `无法读取${file.type}格式文件的内容，通过外部打开`
-          return
+      } else if (file.type === 'docx' || file.type === 'doc') {
+        // spec-003 优化：使用 docx-preview 在线渲染（替换原 confirm 外部打开）
+        // 读取为 Uint8Array（encoding: null 触发 main 进程返回 Buffer）
+        this.mdLoading = true
+        try {
+          const buf = await window.electron.readFile(file.path, { encoding: null })
+          // IPC 序列化 Node Buffer 后在渲染层是 Uint8Array
+          this.fileContent = buf instanceof Uint8Array ? buf : new Uint8Array(buf)
+        } catch (err) {
+          console.error('加载 docx 失败：', err)
+          this.fileContent = null
+        } finally {
+          this.mdLoading = false
         }
-        this.previewDialog = false
         return
       } else if (file.type === 'xlsx' || file.type === 'xls') {
         if (confirm('是否在外部应用中打开Xlsx表格？')) {
@@ -2164,6 +2167,24 @@ export default {
     /** accordion 单展开切换：当前展开的再点 → 折叠为 null；否则覆盖 */
     fpHandleCategoryToggle(category) {
       this.expandedCategory = this.expandedCategory === category ? null : category
+    },
+
+    /** Inline rename 提交：复用现有 handleRename 逻辑 */
+    async fpHandleInlineRename({ file, newName }) {
+      // 复用 data 字段同 v-dialog rename 逻辑
+      this.renameFile = file
+      this.newFileName = newName
+      try {
+        await this.handleRename()
+        // 同步更新 reader tab 标题
+        const tab = this.openTabs.find((t) => t.file.path === file.path)
+        if (tab && newName) {
+          // 路径可能变化也可能不变，依据 handleRename 内部逻辑
+          tab.file = { ...tab.file, name: newName }
+        }
+      } catch (err) {
+        console.error('[fpHandleInlineRename] 重命名失败', err)
+      }
     },
 
     /** TOC 抽取后由 FpMdReader 通知 */

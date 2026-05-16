@@ -25,6 +25,8 @@ const emit = defineEmits([
   'preview-file',
   'pin-file',
   'rename-file',
+  /** inline rename 提交：{ file, newName } */
+  'inline-rename',
   'remove-file',
   'open-external',
   'refresh'
@@ -65,6 +67,68 @@ const CATEGORIES = [
 ]
 
 const openMenuId = ref(null)
+// 右键菜单位置（screen 坐标），打开时与 openMenuId 同步
+const menuPos = ref({ x: 0, y: 0 })
+const menuTrigger = ref('button') // 'button' | 'contextmenu'
+
+// ── inline rename 状态机 ──
+const renamingId = ref(null) // 当前正在 inline rename 的 file.path
+const renameDraft = ref('') // input 当前值
+
+function startRename(file) {
+  closeMenu()
+  renamingId.value = file.path
+  renameDraft.value = file.name
+  // 下一 tick 聚焦 input + 选中文件名主体（不选扩展名）
+  setTimeout(() => {
+    const el = document.querySelector(`[data-fp-rename-input="${CSS.escape(file.path)}"]`)
+    if (el) {
+      el.focus()
+      const dot = file.name.lastIndexOf('.')
+      const end = dot > 0 ? dot : file.name.length
+      try {
+        el.setSelectionRange(0, end)
+      } catch {
+        /* ignore */
+      }
+    }
+  }, 0)
+}
+
+function commitRename(file) {
+  const newName = (renameDraft.value || '').trim()
+  if (!newName || newName === file.name) {
+    renamingId.value = null
+    return
+  }
+  emit('inline-rename', { file, newName })
+  renamingId.value = null
+}
+
+function cancelRename() {
+  renamingId.value = null
+  renameDraft.value = ''
+}
+
+function onRenameKey(e, file) {
+  if (e.key === 'Enter') {
+    e.preventDefault()
+    commitRename(file)
+  } else if (e.key === 'Escape') {
+    e.preventDefault()
+    cancelRename()
+  }
+}
+
+/** 通过 path 反查 file 对象（右键菜单按 path 索引时使用） */
+function findFileById(path) {
+  for (const cat of CATEGORIES) {
+    const list = props.categorizedFiles[cat.key] || []
+    const found = list.find((f) => f.path === path)
+    if (found) return found
+  }
+  return null
+}
 
 // ── 单展开模式（accordion exclusive） ──
 function isCategoryExpanded(key) {
@@ -99,15 +163,40 @@ function onKeydownItem(e, file) {
 }
 function toggleMenu(id, e) {
   e.stopPropagation()
-  openMenuId.value = openMenuId.value === id ? null : id
+  if (openMenuId.value === id) {
+    closeMenu()
+    return
+  }
+  // 触发自 ⋯ 按钮：菜单贴行尾（相对定位）
+  menuTrigger.value = 'button'
+  openMenuId.value = id
 }
+
+/** 右键触发：菜单跟随鼠标位置（fixed 定位） */
+function onContextMenu(e, file) {
+  e.preventDefault()
+  e.stopPropagation()
+  menuTrigger.value = 'contextmenu'
+  // 视口边缘 fallback：菜单宽 160 / 高 ~ 132，超出右下时左偏 / 上偏
+  const MENU_W = 160
+  const MENU_H = 132
+  const vw = window.innerWidth
+  const vh = window.innerHeight
+  menuPos.value = {
+    x: Math.min(e.clientX, vw - MENU_W - 4),
+    y: Math.min(e.clientY, vh - MENU_H - 4)
+  }
+  openMenuId.value = file.path
+}
+
 function closeMenu() {
   openMenuId.value = null
 }
 function onMenuAction(action, file) {
   closeMenu()
   if (action === 'open') emit('open-external', file)
-  else if (action === 'rename') emit('rename-file', file)
+  else if (action === 'rename')
+    startRename(file) // 改为 inline
   else if (action === 'remove') emit('remove-file', file)
 }
 
@@ -304,11 +393,15 @@ function onResizeDblClick() {
             v-for="file in filteredFiles(cat.key)"
             :key="file.path"
             class="fp-item"
-            :class="{ 'is-active': activeFile?.path === file.path }"
+            :class="{
+              'is-active': activeFile?.path === file.path,
+              'is-renaming': renamingId === file.path
+            }"
             tabindex="0"
-            @click="onSingleClick(file)"
-            @dblclick="onDoubleClick(file)"
-            @keydown="onKeydownItem($event, file)"
+            @click="renamingId !== file.path && onSingleClick(file)"
+            @dblclick="renamingId !== file.path && onDoubleClick(file)"
+            @keydown="renamingId !== file.path && onKeydownItem($event, file)"
+            @contextmenu="onContextMenu($event, file)"
           >
             <svg
               class="fp-item__icon"
@@ -323,9 +416,26 @@ function onResizeDblClick() {
             >
               <path :d="fileIconPath(file.type)" />
             </svg>
-            <span class="fp-item__name" :title="file.name">{{ file.name }}</span>
-            <span class="fp-item__time">{{ formatDate(file.modifiedTime) }}</span>
+
+            <!-- inline rename：渲染 input 替代 span -->
+            <input
+              v-if="renamingId === file.path"
+              v-model="renameDraft"
+              type="text"
+              class="fp-item__rename-input"
+              :data-fp-rename-input="file.path"
+              @click.stop
+              @dblclick.stop
+              @keydown="onRenameKey($event, file)"
+              @blur="commitRename(file)"
+            />
+            <span v-else class="fp-item__name" :title="file.name">{{ file.name }}</span>
+
+            <span v-if="renamingId !== file.path" class="fp-item__time">
+              {{ formatDate(file.modifiedTime) }}
+            </span>
             <button
+              v-if="renamingId !== file.path"
               type="button"
               class="fp-item__menu-trigger"
               :aria-label="`${file.name} 更多操作`"
@@ -338,7 +448,12 @@ function onResizeDblClick() {
               </svg>
             </button>
 
-            <div v-if="openMenuId === file.path" class="fp-item__menu" @click.stop>
+            <!-- ⋯ 按钮触发：相对行内定位 -->
+            <div
+              v-if="openMenuId === file.path && menuTrigger === 'button'"
+              class="fp-item__menu"
+              @click.stop
+            >
               <button type="button" class="fp-item__menu-btn" @click="onMenuAction('open', file)">
                 在外部打开
               </button>
@@ -395,6 +510,86 @@ function onResizeDblClick() {
       @dblclick="onResizeDblClick"
     />
   </aside>
+
+  <!-- 右键菜单：fixed 定位浮在鼠标位置（Teleport 避免父级 overflow:hidden 裁切） -->
+  <Teleport to="body">
+    <div
+      v-if="openMenuId && menuTrigger === 'contextmenu'"
+      class="fp-context-menu"
+      :style="{ left: menuPos.x + 'px', top: menuPos.y + 'px' }"
+      @click.stop
+      @contextmenu.prevent
+    >
+      <button
+        type="button"
+        class="fp-context-menu__btn"
+        @click="onMenuAction('open', findFileById(openMenuId))"
+      >
+        <svg
+          width="12"
+          height="12"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+          <path d="M15 3h6v6M10 14L21 3" />
+        </svg>
+        在外部打开
+      </button>
+      <button
+        type="button"
+        class="fp-context-menu__btn"
+        @click="onMenuAction('rename', findFileById(openMenuId))"
+      >
+        <svg
+          width="12"
+          height="12"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+          <path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4z" />
+        </svg>
+        重命名
+      </button>
+      <div class="fp-context-menu__divider" />
+      <button
+        type="button"
+        class="fp-context-menu__btn fp-context-menu__btn--danger"
+        @click="onMenuAction('remove', findFileById(openMenuId))"
+      >
+        <svg
+          width="12"
+          height="12"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+        </svg>
+        删除
+      </button>
+    </div>
+    <!-- 点击遮罩关闭 context menu -->
+    <div
+      v-if="openMenuId && menuTrigger === 'contextmenu'"
+      class="fp-context-menu__backdrop"
+      @click="closeMenu"
+      @contextmenu.prevent="closeMenu"
+    />
+  </Teleport>
 </template>
 
 <style scoped>
@@ -690,6 +885,80 @@ function onResizeDblClick() {
 }
 .fp-item__menu-btn--danger:hover {
   background: var(--gh-error-subtle);
+}
+
+/* ── inline rename input ──────────────── */
+.fp-item.is-renaming {
+  background: var(--gh-bg-2);
+  cursor: text;
+}
+.fp-item__rename-input {
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  padding: 0 var(--gh-space-2);
+  background: var(--gh-bg-0);
+  border: 1px solid var(--gh-brand);
+  border-radius: var(--gh-radius-sm);
+  outline: none;
+  font-family: var(--gh-font-sans);
+  font-size: var(--gh-text-sm);
+  color: var(--gh-text-1);
+}
+.fp-item__rename-input:focus {
+  box-shadow: 0 0 0 2px var(--gh-brand-subtle);
+}
+
+/* ── 右键 context menu（Teleport 到 body） ──────────── */
+.fp-context-menu {
+  position: fixed;
+  z-index: var(--gh-z-modal);
+  min-width: 160px;
+  padding: var(--gh-space-1);
+  background: var(--gh-bg-1);
+  border: 1px solid var(--gh-border);
+  border-radius: var(--gh-radius-md);
+  box-shadow: var(--gh-shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-family: var(--gh-font-sans);
+}
+.fp-context-menu__btn {
+  display: flex;
+  align-items: center;
+  gap: var(--gh-space-2);
+  width: 100%;
+  padding: var(--gh-space-2) var(--gh-space-3);
+  background: transparent;
+  border: 0;
+  border-radius: var(--gh-radius-sm);
+  font-family: var(--gh-font-sans);
+  font-size: var(--gh-text-sm);
+  color: var(--gh-text-1);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--gh-duration-fast) var(--gh-ease);
+}
+.fp-context-menu__btn:hover {
+  background: var(--gh-bg-2);
+}
+.fp-context-menu__btn--danger {
+  color: var(--gh-error);
+}
+.fp-context-menu__btn--danger:hover {
+  background: var(--gh-error-subtle);
+}
+.fp-context-menu__divider {
+  height: 1px;
+  background: var(--gh-border-subtle);
+  margin: 2px 0;
+}
+.fp-context-menu__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--gh-z-modal) - 1);
+  background: transparent;
 }
 
 /* ── 底部 footer ──────────────────── */
