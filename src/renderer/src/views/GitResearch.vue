@@ -124,8 +124,8 @@
 </template>
 
 <script>
-import { RecycleScroller } from 'vue-virtual-scroller'
-import 'vue-virtual-scroller/dist/vue-virtual-scroller.css'
+// spec-003 T18：清理 — T16 替换 template 后 RecycleScroller / 多个图标无消费方
+// 仅保留 renameDialog 仍在使用的 CloseIcon
 import SVG from '../assets/report.svg'
 import {
   deepResearchFiles,
@@ -143,19 +143,8 @@ import MarkdownIt from 'markdown-it'
 import { mapState } from 'vuex'
 import hljs from 'highlight.js'
 import 'highlight.js/styles/docco.css'
-// Ant Design Icons
-import {
-  ReloadOutlined as RefreshIcon,
-  ExportOutlined as OpenInNewIcon,
-  EditOutlined as EditIcon,
-  DeleteOutlined as DeleteIcon,
-  DownOutlined as ArrowDownIcon,
-  CloseOutlined as CloseIcon,
-  UpOutlined as ChevronUpIcon,
-  DownOutlined as ChevronDownIcon,
-  LeftOutlined as ChevronLeftIcon,
-  RightOutlined as ChevronRightIcon
-} from '@ant-design/icons-vue'
+// Ant Design Icons — 仅保留 renameDialog 使用的 CloseIcon
+import { CloseOutlined as CloseIcon } from '@ant-design/icons-vue'
 
 // spec-003 子组件
 import FpSidebar from '../components/FilePreview/FpSidebar.vue'
@@ -166,17 +155,7 @@ import FpToc from '../components/FilePreview/FpToc.vue'
 export default {
   name: 'GitResearch',
   components: {
-    RecycleScroller,
-    RefreshIcon,
-    OpenInNewIcon,
-    EditIcon,
-    DeleteIcon,
-    ArrowDownIcon,
-    CloseIcon,
-    ChevronUpIcon,
-    ChevronDownIcon,
-    ChevronLeftIcon,
-    ChevronRightIcon,
+    CloseIcon, // 仅 renameDialog 用
     // spec-003
     FpSidebar,
     FpReaderTabs,
