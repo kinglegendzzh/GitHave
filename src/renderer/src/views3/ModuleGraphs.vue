@@ -1,8 +1,13 @@
 <template>
-  <div class="module-graphs-container">
-    <!-- TODO(spec-001 T05+): MgToolbar 替换以下 header-section -->
-    <!-- TODO(spec-001 T11): MgNodeSheet 替换原 v-dialog 详情面板 -->
-    <!-- TODO(spec-001 T05+): 全局 toast 替换原 v-snackbar / 确认 v-dialog -->
+  <div class="mg-page module-graphs-container">
+    <!-- spec-001 T05 骨架占位：
+         T06-T07  MgToolbar     替换以下 .header-section
+         T08-T10  MgViewTabs    替换下方 <el-tabs>（保留 D3 容器 id 不变）
+         T11-T12  MgNodeSheet   替换原 el-dialog 详情面板（已在 T04 删除）
+         T13      MgQuickNav    替换以下 .nav-dialog-* 浮层
+         全局 toast 替换原 v-snackbar / 确认 v-dialog -->
+
+    <!-- TODO(T06-T07): swap with <MgToolbar ... /> -->
     <div class="header-section">
       <div class="project-selector">
         <v-autocomplete
@@ -2314,6 +2319,22 @@ function jumpToNode(node) {
 </script>
 
 <style scoped>
+/* ============================================================
+ * spec-001 T05 骨架基础样式
+ * 后续子组件落地后，原 .module-graphs-container / .header-section
+ * 等旧类仍保留，直至对应子组件完成接管才一并清理。
+ * ============================================================ */
+.mg-page {
+  padding: var(--gh-space-4);
+  background: var(--gh-bg-0);
+  color: var(--gh-text-1);
+  font-family: var(--gh-font-sans);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 :deep(.el-descriptions__content) {
   white-space: pre-wrap;
   word-break: break-all;
