@@ -22,187 +22,23 @@
       @jump-to-scan="jumpToScan"
       @load-repos="loadPathSuggestions"
     />
-    <el-tabs v-model="activeTab" class="graph-tabs">
-      <el-tab-pane label="网络结构" name="network">
-        <div class="graph-container">
-          <div id="network-graph" class="graph-view"></div>
-          <div
-            style="
-              position: absolute;
-              top: 16px;
-              right: 24px;
-              z-index: 20;
-              display: flex;
-              align-items: center;
-              gap: 16px;
-            "
-          >
-            <!-- 节点阈值滑块 -->
-            <div style="display: flex; align-items: center; gap: 8px; min-width: 160px">
-              <el-slider
-                v-model="nodeThreshold"
-                :min="1"
-                :max="maxNetworkNodes"
-                :step="1"
-                style="width: 250px"
-                class="mr-4"
-                @change="onThresholdChange"
-              />
-              <span style="font-size: 13px"
-                >可见节点范围: {{ nodeThreshold }} / {{ maxNetworkNodes }}</span
-              >
-            </div>
-            <!-- 搜索按钮 -->
-            <button class="nav-search-btn" title="快速导航" @click="openNavDialog">
-              <i class="el-icon-search"></i>
-              <span>快速导航</span>
-            </button>
-            <!-- 自定义毛玻璃风格搜索弹窗 -->
-            <Transition name="fade">
-              <div v-if="navDialog" class="nav-dialog-backdrop" @click="closeNavDialog"></div>
-            </Transition>
-            <Transition name="slide-right">
-              <div v-if="navDialog" class="nav-dialog-sidebar">
-                <div class="nav-dialog">
-                  <!-- 搜索框 -->
-                  <div class="nav-search-header">
-                    <input
-                      v-model="navQuery"
-                      class="nav-search-input"
-                      placeholder="搜索节点..."
-                      @input="updateNavResults"
-                      @keyup.esc="closeNavDialog"
-                    />
-                    <button class="nav-close-btn" @click="closeNavDialog">
-                      <i class="el-icon-close"></i>
-                    </button>
-                  </div>
-                  <!-- 搜索结果 -->
-                  <div class="nav-results-container">
-                    <div v-if="navResults.length" class="nav-results-list">
-                      <div
-                        v-for="item in navResults"
-                        :key="item.id"
-                        class="nav-result-item"
-                        @click="handleNavSelect(item)"
-                      >
-                        <div class="nav-result-name">{{ item.name || getNodeName(item.id) }}</div>
-                        <div class="nav-result-path">{{ item.id }}</div>
-                      </div>
-                    </div>
-                    <div v-else-if="navQuery" class="nav-no-results">未找到匹配的节点</div>
-                    <div v-else class="nav-search-hint">输入关键词搜索节点</div>
-                  </div>
-                </div>
-              </div>
-            </Transition>
-          </div>
-        </div>
-      </el-tab-pane>
-
-      <el-tab-pane label="目录树" name="flat">
-        <v-skeleton-loader v-if="loading" type="table" class="skeleton-loader"></v-skeleton-loader>
-        <div v-else class="graph-container" style="overflow: auto">
-          <div
-            v-if="flatData.length > 0"
-            class="tree-container"
-            style="height: 80vh; overflow: auto"
-          >
-            <el-tree
-              :data="flatData"
-              node-key="id"
-              :default-expanded-keys="expandedKeys"
-              :props="{ children: 'children', label: 'name' }"
-              @node-expand="handleNodeExpand"
-              @node-collapse="handleNodeCollapse"
-            >
-              <template #default="{ data }">
-                <div
-                  class="node-content"
-                  :class="{
-                    'llm-desc': data.hasDesc,
-                    'no-llm-desc': !data.hasDesc
-                  }"
-                >
-                  <span
-                    :class="['module-name', data.type === 'file' ? 'file-node' : 'dir-node']"
-                    :title="data.path"
-                    @click.stop="showDirectoryDetails(data)"
-                  >
-                    <el-icon v-if="data.type === 'directory'"><Folder /></el-icon>
-                    <el-icon v-else><Document /></el-icon>
-                    {{ data.name || '根目录' }}
-                    <el-tag
-                      v-if="data.hasDesc"
-                      size="small"
-                      type="success"
-                      class="meta-tag"
-                      style="margin-left: 5px"
-                      >已分析</el-tag
-                    >
-                    <el-tag
-                      v-else
-                      size="small"
-                      type="info"
-                      class="meta-tag"
-                      style="margin-left: 5px"
-                      >未分析</el-tag
-                    >
-                    <el-tag
-                      v-if="data.hasIndex && data.type === 'file'"
-                      size="small"
-                      type="danger"
-                      class="meta-tag"
-                      style="margin-left: 5px"
-                      >已索引</el-tag
-                    >
-                  </span>
-
-                  <div class="node-path">
-                    <el-tooltip :content="data.path" placement="top" :disabled="!data.path">
-                      <span class="path-text">{{ data.path || '-' }}</span>
-                    </el-tooltip>
-                  </div>
-
-                  <div class="node-meta">
-                    <el-tag v-if="data.size" size="small" type="info" class="meta-tag">
-                      {{ data.size }} 函数
-                    </el-tag>
-                    <el-tag v-if="data.childrenCount" size="small" type="success" class="meta-tag">
-                      {{ data.childrenCount }} 子项
-                    </el-tag>
-                    <v-btn
-                      type="primary"
-                      size="x-small"
-                      circle
-                      :disabled="!data.hasDesc"
-                      @click.stop="showDirectoryDetails(data)"
-                    >
-                      <v-icon size="small">mdi-information-outline</v-icon>
-                      <span>查看详情</span>
-                    </v-btn>
-                  </div>
-                </div>
-              </template>
-            </el-tree>
-          </div>
-          <div v-else class="no-data">
-            <p>选择代码仓库后，点击刷新</p>
-          </div>
-        </div>
-      </el-tab-pane>
-      <el-tab-pane label="树状图" name="hierarchical">
-        <div class="graph-container">
-          <div id="hierarchical-graph" class="graph-view"></div>
-        </div>
-      </el-tab-pane>
-
-      <el-tab-pane label="旭日图" name="sunburst">
-        <div class="graph-container">
-          <div id="sunburst-graph" class="graph-view"></div>
-        </div>
-      </el-tab-pane>
-    </el-tabs>
+    <!-- spec-001 T10：MgViewTabs 接管 4 视图与目录树 -->
+    <MgViewTabs
+      :active="activeTab"
+      :flat-data="flatData"
+      :node-threshold="nodeThreshold"
+      :max-nodes="maxNetworkNodes"
+      :loading="loading"
+      :expanded-keys="expandedKeys"
+      :has-data="flatData.length > 0"
+      @update:active="activeTab = $event"
+      @update:node-threshold="nodeThreshold = $event"
+      @threshold-change="onThresholdChange"
+      @select-node="showDirectoryDetails"
+      @node-expand="handleNodeExpand"
+      @node-collapse="handleNodeCollapse"
+      @open-quick-nav="openNavDialog"
+    />
 
     <!-- TODO(spec-001 T11-T12): MgNodeSheet 替换以下原 el-dialog 详情弹窗
          原弹窗包含：directory-details + el-descriptions + el-tree（子项） +
@@ -210,6 +46,10 @@
          当前阶段：相关 ref (directoryDialogVisible / selectedDirectory /
                   selectedDirectoryChildren / selectedFunctions / selectedModules)
                   仍由 showDirectoryDetails() 维护，仅 UI 暂时不可见。 -->
+
+    <!-- TODO(spec-001 T13): MgQuickNav 替换原 nav-dialog 浮层
+         当前阶段：openNavDialog/closeNavDialog/navResults 等仍维护数据，
+         快速导航按钮已 emit 'open-quick-nav' → 父接住但暂无浮层显示。 -->
   </div>
 </template>
 
@@ -232,6 +72,7 @@ import MarkdownIt from 'markdown-it'
 
 // spec-001 子组件
 import MgToolbar from '../components/ModuleGraphs/MgToolbar.vue'
+import MgViewTabs from '../components/ModuleGraphs/MgViewTabs.vue'
 
 defineOptions({ name: 'ModuleGraphs' })
 
