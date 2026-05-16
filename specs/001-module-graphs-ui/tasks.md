@@ -38,6 +38,8 @@ A: tokens ─→ B: skeleton ─→ C: components ─→ D: D3 theme ─→ E: c
 - [x] **T16** [`82589c6`]：D3 主题订阅自动重渲染
 - [x] **T17** [`722c6fd`]：清理重构引入的死代码
 - [x] **T18** [`9d6be27`]：清理 style 段死 CSS（-624 行）
+- [x] **T19** [`17811a7`]：自动化验收 + 新建 RESULTS.md
+- [x] **T20** [next]：追加重构记录到 docs/uiux_modernization_experience.md
   ```css
   /* === GRAPH (ModuleGraphs / SpaceLens 共用) === */
   --gh-graph-bg: var(--gh-bg-1);
