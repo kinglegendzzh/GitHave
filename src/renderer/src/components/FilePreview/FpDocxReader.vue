@@ -27,8 +27,13 @@ const isRendering = ref(false)
 const pageCount = ref(0)
 const renderTimeMs = ref(0)
 
-/** 大文件阈值（字节）：> 5MB 显示警告，让用户决定继续 or 外部打开 */
-const LARGE_FILE_THRESHOLD = 5 * 1024 * 1024
+/** 大文件阈值（字节）：> 1.5MB 显示警告
+ *
+ * docx-preview 的 renderAsync 是同步 DOM 构建链，2-3MB 复杂文档
+ * 实测会阻塞主线程几分钟（包含字体嵌入 / 图片解码 / 表格分页）。
+ * 阈值定在 1.5MB 是经验值：以下基本顺滑，以上风险高，留给用户选择。
+ */
+const LARGE_FILE_THRESHOLD = 1.5 * 1024 * 1024
 
 const bufferSize = computed(() => {
   if (!props.buffer) return 0

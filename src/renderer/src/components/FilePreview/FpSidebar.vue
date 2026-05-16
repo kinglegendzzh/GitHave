@@ -509,87 +509,89 @@ function onResizeDblClick() {
       @mousedown="onResizeStart"
       @dblclick="onResizeDblClick"
     />
-  </aside>
 
-  <!-- 右键菜单：fixed 定位浮在鼠标位置（Teleport 避免父级 overflow:hidden 裁切） -->
-  <Teleport to="body">
-    <div
-      v-if="openMenuId && menuTrigger === 'contextmenu'"
-      class="fp-context-menu"
-      :style="{ left: menuPos.x + 'px', top: menuPos.y + 'px' }"
-      @click.stop
-      @contextmenu.prevent
-    >
-      <button
-        type="button"
-        class="fp-context-menu__btn"
-        @click="onMenuAction('open', findFileById(openMenuId))"
+    <!-- 右键菜单：Teleport 内嵌于 <aside> 内，让 FpSidebar 保持单根组件
+         （避免 multi-root 导致父组件 v-show / :style 等 directive 失效 +
+         反复触发 Vue warn 拖累主线程） -->
+    <Teleport to="body">
+      <div
+        v-if="openMenuId && menuTrigger === 'contextmenu'"
+        class="fp-context-menu"
+        :style="{ left: menuPos.x + 'px', top: menuPos.y + 'px' }"
+        @click.stop
+        @contextmenu.prevent
       >
-        <svg
-          width="12"
-          height="12"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
+        <button
+          type="button"
+          class="fp-context-menu__btn"
+          @click="onMenuAction('open', findFileById(openMenuId))"
         >
-          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-          <path d="M15 3h6v6M10 14L21 3" />
-        </svg>
-        在外部打开
-      </button>
-      <button
-        type="button"
-        class="fp-context-menu__btn"
-        @click="onMenuAction('rename', findFileById(openMenuId))"
-      >
-        <svg
-          width="12"
-          height="12"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+            <path d="M15 3h6v6M10 14L21 3" />
+          </svg>
+          在外部打开
+        </button>
+        <button
+          type="button"
+          class="fp-context-menu__btn"
+          @click="onMenuAction('rename', findFileById(openMenuId))"
         >
-          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-          <path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4z" />
-        </svg>
-        重命名
-      </button>
-      <div class="fp-context-menu__divider" />
-      <button
-        type="button"
-        class="fp-context-menu__btn fp-context-menu__btn--danger"
-        @click="onMenuAction('remove', findFileById(openMenuId))"
-      >
-        <svg
-          width="12"
-          height="12"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+            <path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4z" />
+          </svg>
+          重命名
+        </button>
+        <div class="fp-context-menu__divider" />
+        <button
+          type="button"
+          class="fp-context-menu__btn fp-context-menu__btn--danger"
+          @click="onMenuAction('remove', findFileById(openMenuId))"
         >
-          <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-        </svg>
-        删除
-      </button>
-    </div>
-    <!-- 点击遮罩关闭 context menu -->
-    <div
-      v-if="openMenuId && menuTrigger === 'contextmenu'"
-      class="fp-context-menu__backdrop"
-      @click="closeMenu"
-      @contextmenu.prevent="closeMenu"
-    />
-  </Teleport>
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+          </svg>
+          删除
+        </button>
+      </div>
+      <!-- 点击遮罩关闭 context menu -->
+      <div
+        v-if="openMenuId && menuTrigger === 'contextmenu'"
+        class="fp-context-menu__backdrop"
+        @click="closeMenu"
+        @contextmenu.prevent="closeMenu"
+      />
+    </Teleport>
+  </aside>
 </template>
 
 <style scoped>
