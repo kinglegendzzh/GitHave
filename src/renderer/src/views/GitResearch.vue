@@ -1,7 +1,7 @@
 <template>
   <v-container
     class="mt-4"
-    style="display: flex; align-items: first baseline; justify-content: center"
+    style="display: block; width: 100%; max-width: 100%; padding: 0 16px"
   >
     <div v-cloak class="research-container">
       <!-- 初始加载状态 -->
@@ -2778,7 +2778,8 @@ export default {
 
 .research-container {
   width: 100%;
-  max-width: 1000px;
+  max-width: 1280px;
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -2854,8 +2855,16 @@ export default {
 }
 
 .v-list-item {
+  /* 修复 recycle-scroller 内 v-list-item 失去 v-list 上下文导致的宽度不一致 */
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box;
   border-radius: 8px;
   margin-bottom: 8px;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+  text-align: left;
+  align-items: center !important;
   transition: all 0.3s ease;
   animation: fadeInUp 0.5s ease-out forwards;
 }
@@ -2864,6 +2873,26 @@ export default {
   background: rgba(var(--v-theme-surface-rgb), 0.8);
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+/* subtitle 内的 chips 优雅换行，避免高度参差 */
+.v-list-item-subtitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  white-space: normal !important;
+}
+.v-list-item-subtitle .v-chip {
+  margin-left: 0 !important;
+}
+
+/* recycle-scroller 容器内的 item 强制铺满 */
+.file-scroller :deep(.vue-recycle-scroller__item-view) {
+  width: 100%;
+}
+.file-scroller :deep(.vue-recycle-scroller__item-wrapper) {
+  width: 100%;
 }
 
 @keyframes fadeIn {
@@ -3064,7 +3093,7 @@ export default {
   color: #2c3e50 !important;
   font-size: 14px !important;
   line-height: 1.6 !important;
-  font-family: 'Roboto', sans-serif !important;
+  font-family: var(--gh-font-sans) !important;
 
   /* 横向滚动条，超出宽度时显示 */
   overflow-x: auto;
@@ -3135,15 +3164,16 @@ export default {
   background: #f6f8fa !important;
   padding: 2px 4px !important;
   border-radius: 4px !important;
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace !important;
+  font-family: var(--gh-font-mono) !important;
   color: #333 !important;
 }
 
 :deep(.markdown-preview) blockquote {
-  border-left: 4px solid #dfe2e5 !important;
-  padding-left: 16px !important;
+  background: var(--gh-bg-2) !important;
+  padding: var(--gh-space-4) !important;
+  border-radius: var(--gh-radius-md) !important;
   margin: 16px 0 !important;
-  color: #6a737d !important;
+  color: var(--gh-text-3) !important;
 }
 
 :deep(.markdown-preview) ul,
@@ -3205,9 +3235,8 @@ export default {
   }
 
   :deep(.markdown-preview) blockquote {
-    border-left-color: #666666 !important;
-    color: #cccccc !important;
     background-color: #2a2a2a !important;
+    color: #cccccc !important;
   }
 
   :deep(.markdown-preview) p,

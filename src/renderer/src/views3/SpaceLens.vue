@@ -475,9 +475,9 @@
 
         <!-- 右侧目录列表 -->
         <v-col cols="4">
-          <div class="text-center">
+          <div class="directory-list-wrapper">
             <v-skeleton-loader v-if="legendLoading" type="table" />
-            <div v-else class="modern-surface rounded-lg mx-auto directory-list-container">
+            <div v-else class="modern-surface rounded-lg directory-list-container">
               <v-list dense class="pa-0 directory-list modern-list">
                 <v-list-item
                   v-for="item in legendItems"
@@ -3830,7 +3830,14 @@ watch(selectedPreset, () => {
   gap: 8px;
 }
 
+/* 外层 wrapper：占满 v-col cols=4，无 text-center 干扰 */
+.directory-list-wrapper {
+  width: 100%;
+  text-align: left;
+}
+
 .directory-list-container {
+  width: 100%;
   height: 60vh;
   overflow: hidden;
   background-color: #eeefef;
@@ -3838,6 +3845,7 @@ watch(selectedPreset, () => {
 }
 
 .directory-list {
+  width: 100%;
   max-height: 60vh;
   overflow-y: auto;
   overflow-x: hidden;
@@ -3951,10 +3959,15 @@ watch(selectedPreset, () => {
 }
 
 .modern-list-item {
+  /* 显式撑满，避免被父级 flex/inline 上下文压成内容宽度 */
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box;
+  text-align: left;
   transition: background-color 0.2s ease,
   transform 0.2s ease;
   border-radius: 8px;
-  margin: 4px 0; /* Add some spacing */
+  margin: 4px 0;
 }
 
 .modern-list-item:hover {
@@ -3964,6 +3977,15 @@ watch(selectedPreset, () => {
 
 .modern-list-item .v-list-item-title {
   font-weight: 500;
+  text-align: left;
+  /* 长文件名截断而非换行造成行高跳变 */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.modern-list-item .v-list-item-subtitle {
+  text-align: left;
 }
 
 /* Tooltip */
@@ -4097,12 +4119,7 @@ watch(selectedPreset, () => {
 }
 
 .bubble-text {
-  font-family: 'SF Pro Text',
-  -apple-system,
-  BlinkMacSystemFont,
-  'Segoe UI',
-  Roboto,
-  sans-serif;
+  font-family: var(--gh-font-sans);
   font-size: 0.875rem;
   line-height: 1.5;
   margin: 0;
@@ -4122,11 +4139,17 @@ watch(selectedPreset, () => {
   max-height: 400px;
   overflow-y: auto;
   padding-right: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .file-type-item {
-  margin-bottom: 12px;
-  padding: 8px;
+  /* 显式 100% 宽度，避免被 flex 父容器 hug 成内容宽度造成参差 */
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 0;
+  padding: 8px 12px;
   border-radius: 8px;
   background: rgba(var(--v-theme-surface-variant-rgb), 0.3);
   animation: fadeIn 0.5s ease-out;
@@ -4135,19 +4158,25 @@ watch(selectedPreset, () => {
 
 .file-type-info {
   display: flex;
+  width: 100%;
   align-items: center;
-  justify-content: space-between;
+  gap: 12px;
 }
 
 .file-type-details {
   flex: 1;
-  margin-left: 8px;
+  min-width: 0; /* 防止子项内容溢出导致 flex 行被撑大 */
+  margin-left: 0;
 }
 
 .file-type-name {
   font-weight: 600;
   font-size: 0.9rem;
   color: rgba(var(--v-theme-on-surface-rgb), 0.87);
+  /* 长扩展名（如 .typescript）截断而非撑大行 */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .file-type-stats-text {
@@ -4157,13 +4186,15 @@ watch(selectedPreset, () => {
 }
 
 .file-type-percentage {
-  margin-left: 12px;
+  flex-shrink: 0; /* 右侧百分比 chip 永远定宽，不跟随内容长度浮动 */
+  margin-left: 0;
 }
 
 .percentage-chip {
   font-size: 0.7rem !important;
   font-weight: 600 !important;
-  min-width: 45px;
+  min-width: 56px;
+  justify-content: center;
 }
 
 /* 紧凑模式文件类型统计样式 */
