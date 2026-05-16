@@ -8,8 +8,16 @@
  * 关闭：ESC / 点击 backdrop / 点击 close 按钮
  */
 import { computed, onMounted, onBeforeUnmount, watch } from 'vue'
+import { useTheme } from 'vuetify'
 
 defineOptions({ name: 'MgNodeSheet' })
+
+// Teleport to body 脱离 <v-app> 的 .v-theme--dark 作用域；
+// 手动把当前主题 class 挂回 sheet 根元素，让 --gh-* token 正确解析
+const vTheme = useTheme()
+const themeClass = computed(() =>
+  vTheme.global.current.value.dark ? 'v-theme--dark' : 'v-theme--light'
+)
 
 const props = defineProps({
   node: { type: Object, default: null },
@@ -51,12 +59,17 @@ function onJumpFinder() {
 <template>
   <Teleport to="body">
     <Transition name="mg-sheet-fade">
-      <div v-if="open" class="mg-sheet__backdrop" :aria-hidden="!open" @click="emit('close')" />
+      <div
+        v-if="open"
+        :class="['mg-sheet__backdrop', themeClass]"
+        :aria-hidden="!open"
+        @click="emit('close')"
+      />
     </Transition>
     <Transition name="mg-sheet-slide">
       <aside
         v-if="open"
-        class="mg-sheet"
+        :class="['mg-sheet', themeClass]"
         role="dialog"
         aria-modal="true"
         :aria-label="`节点详情：${nodeName}`"

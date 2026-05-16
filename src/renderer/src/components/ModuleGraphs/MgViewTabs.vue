@@ -375,9 +375,47 @@ function onSliderChange(e) {
 }
 
 .mg-flat__tree {
-  /* 让 el-tree 的默认样式不打架 */
+  /* 用 token 接管 el-tree 主题，自动响应 light/dark 切换 */
   --el-fill-color-blank: transparent;
+  --el-fill-color-light: var(--gh-bg-2);
   --el-tree-node-hover-bg-color: var(--gh-bg-2);
+  --el-tree-text-color: var(--gh-text-1);
+  --el-tree-expand-icon-color: var(--gh-text-3);
+  background: transparent;
+}
+
+/* 兜底覆写 el-tree 节点 hover / current 在暗黑模式下的浅色背景 */
+.mg-flat__tree :deep(.el-tree),
+.mg-flat__tree :deep(.el-tree-node) {
+  background: transparent;
+  color: var(--gh-text-1);
+}
+
+.mg-flat__tree :deep(.el-tree-node__content) {
+  height: auto;
+  min-height: 28px;
+  background: transparent;
+  transition: background var(--gh-duration-fast) var(--gh-ease);
+}
+
+.mg-flat__tree :deep(.el-tree-node__content:hover) {
+  background: var(--gh-bg-2) !important;
+}
+
+.mg-flat__tree :deep(.el-tree-node.is-current > .el-tree-node__content),
+.mg-flat__tree :deep(.el-tree-node:focus > .el-tree-node__content),
+.mg-flat__tree :deep(.el-tree-node__content:focus) {
+  background: var(--gh-brand-subtle) !important;
+  color: var(--gh-brand);
+}
+
+.mg-flat__tree :deep(.el-tree-node__expand-icon) {
+  color: var(--gh-text-3);
+}
+
+.mg-flat__tree :deep(.el-tree__empty-block) {
+  background: transparent;
+  color: var(--gh-text-3);
 }
 
 .mg-flat__node {

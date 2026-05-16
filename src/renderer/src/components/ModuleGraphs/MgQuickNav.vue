@@ -6,9 +6,16 @@
  * 原 nav-dialog-backdrop + nav-dialog-sidebar 自写浮层 token 化版本。
  * 去掉 backdrop-filter（GPU 优化），改用半透明 + shadow。
  */
-import { ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { useTheme } from 'vuetify'
 
 defineOptions({ name: 'MgQuickNav' })
+
+// 同 MgNodeSheet：Teleport to body 后手动挂主题 class
+const vTheme = useTheme()
+const themeClass = computed(() =>
+  vTheme.global.current.value.dark ? 'v-theme--dark' : 'v-theme--light'
+)
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -59,12 +66,12 @@ function nodeLabel(item) {
 <template>
   <Teleport to="body">
     <Transition name="mg-qn-fade">
-      <div v-if="open" class="mg-qn__backdrop" @click="close" />
+      <div v-if="open" :class="['mg-qn__backdrop', themeClass]" @click="close" />
     </Transition>
     <Transition name="mg-qn-slide">
       <aside
         v-if="open"
-        class="mg-qn"
+        :class="['mg-qn', themeClass]"
         role="dialog"
         aria-modal="true"
         aria-label="快速导航搜索"
