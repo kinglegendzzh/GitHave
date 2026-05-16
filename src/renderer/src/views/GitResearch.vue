@@ -1043,7 +1043,23 @@ export default {
         png: 'PNG图片（在线预览）',
         jpg: 'JPG图片（在线预览）',
         jpeg: 'JPEG图片（在线预览）'
-      }
+      },
+
+      // ─────────────────────────────────────────
+      // spec-003 新增状态字段
+      // 与原 activeTab + previewDialog 模型并存，T16 接通后逐步替换
+      // ─────────────────────────────────────────
+      // Reader tab 系统
+      openTabs: [], // ReaderTab[]: { id, file, isPreview, readerState }
+      activeTabId: null, // 当前 active tab id
+      // 左栏 sidebar 状态
+      sidebarSearchQuery: '',
+      expandedCategories: ['codeReport'], // 默认展开第一组
+      // 全屏 / TOC 状态
+      isFullscreen: false,
+      tocOpen: false,
+      currentToc: [], // 当前 reader 抽出的 toc 树
+      activeTocId: null // scroll-spy 高亮章节
     }
   },
   computed: {
@@ -1174,6 +1190,27 @@ export default {
       }
 
       return content
+    },
+
+    // ─────────────────────────────────────────
+    // spec-003 新增 computed
+    // ─────────────────────────────────────────
+    /** 6 类文件分组（按 category 派生），用于 FpSidebar accordion */
+    categorizedFiles() {
+      return {
+        codeReport: this.codeReportFiles,
+        commitAnalysis: this.commitAnalysisFiles,
+        commitDetails: this.commitDetailFiles,
+        contributionChart: this.contributionChartFiles,
+        activityHeatmap: this.activityHeatmapFiles,
+        weeklyReport: this.weeklyReportFiles
+      }
+    },
+
+    /** 当前 active reader tab 对象 */
+    activeReaderTab() {
+      if (!this.activeTabId) return null
+      return this.openTabs.find((t) => t.id === this.activeTabId) || null
     }
   },
   watch: {
@@ -1225,6 +1262,9 @@ export default {
       },
       { immediate: true }
     )
+
+    // spec-003：全局快捷键（Cmd/Ctrl+\ 全屏；Esc 退出）
+    document.addEventListener('keydown', this.fpHandleKeydown)
   },
   beforeUnmount() {
     // 清理所有定时器，防止内存泄漏
@@ -1235,6 +1275,9 @@ export default {
     } catch (error) {
       console.error('组件卸载时清理定时器失败:', error)
     }
+
+    // spec-003：移除快捷键监听
+    document.removeEventListener('keydown', this.fpHandleKeydown)
   },
   beforeRouteEnter(to, from, next) {
     // 路由进入时的处理
@@ -2765,6 +2808,128 @@ export default {
         console.log('GitResearch 所有定时任务已清理完毕')
       } catch (error) {
         console.error('清理定时器时发生错误:', error)
+      }
+    },
+
+    // ──────────────────────────────────────────────────
+    // spec-003 reader tab 系统处理函数
+    // ──────────────────────────────────────────────────
+    /** 单击文件：替换 preview tab；如无 preview 则新建 */
+    fpHandlePreviewFile(file) {
+      const previewIdx = this.openTabs.findIndex((t) => t.isPreview)
+      const existingIdx = this.openTabs.findIndex((t) => t.file.path === file.path)
+
+      // 已在 tab 中：直接 activate
+      if (existingIdx >= 0) {
+        this.activeTabId = this.openTabs[existingIdx].id
+        return
+      }
+
+      const newTab = {
+        id: `tab-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        file,
+        isPreview: true,
+        readerState: {}
+      }
+
+      if (previewIdx >= 0) {
+        // 替换现有 preview tab
+        this.openTabs.splice(previewIdx, 1, newTab)
+      } else {
+        this.openTabs.push(newTab)
+      }
+      this.activeTabId = newTab.id
+      // 同步触发现有 previewFile 逻辑（取内容、解析等）
+      this.previewFile(file)
+    },
+
+    /** 双击文件 / Enter：钉住为永久 tab */
+    fpHandlePinFile(file) {
+      const existingIdx = this.openTabs.findIndex((t) => t.file.path === file.path)
+      if (existingIdx >= 0) {
+        // 已在 tab：升级 preview → pinned
+        this.openTabs[existingIdx].isPreview = false
+        this.activeTabId = this.openTabs[existingIdx].id
+      } else {
+        // 新建永久 tab
+        const newTab = {
+          id: `tab-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          file,
+          isPreview: false,
+          readerState: {}
+        }
+        this.openTabs.push(newTab)
+        this.activeTabId = newTab.id
+        this.previewFile(file)
+      }
+    },
+
+    /** × 关闭 tab：焦点跳右侧；右侧无则左侧；都无则 null */
+    fpHandleCloseTab(id) {
+      const idx = this.openTabs.findIndex((t) => t.id === id)
+      if (idx < 0) return
+      const wasActive = this.activeTabId === id
+      this.openTabs.splice(idx, 1)
+      if (wasActive) {
+        if (this.openTabs[idx]) {
+          this.activeTabId = this.openTabs[idx].id // 右侧
+        } else if (this.openTabs[idx - 1]) {
+          this.activeTabId = this.openTabs[idx - 1].id // 左侧
+        } else {
+          this.activeTabId = null
+        }
+      }
+    },
+
+    /** 切换 active tab */
+    fpHandleSetActiveTab(id) {
+      this.activeTabId = id
+      // 同步触发 previewFile 以保证 fileContent 更新
+      const tab = this.openTabs.find((t) => t.id === id)
+      if (tab && (!this.selectedFile || this.selectedFile.path !== tab.file.path)) {
+        this.previewFile(tab.file)
+      }
+    },
+
+    /** 双击 tab 钉住（升级 preview → pinned） */
+    fpHandlePinTab(id) {
+      const tab = this.openTabs.find((t) => t.id === id)
+      if (tab) tab.isPreview = false
+    },
+
+    /** 全屏切换 */
+    fpToggleFullscreen() {
+      this.isFullscreen = !this.isFullscreen
+    },
+
+    /** TOC 章节跳转 */
+    fpHandleTocJump(headingId) {
+      const el = document.getElementById(headingId)
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        this.tocOpen = false // 跳转后关闭 TOC 浮层（决策）
+      }
+    },
+
+    /** accordion 分组展开 / 折叠切换 */
+    fpHandleCategoryToggle(category) {
+      const idx = this.expandedCategories.indexOf(category)
+      if (idx >= 0) {
+        this.expandedCategories.splice(idx, 1)
+      } else {
+        this.expandedCategories.push(category)
+      }
+    },
+
+    /** 全局快捷键：Cmd/Ctrl+\ 切全屏；Esc 退出全屏 */
+    fpHandleKeydown(e) {
+      const isMac = navigator.platform.toLowerCase().includes('mac')
+      const cmdKey = isMac ? e.metaKey : e.ctrlKey
+      if (cmdKey && e.key === '\\') {
+        e.preventDefault()
+        this.fpToggleFullscreen()
+      } else if (e.key === 'Escape' && this.isFullscreen) {
+        this.isFullscreen = false
       }
     }
   }
