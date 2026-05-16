@@ -1,23 +1,25 @@
 <script setup>
 /**
- * 文件枢纽左栏：搜索 + 6 类 accordion
- * spec-003 T06 实现。当前 stub。
+ * 文件枢纽左栏：搜索 + 6 类 accordion 分组
+ * spec-003 T06 实现。
+ *
+ * 视觉锚：FileBrowser fb-* 命名风格 + VS Code Explorer 信息密度。
+ * 完全 token 化，零 Vuetify / Element Plus 依赖。
  */
+import { computed, ref } from 'vue'
+
 defineOptions({ name: 'FpSidebar' })
 
-defineProps({
-  categorizedFiles: { type: Object, default: () => ({}) },
+const props = defineProps({
+  categorizedFiles: { type: Object, default: () => ({}) }, // Record<CategoryKey, FileEntry[]>
   expandedCategories: { type: Array, default: () => [] },
   activeFile: { type: Object, default: null },
   searchQuery: { type: String, default: '' },
-  loading: { type: Object, default: () => ({}) },
-  selectedFileTypes: { type: Array, default: () => [] },
-  availableFileTypes: { type: Array, default: () => [] }
+  loading: { type: Object, default: () => ({}) }
 })
 
-defineEmits([
+const emit = defineEmits([
   'update:searchQuery',
-  'update:selectedFileTypes',
   'category-toggle',
   'preview-file',
   'pin-file',
@@ -26,25 +28,568 @@ defineEmits([
   'open-external',
   'refresh'
 ])
+
+// 分类元数据
+const CATEGORIES = [
+  { key: 'codeReport', label: '代码分析报告', icon: 'doc' },
+  { key: 'commitAnalysis', label: '提交分析报告', icon: 'analytics' },
+  { key: 'commitDetails', label: '提交修改明细', icon: 'list' },
+  { key: 'contributionChart', label: '提交贡献榜', icon: 'chart' },
+  { key: 'activityHeatmap', label: '提交热力图', icon: 'grid' },
+  { key: 'weeklyReport', label: '仓库报刊', icon: 'news' }
+]
+
+// 当前打开的 dropdown id（行尾 ⋯ 菜单）
+const openMenuId = ref(null)
+
+function isCategoryExpanded(key) {
+  return props.expandedCategories.includes(key)
+}
+
+function toggleCategory(key) {
+  emit('category-toggle', key)
+}
+
+function filteredFiles(category) {
+  const list = props.categorizedFiles[category] || []
+  const q = props.searchQuery.trim().toLowerCase()
+  if (!q) return list
+  return list.filter((f) => f.name.toLowerCase().includes(q))
+}
+
+function categoryCount(key) {
+  return filteredFiles(key).length
+}
+
+function onSingleClick(file) {
+  emit('preview-file', file)
+}
+
+function onDoubleClick(file) {
+  emit('pin-file', file)
+}
+
+function onKeydownItem(e, file) {
+  if (e.key === 'Enter') {
+    e.preventDefault()
+    emit('pin-file', file)
+  }
+}
+
+function toggleMenu(id, e) {
+  e.stopPropagation()
+  openMenuId.value = openMenuId.value === id ? null : id
+}
+
+function closeMenu() {
+  openMenuId.value = null
+}
+
+function onMenuAction(action, file) {
+  closeMenu()
+  if (action === 'open') emit('open-external', file)
+  else if (action === 'rename') emit('rename-file', file)
+  else if (action === 'remove') emit('remove-file', file)
+}
+
+function formatDate(ts) {
+  if (!ts) return ''
+  const d = new Date(ts)
+  const now = new Date()
+  const sameDay = d.toDateString() === now.toDateString()
+  if (sameDay) {
+    return d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+  }
+  return d.toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' })
+}
+
+function fileIconPath(type) {
+  // 简化：用 type 第一字符做差异化
+  if (['png', 'jpg', 'jpeg'].includes(type)) {
+    return 'M3 16l5-5 2 2 5-5 6 6M21 8a3 3 0 1 0-6 0 3 3 0 0 0 6 0z'
+  }
+  if (type === 'csv') {
+    return 'M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18'
+  }
+  if (type === 'docx' || type === 'doc') {
+    return 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8'
+  }
+  // md / default
+  return 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6'
+}
+
+const totalCount = computed(() => {
+  return CATEGORIES.reduce((sum, c) => sum + categoryCount(c.key), 0)
+})
 </script>
 
 <template>
-  <aside class="fp-sidebar fp-sidebar--stub">
-    <span class="fp-stub-hint">⚠ FpSidebar stub — 待 T06 实现</span>
+  <aside class="fp-sidebar" @click="closeMenu">
+    <!-- 顶部搜索 -->
+    <div class="fp-sidebar__head">
+      <div class="fp-sidebar__search">
+        <svg
+          class="fp-sidebar__search-icon"
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <circle cx="11" cy="11" r="8" />
+          <path d="M21 21l-4.35-4.35" />
+        </svg>
+        <input
+          type="text"
+          class="fp-sidebar__search-input"
+          :value="searchQuery"
+          placeholder="搜索文件名…"
+          @input="emit('update:searchQuery', $event.target.value)"
+        />
+        <button
+          v-if="searchQuery"
+          type="button"
+          class="fp-sidebar__search-clear"
+          aria-label="清除搜索"
+          @click="emit('update:searchQuery', '')"
+        >
+          <svg
+            width="10"
+            height="10"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- accordion 列表 -->
+    <nav class="fp-sidebar__body">
+      <section
+        v-for="cat in CATEGORIES"
+        :key="cat.key"
+        class="fp-cat"
+        :class="{ 'is-expanded': isCategoryExpanded(cat.key) }"
+      >
+        <button
+          type="button"
+          class="fp-cat__head"
+          :aria-expanded="isCategoryExpanded(cat.key)"
+          @click="toggleCategory(cat.key)"
+        >
+          <svg
+            class="fp-cat__chevron"
+            width="10"
+            height="10"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+          <span class="fp-cat__label">{{ cat.label }}</span>
+          <span class="fp-cat__count">{{ categoryCount(cat.key) }}</span>
+          <span v-if="loading[cat.key]" class="fp-cat__loading" aria-hidden="true" />
+        </button>
+
+        <ul v-show="isCategoryExpanded(cat.key)" class="fp-cat__list">
+          <li v-if="!filteredFiles(cat.key).length" class="fp-cat__empty">
+            {{ searchQuery ? '无匹配文件' : '暂无文件' }}
+          </li>
+          <li
+            v-for="file in filteredFiles(cat.key)"
+            :key="file.path"
+            class="fp-item"
+            :class="{ 'is-active': activeFile?.path === file.path }"
+            tabindex="0"
+            @click="onSingleClick(file)"
+            @dblclick="onDoubleClick(file)"
+            @keydown="onKeydownItem($event, file)"
+          >
+            <svg
+              class="fp-item__icon"
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path :d="fileIconPath(file.type)" />
+            </svg>
+            <span class="fp-item__name" :title="file.name">{{ file.name }}</span>
+            <span class="fp-item__time">{{ formatDate(file.modifiedTime) }}</span>
+            <button
+              type="button"
+              class="fp-item__menu-trigger"
+              :aria-label="`${file.name} 更多操作`"
+              @click="toggleMenu(file.path, $event)"
+            >
+              <svg width="14" height="3" viewBox="0 0 24 4" fill="currentColor">
+                <circle cx="3" cy="2" r="2" />
+                <circle cx="12" cy="2" r="2" />
+                <circle cx="21" cy="2" r="2" />
+              </svg>
+            </button>
+
+            <!-- 行尾 dropdown menu -->
+            <div v-if="openMenuId === file.path" class="fp-item__menu" @click.stop>
+              <button type="button" class="fp-item__menu-btn" @click="onMenuAction('open', file)">
+                在外部打开
+              </button>
+              <button type="button" class="fp-item__menu-btn" @click="onMenuAction('rename', file)">
+                重命名
+              </button>
+              <button
+                type="button"
+                class="fp-item__menu-btn fp-item__menu-btn--danger"
+                @click="onMenuAction('remove', file)"
+              >
+                删除
+              </button>
+            </div>
+          </li>
+        </ul>
+      </section>
+    </nav>
+
+    <!-- 底部 footer -->
+    <footer class="fp-sidebar__foot">
+      <span class="fp-sidebar__count">{{ totalCount }} 个文件</span>
+      <button
+        type="button"
+        class="fp-sidebar__refresh"
+        :title="'刷新所有列表'"
+        @click="emit('refresh')"
+      >
+        <svg
+          width="12"
+          height="12"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M3 12a9 9 0 0 1 15.5-6.4L21 8" />
+          <path d="M21 3v5h-5" />
+          <path d="M21 12a9 9 0 0 1-15.5 6.4L3 16" />
+          <path d="M3 21v-5h5" />
+        </svg>
+        刷新
+      </button>
+    </footer>
   </aside>
 </template>
 
 <style scoped>
-.fp-sidebar--stub {
+/* ── 容器 ──────────────────────────── */
+.fp-sidebar {
   width: 320px;
   flex-shrink: 0;
-  padding: var(--gh-space-4);
-  background: var(--gh-warning-subtle);
-  border-right: 1px dashed var(--gh-warning);
+  display: flex;
+  flex-direction: column;
+  background: var(--gh-bg-1);
+  border-right: 1px solid var(--gh-border-subtle);
+  font-family: var(--gh-font-sans);
+  overflow: hidden;
 }
-.fp-stub-hint {
-  font-family: var(--gh-font-mono);
+
+/* ── 顶部搜索 ──────────────────────── */
+.fp-sidebar__head {
+  padding: var(--gh-space-3);
+  border-bottom: 1px solid var(--gh-border-subtle);
+  flex-shrink: 0;
+}
+.fp-sidebar__search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 var(--gh-space-3);
+  background: var(--gh-bg-2);
+  border: 1px solid var(--gh-border-subtle);
+  border-radius: var(--gh-radius-md);
+}
+.fp-sidebar__search:focus-within {
+  border-color: var(--gh-border-strong);
+}
+.fp-sidebar__search-icon {
+  color: var(--gh-text-3);
+  flex-shrink: 0;
+  margin-right: var(--gh-space-2);
+}
+.fp-sidebar__search-input {
+  flex: 1;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  font-family: var(--gh-font-sans);
   font-size: var(--gh-text-sm);
+  color: var(--gh-text-1);
+}
+.fp-sidebar__search-input::placeholder {
+  color: var(--gh-text-4);
+}
+.fp-sidebar__search-clear {
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  border-radius: var(--gh-radius-sm);
+  color: var(--gh-text-3);
+  cursor: pointer;
+}
+.fp-sidebar__search-clear:hover {
+  color: var(--gh-text-1);
+  background: var(--gh-bg-3);
+}
+
+/* ── accordion 主体 ──────────────────── */
+.fp-sidebar__body {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--gh-space-2) 0;
+}
+.fp-cat {
+  margin-bottom: var(--gh-space-1);
+}
+.fp-cat__head {
+  display: flex;
+  align-items: center;
+  gap: var(--gh-space-2);
+  width: 100%;
+  height: 28px;
+  padding: 0 var(--gh-space-3);
+  background: transparent;
+  border: 0;
+  font-family: var(--gh-font-sans);
+  font-size: var(--gh-text-xs);
+  font-weight: var(--gh-weight-semibold);
   color: var(--gh-text-2);
+  cursor: pointer;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  transition: background var(--gh-duration-fast) var(--gh-ease);
+}
+.fp-cat__head:hover {
+  background: var(--gh-bg-2);
+}
+.fp-cat__chevron {
+  color: var(--gh-text-3);
+  flex-shrink: 0;
+  transition: transform var(--gh-duration-fast) var(--gh-ease);
+}
+.fp-cat.is-expanded .fp-cat__chevron {
+  transform: rotate(90deg);
+}
+.fp-cat__label {
+  flex: 1;
+  text-align: left;
+}
+.fp-cat__count {
+  font-family: var(--gh-font-mono);
+  font-size: var(--gh-text-xs);
+  font-weight: var(--gh-weight-normal);
+  color: var(--gh-text-4);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.fp-cat__loading {
+  width: 8px;
+  height: 8px;
+  background: var(--gh-brand);
+  border-radius: 50%;
+  animation: fp-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes fp-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.fp-cat__list {
+  margin: 0;
+  padding: 2px 0 var(--gh-space-2);
+  list-style: none;
+}
+.fp-cat__empty {
+  padding: var(--gh-space-2) var(--gh-space-6);
+  font-size: var(--gh-text-xs);
+  color: var(--gh-text-4);
+}
+
+/* ── 文件项 ──────────────────────────── */
+.fp-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--gh-space-2);
+  height: 28px;
+  padding: 0 var(--gh-space-3) 0 calc(var(--gh-space-3) + var(--gh-space-3));
+  color: var(--gh-text-2);
+  cursor: pointer;
+  outline: none;
+  transition: background var(--gh-duration-fast) var(--gh-ease);
+}
+.fp-item:hover {
+  background: var(--gh-bg-2);
+}
+.fp-item:focus-visible {
+  background: var(--gh-bg-2);
+  box-shadow: inset 2px 0 0 var(--gh-brand);
+}
+.fp-item.is-active {
+  background: var(--gh-brand-subtle);
+  color: var(--gh-brand);
+}
+.fp-item__icon {
+  color: var(--gh-text-3);
+  flex-shrink: 0;
+}
+.fp-item.is-active .fp-item__icon {
+  color: var(--gh-brand);
+}
+.fp-item__name {
+  flex: 1;
+  font-size: var(--gh-text-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fp-item__time {
+  font-size: var(--gh-text-xs);
+  font-family: var(--gh-font-mono);
+  color: var(--gh-text-4);
+  flex-shrink: 0;
+}
+.fp-item__menu-trigger {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  border-radius: var(--gh-radius-sm);
+  color: var(--gh-text-4);
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity var(--gh-duration-fast) var(--gh-ease),
+    background var(--gh-duration-fast) var(--gh-ease);
+}
+.fp-item:hover .fp-item__menu-trigger,
+.fp-item:focus-within .fp-item__menu-trigger {
+  opacity: 1;
+}
+.fp-item__menu-trigger:hover {
+  background: var(--gh-bg-3);
+  color: var(--gh-text-1);
+}
+
+.fp-item__menu {
+  position: absolute;
+  top: 100%;
+  right: var(--gh-space-3);
+  z-index: var(--gh-z-dropdown);
+  min-width: 140px;
+  padding: var(--gh-space-1);
+  background: var(--gh-bg-1);
+  border: 1px solid var(--gh-border);
+  border-radius: var(--gh-radius-md);
+  box-shadow: var(--gh-shadow-md);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fp-item__menu-btn {
+  display: block;
+  width: 100%;
+  padding: var(--gh-space-2) var(--gh-space-3);
+  background: transparent;
+  border: 0;
+  border-radius: var(--gh-radius-sm);
+  font-family: var(--gh-font-sans);
+  font-size: var(--gh-text-sm);
+  color: var(--gh-text-1);
+  text-align: left;
+  cursor: pointer;
+}
+.fp-item__menu-btn:hover {
+  background: var(--gh-bg-2);
+}
+.fp-item__menu-btn--danger {
+  color: var(--gh-error);
+}
+.fp-item__menu-btn--danger:hover {
+  background: var(--gh-error-subtle);
+}
+
+/* ── 底部 footer ──────────────────── */
+.fp-sidebar__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--gh-space-2) var(--gh-space-3);
+  border-top: 1px solid var(--gh-border-subtle);
+  background: var(--gh-bg-1);
+  flex-shrink: 0;
+}
+.fp-sidebar__count {
+  font-size: var(--gh-text-xs);
+  font-family: var(--gh-font-mono);
+  color: var(--gh-text-4);
+}
+.fp-sidebar__refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  background: transparent;
+  border: 1px solid var(--gh-border);
+  border-radius: var(--gh-radius-sm);
+  font-family: var(--gh-font-sans);
+  font-size: var(--gh-text-xs);
+  color: var(--gh-text-2);
+  cursor: pointer;
+  transition: border-color var(--gh-duration-fast) var(--gh-ease);
+}
+.fp-sidebar__refresh:hover {
+  border-color: var(--gh-border-strong);
+  color: var(--gh-text-1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fp-cat__chevron,
+  .fp-cat__loading,
+  .fp-item,
+  .fp-item__menu-trigger {
+    transition: none;
+    animation: none;
+  }
 }
 </style>
