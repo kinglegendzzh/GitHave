@@ -1,0 +1,243 @@
+/* ============================================================
+ * GitHave Design Tokens
+ * OKLCH color system · Geist typography · 4pt spacing · 3-tier radius
+ * Light-first theme with dark mode overrides
+ * ============================================================ */
+
+:root {
+  /* === COLOR SYSTEM (OKLCH, brand-tinted neutrals) ===
+   * Brand hue: 250 (precise blue, dev-tool feel)
+   * Neutrals tinted at chroma 0.005–0.01 toward hue 250
+   */
+
+  /* --- Brand --- */
+  --gh-brand: oklch(55% 0.18 250);
+  --gh-brand-hover: oklch(60% 0.20 250);
+  --gh-brand-active: oklch(50% 0.16 250);
+  --gh-brand-subtle: oklch(95% 0.03 250);
+  --gh-brand-muted: oklch(88% 0.05 250);
+
+  /* --- Semantic states --- */
+  --gh-success: oklch(62% 0.17 150);
+  --gh-success-subtle: oklch(95% 0.03 150);
+  --gh-warning: oklch(75% 0.15 80);
+  --gh-warning-subtle: oklch(95% 0.04 80);
+  --gh-error: oklch(58% 0.22 25);
+  --gh-error-subtle: oklch(95% 0.03 25);
+  --gh-info: oklch(60% 0.12 250);
+  --gh-info-subtle: oklch(95% 0.02 250);
+
+  /* --- Surfaces (Light) --- */
+  --gh-bg-0: oklch(99% 0.005 250);       /* app background */
+  --gh-bg-1: oklch(97% 0.007 250);       /* card / panel */
+  --gh-bg-2: oklch(94% 0.01 250);        /* hover / input bg */
+  --gh-bg-3: oklch(91% 0.012 250);       /* active / pressed bg */
+
+  /* --- Borders (Light) --- */
+  --gh-border: oklch(88% 0.01 250);
+  --gh-border-subtle: oklch(92% 0.008 250);
+  --gh-border-strong: oklch(78% 0.012 250);
+
+  /* --- Text (Light) --- */
+  --gh-text-1: oklch(18% 0.01 250);      /* headings */
+  --gh-text-2: oklch(38% 0.01 250);      /* body */
+  --gh-text-3: oklch(55% 0.008 250);     /* secondary / captions */
+  --gh-text-4: oklch(68% 0.005 250);     /* placeholder / disabled */
+
+  /* --- Overlay --- */
+  --gh-overlay: oklch(0% 0 0 / 0.4);
+
+  /* === TYPOGRAPHY ===
+   * Font: Geist Sans (body) + Geist Mono (code/data)
+   * Scale: 5 levels, ~1.25 ratio, fixed rem
+   */
+  --gh-font-sans: 'Geist', 'Geist Sans', system-ui, -apple-system, sans-serif;
+  --gh-font-mono: 'Geist Mono', 'SF Mono', 'Cascadia Code', 'Fira Code', monospace;
+
+  --gh-text-xs: 0.75rem;     /* 12px — captions, timestamps */
+  --gh-text-sm: 0.875rem;    /* 14px — secondary text, labels */
+  --gh-text-base: 1rem;      /* 16px — body text */
+  --gh-text-lg: 1.25rem;     /* 20px — subheadings */
+  --gh-text-xl: 1.5rem;      /* 24px — section headings */
+  --gh-text-2xl: 2rem;       /* 32px — page titles (hero) */
+
+  /* Line heights */
+  --gh-leading-tight: 1.2;
+  --gh-leading-snug: 1.4;
+  --gh-leading-normal: 1.6;
+
+  /* Font weights */
+  --gh-weight-normal: 400;
+  --gh-weight-medium: 500;
+  --gh-weight-semibold: 600;
+
+  /* === SPACING (4pt base scale) === */
+  --gh-space-1: 4px;
+  --gh-space-2: 8px;
+  --gh-space-3: 12px;
+  --gh-space-4: 16px;
+  --gh-space-5: 20px;
+  --gh-space-6: 24px;
+  --gh-space-8: 32px;
+  --gh-space-10: 40px;
+  --gh-space-12: 48px;
+  --gh-space-16: 64px;
+  --gh-space-24: 96px;
+
+  /* === RADIUS (3 tiers + full) === */
+  --gh-radius-sm: 4px;
+  --gh-radius-md: 6px;
+  --gh-radius-lg: 8px;
+  --gh-radius-full: 9999px;
+
+  /* === MOTION ===
+   * Exponential ease-out curves — natural deceleration.
+   * NEVER use bounce or elastic.
+   */
+  --gh-ease: cubic-bezier(0.25, 1, 0.5, 1);        /* ease-out-quart */
+  --gh-ease-snappy: cubic-bezier(0.22, 1, 0.36, 1); /* ease-out-quint */
+  --gh-ease-smooth: cubic-bezier(0.16, 1, 0.3, 1);  /* ease-out-expo */
+
+  --gh-duration-fast: 100ms;    /* instant feedback: button press, toggle */
+  --gh-duration-normal: 200ms;  /* state change: hover, menu open */
+  --gh-duration-slow: 400ms;    /* layout change: accordion, modal */
+  --gh-duration-entrance: 600ms;/* entrance animation: page load */
+
+  /* === SHADOWS (subtle, tinted) === */
+  --gh-shadow-sm: 0 1px 2px oklch(18% 0.01 250 / 0.06);
+  --gh-shadow-md: 0 2px 8px oklch(18% 0.01 250 / 0.08),
+                  0 1px 3px oklch(18% 0.01 250 / 0.04);
+  --gh-shadow-lg: 0 8px 24px oklch(18% 0.01 250 / 0.1),
+                  0 2px 8px oklch(18% 0.01 250 / 0.06);
+  --gh-shadow-xl: 0 16px 48px oklch(18% 0.01 250 / 0.12),
+                  0 4px 12px oklch(18% 0.01 250 / 0.06);
+
+  /* === Z-INDEX SCALE ===
+   * Semantic layers — never use raw numbers.
+   */
+  --gh-z-dropdown: 100;
+  --gh-z-sticky: 150;
+  --gh-z-drawer: 200;
+  --gh-z-toolbar: 250;
+  --gh-z-modal-backdrop: 300;
+  --gh-z-modal: 350;
+  --gh-z-toast: 400;
+  --gh-z-tooltip: 500;
+
+  /* === IDE COMPONENT TOKENS ===
+   * FileBrowser / code editor panel system
+   */
+  --gh-ide-toolbar-h: 40px;
+  --gh-ide-tab-h: 32px;
+  --gh-ide-sidebar-min: 200px;
+  --gh-ide-sidebar-max: 400px;
+  --gh-ide-resizer-w: 4px;
+  --gh-ide-panel-bg: var(--gh-bg-1);
+  --gh-ide-panel-border: var(--gh-border-subtle);
+
+  /* Function card states */
+  --gh-ide-fn-bg: var(--gh-bg-0);
+  --gh-ide-fn-bg-hover: var(--gh-bg-2);
+  --gh-ide-fn-bg-active: var(--gh-bg-3);
+  --gh-ide-fn-border: var(--gh-border);
+  --gh-ide-fn-border-hover: var(--gh-border-strong);
+
+  /* Complexity heatmap palette */
+  --gh-ide-fn-complexity-low: oklch(68% 0.16 150);
+  --gh-ide-fn-complexity-mid: oklch(72% 0.14 80);
+  --gh-ide-fn-complexity-high: oklch(58% 0.20 25);
+  --gh-ide-fn-complexity-critical: oklch(50% 0.24 15);
+
+  /* Tooltip / popover */
+  --gh-ide-tooltip-bg: var(--gh-bg-1);
+  --gh-ide-tooltip-border: var(--gh-border);
+  --gh-ide-tooltip-shadow: var(--gh-shadow-lg);
+
+  /* Context menu */
+  --gh-ide-ctx-bg: var(--gh-bg-1);
+  --gh-ide-ctx-hover: var(--gh-bg-2);
+  --gh-ide-ctx-border: var(--gh-border-subtle);
+  --gh-ide-ctx-shadow: var(--gh-shadow-xl);
+
+  /* === GRAPH (ModuleGraphs / SpaceLens 共用) ===
+   * D3 力导向图、旭日图、文件类型分布的色板。
+   * 节点用单色相 hue=250 brand 系列梯度（spec-001 决策项 2）。
+   * 6 阶亮度从 75% 到 25%，覆盖深浅节点。
+   */
+  --gh-graph-bg: var(--gh-bg-1);
+  --gh-graph-edge: oklch(75% 0.012 250 / 0.4);
+  --gh-graph-edge-strong: oklch(60% 0.02 250 / 0.7);
+  --gh-graph-label: var(--gh-text-2);
+  --gh-graph-label-secondary: var(--gh-text-4);
+
+  --gh-graph-node-1: oklch(75% 0.10 250);   /* 浅 */
+  --gh-graph-node-2: oklch(65% 0.13 250);
+  --gh-graph-node-3: oklch(55% 0.16 250);
+  --gh-graph-node-4: oklch(45% 0.18 250);
+  --gh-graph-node-5: oklch(35% 0.16 250);
+  --gh-graph-node-6: oklch(25% 0.12 250);   /* 深 */
+
+  --gh-graph-selected: var(--gh-brand);
+  --gh-graph-hover-ring: oklch(55% 0.18 250 / 0.35);
+}
+
+
+/* === DARK THEME ===
+ * Applied via Vuetify's .v-theme--dark class or data attribute.
+ * Overrides surface, border, and text tokens.
+ */
+.v-theme--dark,
+[data-theme="dark"] {
+  --gh-bg-0: oklch(12% 0.008 250);
+  --gh-bg-1: oklch(16% 0.01 250);
+  --gh-bg-2: oklch(20% 0.012 250);
+  --gh-bg-3: oklch(24% 0.015 250);
+
+  --gh-border: oklch(28% 0.01 250);
+  --gh-border-subtle: oklch(22% 0.008 250);
+  --gh-border-strong: oklch(38% 0.012 250);
+
+  --gh-text-1: oklch(93% 0.005 250);
+  --gh-text-2: oklch(75% 0.008 250);
+  --gh-text-3: oklch(58% 0.005 250);
+  --gh-text-4: oklch(42% 0.005 250);
+
+  --gh-brand-subtle: oklch(22% 0.04 250);
+  --gh-brand-muted: oklch(28% 0.06 250);
+
+  --gh-success-subtle: oklch(18% 0.04 150);
+  --gh-warning-subtle: oklch(20% 0.04 80);
+  --gh-error-subtle: oklch(18% 0.04 25);
+  --gh-info-subtle: oklch(18% 0.03 250);
+
+  --gh-overlay: oklch(0% 0 0 / 0.6);
+
+  /* Dark shadows need more opacity */
+  --gh-shadow-sm: 0 1px 2px oklch(0% 0 0 / 0.2);
+  --gh-shadow-md: 0 2px 8px oklch(0% 0 0 / 0.25),
+                  0 1px 3px oklch(0% 0 0 / 0.15);
+  --gh-shadow-lg: 0 8px 24px oklch(0% 0 0 / 0.3),
+                  0 2px 8px oklch(0% 0 0 / 0.2);
+  --gh-shadow-xl: 0 16px 48px oklch(0% 0 0 / 0.4),
+                  0 4px 12px oklch(0% 0 0 / 0.2);
+
+  /* === GRAPH (DARK) ===
+   * 暗色主题下节点用反向亮度梯度（深底浅节点），保证图与背景对比度。
+   * edge 和 label 同步亮化。
+   */
+  --gh-graph-bg: var(--gh-bg-1);
+  --gh-graph-edge: oklch(45% 0.015 250 / 0.5);
+  --gh-graph-edge-strong: oklch(60% 0.025 250 / 0.85);
+  --gh-graph-label: var(--gh-text-2);
+  --gh-graph-label-secondary: var(--gh-text-4);
+
+  --gh-graph-node-1: oklch(82% 0.08 250);   /* 浅 - 暗色下更亮 */
+  --gh-graph-node-2: oklch(72% 0.11 250);
+  --gh-graph-node-3: oklch(62% 0.14 250);
+  --gh-graph-node-4: oklch(52% 0.16 250);
+  --gh-graph-node-5: oklch(42% 0.14 250);
+  --gh-graph-node-6: oklch(34% 0.10 250);   /* 深 - 暗色下避免黑成一团 */
+
+  --gh-graph-selected: oklch(72% 0.20 250);  /* dark mode brand 更亮 */
+  --gh-graph-hover-ring: oklch(72% 0.20 250 / 0.4);
+}
