@@ -402,8 +402,10 @@ function onResizeDblClick() {
 .fp-sidebar {
   position: relative;
   flex-shrink: 0;
+  height: 100%; /* 占满 .fp-page 的 flex row 行高 */
   display: flex;
   flex-direction: column;
+  min-height: 0;
   background: var(--gh-bg-1);
   border-right: 1px solid var(--gh-border-subtle);
   font-family: var(--gh-font-sans);

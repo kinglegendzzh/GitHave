@@ -2221,11 +2221,14 @@ export default {
  * spec-003 T16 + 优化轮：文件枢纽 Master-Detail 布局
  * 父容器全屏铺满，左栏可拖拽 resize
  * ============================================================ */
+/* 给定明确 viewport 高度，保证 flex chain 不坍缩。
+   祖先 v-main / router-view 高度不可控，直接用 calc(100vh - 主应用 chrome) 兜底。 */
 .fp-root {
   width: 100%;
-  height: 100%;
+  height: calc(100vh - 64px);
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 .fp-root .research-container {
   flex: 1;
@@ -2241,7 +2244,6 @@ export default {
 .fp-page {
   display: flex;
   flex: 1;
-  height: 100%;
   width: 100%;
   background: var(--gh-bg-0);
   border-top: 1px solid var(--gh-border-subtle);
