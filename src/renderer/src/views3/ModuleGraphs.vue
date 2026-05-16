@@ -52,9 +52,15 @@
       @jump-to-finder="onJumpToFinder"
     />
 
-    <!-- TODO(spec-001 T13): MgQuickNav 替换原 nav-dialog 浮层
-         当前阶段：openNavDialog/closeNavDialog/navResults 等仍维护数据，
-         快速导航按钮已 emit 'open-quick-nav' → 父接住但暂无浮层显示。 -->
+    <!-- spec-001 T13：MgQuickNav 接管快速导航浮层 -->
+    <MgQuickNav
+      :open="navDialog"
+      :query="navQuery"
+      :results="navResults"
+      @update:open="navDialog = $event"
+      @update:query="onNavQueryUpdate"
+      @select="handleNavSelect"
+    />
   </div>
 </template>
 
@@ -79,6 +85,7 @@ import MarkdownIt from 'markdown-it'
 import MgToolbar from '../components/ModuleGraphs/MgToolbar.vue'
 import MgViewTabs from '../components/ModuleGraphs/MgViewTabs.vue'
 import MgNodeSheet from '../components/ModuleGraphs/MgNodeSheet.vue'
+import MgQuickNav from '../components/ModuleGraphs/MgQuickNav.vue'
 
 defineOptions({ name: 'ModuleGraphs' })
 
@@ -2013,14 +2020,13 @@ const navResults = computed(() => {
 
 function openNavDialog() {
   navDialog.value = true
-  navResults.value = []
-  // 自动聚焦搜索框
-  setTimeout(() => {
-    if (navDialog.value) {
-      const searchInput = document.querySelector('.nav-search-input')
-      if (searchInput) searchInput.focus()
-    }
-  }, 100)
+  // navResults 现在是 computed（响应 navQuery），无需手动重置
+  // 焦点由 MgQuickNav 内部 watch open → nextTick → inputEl.focus() 处理
+}
+
+// spec-001 T13：MgQuickNav 输入更新适配器
+function onNavQueryUpdate(v) {
+  navQuery.value = v
 }
 
 // 从路径中提取节点名称
