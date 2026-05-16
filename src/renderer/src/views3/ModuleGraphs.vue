@@ -65,10 +65,10 @@
 </template>
 
 <script setup>
-// element-plus 图标 Document/Folder/InfoFilled 在 <script setup> 下随 import 自动注册
-import { ref, onMounted, onBeforeUnmount, onActivated, watch, nextTick, computed } from 'vue'
+// spec-001 T17 清理：移除 Document/Folder/InfoFilled（element-plus 图标已迁至 MgViewTabs 内）
+// 移除 nextTick（重构后未使用）
+import { ref, onMounted, onBeforeUnmount, onActivated, watch, computed } from 'vue'
 import * as d3 from 'd3'
-import { Document, Folder, InfoFilled } from '@element-plus/icons-vue'
 import {
   getModuleGraphs,
   updateModuleGraphs,
@@ -162,18 +162,9 @@ const snackbar = ref({
   timeout: 3000
 })
 
-// 定义 dialog 状态
-const dialog = ref({
-  show: false,
-  title: '',
-  message: '',
-  confirmText: '确定',
-  cancelText: '取消',
-  resolvePromise: null,
-  rejectPromise: null,
-  type: 'info', // info, warning, error
-  persistent: true
-})
+// spec-001 T17 清理：dialog ref + showConfirmDialog + 3 handlers 已删
+// 原确认对话框走 v-dialog（T04 已删），无消费方，整块清理。
+// 若将来需要类似交互，建议接入全局 toast 或新 sheet 组件。
 
 // 分析进度状态
 const analysisProgress = ref({
@@ -193,45 +184,6 @@ const showMessage = (text, type = 'success', timeout = 8000) => {
   snackbar.value.color = type
   snackbar.value.timeout = timeout
   snackbar.value.show = true
-}
-
-// 显示确认对话框的函数
-const showConfirmDialog = (message, title = '确认', options = {}) => {
-  return new Promise((resolve, reject) => {
-    dialog.value.title = title
-    dialog.value.message = message
-    dialog.value.confirmText = options.confirmButtonText || '确定'
-    dialog.value.stopText = options.stopButtonText || '停止'
-    dialog.value.cancelText = options.cancelButtonText || '取消'
-    dialog.value.type = options.type || 'info'
-    dialog.value.resolvePromise = resolve
-    dialog.value.rejectPromise = reject
-    dialog.value.show = true
-  })
-}
-
-// 确认对话框
-const confirmDialog = () => {
-  dialog.value.show = false
-  if (dialog.value.resolvePromise) {
-    dialog.value.resolvePromise(true)
-  }
-}
-
-// 取消对话框
-const cancelDialog = () => {
-  dialog.value.show = false
-  if (dialog.value.rejectPromise) {
-    dialog.value.rejectPromise(new Error('用户取消'))
-  }
-}
-const stopDialog = async () => {
-  dialog.value.show = false
-  await resetModuleGraphs(projectDir.value)
-  showMessage('已停止分析')
-  if (dialog.value.rejectPromise) {
-    dialog.value.rejectPromise(new Error('用户停止'))
-  }
 }
 
 // 显示目录详情
@@ -373,23 +325,8 @@ const omit = (text, maxLength) => {
   return text.length > maxLength ? text.substring(0, maxLength) + '...' : text
 }
 
-// 查询路径建议
-const queryPathSuggestions = (items, query) => {
-  if (!query) return items
-  const lowerCaseQuery = query.toLowerCase()
-  return items.filter(
-    (item) =>
-      item.value.toLowerCase().includes(lowerCaseQuery) ||
-      item.title.toLowerCase().includes(lowerCaseQuery)
-  )
-}
-
-// 处理路径选择
-const handlePathSelect = (item) => {
-  if (item && item.value) {
-    projectDir.value = item.value
-  }
-}
+// spec-001 T17 清理：queryPathSuggestions / handlePathSelect 已删
+// 前者被 MgToolbar 内置 filteredRepos computed 替代；后者被 onToolbarSelect 替代
 
 // MgToolbar 适配层：projectDir 是字符串路径，MgToolbar 需要 { title, value } 对象
 // spec-001 T07
@@ -2074,43 +2011,10 @@ function onNavQueryUpdate(v) {
   navQuery.value = v
 }
 
-// 从路径中提取节点名称
-function getNodeName(path) {
-  if (!path) return '未命名'
-  // 从路径中提取最后一个部分作为名称
-  const parts = path.split('/')
-  return parts[parts.length - 1] || path
-}
+// spec-001 T17 清理：getNodeName / updateNavResults / closeNavDialog 已删
+// 现在 navResults 是 computed（基于 navQuery 自动重算），MgQuickNav 内部
+// 用 nodeLabel(item) 处理名称提取，close 走 emit('update:open', false)
 
-// 更新搜索结果
-function updateNavResults() {
-  if (!navQuery.value.trim()) {
-    navResults.value = []
-    return
-  }
-  const query = navQuery.value.toLowerCase()
-  // 从网络图数据中筛选匹配的节点
-  if (graphData.value?.network?.nodes) {
-    navResults.value = graphData.value.network.nodes
-      .filter((node) => {
-        const id = (node.id || '').toLowerCase()
-        const name = (node.name || '').toLowerCase()
-        const path = (node.path || '').toLowerCase()
-        return (
-          id.includes(query) ||
-          name.includes(query) ||
-          path.includes(query) ||
-          query.includes(id) ||
-          query.includes(name) ||
-          query.includes(path)
-        )
-      })
-      .slice(0, 20) // 限制结果数量
-  }
-}
-function closeNavDialog() {
-  navDialog.value = false
-}
 function handleNavSelect(node) {
   // closeNavDialog()
   console.log('handleNavSelect', node)
