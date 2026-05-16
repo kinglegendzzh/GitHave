@@ -1,28 +1,8 @@
 <template>
   <div class="module-graphs-container">
-    <!-- 通知消息 Snackbar -->
-    <v-snackbar v-model="snackbar.show" :color="snackbar.color" :timeout="snackbar.timeout">
-      {{ snackbar.text }}
-      <template #actions>
-        <v-btn variant="text" @click="snackbar.show = false">关闭</v-btn>
-      </template>
-    </v-snackbar>
-
-    <!-- 确认对话框 Dialog -->
-    <v-dialog v-model="dialog.show" max-width="500px" persistent>
-      <v-card>
-        <v-card-title>{{ dialog.title }}</v-card-title>
-        <v-card-text>{{ dialog.message }}</v-card-text>
-        <v-card-actions>
-          <v-spacer></v-spacer>
-          <v-btn color="error" variant="text" @click="cancelDialog">{{ dialog.cancelText }}</v-btn>
-          <v-btn color="warning" variant="text" @click="stopDialog">{{ dialog.stopText }}</v-btn>
-          <v-btn color="primary" variant="text" @click="confirmDialog">{{
-            dialog.confirmText
-          }}</v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+    <!-- TODO(spec-001 T05+): MgToolbar 替换以下 header-section -->
+    <!-- TODO(spec-001 T11): MgNodeSheet 替换原 v-dialog 详情面板 -->
+    <!-- TODO(spec-001 T05+): 全局 toast 替换原 v-snackbar / 确认 v-dialog -->
     <div class="header-section">
       <div class="project-selector">
         <v-autocomplete
@@ -310,128 +290,12 @@
       </el-tab-pane>
     </el-tabs>
 
-    <!-- 目录详情弹窗 -->
-    <el-dialog
-      v-model="directoryDialogVisible"
-      :title="selectedDirectory?.name || projectDir"
-      width="80%"
-      destroy-on-close
-    >
-      <div v-if="selectedDirectory" class="directory-details">
-        <el-descriptions :title="selectedDirectory.path" :column="1" border>
-          <el-descriptions-item label="类型">
-            {{ selectedDirectory.type === 'directory' ? '目录' : '文件' }}
-          </el-descriptions-item>
-          <el-descriptions-item v-if="selectedDirectory.description" label="AI分析摘要">
-            <div
-              class="markdown-content"
-              style="word-break: break-all; padding-left: 10px; padding-right: 10px"
-              v-html="computedMarkdown"
-            />
-          </el-descriptions-item>
-          <el-descriptions-item
-            v-if="selectedDirectory.functionCount !== undefined"
-            label="索引函数数量"
-          >
-            {{ selectedDirectory.functionCount || 0 }}
-          </el-descriptions-item>
-          <el-descriptions-item
-            v-if="selectedDirectory.fileCount !== undefined"
-            label="索引文件数量"
-          >
-            {{ selectedDirectory.fileCount }}
-          </el-descriptions-item>
-          <el-descriptions-item v-if="selectedDirectory.size" label="大小">
-            {{ selectedDirectory.size }}
-          </el-descriptions-item>
-        </el-descriptions>
-
-        <!-- 模块信息标签页 -->
-        <el-tabs v-if="selectedDirectory.type === 'directory'" class="detail-tabs">
-          <!-- 子目录/文件标签页 -->
-          <el-tab-pane v-if="selectedDirectoryChildren.length > 0" label="子项">
-            <el-tree
-              :data="selectedDirectoryChildren"
-              node-key="id"
-              :props="{ children: 'children', label: 'name' }"
-              :default-expanded-keys="selectedDirectory.id ? [selectedDirectory.id] : []"
-              :expand-on-click-node="true"
-            >
-              <template #default="{ data }">
-                <div class="custom-tree-node">
-                  <el-icon v-if="data.type === 'directory'"><Folder /></el-icon>
-                  <el-icon v-else><Document /></el-icon>
-                  <span>{{ data.name }}</span>
-                  <span class="node-info">
-                    <el-tag size="small" :type="data.type === 'directory' ? 'primary' : 'info'">
-                      {{ data.type === 'directory' ? '目录' : '文件' }}
-                    </el-tag>
-                    <span v-if="data.type === 'directory'" class="children-count">
-                      {{ data.children?.length || 0 }} 个子项
-                    </span>
-                    <span v-if="data.size" class="size-info">{{ data.size }}</span>
-                  </span>
-                </div>
-              </template>
-            </el-tree>
-          </el-tab-pane>
-
-          <!-- 模块信息标签页 -->
-          <el-tab-pane v-if="selectedModules && selectedModules.length > 0" label="模块信息">
-            <el-table :data="selectedModules" style="width: 100%" border>
-              <el-table-column prop="name" label="名称" width="150" />
-              <el-table-column prop="type" label="类型" width="100" />
-              <el-table-column prop="path" label="路径" />
-              <el-table-column prop="function_count" label="索引函数数量" width="100" />
-              <el-table-column prop="file_count" label="索引文件数量" width="100" />
-              <el-table-column prop="description" label="AI分析摘要" show-overflow-tooltip />
-              <el-table-column prop="updated_at" label="更新时间" width="180" />
-            </el-table>
-          </el-tab-pane>
-
-          <!-- 函数信息标签页 -->
-          <el-tab-pane
-            v-if="
-              selectedDirectory.type === 'file' && selectedFunctions && selectedFunctions.length > 0
-            "
-            label="函数信息"
-          >
-            <el-table :data="selectedFunctions" style="width: 100%" border>
-              <el-table-column prop="name" label="函数名" width="150" />
-              <el-table-column prop="package" label="包名" width="120" />
-              <el-table-column prop="file" label="文件" show-overflow-tooltip />
-              <el-table-column label="行号">
-                <template #default="{ row }">{{ row.start_line }} - {{ row.end_line }}</template>
-              </el-table-column>
-              <el-table-column prop="description" label="AI分析摘要" show-overflow-tooltip />
-            </el-table>
-          </el-tab-pane>
-        </el-tabs>
-
-        <!-- 文件函数信息 (当选中的是文件时) -->
-        <el-tabs
-          v-if="
-            selectedDirectory.type === 'file' && selectedFunctions && selectedFunctions.length > 0
-          "
-          class="detail-tabs"
-        >
-          <el-tab-pane label="函数信息">
-            <el-table :data="selectedFunctions" style="width: 100%" border>
-              <el-table-column prop="name" label="函数名" />
-              <el-table-column label="行号">
-                <template #default="{ row }">{{ row.start_line }} - {{ row.end_line }}</template>
-              </el-table-column>
-              <el-table-column prop="description" label="AI分析摘要" show-overflow-tooltip />
-            </el-table>
-          </el-tab-pane>
-        </el-tabs>
-      </div>
-      <template #footer>
-        <span class="dialog-footer">
-          <el-button @click="directoryDialogVisible = false">关闭</el-button>
-        </span>
-      </template>
-    </el-dialog>
+    <!-- TODO(spec-001 T11-T12): MgNodeSheet 替换以下原 el-dialog 详情弹窗
+         原弹窗包含：directory-details + el-descriptions + el-tree（子项） +
+                    el-table（模块信息 / 函数信息）。子组件落地时按相同字段渲染。
+         当前阶段：相关 ref (directoryDialogVisible / selectedDirectory /
+                  selectedDirectoryChildren / selectedFunctions / selectedModules)
+                  仍由 showDirectoryDetails() 维护，仅 UI 暂时不可见。 -->
   </div>
 </template>
 
