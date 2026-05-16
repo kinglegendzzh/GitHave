@@ -138,12 +138,15 @@ function onClose() {
 .fp-toc__item {
   display: block;
   width: 100%;
-  padding: 6px var(--gh-space-2);
+  /* 加大高度避免文字被裁切：min-height + 行高 + 上下 padding */
+  min-height: 32px;
+  padding: 8px var(--gh-space-3);
   background: transparent;
   border: 0;
   border-radius: var(--gh-radius-sm);
   font-family: var(--gh-font-sans);
-  font-size: var(--gh-text-xs);
+  font-size: var(--gh-text-sm);
+  line-height: 1.4;
   color: var(--gh-text-2);
   text-align: left;
   white-space: nowrap;
@@ -170,11 +173,13 @@ function onClose() {
   color: var(--gh-text-1);
 }
 .fp-toc__item--level-2 {
-  padding-left: calc(var(--gh-space-2) + var(--gh-space-2));
+  padding-left: calc(var(--gh-space-3) + var(--gh-space-3));
 }
 .fp-toc__item--level-3 {
-  padding-left: calc(var(--gh-space-2) + var(--gh-space-4));
+  padding-left: calc(var(--gh-space-3) + var(--gh-space-5));
   color: var(--gh-text-3);
+  font-size: var(--gh-text-xs);
+  min-height: 28px;
 }
 
 @media (prefers-reduced-motion: reduce) {

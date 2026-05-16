@@ -1,8 +1,6 @@
 <template>
-  <v-container
-    class="mt-4"
-    style="display: block; width: 100%; max-width: 100%; padding: 0 16px"
-  >
+  <!-- spec-003 父容器：直接全宽 div，绕过 Vuetify v-container 的 max-width 限制 -->
+  <div class="fp-root">
     <div v-cloak class="research-container">
       <!-- 初始加载状态 -->
       <div v-if="initialLoad && !files.length" class="text-center my-8">
@@ -24,7 +22,7 @@
         <FpSidebar
           v-show="!isFullscreen"
           :categorized-files="categorizedFiles"
-          :expanded-categories="expandedCategories"
+          :expanded-category="expandedCategory"
           :active-file="activeReaderTab?.file || null"
           :search-query="sidebarSearchQuery"
           @update:search-query="sidebarSearchQuery = $event"
@@ -82,45 +80,44 @@
         </main>
       </div>
 
-
-        <!-- 重命名对话框 -->
-        <v-dialog v-model="renameDialog" max-width="500px">
-          <v-card>
-            <v-card-title class="d-flex align-center">
-              <v-icon left>mdi-pencil</v-icon>
-              <span>重命名文件</span>
-              <v-spacer></v-spacer>
-              <a-button type="text" @click="renameDialog = false">
-                <template #icon><CloseIcon /></template>
-              </a-button>
-            </v-card-title>
-            <v-divider></v-divider>
-            <v-card-text>
-              <div class="mb-4">
-                <div class="text-body-2 text-grey-darken-1 mb-2">当前文件名：</div>
-                <div class="text-body-1">{{ renameFile?.name }}</div>
-              </div>
-              <v-text-field
-                v-model="newFileName"
-                label="新文件名"
-                variant="outlined"
-                density="comfortable"
-                hide-details="auto"
-                :rules="[(v) => !!v || '文件名不能为空']"
-                @keyup.enter="handleRename"
-              ></v-text-field>
-            </v-card-text>
-            <v-card-actions>
-              <v-spacer></v-spacer>
-              <a-button @click="renameDialog = false"> 取消 </a-button>
-              <a-button type="primary" ghost :disabled="!newFileName" @click="handleRename">
-                确认重命名
-              </a-button>
-            </v-card-actions>
-          </v-card>
-        </v-dialog>
+      <!-- 重命名对话框 -->
+      <v-dialog v-model="renameDialog" max-width="500px">
+        <v-card>
+          <v-card-title class="d-flex align-center">
+            <v-icon left>mdi-pencil</v-icon>
+            <span>重命名文件</span>
+            <v-spacer></v-spacer>
+            <a-button type="text" @click="renameDialog = false">
+              <template #icon><CloseIcon /></template>
+            </a-button>
+          </v-card-title>
+          <v-divider></v-divider>
+          <v-card-text>
+            <div class="mb-4">
+              <div class="text-body-2 text-grey-darken-1 mb-2">当前文件名：</div>
+              <div class="text-body-1">{{ renameFile?.name }}</div>
+            </div>
+            <v-text-field
+              v-model="newFileName"
+              label="新文件名"
+              variant="outlined"
+              density="comfortable"
+              hide-details="auto"
+              :rules="[(v) => !!v || '文件名不能为空']"
+              @keyup.enter="handleRename"
+            ></v-text-field>
+          </v-card-text>
+          <v-card-actions>
+            <v-spacer></v-spacer>
+            <a-button @click="renameDialog = false"> 取消 </a-button>
+            <a-button type="primary" ghost :disabled="!newFileName" @click="handleRename">
+              确认重命名
+            </a-button>
+          </v-card-actions>
+        </v-card>
+      </v-dialog>
     </div>
-  </v-container>
+  </div>
 </template>
 
 <script>
@@ -301,7 +298,8 @@ export default {
       activeTabId: null, // 当前 active tab id
       // 左栏 sidebar 状态
       sidebarSearchQuery: '',
-      expandedCategories: ['codeReport'], // 默认展开第一组
+      // accordion 单展开模式：null = 全折叠；'codeReport' 等 = 当前展开
+      expandedCategory: 'codeReport',
       // 全屏 / TOC 状态
       isFullscreen: false,
       tocOpen: false,
@@ -1910,7 +1908,12 @@ export default {
                 console.warn('本地图片加载失败:', originalSrc, '最终路径:', imagePath)
               }
             } catch (error) {
-              console.error('处理本地图片时出错:', error, '原始路径:', img.getAttribute('data-original-src'))
+              console.error(
+                '处理本地图片时出错:',
+                error,
+                '原始路径:',
+                img.getAttribute('data-original-src')
+              )
               img.alt = `图片加载出错: ${img.getAttribute('data-original-src')}`
               img.classList.add('local-image-error')
             }
@@ -2158,14 +2161,9 @@ export default {
       }
     },
 
-    /** accordion 分组展开 / 折叠切换 */
+    /** accordion 单展开切换：当前展开的再点 → 折叠为 null；否则覆盖 */
     fpHandleCategoryToggle(category) {
-      const idx = this.expandedCategories.indexOf(category)
-      if (idx >= 0) {
-        this.expandedCategories.splice(idx, 1)
-      } else {
-        this.expandedCategories.push(category)
-      }
+      this.expandedCategory = this.expandedCategory === category ? null : category
     },
 
     /** TOC 抽取后由 FpMdReader 通知 */
@@ -2220,17 +2218,36 @@ export default {
 
 <style scoped>
 /* ============================================================
- * spec-003 T16 文件枢纽 Master-Detail 布局
+ * spec-003 T16 + 优化轮：文件枢纽 Master-Detail 布局
+ * 父容器全屏铺满，左栏可拖拽 resize
  * ============================================================ */
+.fp-root {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.fp-root .research-container {
+  flex: 1;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .fp-page {
   display: flex;
-  height: calc(100vh - 80px);  /* 减去主应用 navbar / tabs */
+  flex: 1;
+  height: 100%;
   width: 100%;
   background: var(--gh-bg-0);
-  border: 1px solid var(--gh-border-subtle);
-  border-radius: var(--gh-radius-md);
+  border-top: 1px solid var(--gh-border-subtle);
   overflow: hidden;
   font-family: var(--gh-font-sans);
+  min-height: 0;
 }
 
 .fp-main {
