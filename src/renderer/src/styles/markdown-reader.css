@@ -308,12 +308,26 @@
   color: oklch(72% 0.18 350);
 }
 
-/* ── 表格 ──────────────────────────────────── */
+/* ============================================================
+ * 表格 — 平衡「内容换行」与「单行最大字符」
+ *
+ * 设计目标（解决单元格大量文字时排版崩溃）：
+ * 1. 单元格 max-width 用 clamp() — 大屏宽容、小屏收紧
+ * 2. word-break + overflow-wrap 处理长 URL / 长英文 / 中文连续字符
+ * 3. 表头允许换行（长表头不再 nowrap 撑爆全列）
+ * 4. 第一列加 emphasis 但仍可换行（key/name 列符合直觉）
+ * 5. 行内 code 用 break-all 防独霸单元格
+ * 6. tabular-nums 让数字等宽对齐
+ * 7. line-height 1.55 比正文略紧，符合表格密度
+ * ============================================================ */
 .fp-md table {
   border-collapse: collapse;
   width: 100%;
+  max-width: 100%;
   margin: 16px 0;
   font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  table-layout: auto;
   overflow: hidden;
   border-radius: var(--gh-radius-md);
   border: 1px solid var(--gh-border-subtle);
@@ -323,20 +337,67 @@
   background: var(--gh-md-table-header-bg);
 }
 
+/* 单元格公共参数：允许换行 + 任意处可断 + 等宽数字 */
+.fp-md th,
+.fp-md td {
+  padding: 10px 14px;
+  vertical-align: top;
+  line-height: 1.55;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
 .fp-md th {
-  padding: 10px 12px;
   text-align: left;
   font-weight: var(--gh-weight-semibold);
   color: var(--gh-text-1);
   border-bottom: 1px solid var(--gh-border);
-  white-space: nowrap;
+  /* 表头允许换行（短表头自然 1 行，长表头自动 wrap） */
+  white-space: normal;
+  min-width: 80px;
 }
 
 .fp-md td {
-  padding: 10px 12px;
   color: var(--gh-text-2);
   border-bottom: 1px solid var(--gh-border-subtle);
-  vertical-align: top;
+  /* 单元格最大宽度 clamp：
+     · 小窗 < ~500px → 160px 上限
+     · 中等窗 ~1000px → 32vw ≈ 320px
+     · 大屏 → 480px 上限 */
+  max-width: clamp(160px, 32vw, 480px);
+  min-width: 80px;
+}
+
+/* 第一列加 emphasis（通常是 key/name 列），约束更紧 */
+.fp-md tbody td:first-child {
+  font-weight: 500;
+  color: var(--gh-text-1);
+  max-width: clamp(120px, 20vw, 280px);
+}
+
+/* 单元格内行内 code：不允许独霸宽度 */
+.fp-md td code,
+.fp-md th code {
+  word-break: break-all;
+  white-space: normal;
+  font-size: 0.875em;
+}
+
+/* 单元格内链接：长 URL 任意位置断 */
+.fp-md td a,
+.fp-md th a {
+  word-break: break-all;
+}
+
+/* 单元格内列表更紧凑 */
+.fp-md td ul,
+.fp-md td ol {
+  margin: 0;
+  padding-left: 20px;
+}
+.fp-md td li {
+  margin-bottom: 2px;
 }
 
 .fp-md tbody tr:nth-child(even) {
@@ -351,7 +412,7 @@
   background: var(--gh-bg-2);
 }
 
-/* 表格容器（外层 wrapper 加 overflow 滚动） */
+/* 表格外层 wrapper（markdown-it 注入时） */
 .fp-md-table-wrap {
   margin: 16px 0;
   overflow-x: auto;

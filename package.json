@@ -51,7 +51,6 @@
     "chart.js": "^4.4.8",
     "chartjs-plugin-dragdata": "^2.3.1",
     "d3": "^7.9.0",
-    "docx-preview": "^0.3.7",
     "electron-devtools-installer": "^4.0.0",
     "electron-log": "^5.3.3",
     "electron-updater": "^6.3.9",
