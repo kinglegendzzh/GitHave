@@ -22,14 +22,18 @@
 | **C5** | `SlNodeSheet` 节点详情 sheet + 升 beta | `830272f` |
 | **C6** | `SlActionSheet`（6 种 kind 全实现）+ 7 个调色板预设 | `f454ef2` |
 | **C7** | Toast 通知系统 + 升 RC | `525d122` |
-| **C8** | cutover：`/space` → v2，`/space-legacy` → v1 | _本提交_ |
+| **C8** | cutover：`/space` → v2，`/space-legacy` → v1 | `2009758` |
+| **v2.1 polish** | arc 可见度 + autocomplete 仓库框 + 面包屑修位 + SlContextMenu + SlDirectoryList | `6a85f10` |
+| **v2.1 perf** | 扫描去 access + 并发限流 12 + rAF rebuild + hover 加强 (scale 1.05 + drop-shadow + raise) | `f5671f1` |
 
 ## 完成定义检查
 
 - [x] C1-C8 全部 ship
-- [x] `npm run lint` 在 v2 所有新建文件上 0 error 0 warning
+- [x] v2.1 polish + perf 增补完成
+- [x] `npm run lint` 在 v2 所有 15+ 新建文件上 0 error 0 warning
 - [x] v1 (`SpaceLens.vue`) 仅有一处必要改动（chip），整体功能保持
 - [x] v1 仍可在 `/space-legacy` 访问
+- [x] 大仓库扫描性能：每文件 IPC 减半 + 并发限流避免主进程过载
 
 ## 三个铁律达成
 
@@ -48,14 +52,14 @@
 
 ## 产出物清单
 
-### 新建文件（v2）
+### 新建文件（v2 + v2.1）
 
 ```
 src/renderer/src/
 ├── views3/
 │   └── SpaceLensV2.vue                    新建
 ├── components/SpaceLens/
-│   ├── SlToolbar.vue                       新建（覆盖 stub）
+│   ├── SlToolbar.vue                       新建（覆盖 stub，含 autocomplete）
 │   ├── SlSunburst.vue                      新建（覆盖 stub）
 │   ├── SlHoverBubble.vue                   新建（覆盖 stub）
 │   ├── SlBreadcrumb.vue                    新建（覆盖 stub）
@@ -64,14 +68,19 @@ src/renderer/src/
 │   ├── SlActionSheet.vue                   新建（覆盖 stub）
 │   ├── SlEmptyState.vue                    新建（增强版）
 │   ├── SlAlphaBanner.vue                   全新
-│   └── SlToast.vue                         全新
+│   ├── SlToast.vue                         全新
+│   ├── SlContextMenu.vue                   全新 (v2.1 polish)
+│   └── SlDirectoryList.vue                 全新 (v2.1 polish)
 ├── composables/
-│   └── useSpaceLens.js                     全新（450+ 行）
+│   └── useSpaceLens.js                     全新（含 contextMenu / toast / focusController）
 ├── utils/
-│   ├── sunburstScan.js                     全新（v1 算法抽出）
-│   ├── sunburstRender.js                   全新（D3 渲染）
-│   └── spaceLensPalette.js                 全新（7 个预设色卡）
+│   ├── sunburstScan.js                     全新（v1 算法抽出 + 并发限流）
+│   ├── sunburstRender.js                   全新（D3 渲染 + raise + dropShadow）
+│   ├── spaceLensPalette.js                 全新（7 个预设色卡）
+│   └── spaceLensContextMenu.js             全新 (v2.1 polish)
 ```
+
+总计：**17 个 v2 文件，~4760 LOC，0 lint error / warning**
 
 ### 修改的 v1 文件
 
