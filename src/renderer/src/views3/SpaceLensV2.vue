@@ -23,6 +23,7 @@ import SlSunburst from '../components/SpaceLens/SlSunburst.vue'
 import SlBreadcrumb from '../components/SpaceLens/SlBreadcrumb.vue'
 import SlHoverBubble from '../components/SpaceLens/SlHoverBubble.vue'
 import SlNodeSheet from '../components/SpaceLens/SlNodeSheet.vue'
+import SlActionSheet from '../components/SpaceLens/SlActionSheet.vue'
 import SlEmptyState from '../components/SpaceLens/SlEmptyState.vue'
 
 defineOptions({ name: 'SpaceLensV2' })
@@ -46,53 +47,7 @@ function onSunburstLeave() {
   hoverState.value.visible = false
 }
 
-// 未实现的 action sheet kind → 展示占位卡（C5-C7 接通后会被实际 sheet 替代）
-const PLACEHOLDER_KINDS = {
-  index: {
-    title: '🚧 构建索引',
-    hint: '这个功能将在 C7 cut 上线到 v2。当前请使用 v1 路径。',
-    deepLinkLabel: '在 v1 中打开'
-  },
-  finder: {
-    title: '🚧 代码视窗',
-    hint: '此入口的 v2 sheet 还在路线图里（C7）。',
-    deepLinkLabel: '在 v1 中打开'
-  },
-  architecture: {
-    title: '🚧 解释 / 生成流程图',
-    hint: '架构图 sheet 将于 C7 上线。',
-    deepLinkLabel: '在 v1 中打开'
-  },
-  report: {
-    title: '🚧 生成代码分析报告',
-    hint: '报告生成 sheet 将于 C7 上线。',
-    deepLinkLabel: '在 v1 中打开'
-  },
-  palette: {
-    title: '🎨 配色方案',
-    hint: '色卡选择 sheet 将于 C6 上线。',
-    deepLinkLabel: '在 v1 中打开'
-  },
-  weight: {
-    title: '⚙ 权重配置',
-    hint: '权重 sheet 将于 C6 上线。',
-    deepLinkLabel: '在 v1 中打开'
-  }
-}
-
-const placeholderConfig = computed(() => {
-  const k = store.activeSheet
-  if (!k) return null
-  const cfg = PLACEHOLDER_KINDS[k]
-  if (!cfg) return null
-  const lp = store.repoPath || ''
-  return {
-    ...cfg,
-    deepLink: lp
-      ? `/space/${encodeURIComponent(lp)}?ref=v2&action=${k}`
-      : `/space?ref=v2&action=${k}`
-  }
-})
+// C6: 所有 sheet kind 都路由到 SlActionSheet（不再有 placeholder）
 
 // 主舞台空状态：未数据
 const emptyConfig = computed(() => {
@@ -151,7 +106,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="sl-v2-page">
-    <SlAlphaBanner stage="beta" message="节点详情已就绪" />
+    <SlAlphaBanner stage="beta" message="所有 sheet 已就绪 · 调色板即点即用" />
     <SlToolbar />
     <SlFileTypeBar />
 
@@ -180,28 +135,8 @@ onBeforeUnmount(() => {
     <!-- 节点详情 sheet (C5) -->
     <SlNodeSheet />
 
-    <!-- C3-C6: 占位 sheet（未实现的 kind 渲染 SlEmptyState 逃生门）。
-         C5+ 会被真实 sheet 取代。-->
-    <div v-if="placeholderConfig" class="sl-v2-page__placeholder-sheet">
-      <div class="sl-v2-page__placeholder-backdrop" @click="store.closeSheet()"></div>
-      <div class="sl-v2-page__placeholder-panel">
-        <button
-          type="button"
-          class="sl-v2-page__placeholder-close"
-          aria-label="关闭"
-          @click="store.closeSheet()"
-        >
-          <i class="mdi mdi-close" aria-hidden="true"></i>
-        </button>
-        <SlEmptyState
-          :title="placeholderConfig.title"
-          :hint="placeholderConfig.hint"
-          :deep-link="placeholderConfig.deepLink"
-          :deep-link-label="placeholderConfig.deepLinkLabel"
-          icon="mdi-construction"
-        />
-      </div>
-    </div>
+    <!-- 通用 Action Sheet (C6-C7)：palette/weight/report/architecture/finder/index -->
+    <SlActionSheet />
   </div>
 </template>
 
@@ -234,69 +169,6 @@ onBeforeUnmount(() => {
   max-width: calc(100% - 32px);
 }
 
-/* C3 占位 sheet（C5+ 用真实 SlNodeSheet/SlActionSheet 取代） */
-.sl-v2-page__placeholder-sheet {
-  position: fixed;
-  inset: 0;
-  z-index: 8000;
-  display: flex;
-  justify-content: flex-end;
-}
-
-.sl-v2-page__placeholder-backdrop {
-  position: absolute;
-  inset: 0;
-  background-color: rgba(0, 0, 0, 0.3);
-  cursor: pointer;
-}
-
-.sl-v2-page__placeholder-panel {
-  position: relative;
-  width: 480px;
-  max-width: 90vw;
-  background-color: var(--gh-bg-0);
-  border-left: 1px solid var(--gh-border);
-  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.12);
-  display: flex;
-  flex-direction: column;
-  padding: var(--gh-space-6, 24px);
-  animation: sl-sheet-slide-in 220ms var(--gh-ease, ease) both;
-}
-
-@keyframes sl-sheet-slide-in {
-  from {
-    transform: translateX(100%);
-    opacity: 0.4;
-  }
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-
-.sl-v2-page__placeholder-close {
-  position: absolute;
-  top: var(--gh-space-3, 12px);
-  right: var(--gh-space-3, 12px);
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: transparent;
-  border: 1px solid var(--gh-border);
-  border-radius: 50%;
-  color: var(--gh-text-3);
-  cursor: pointer;
-  transition: all var(--gh-duration-fast, 120ms) var(--gh-ease, ease);
-}
-
-.sl-v2-page__placeholder-close:hover {
-  background-color: var(--gh-bg-2);
-  color: var(--gh-text-1);
-}
-
-.sl-v2-page__placeholder-close .mdi {
-  font-size: 16px;
-}
+/* C6 起 sheet 系统统一由 SlActionSheet / SlNodeSheet 处理，
+   原 placeholder sheet CSS 已移除 */
 </style>
