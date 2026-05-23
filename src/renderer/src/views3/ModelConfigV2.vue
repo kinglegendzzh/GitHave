@@ -5460,26 +5460,32 @@ onBeforeUnmount(() => {
   color: var(--gh-text-1) !important;
 }
 
+/* === v2 P3 layout 决战 ===
+ * 真因：MainLayout 全局规则 `:deep(.v-main) :deep(.v-container)`
+ *   强制了 height: calc(100vh - 60px); overflow-y: auto
+ *   把 mc-v2__body (本身是 v-container) 吃成固定高度。但它**前面**还有 sticky
+ *   header 占 ~120px → body 整体被推出视口下沿 ~120px → 最后一行内容被腰斩。
+ *
+ * 修复：mc-v2 做 flex column 撑满可用区，header flex:0，body flex:1 + 自己
+ *   滚动并显式覆盖 MainLayout 的强制高度。
+ */
 .mc-v2 {
   width: 100%;
-  /* v2 P2 fix: 不再强制 100vh，让父容器（MainLayout v-main）的滚动接管，
-     避免子内容被父级 overflow 截断 + 我们自己的 min-height: 100vh 叠加冲突 */
-  min-height: 100%;
+  height: calc(100vh - 60px); /* 跟 MainLayout 的 v-container 计算口径对齐 */
+  display: flex;
+  flex-direction: column;
+  overflow: hidden; /* 阻断外层滚动，让滚动只发生在 mc-v2__body */
   background-color: var(--gh-bg-0);
   color: var(--gh-text-1);
   font-family: var(--gh-font-sans, system-ui, sans-serif);
-  padding-bottom: 64px; /* 给底部留更多空间防止最后一张卡被截 */
 }
 
 .mc-v2__header {
-  position: sticky;
-  top: 0;
+  flex: 0 0 auto; /* 自然高度, 不参与剩余空间分配 */
   z-index: 50;
   padding: var(--gh-space-4, 16px) var(--gh-space-6, 24px) var(--gh-space-3, 12px);
   background-color: var(--gh-bg-1);
   border-bottom: 1px solid var(--gh-border-subtle);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
 }
 
 .mc-v2__header-row {
@@ -5605,7 +5611,16 @@ onBeforeUnmount(() => {
   line-height: 1.2;
 }
 
-.mc-v2__body {
+/* 关键覆盖：MainLayout 给所有 v-main 下的 v-container 强制了
+   height: calc(100vh - 60px) + overflow-y: auto。这里把 mc-v2__body 改成
+   flex:1 自适应高度，并自己内部滚动。!important 是必要的（同选择器特异性
+   下 MainLayout 的 :deep 嵌套 + !important-equivalent 优先级更高）。*/
+.mc-v2 .mc-v2__body {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow-y: auto !important;
   padding-top: var(--gh-space-4, 16px);
   padding-bottom: var(--gh-space-16, 64px);
 }
@@ -5614,6 +5629,8 @@ onBeforeUnmount(() => {
    v-bottom-navigation 占位）。v2 已彻底删除底部导航 → 重置成正常 padding。 */
 .mc-v2 :deep(.bottom-nav-padding) {
   padding-bottom: 16px !important;
+  height: auto !important;
+  overflow: visible !important;
 }
 
 @media (max-width: 640px) {
