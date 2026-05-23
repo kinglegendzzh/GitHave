@@ -60,6 +60,9 @@ const indexLabel = computed(() => {
   return '未索引'
 })
 
+// v2.7: AI 模块描述（来自 modules.current 或函数描述拼接）
+const aiDescription = computed(() => indexStatus.value?.aiDescription || '')
+
 const indexTone = computed(() => {
   const s = indexStatus.value
   if (!s || s.loading) return 'info'
@@ -110,9 +113,73 @@ function jumpToFinder() {
   close()
 }
 
-function jumpToIDE() {
+// v2.7: 替代之前的"router push /ide"，改用外部 IDE 协议唤起
+// shell.openExternal 接收 vscode://, idea:// 等系统协议，OS 路由到对应 app
+const EXTERNAL_IDES = [
+  {
+    id: 'vscode',
+    name: 'VS Code',
+    proto: 'vscode://file/',
+    bg: '#0078d4',
+    fg: '#ffffff',
+    glyph: 'V'
+  },
+  {
+    id: 'cursor',
+    name: 'Cursor',
+    proto: 'cursor://file/',
+    bg: '#000000',
+    fg: '#ffffff',
+    glyph: 'C'
+  },
+  {
+    id: 'idea',
+    name: 'IntelliJ IDEA',
+    proto: 'idea://open?file=',
+    bg: '#000000',
+    fg: '#ff318c',
+    glyph: 'IJ'
+  },
+  {
+    id: 'webstorm',
+    name: 'WebStorm',
+    proto: 'webstorm://open?file=',
+    bg: '#000000',
+    fg: '#00cdd7',
+    glyph: 'WS'
+  },
+  {
+    id: 'pycharm',
+    name: 'PyCharm',
+    proto: 'pycharm://open?file=',
+    bg: '#000000',
+    fg: '#21d789',
+    glyph: 'PC'
+  },
+  {
+    id: 'goland',
+    name: 'GoLand',
+    proto: 'goland://open?file=',
+    bg: '#000000',
+    fg: '#08c8e8',
+    glyph: 'GL'
+  }
+]
+
+function openInExternalIDE(ide) {
   if (!node.value?.path) return
-  router.push({ name: 'ide', params: { localPath: node.value.path } }).catch(() => {})
+  const url = `${ide.proto}${node.value.path}`
+  try {
+    if (window.electron?.shell?.openExternal) {
+      window.electron.shell.openExternal(url)
+      store.showToast?.(`已唤起 ${ide.name}`, 'info', 1500)
+    } else {
+      store.showToast?.('无法访问系统 shell', 'error', 2000)
+    }
+  } catch (err) {
+    console.warn('[openInExternalIDE] failed:', err)
+    store.showToast?.(`${ide.name} 未安装或协议未注册`, 'warning', 2500)
+  }
   close()
 }
 
@@ -233,6 +300,15 @@ function copyPath() {
               </div>
 
               <div v-else>
+                <!-- v2.7: AI 模块描述（高亮卡片，作为主体内容） -->
+                <div v-if="aiDescription" class="sl-ns__ai-card">
+                  <div class="sl-ns__ai-head">
+                    <i class="mdi mdi-creation" aria-hidden="true"></i>
+                    <span>AI 模块描述</span>
+                  </div>
+                  <p class="sl-ns__ai-body">{{ aiDescription }}</p>
+                </div>
+
                 <div class="sl-ns__index-meta">
                   <div class="sl-ns__index-cell">
                     <span class="sl-ns__index-num">{{ indexStatus.totalFunctions }}</span>
@@ -302,15 +378,36 @@ function copyPath() {
                   <i class="mdi mdi-folder-multiple-outline" aria-hidden="true"></i>
                   <span>从代码视窗打开</span>
                 </button>
-                <button type="button" class="sl-ns__action" @click="jumpToIDE">
-                  <i class="mdi mdi-code-braces" aria-hidden="true"></i>
-                  <span>在 IDE 中打开</span>
-                </button>
                 <button type="button" class="sl-ns__action" @click="copyPath">
                   <i class="mdi mdi-content-copy" aria-hidden="true"></i>
                   <span>复制路径</span>
                 </button>
               </div>
+            </section>
+
+            <!-- v2.7: 外部 IDE 一键唤起 -->
+            <section class="sl-ns__section">
+              <h3 class="sl-ns__section-title">用外部 IDE 打开</h3>
+              <div class="sl-ns__ides">
+                <button
+                  v-for="ide in EXTERNAL_IDES"
+                  :key="ide.id"
+                  type="button"
+                  class="sl-ns__ide-btn"
+                  :title="ide.name"
+                  :aria-label="`用 ${ide.name} 打开`"
+                  @click="openInExternalIDE(ide)"
+                >
+                  <span class="sl-ns__ide-icon" :style="{ backgroundColor: ide.bg, color: ide.fg }">
+                    {{ ide.glyph }}
+                  </span>
+                  <span class="sl-ns__ide-name">{{ ide.name }}</span>
+                </button>
+              </div>
+              <p class="sl-ns__ide-hint">
+                <i class="mdi mdi-information-outline" aria-hidden="true"></i>
+                需对应 IDE 已安装并注册了系统协议（macOS / Windows / Linux 通用）。
+              </p>
             </section>
           </div>
         </aside>
@@ -572,6 +669,38 @@ function copyPath() {
   font-size: 18px;
 }
 
+/* v2.7: AI 模块描述卡片（高亮渐变） */
+.sl-ns__ai-card {
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  background: linear-gradient(135deg, var(--gh-brand-subtle), var(--gh-bg-1));
+  border: 1px solid var(--gh-brand);
+  border-radius: var(--gh-radius-md, 8px);
+}
+
+.sl-ns__ai-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--gh-text-xs, 11px);
+  font-weight: var(--gh-weight-semibold, 600);
+  color: var(--gh-brand);
+  margin-bottom: 6px;
+}
+
+.sl-ns__ai-head .mdi {
+  font-size: 14px;
+}
+
+.sl-ns__ai-body {
+  margin: 0;
+  font-size: var(--gh-text-sm, 13px);
+  color: var(--gh-text-1);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 .sl-ns__index-meta {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -733,6 +862,76 @@ function copyPath() {
 
 .sl-ns__action--primary .mdi {
   color: inherit;
+}
+
+/* v2.7: 外部 IDE 按钮组 */
+.sl-ns__ides {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.sl-ns__ide-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background-color: transparent;
+  border: 1px solid var(--gh-border);
+  border-radius: var(--gh-radius-md, 8px);
+  color: var(--gh-text-1);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: var(--gh-text-xs, 11px);
+  text-align: left;
+  min-width: 0;
+  transition:
+    background-color var(--gh-duration-fast, 120ms) var(--gh-ease, ease),
+    border-color var(--gh-duration-fast, 120ms) var(--gh-ease, ease),
+    transform var(--gh-duration-fast, 120ms) var(--gh-ease, ease);
+}
+
+.sl-ns__ide-btn:hover {
+  background-color: var(--gh-bg-2);
+  border-color: var(--gh-border-strong);
+}
+
+.sl-ns__ide-btn:active {
+  transform: translateY(1px);
+}
+
+.sl-ns__ide-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  font-family: var(--gh-font-mono, monospace);
+  font-weight: var(--gh-weight-semibold, 600);
+  font-size: 12px;
+  letter-spacing: -0.02em;
+  flex-shrink: 0;
+}
+
+.sl-ns__ide-name {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sl-ns__ide-hint {
+  margin: 8px 0 0;
+  font-size: var(--gh-text-xs, 11px);
+  color: var(--gh-text-3);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sl-ns__ide-hint .mdi {
+  font-size: 13px;
 }
 
 /* 转场 */

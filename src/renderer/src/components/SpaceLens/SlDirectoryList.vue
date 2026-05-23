@@ -12,6 +12,8 @@
  */
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { RecycleScroller } from 'vue-virtual-scroller'
+import 'vue-virtual-scroller/dist/vue-virtual-scroller.css'
 import { useSpaceLens } from '../../composables/useSpaceLens.js'
 import { buildNodeContextMenuItems } from '../../utils/spaceLensContextMenu.js'
 import { getFileTypeIcon } from '../../utils/sunburstScan.js'
@@ -123,10 +125,15 @@ function onItemContextMenu(event, item) {
       </h3>
       <span class="sl-dl__count">{{ sortedItems.length }} 项</span>
     </header>
-    <ul class="sl-dl__list">
-      <li
-        v-for="item in sortedItems"
-        :key="item.path || item.name"
+    <!-- v2.7: 用 RecycleScroller 虚拟滚动，仓库一级目录上千项也不会撑大父容器 -->
+    <RecycleScroller
+      v-slot="{ item }"
+      class="sl-dl__list"
+      :items="sortedItems"
+      :item-size="48"
+      key-field="path"
+    >
+      <div
         class="sl-dl__item"
         @click="onItemClick(item)"
         @contextmenu="onItemContextMenu($event, item)"
@@ -150,8 +157,8 @@ function onItemContextMenu(event, item) {
         >
           <i class="mdi mdi-dots-vertical" aria-hidden="true"></i>
         </button>
-      </li>
-    </ul>
+      </div>
+    </RecycleScroller>
   </aside>
 </template>
 
@@ -162,6 +169,8 @@ function onItemContextMenu(event, item) {
   min-width: 240px;
   max-width: 360px;
   width: 30%;
+  height: 100%; /* v2.7: 显式 fill stage 高度 */
+  min-height: 0; /* 让内部 RecycleScroller flex: 1 可正确收缩 */
   border-left: 1px solid var(--gh-border-subtle);
   background-color: var(--gh-bg-1);
   overflow: hidden;
@@ -231,8 +240,7 @@ function onItemContextMenu(event, item) {
 
 .sl-dl__list {
   flex: 1;
-  list-style: none;
-  margin: 0;
+  min-height: 0; /* 关键：让 RecycleScroller 内部高度收敛 */
   padding: 4px;
   overflow-y: auto;
 }

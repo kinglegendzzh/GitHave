@@ -51,6 +51,28 @@ export function createSunburst({ svgEl, data, palette, callbacks = {} }) {
 
   const g = svg.append('g').attr('class', 'sl-sunburst-g')
 
+  // v2.7: 鼠标滚轮缩放 + 拖拽锚点（v1 同款）
+  const zoom = d3
+    .zoom()
+    .scaleExtent([0.4, 4])
+    .filter((event) => {
+      // 阻止右键触发 zoom；左键拖拽 / wheel 允许
+      if (event.type === 'mousedown' && event.button !== 0) return false
+      // wheel 永远允许；其它走默认 filter
+      return !event.ctrlKey || event.type === 'wheel'
+    })
+    .on('zoom', (event) => {
+      g.attr('transform', event.transform)
+    })
+
+  svg.call(zoom)
+
+  // 双击重置缩放
+  svg.on('dblclick.zoom', null) // 关闭 d3 默认 dblclick zoom
+  svg.on('dblclick', () => {
+    svg.transition().duration(300).call(zoom.transform, d3.zoomIdentity)
+  })
+
   // hierarchy + partition
   const root = d3
     .hierarchy(data)

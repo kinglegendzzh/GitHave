@@ -78,6 +78,34 @@ function createStore() {
       const totalFiles = data.total_file_count || 0
       const realFiles = data.real_file_count || 0
       const functionDetails = data.function_details || data.functions || []
+
+      // v2.7: 提取 AI 模块描述（参考 FileBrowser.loadFileAiDescription 同款）
+      let aiDescription = ''
+      if (data.modules?.current?.length > 0) {
+        aiDescription = data.modules.current[0].description || ''
+      }
+      // fallback: 从函数 description 拼摘要
+      if (!aiDescription && data.functions && typeof data.functions === 'object') {
+        const firstFnList = Array.isArray(data.functions)
+          ? data.functions
+          : Object.values(data.functions)[0]
+        if (firstFnList && firstFnList.length) {
+          const descs = firstFnList
+            .slice(0, 3)
+            .map((fn) => {
+              if (!fn.description) return ''
+              try {
+                const parsed = JSON.parse(fn.description)
+                return parsed.description || ''
+              } catch {
+                return fn.description
+              }
+            })
+            .filter((s) => s && s.trim())
+          if (descs.length) aiDescription = descs.join('；')
+        }
+      }
+
       const status = {
         loading: false,
         _fetched: true,
@@ -85,7 +113,9 @@ function createStore() {
         totalFunctions,
         totalFiles,
         realFiles,
-        functions: functionDetails
+        functions: functionDetails,
+        aiDescription,
+        modules: data.modules || null
       }
       indexStatusCache.value.set(fullPath, status)
       indexStatusCache.value = new Map(indexStatusCache.value)
@@ -293,11 +323,15 @@ function createStore() {
       const list = resp?.data?.list || resp?.data || []
       // v2.6: 保留 id（v1 用 selectedItem.id 作为 AnalysisReportModal 的
       // repoID，缺失会导致分析 API 调用失败）
+      // v2.7: 加 branch / description / repoUrl 给富下拉用
       repos.value = list.map((r) => ({
         id: r.id ?? r.ID ?? r.repo_id ?? null,
         title: r.name || r.title || r.value,
         value: r.local_path || r.value || r.path || r.name,
-        repo_url: r.repo_url || r.url || ''
+        branch: r.branch || '',
+        description: r.description || r.desc || '',
+        repoUrl: r.repo_url || r.url || '',
+        repo_url: r.repo_url || r.url || '' // 兼容旧字段名
       }))
     } catch (err) {
       console.warn('[useSpaceLens.loadRepos] failed:', err?.message || err)

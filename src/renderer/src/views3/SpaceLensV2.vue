@@ -200,7 +200,9 @@ onBeforeUnmount(() => {
   flex: 1;
   display: flex;
   flex-direction: row;
+  align-items: stretch; /* v2.7: 强制子项垂直填满 */
   min-height: 480px;
+  min-width: 0;
   overflow: hidden;
 }
 
@@ -211,6 +213,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   min-width: 0;
+  min-height: 0; /* 防止 SVG 撑大父容器 */
   overflow: hidden;
 }
 

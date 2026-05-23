@@ -2,10 +2,11 @@
 /**
  * SlHoverBubble — 旭日图 hover 提示气泡
  *
- * spec-002 v2 C3 ship。跟随鼠标的浮动卡，显示节点路径 / 大小 / 子项数。
+ * spec-002 v2 C3 ship；v2.7 polish 加 AI 描述 + 修 race condition。
+ *
  * 由 SlSunburst emit 'hover' 触发，父组件透传给本组件。
  */
-import { computed, ref, watch, nextTick } from 'vue'
+import { computed, ref, watch, onBeforeUnmount, getCurrentInstance } from 'vue'
 import { useSpaceLens } from '../../composables/useSpaceLens.js'
 
 defineOptions({ name: 'SlHoverBubble' })
@@ -23,38 +24,59 @@ const offsetY = 14
 const bubbleEl = ref(null)
 const placement = ref({ x: 0, y: 0 })
 
-// 边界感知：鼠标靠近右/下边时翻到左/上
+// 防 unmount-mid-flight 引用 null instance
+const instance = getCurrentInstance()
+let _rafHandle = null
+
+onBeforeUnmount(() => {
+  if (_rafHandle) cancelAnimationFrame(_rafHandle)
+})
+
+// 边界感知 — 用 rAF 替代 await nextTick，避免 await 期间组件 unmount
 watch(
   () => [props.visible, props.position.x, props.position.y],
-  async () => {
-    if (!props.visible) return
-    await nextTick()
-    const rect = bubbleEl.value?.getBoundingClientRect()
-    const margin = 8
-    let x = props.position.x + offsetX
-    let y = props.position.y + offsetY
-    if (rect) {
-      // 右边溢出 → 翻到鼠标左侧
-      if (x + rect.width + margin > window.innerWidth) {
-        x = Math.max(margin, props.position.x - rect.width - offsetX)
+  () => {
+    if (!props.visible) {
+      placement.value = {
+        x: props.position.x + offsetX,
+        y: props.position.y + offsetY
       }
-      // 下边溢出 → 翻到鼠标上方
-      if (y + rect.height + margin > window.innerHeight) {
-        y = Math.max(margin, props.position.y - rect.height - offsetY)
-      }
+      return
     }
-    placement.value = { x, y }
-  },
-  { immediate: true }
+    if (_rafHandle) cancelAnimationFrame(_rafHandle)
+    _rafHandle = requestAnimationFrame(() => {
+      _rafHandle = null
+      if (instance?.isUnmounted) return
+      if (!bubbleEl.value) {
+        placement.value = {
+          x: props.position.x + offsetX,
+          y: props.position.y + offsetY
+        }
+        return
+      }
+      const rect = bubbleEl.value.getBoundingClientRect()
+      const margin = 8
+      let x = props.position.x + offsetX
+      let y = props.position.y + offsetY
+      if (rect.width) {
+        if (x + rect.width + margin > window.innerWidth) {
+          x = Math.max(margin, props.position.x - rect.width - offsetX)
+        }
+      }
+      if (rect.height) {
+        if (y + rect.height + margin > window.innerHeight) {
+          y = Math.max(margin, props.position.y - rect.height - offsetY)
+        }
+      }
+      placement.value = { x, y }
+    })
+  }
 )
 
-const positionStyle = computed(() => {
-  if (!props.visible) return { display: 'none' }
-  return {
-    left: `${placement.value.x}px`,
-    top: `${placement.value.y}px`
-  }
-})
+const positionStyle = computed(() => ({
+  left: `${placement.value.x}px`,
+  top: `${placement.value.y}px`
+}))
 
 const sizeText = computed(() => {
   if (!props.node) return ''
@@ -68,15 +90,29 @@ function getRelPath(p) {
   return p.length > 64 ? '…' + p.slice(-60) : p
 }
 
-// v2.5: 从 store 读 hover 节点的索引状态
 const indexStatus = computed(() => {
   if (!props.node?.path) return null
   return store.indexStatusCache.get(props.node.path) || null
 })
 
+const aiDescription = computed(() => indexStatus.value?.aiDescription || '')
+
 const topFunctions = computed(() => {
-  const fns = indexStatus.value?.functions || []
-  return fns.slice(0, 3).map((f) => f.function_name || f.name || '未知函数')
+  const fns = indexStatus.value?.functions
+  if (!fns) return []
+  // 支持 v1 字典格式 + 数组格式
+  if (Array.isArray(fns)) {
+    return fns.slice(0, 3).map((f) => f.function_name || f.name || '未知函数')
+  }
+  if (typeof fns === 'object') {
+    const flat = []
+    for (const list of Object.values(fns)) {
+      if (Array.isArray(list)) flat.push(...list)
+      if (flat.length >= 3) break
+    }
+    return flat.slice(0, 3).map((f) => f.name || f.function_name || '未知函数')
+  }
+  return []
 })
 </script>
 
@@ -107,7 +143,16 @@ const topFunctions = computed(() => {
         </span>
       </div>
 
-      <!-- v2.5: 索引摘要（loading / unindexed / indexed 三态） -->
+      <!-- v2.7: 真 AI 模块描述（来自 checkIndexApi.modules.current[0].description） -->
+      <div v-if="aiDescription" class="sl-hb__ai-desc">
+        <div class="sl-hb__ai-desc-head">
+          <i class="mdi mdi-creation" aria-hidden="true"></i>
+          <span>AI 模块描述</span>
+        </div>
+        <p class="sl-hb__ai-desc-body">{{ aiDescription }}</p>
+      </div>
+
+      <!-- 索引摘要 -->
       <div v-if="indexStatus" class="sl-hb__row sl-hb__index">
         <div v-if="indexStatus.loading" class="sl-hb__index-loading">
           <i class="mdi mdi-loading mdi-spin" aria-hidden="true"></i>
@@ -125,9 +170,6 @@ const topFunctions = computed(() => {
           <div v-if="topFunctions.length" class="sl-hb__index-fns">
             <span class="sl-hb__index-fns-label">主要函数</span>
             <span v-for="(fn, i) in topFunctions" :key="i" class="sl-hb__index-fn">{{ fn }}</span>
-            <span v-if="indexStatus.functions.length > 3" class="sl-hb__index-more">
-              ＋{{ indexStatus.functions.length - 3 }}
-            </span>
           </div>
         </template>
         <div v-else class="sl-hb__index-head sl-hb__index-head--none">
@@ -149,15 +191,16 @@ const topFunctions = computed(() => {
   border-radius: var(--gh-radius-md, 8px);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
   z-index: 9000;
-  min-width: 220px;
-  max-width: 320px;
+  min-width: 240px;
+  max-width: 360px;
   font-size: var(--gh-text-sm, 13px);
   color: var(--gh-text-2);
   line-height: 1.5;
 }
 
-.sl-hb__row + .sl-hb__row {
-  margin-top: 4px;
+.sl-hb__row + .sl-hb__row,
+.sl-hb__ai-desc {
+  margin-top: 6px;
 }
 
 .sl-hb__row--name {
@@ -214,7 +257,40 @@ const topFunctions = computed(() => {
   color: var(--gh-text-3);
 }
 
-/* v2.5: 索引摘要区 */
+/* v2.7: AI 模块描述（高亮渐变背景，体现"AI" 感） */
+.sl-hb__ai-desc {
+  padding: 8px 10px;
+  background: linear-gradient(135deg, var(--gh-brand-subtle), var(--gh-bg-2));
+  border: 1px solid var(--gh-brand);
+  border-radius: var(--gh-radius-md, 8px);
+}
+
+.sl-hb__ai-desc-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--gh-text-xs, 11px);
+  font-weight: var(--gh-weight-semibold, 600);
+  color: var(--gh-brand);
+  margin-bottom: 4px;
+}
+
+.sl-hb__ai-desc-head .mdi {
+  font-size: 13px;
+}
+
+.sl-hb__ai-desc-body {
+  margin: 0;
+  font-size: var(--gh-text-xs, 11px);
+  color: var(--gh-text-1);
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 索引摘要 */
 .sl-hb__index {
   margin-top: 8px;
   padding-top: 8px;
@@ -276,10 +352,5 @@ const topFunctions = computed(() => {
   background-color: var(--gh-bg-2);
   border-radius: var(--gh-radius-sm, 4px);
   color: var(--gh-text-1);
-}
-
-.sl-hb__index-more {
-  color: var(--gh-text-3);
-  font-size: var(--gh-text-xs, 11px);
 }
 </style>

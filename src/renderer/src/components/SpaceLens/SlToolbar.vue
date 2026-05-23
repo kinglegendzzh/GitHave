@@ -42,12 +42,19 @@ watch(
   }
 )
 
+// v2.7: 搜索范围扩到 description + branch + repoUrl
 const filteredRepos = computed(() => {
   const q = inputValue.value.trim().toLowerCase()
   if (!q) return store.repos
-  return store.repos.filter(
-    (r) => r.title?.toLowerCase().includes(q) || r.value?.toLowerCase().includes(q)
-  )
+  return store.repos.filter((r) => {
+    return (
+      r.title?.toLowerCase().includes(q) ||
+      r.value?.toLowerCase().includes(q) ||
+      r.description?.toLowerCase().includes(q) ||
+      r.branch?.toLowerCase().includes(q) ||
+      r.repoUrl?.toLowerCase().includes(q)
+    )
+  })
 })
 
 function openDropdown() {
@@ -198,11 +205,26 @@ function openFinder() {
             @mousedown.prevent="selectRepo(r)"
             @mouseenter="highlightIdx = idx"
           >
-            <i class="mdi mdi-folder-outline" aria-hidden="true"></i>
-            <span class="sl-toolbar__autocomplete-title">{{ r.title }}</span>
-            <span v-if="r.value !== r.title" class="sl-toolbar__autocomplete-path">{{
-              r.value
-            }}</span>
+            <i
+              class="mdi mdi-folder-outline sl-toolbar__autocomplete-folder"
+              aria-hidden="true"
+            ></i>
+            <div class="sl-toolbar__autocomplete-main">
+              <div class="sl-toolbar__autocomplete-line1">
+                <span class="sl-toolbar__autocomplete-title">{{ r.title }}</span>
+                <span v-if="r.branch" class="sl-toolbar__autocomplete-branch">
+                  <i class="mdi mdi-source-branch" aria-hidden="true"></i>
+                  {{ r.branch }}
+                </span>
+              </div>
+              <div class="sl-toolbar__autocomplete-path">{{ r.value }}</div>
+              <div v-if="r.description" class="sl-toolbar__autocomplete-desc">
+                {{ r.description }}
+              </div>
+              <div v-else-if="r.repoUrl" class="sl-toolbar__autocomplete-url">
+                <i class="mdi mdi-link-variant" aria-hidden="true"></i>{{ r.repoUrl }}
+              </div>
+            </div>
           </li>
         </ul>
         <div
@@ -418,7 +440,7 @@ function openFinder() {
 
 .sl-toolbar__autocomplete-item {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   padding: 8px 10px;
   border-radius: var(--gh-radius-sm, 4px);
@@ -433,19 +455,51 @@ function openFinder() {
   background-color: var(--gh-brand-subtle);
 }
 
-.sl-toolbar__autocomplete-item .mdi {
+.sl-toolbar__autocomplete-folder {
   color: var(--gh-brand);
-  font-size: 16px;
+  font-size: 18px;
+  margin-top: 1px;
   flex-shrink: 0;
 }
 
+.sl-toolbar__autocomplete-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sl-toolbar__autocomplete-line1 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .sl-toolbar__autocomplete-title {
-  font-weight: var(--gh-weight-medium, 500);
+  font-weight: var(--gh-weight-semibold, 600);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  color: var(--gh-text-1);
+}
+
+.sl-toolbar__autocomplete-branch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 6px;
+  font-size: var(--gh-text-xs, 11px);
+  font-family: var(--gh-font-mono, monospace);
+  color: var(--gh-brand);
+  background-color: var(--gh-brand-subtle);
+  border: 1px solid var(--gh-brand);
+  border-radius: var(--gh-radius-sm, 4px);
   flex-shrink: 0;
-  max-width: 50%;
+}
+
+.sl-toolbar__autocomplete-branch .mdi {
+  font-size: 10px;
 }
 
 .sl-toolbar__autocomplete-path {
@@ -455,8 +509,29 @@ function openFinder() {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  flex: 1;
-  min-width: 0;
+}
+
+.sl-toolbar__autocomplete-desc {
+  font-size: var(--gh-text-xs, 11px);
+  color: var(--gh-text-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.4;
+}
+
+.sl-toolbar__autocomplete-url {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--gh-font-mono, monospace);
+  font-size: var(--gh-text-xs, 11px);
+  color: var(--gh-text-4);
+}
+
+.sl-toolbar__autocomplete-url .mdi {
+  font-size: 10px;
 }
 
 .sl-toolbar__autocomplete-empty {
