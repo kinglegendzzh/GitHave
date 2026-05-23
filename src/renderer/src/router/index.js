@@ -24,9 +24,24 @@ const router = createRouter({
       component: () => import('../views3/CodeRepoManagement.vue')
     },
     {
+      // spec-007 P1 cutover：/model 默认走 V2
       path: '/model',
       name: 'model',
       meta: { title: '模型配置' },
+      component: () => import('../views3/ModelConfigV2.vue')
+    },
+    {
+      // /model-v2 alias，与 /model 同；保留以便日后对照
+      path: '/model-v2',
+      name: 'modelV2',
+      meta: { title: '模型配置 V2' },
+      component: () => import('../views3/ModelConfigV2.vue')
+    },
+    {
+      // 经典版兜底：V1 移到 /model-legacy，保留一个版本周期再决定是否删除
+      path: '/model-legacy',
+      name: 'modelLegacy',
+      meta: { title: '模型配置 (Legacy)' },
       component: () => import('../views3/ModelConfig.vue')
     },
     {
