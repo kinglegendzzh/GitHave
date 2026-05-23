@@ -1,142 +1,130 @@
 <template>
   <v-dialog v-model="visible" max-height="90vh" persistent scrollable>
-    <div
-      class="analysis-modal__shell rounded-2xl shadow-lg flex flex-col"
-      :style="dialogStyle"
-    >
-      <!-- Header -->
-      <div style="position: absolute; top: 12px; right: 16px; z-index: 10;">
-        <v-btn
-          icon
-          size="small"
-          variant="text"
-          @click="close"
-          class="text-gray-500 hover:text-gray-800"
-        >
-          <v-icon>mdi-close</v-icon>
-        </v-btn>
-      </div>
-      <div class="flex items-center justify-between px-6 py-4 border-b">
-        <h3 v-if="props.api  === 'deepResearch'" class="text-xl font-semibold">代码分析报告</h3>
-        <h3 v-else-if="props.api === 'commitsResearch'" class="text-xl font-semibold">提交记录分析报告</h3>
-        <h3 v-else-if="props.api === 'weeklyReport'" class="text-xl font-semibold">仓库报刊</h3>
-        <h3 v-else class="text-xl font-semibold">流程图</h3>
-      </div>
+    <div class="amx" :style="dialogStyle">
+      <!-- Header: title + close -->
+      <header class="amx__header">
+        <div class="amx__title-wrap">
+          <span class="amx__title-icon">
+            <i :class="['mdi', headerIcon]" aria-hidden="true"></i>
+          </span>
+          <h3 class="amx__title">{{ headerTitle }}</h3>
+          <span v-if="scopeText" class="amx__scope">{{ scopeText }}</span>
+        </div>
+        <button class="amx__close" type="button" aria-label="关闭" @click="close">
+          <i class="mdi mdi-close" aria-hidden="true"></i>
+        </button>
+      </header>
 
-      <!-- Status -->
-      <div class="flex items-center px-6 py-2 space-x-2 border-b">
+      <!-- Status bar -->
+      <div class="amx__status" :data-state="statusState">
         <template v-if="isProcessing">
-          <div class="w-5 h-5 border-2 border-t-2 border-gray-300 rounded-full animate-spin mt-2 mb-2">
-            <v-row>
-              <span class="text-gray-600"><span class="text-deep-orange-accent-4">{{ scopeText }}</span>
-                <v-progress-circular indeterminate color="primary"></v-progress-circular>
-                生成中：
-              </span>
-            </v-row>
-            <v-row>
-              <span class="text-grey-lighten-1">(如果你第一次分析该路径，系统会花费较长时间为路径构建索引，请耐心等待...)</span>
-            </v-row>
-          </div>
+          <span class="amx__status-spinner" aria-hidden="true"></span>
+          <span class="amx__status-text">
+            <strong>生成中</strong>
+            <span class="amx__status-hint">第一次分析该路径会先建索引，请稍候…</span>
+          </span>
         </template>
         <template v-else-if="success">
-          <span class="text-green-darken-3">{{ scopeText }}</span><v-icon color="green">mdi-check-circle</v-icon>
-          <div v-if="props.api === 'deepResearch'" class="ml-auto flex space-x-2">
-            <span class="text-green-600"> 更多更详细的分析报告已生成，请前往'文件枢纽'查看！</span>
-            <router-link :to="{ name: 'report' }">
-              <v-btn color="primary" @click="close" size="small">文件枢纽</v-btn>
-            </router-link>
-            <v-btn color="error" @click="deleteReport" size="small">删除报告</v-btn>
-          </div>
-          <div v-else-if="props.api === 'commitsResearch'" class="ml-auto flex space-x-2">
-            <span class="text-green-600"> 提交记录分析报告已生成，请前往'文件枢纽'查看！</span>
-            <router-link :to="{ name: 'report' }">
-              <v-btn color="primary" @click="close" size="small">文件枢纽</v-btn>
-            </router-link>
-            <v-btn color="error" @click="deleteReport" size="small">删除报告</v-btn>
-          </div>
-          <div v-else-if="props.api === 'weeklyReport'" class="ml-auto flex space-x-2">
-            <span class="text-green-600"> 仓库报刊已生成，请前往'文件枢纽'查看！</span>
-            <router-link :to="{ name: 'report' }">
-              <v-btn color="primary" @click="close" size="small">文件枢纽</v-btn>
-            </router-link>
-            <v-btn color="error" @click="deleteReport" size="small">删除报告</v-btn>
-          </div>
-          <div v-else class="ml-auto flex items-center space-x-2">
-            <span class="text-green-600"> 流程图已生成成功！</span>
-            <v-btn color="error" variant="outlined" size="small" @click="restartStreaming">不满意?重新生成</v-btn>
-            <v-btn variant="outlined" size="small" @click="exportDiagram">
-              <v-icon>mdi-download</v-icon> 导出
-            </v-btn>
+          <i class="mdi mdi-check-circle amx__status-icon amx__status-icon--ok" aria-hidden="true"></i>
+          <span class="amx__status-text"><strong>已完成</strong></span>
+          <div class="amx__actions">
+            <template v-if="props.api === 'deepResearch' || props.api === 'commitsResearch' || props.api === 'weeklyReport'">
+              <span class="amx__hint">已存档至文件枢纽</span>
+              <router-link :to="{ name: 'report' }" class="amx__btn amx__btn--primary" @click="close">
+                <i class="mdi mdi-folder-open-outline" aria-hidden="true"></i>
+                <span>文件枢纽</span>
+              </router-link>
+              <button class="amx__btn amx__btn--danger" type="button" @click="deleteReport">
+                <i class="mdi mdi-trash-can-outline" aria-hidden="true"></i>
+                <span>删除报告</span>
+              </button>
+            </template>
+            <template v-else>
+              <button class="amx__btn amx__btn--ghost" type="button" @click="restartStreaming">
+                <i class="mdi mdi-refresh" aria-hidden="true"></i>
+                <span>重新生成</span>
+              </button>
+              <button class="amx__btn amx__btn--ghost" type="button" @click="exportDiagram">
+                <i class="mdi mdi-download" aria-hidden="true"></i>
+                <span>导出 PNG</span>
+              </button>
+            </template>
           </div>
         </template>
         <template v-else-if="errorMessage">
-          <v-icon color="error">mdi-alert-circle-outline</v-icon>
-          <span class="text-red-darken-2" style="max-width: 60%; white-space: normal;">{{ errorMessage }}</span>
-          <div class="ml-auto flex items-center space-x-2">
-            <v-btn color="primary" variant="outlined" size="small" @click="restartStreaming">
-              <v-icon left>mdi-refresh</v-icon> 重试
-            </v-btn>
-            <v-btn variant="text" size="small" @click="close">关闭</v-btn>
+          <i class="mdi mdi-alert-circle-outline amx__status-icon amx__status-icon--err" aria-hidden="true"></i>
+          <span class="amx__status-text amx__status-text--err">{{ errorMessage }}</span>
+          <div class="amx__actions">
+            <button class="amx__btn amx__btn--primary" type="button" @click="restartStreaming">
+              <i class="mdi mdi-refresh" aria-hidden="true"></i>
+              <span>重试</span>
+            </button>
+            <button class="amx__btn amx__btn--ghost" type="button" @click="close">关闭</button>
           </div>
         </template>
         <template v-else>
-          <span class="text-gray-500"><v-icon color="gray">mdi-account-hard-hat</v-icon> 等待生成...</span>
+          <i class="mdi mdi-clock-outline amx__status-icon" aria-hidden="true"></i>
+          <span class="amx__status-text amx__status-text--muted">等待生成…</span>
         </template>
       </div>
 
-      <!-- Content: flex-1 + min-h-0 + overflow-auto -->
-      <div class="flex-1 min-h-0 overflow-auto px-6 py-4 prose max-w-none" style="max-height: 70vh; max-width: 90vw;">
+      <!-- Content -->
+      <div class="amx__body">
         <div v-if="props.api === 'deepResearch' || props.api === 'commitsResearch' || props.api === 'weeklyReport'">
-          <!-- v2.8: 复用文件枢纽的 .fp-md 主题（gh-md-* token 驱动，自动暗色） -->
+          <!-- markdown: 复用文件枢纽 .fp-md 主题 -->
           <div v-html="renderedMarkdown" class="fp-md analysis-fp-md"></div>
         </div>
-        <div v-else>
-          <div class="flow-area flex gap-3">
-            <div class="flex-1 min-w-0">
-              <div class="flowchart-toolbar mb-2 flex items-center space-x-2">
-                <v-btn variant="outlined" size="small" @click="zoomIn"><v-icon>mdi-magnify</v-icon> 放大</v-btn>
-                <v-btn variant="outlined" size="small" @click="zoomOut"><v-icon>mdi-magnify-minus</v-icon> 缩小</v-btn>
-                <v-btn variant="outlined" size="small" @click="resetZoom"><v-icon>mdi-refresh</v-icon> 重置</v-btn>
-                <div v-if="showExplainPanel" class="explain-panel" style="width: 80vw; max-height: 50vh; overflow: auto;">
-              <a-card :title="'流程图解释 (' + explanationLines.length + ')'" :bordered="true">
-                <template #extra>
-                  <a-button type="text" @click="showExplainPanel = false">收起</a-button>
-                </template>
-                <div v-if="explanationLines.length === 0" style="color:#999;">暂无说明</div>
-                <ul v-else class="list-disc pl-4 space-y-1">
-                  <li v-for="(line, i) in explanationLines" :key="i">{{ line }}</li>
-                </ul>
-              </a-card>
-            </div>
-            <div v-else class="explain-collapsed-handle" style="display:flex; align-items:center;">
-              <a-button @click="showExplainPanel = true">流程图解释</a-button>
-            </div>
-                <v-btn
-                  v-if="pendingLarge"
-                  color="primary"
-                  variant="outlined"
-                  size="small"
-                  @click="confirmRenderLarge"
-                >渲染大型图表</v-btn>
-                <v-progress-circular
-                  v-if="isRenderingChart"
-                  indeterminate
-                  size="20"
-                  color="primary"
-                />
-              </div>
-              <div 
-                ref="mermaidContainer" 
-                class="prose max-w-none mermaid-draggable"
-                :style="mermaidContainerStyle"
-                @mousedown="startDrag"
-                @mousemove="onDrag"
-                @mouseup="endDrag"
-                @mouseleave="endDrag"
-              ></div>
-            </div>
-            
+        <div v-else class="amx__flow">
+          <div class="amx__flow-toolbar">
+            <button class="amx__btn amx__btn--ghost" type="button" @click="zoomIn">
+              <i class="mdi mdi-magnify-plus-outline" aria-hidden="true"></i><span>放大</span>
+            </button>
+            <button class="amx__btn amx__btn--ghost" type="button" @click="zoomOut">
+              <i class="mdi mdi-magnify-minus-outline" aria-hidden="true"></i><span>缩小</span>
+            </button>
+            <button class="amx__btn amx__btn--ghost" type="button" @click="resetZoom">
+              <i class="mdi mdi-restore" aria-hidden="true"></i><span>重置</span>
+            </button>
+            <button
+              class="amx__btn amx__btn--ghost"
+              type="button"
+              @click="showExplainPanel = !showExplainPanel"
+            >
+              <i :class="['mdi', showExplainPanel ? 'mdi-chevron-up' : 'mdi-format-list-bulleted']" aria-hidden="true"></i>
+              <span>{{ showExplainPanel ? '收起说明' : `流程图说明 (${explanationLines.length})` }}</span>
+            </button>
+            <button
+              v-if="pendingLarge"
+              class="amx__btn amx__btn--primary"
+              type="button"
+              @click="confirmRenderLarge"
+            >
+              <i class="mdi mdi-graph-outline" aria-hidden="true"></i>
+              <span>渲染大型图表</span>
+            </button>
+            <span v-if="isRenderingChart" class="amx__flow-spinner" aria-hidden="true"></span>
           </div>
+
+          <div v-if="showExplainPanel" class="amx__flow-explain">
+            <header class="amx__flow-explain-head">
+              <i class="mdi mdi-text-box-outline" aria-hidden="true"></i>
+              <span>流程图说明 · {{ explanationLines.length }} 条</span>
+            </header>
+            <ul v-if="explanationLines.length" class="amx__flow-explain-list">
+              <li v-for="(line, i) in explanationLines" :key="i">{{ line }}</li>
+            </ul>
+            <div v-else class="amx__flow-explain-empty">暂无说明</div>
+          </div>
+
+          <div
+            ref="mermaidContainer"
+            class="amx__flow-canvas mermaid-draggable"
+            :style="mermaidContainerStyle"
+            @mousedown="startDrag"
+            @mousemove="onDrag"
+            @mouseup="endDrag"
+            @mouseleave="endDrag"
+          ></div>
         </div>
       </div>
     </div>
@@ -301,6 +289,30 @@ const emit = defineEmits(['update:modelValue'])
 const visible = computed({
   get: () => props.modelValue,
   set: (val: boolean) => emit('update:modelValue', val),
+})
+
+// v2.9: 标题图标 / 文字 / 状态机 (用于新 chrome)
+const headerIcon = computed(() => {
+  switch (props.api) {
+    case 'deepResearch': return 'mdi-file-document-multiple-outline'
+    case 'commitsResearch': return 'mdi-source-commit'
+    case 'weeklyReport': return 'mdi-newspaper-variant-outline'
+    default: return 'mdi-sitemap-outline'
+  }
+})
+const headerTitle = computed(() => {
+  switch (props.api) {
+    case 'deepResearch': return '代码分析报告'
+    case 'commitsResearch': return '提交记录分析报告'
+    case 'weeklyReport': return '仓库报刊'
+    default: return '流程图'
+  }
+})
+const statusState = computed(() => {
+  if (isProcessing.value) return 'processing'
+  if (success.value) return 'success'
+  if (errorMessage.value) return 'error'
+  return 'idle'
 })
 
 const markdownContent = ref('')
@@ -845,7 +857,357 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-/* === Analysis modal shell — dark-mode aware === */
+/* ============================================================
+ * v2.9: AnalysisReportModal 整体翻新（spec-002 P-final）
+ * 命名空间 .amx — 全部走 gh-* token，自动跟随主题
+ * ============================================================ */
+.amx {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--gh-bg-0);
+  color: var(--gh-text-1);
+  border: 1px solid var(--gh-border-subtle);
+  border-radius: var(--gh-radius-lg, 8px);
+  box-shadow: var(--gh-shadow-xl);
+  font-family: var(--gh-font-sans);
+  overflow: hidden;
+}
+
+/* Header */
+.amx__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: var(--gh-space-4, 16px) var(--gh-space-5, 20px);
+  background-color: var(--gh-bg-1);
+  border-bottom: 1px solid var(--gh-border-subtle);
+}
+
+.amx__title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.amx__title-icon {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--gh-brand-subtle);
+  color: var(--gh-brand);
+  border-radius: var(--gh-radius-md, 6px);
+  flex-shrink: 0;
+}
+.amx__title-icon .mdi {
+  font-size: 20px;
+}
+
+.amx__title {
+  margin: 0;
+  font-size: var(--gh-text-lg, 18px);
+  font-weight: var(--gh-weight-semibold, 600);
+  color: var(--gh-text-1);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.amx__scope {
+  font-size: var(--gh-text-xs, 11px);
+  font-family: var(--gh-font-mono, monospace);
+  color: var(--gh-text-3);
+  padding: 2px 8px;
+  background-color: var(--gh-bg-2);
+  border-radius: var(--gh-radius-sm, 4px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 360px;
+}
+
+.amx__close {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--gh-radius-sm, 4px);
+  color: var(--gh-text-3);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color var(--gh-duration-fast, 120ms) var(--gh-ease, ease),
+    color var(--gh-duration-fast, 120ms) var(--gh-ease, ease),
+    border-color var(--gh-duration-fast, 120ms) var(--gh-ease, ease);
+}
+.amx__close:hover {
+  background-color: var(--gh-bg-2);
+  color: var(--gh-text-1);
+  border-color: var(--gh-border);
+}
+.amx__close .mdi {
+  font-size: 18px;
+}
+
+/* Status bar */
+.amx__status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: var(--gh-space-3, 12px) var(--gh-space-5, 20px);
+  border-bottom: 1px solid var(--gh-border-subtle);
+  font-size: var(--gh-text-sm, 13px);
+  background-color: var(--gh-bg-1);
+}
+.amx__status[data-state='processing'] {
+  background-color: var(--gh-info-subtle);
+}
+.amx__status[data-state='success'] {
+  background-color: var(--gh-success-subtle);
+}
+.amx__status[data-state='error'] {
+  background-color: var(--gh-error-subtle);
+}
+
+.amx__status-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--gh-border);
+  border-top-color: var(--gh-brand);
+  border-radius: 50%;
+  animation: amx-spin 0.8s linear infinite;
+  flex-shrink: 0;
+}
+@keyframes amx-spin {
+  to { transform: rotate(360deg); }
+}
+
+.amx__status-icon {
+  font-size: 18px;
+  color: var(--gh-text-3);
+}
+.amx__status-icon--ok {
+  color: var(--gh-success);
+}
+.amx__status-icon--err {
+  color: var(--gh-error);
+}
+
+.amx__status-text {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--gh-text-1);
+  min-width: 0;
+  flex: 1;
+}
+.amx__status-text strong {
+  font-weight: var(--gh-weight-semibold, 600);
+}
+.amx__status-text--muted {
+  color: var(--gh-text-3);
+}
+.amx__status-text--err {
+  color: var(--gh-error);
+  white-space: normal;
+  word-break: break-word;
+}
+.amx__status-hint {
+  font-size: var(--gh-text-xs, 11px);
+  color: var(--gh-text-3);
+}
+
+.amx__actions {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.amx__hint {
+  font-size: var(--gh-text-xs, 11px);
+  color: var(--gh-text-3);
+}
+
+/* Buttons */
+.amx__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  font-family: inherit;
+  font-size: var(--gh-text-sm, 13px);
+  font-weight: var(--gh-weight-medium, 500);
+  border: 1px solid var(--gh-border);
+  border-radius: var(--gh-radius-sm, 4px);
+  background-color: transparent;
+  color: var(--gh-text-2);
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    color var(--gh-duration-fast, 120ms) var(--gh-ease, ease),
+    border-color var(--gh-duration-fast, 120ms) var(--gh-ease, ease),
+    background-color var(--gh-duration-fast, 120ms) var(--gh-ease, ease);
+}
+.amx__btn:hover {
+  color: var(--gh-text-1);
+  border-color: var(--gh-border-strong);
+  background-color: var(--gh-bg-2);
+}
+.amx__btn .mdi {
+  font-size: 14px;
+}
+.amx__btn--ghost {
+  /* default already ghost */
+}
+.amx__btn--primary {
+  background-color: var(--gh-brand);
+  color: #fff;
+  border-color: var(--gh-brand);
+}
+.amx__btn--primary:hover {
+  background-color: var(--gh-brand-hover);
+  color: #fff;
+  border-color: var(--gh-brand-hover);
+}
+.amx__btn--danger {
+  color: var(--gh-error);
+  border-color: var(--gh-error);
+}
+.amx__btn--danger:hover {
+  background-color: var(--gh-error-subtle);
+  color: var(--gh-error);
+}
+
+/* Body */
+.amx__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--gh-space-4, 16px) var(--gh-space-5, 20px) var(--gh-space-6, 24px);
+  max-height: 70vh;
+  background-color: var(--gh-bg-0);
+}
+
+/* Flowchart */
+.amx__flow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gh-space-3, 12px);
+}
+.amx__flow-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: var(--gh-space-2, 8px);
+  border-bottom: 1px dashed var(--gh-border-subtle);
+  flex-wrap: wrap;
+}
+.amx__flow-spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-left: 4px;
+  border: 2px solid var(--gh-border);
+  border-top-color: var(--gh-brand);
+  border-radius: 50%;
+  animation: amx-spin 0.8s linear infinite;
+}
+
+.amx__flow-explain {
+  background-color: var(--gh-bg-1);
+  border: 1px solid var(--gh-border-subtle);
+  border-radius: var(--gh-radius-md, 6px);
+  max-height: 40vh;
+  overflow: auto;
+}
+.amx__flow-explain-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  font-size: var(--gh-text-sm, 13px);
+  font-weight: var(--gh-weight-semibold, 600);
+  color: var(--gh-text-1);
+  background-color: var(--gh-bg-2);
+  border-bottom: 1px solid var(--gh-border-subtle);
+}
+.amx__flow-explain-head .mdi {
+  font-size: 14px;
+  color: var(--gh-brand);
+}
+.amx__flow-explain-list {
+  list-style: disc;
+  padding: 12px 16px 12px 32px;
+  margin: 0;
+  color: var(--gh-text-2);
+  font-size: var(--gh-text-sm, 13px);
+  line-height: 1.65;
+}
+.amx__flow-explain-empty {
+  padding: 16px;
+  color: var(--gh-text-3);
+  font-size: var(--gh-text-xs, 11px);
+  font-style: italic;
+}
+
+.amx__flow-canvas {
+  background-color: var(--gh-bg-1);
+  border: 1px solid var(--gh-border-subtle);
+  border-radius: var(--gh-radius-md, 6px);
+  padding: 16px;
+  min-height: 360px;
+  overflow: auto;
+  position: relative;
+  text-align: left;
+}
+
+/* === amx: mermaid 解析失败错误盒子（innerHTML 注入） === */
+.amx :deep(.mermaid-error) {
+  padding: 12px;
+  border: 1px solid var(--gh-error);
+  background-color: var(--gh-error-subtle);
+  color: var(--gh-text-1);
+  border-radius: var(--gh-radius-md, 6px);
+}
+.amx :deep(.mermaid-error__title) {
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: var(--gh-error);
+}
+.amx :deep(.mermaid-error__reason) {
+  margin-bottom: 8px;
+  color: var(--gh-text-2);
+}
+.amx :deep(.mermaid-error__code) {
+  white-space: pre-wrap;
+  background-color: var(--gh-md-code-block-bg, var(--gh-bg-1));
+  padding: 10px;
+  border-radius: var(--gh-radius-sm, 4px);
+  border: 1px solid var(--gh-border);
+  color: var(--gh-text-1);
+  max-height: 280px;
+  overflow: auto;
+  font-family: var(--gh-font-mono, monospace);
+  font-size: 12px;
+}
+
+/* fp-md 在 .amx 下放宽 */
+.amx :deep(.analysis-fp-md) {
+  max-width: none;
+  margin: 0;
+  padding: 8px 4px 24px;
+}
+
+/* === legacy: analysis-modal__shell 兼容（保留以防旧 path） === */
 .analysis-modal__shell {
   background-color: var(--gh-bg-0, #ffffff);
   color: var(--gh-text-1, #1f2328);

@@ -5652,4 +5652,159 @@ onBeforeUnmount(() => {
     padding: 8px 12px;
   }
 }
+
+/* ============================================================
+ * spec-007 P2: 视觉重刷 (CSS-only)
+ * 把 v1 模板里的 Vuetify v-card / v-btn 在 .mc-v2 命名空间下
+ * 重新渲染为 v2 设计风格 — 不改任何模板/逻辑/IPC
+ * ============================================================ */
+
+/* v-card 整体替换 elevation + token 化背景/边框 */
+.mc-v2 :deep(.v-container.bottom-nav-padding) {
+  padding-bottom: var(--gh-space-12, 48px) !important;
+}
+
+.mc-v2 :deep(.v-card) {
+  background-color: var(--gh-bg-1) !important;
+  color: var(--gh-text-1) !important;
+  border: 1px solid var(--gh-border-subtle) !important;
+  border-radius: var(--gh-radius-lg, 8px) !important;
+  box-shadow: var(--gh-shadow-sm) !important;
+  transition:
+    border-color var(--gh-duration-fast, 120ms) var(--gh-ease, ease),
+    box-shadow var(--gh-duration-fast, 120ms) var(--gh-ease, ease);
+}
+
+.mc-v2 :deep(.v-card:hover) {
+  border-color: var(--gh-border-strong) !important;
+  box-shadow: var(--gh-shadow-md) !important;
+}
+
+.mc-v2 :deep(.v-card-title) {
+  color: var(--gh-text-1) !important;
+  font-family: var(--gh-font-sans);
+  font-weight: var(--gh-weight-semibold);
+  letter-spacing: -0.01em;
+  padding: var(--gh-space-4) var(--gh-space-5);
+}
+
+.mc-v2 :deep(.v-card-text) {
+  color: var(--gh-text-2) !important;
+  padding: var(--gh-space-4) var(--gh-space-5);
+}
+
+.mc-v2 :deep(.v-card-subtitle) {
+  color: var(--gh-text-3) !important;
+}
+
+/* v-alert 跟随主题 */
+.mc-v2 :deep(.v-alert) {
+  border-radius: var(--gh-radius-md, 6px) !important;
+}
+.mc-v2 :deep(.v-alert.v-alert--variant-tonal) {
+  background-color: var(--gh-info-subtle) !important;
+}
+
+/* v-btn outlined / text 跟随主题 */
+.mc-v2 :deep(.v-btn--variant-outlined) {
+  border-color: var(--gh-border) !important;
+}
+.mc-v2 :deep(.v-btn--variant-text:hover) {
+  background-color: var(--gh-bg-2) !important;
+}
+
+/* v-chip token 化 */
+.mc-v2 :deep(.v-chip) {
+  font-family: var(--gh-font-mono, monospace);
+  font-size: var(--gh-text-xs, 11px);
+}
+
+/* v-list (设置项 / 模型列表) */
+.mc-v2 :deep(.v-list) {
+  background-color: transparent !important;
+}
+.mc-v2 :deep(.v-list-item) {
+  color: var(--gh-text-1) !important;
+}
+.mc-v2 :deep(.v-list-item:hover) {
+  background-color: var(--gh-bg-2) !important;
+}
+
+/* 表单字段 input / textarea / select */
+.mc-v2 :deep(.v-field) {
+  border-radius: var(--gh-radius-md, 6px) !important;
+}
+.mc-v2 :deep(.v-field__outline) {
+  --v-field-border-opacity: 0.45;
+}
+.mc-v2 :deep(.v-label) {
+  color: var(--gh-text-3) !important;
+}
+
+/* Ant Design tooltips & cards 在暗色模式跟随 token */
+.mc-v2 :deep(.ant-card) {
+  background-color: var(--gh-bg-1) !important;
+  color: var(--gh-text-1) !important;
+  border-color: var(--gh-border) !important;
+  border-radius: var(--gh-radius-md, 6px) !important;
+}
+.mc-v2 :deep(.ant-card-head) {
+  background-color: transparent !important;
+  border-bottom: 1px solid var(--gh-border-subtle) !important;
+  color: var(--gh-text-1) !important;
+}
+.mc-v2 :deep(.ant-card-body) {
+  color: var(--gh-text-2) !important;
+}
+.mc-v2 :deep(.ant-btn) {
+  background-color: transparent;
+  color: var(--gh-text-2);
+  border-color: var(--gh-border);
+}
+.mc-v2 :deep(.ant-btn:hover) {
+  background-color: var(--gh-brand-subtle);
+  border-color: var(--gh-brand);
+  color: var(--gh-brand);
+}
+.mc-v2 :deep(.ant-btn.ant-btn-primary) {
+  background-color: var(--gh-brand);
+  color: #fff;
+  border-color: var(--gh-brand);
+}
+.mc-v2 :deep(.ant-btn.ant-btn-primary:hover) {
+  background-color: var(--gh-brand-hover);
+}
+.mc-v2 :deep(.ant-input),
+.mc-v2 :deep(.ant-input-affix-wrapper),
+.mc-v2 :deep(.ant-select-selector) {
+  background-color: var(--gh-bg-0) !important;
+  color: var(--gh-text-1) !important;
+  border-color: var(--gh-border) !important;
+  border-radius: var(--gh-radius-sm, 4px) !important;
+}
+.mc-v2 :deep(.ant-modal-content),
+.mc-v2 :deep(.ant-modal-header) {
+  background-color: var(--gh-bg-1) !important;
+  color: var(--gh-text-1) !important;
+}
+.mc-v2 :deep(.ant-modal-title) {
+  color: var(--gh-text-1) !important;
+}
+.mc-v2 :deep(.ant-table) {
+  background-color: var(--gh-bg-1) !important;
+  color: var(--gh-text-1) !important;
+}
+.mc-v2 :deep(.ant-table-thead > tr > th) {
+  background-color: var(--gh-bg-2) !important;
+  color: var(--gh-text-1) !important;
+  border-bottom-color: var(--gh-border) !important;
+}
+.mc-v2 :deep(.ant-table-tbody > tr > td) {
+  border-bottom-color: var(--gh-border-subtle) !important;
+}
+
+/* v-icon / 内嵌 emoji 在不同主题下保留可读颜色 */
+.mc-v2 :deep(.v-icon) {
+  color: inherit;
+}
 </style>
