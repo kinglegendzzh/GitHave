@@ -13,6 +13,7 @@ import IDE from './views3/IDE.vue'
 import ClipboardRepoImporter from './components/ClipboardRepoImporter.vue'
 import { initializeApp } from './utils/app-initializer.js'
 import { restoreTokenAtStartup } from './utils/githaveTokenSync.js'
+import { useEngineConfig } from './composables/useEngineConfig.js'
 
 export default {
   name: 'App',
@@ -39,6 +40,12 @@ export default {
     restoreTokenAtStartup().catch((err) => {
       console.warn('[App] restoreTokenAtStartup failed:', err?.message || err)
     })
+    // spec-006: 预热 engine config store，让 api.js 调接口前能拿到当前 engine
+    useEngineConfig()
+      .load()
+      .catch((err) => {
+        console.warn('[App] useEngineConfig.load failed:', err?.message || err)
+      })
   },
   methods: {
     checkFirstInstall() {
