@@ -180,6 +180,25 @@
   --gh-graph-selected: var(--gh-brand);
   --gh-graph-hover-ring: oklch(55% 0.18 250 / 0.35);
 
+  /* === CONSOLE PANEL（spec-004）===
+   * 底部可折叠日志 panel 的尺寸 / level 配色
+   */
+  --gh-console-default-height: 30vh;
+  --gh-console-min-height: 80px;
+  --gh-console-row-h: 24px;
+  --gh-console-head-h: 28px;
+  --gh-console-toolbar-h: 36px;
+
+  /* level chip 颜色（hue 对应 4 个级别） */
+  --gh-console-level-info: var(--gh-text-3);
+  --gh-console-level-warn: var(--gh-warning);
+  --gh-console-level-error: var(--gh-error);
+  --gh-console-level-debug: var(--gh-brand);
+
+  /* 关键字高亮 */
+  --gh-console-hl-bg: var(--gh-warning-subtle);
+  --gh-console-hl-text: var(--gh-warning);
+
   /* === MARKDOWN READER（spec-003）===
    * 文件枢纽 reader 内 markdown 排版的字号 / 行高 / 行宽 / 代码块色板。
    */
