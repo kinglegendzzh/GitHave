@@ -1806,12 +1806,19 @@ export default {
         console.log(`[TabState] 准备保存当前标签页 ${currentTab.id} 的状态`)
       }
 
-      // 切换标签页时不显示loading界面，直接进行路由跳转
       this.lastNavigatedTabId = tab.id
       const target = tab.history?.stack?.[tab.history.index] || tab.to
       tab.to = target
 
-      // 直接进行路由跳转，不显示loading
+      // activeTabIndex 由 v-model 立即改变，viewCacheKey 会先变，
+      // 在 router 真正切换前 KeepAlive 会用旧 Component 重挂一次，出现"假渲染旧内容"。
+      // 仅当目标路径与当前不同时，启用 overlay 遮住过渡期。
+      const currentPath = this.$route.fullPath || this.$route.path
+      const needSwitch = target !== currentPath
+      if (needSwitch) {
+        this.isTabSwitching = true
+      }
+
       this.$router
         .push(target)
         .then(() => {
@@ -1821,12 +1828,18 @@ export default {
           const savedState = this.getTabState(tab.id)
           if (savedState) {
             console.log(`[TabState] 恢复标签页 ${tab.id} 的状态:`, savedState)
-            // 这里可以恢复页面的滚动位置、表单数据等状态
-            // 具体的恢复逻辑需要与各个页面组件配合
           }
         })
         .catch(() => {
           console.log('[TabSwitch] 标签页切换失败')
+        })
+        .finally(() => {
+          if (needSwitch) {
+            // 等 KeepAlive 切换新实例后再撤掉遮罩，避免抖动
+            this.$nextTick(() => {
+              this.isTabSwitching = false
+            })
+          }
         })
 
       // 自动保存标签页会话
@@ -3480,7 +3493,7 @@ export default {
     },
 
     // 处理登录回调
-    handleAuthCallback(data) {
+    async handleAuthCallback(data) {
       if (data.route === 'auth-success' || (data.route === 'auth' && data.repo === 'success')) {
         const { token, user_id, username, email, verified } = data
         const isVerified = verified === 'true'
@@ -3496,6 +3509,16 @@ export default {
             verified: isVerified
           }
           localStorage.setItem('githave_login_data', JSON.stringify(loginData))
+
+          // spec-005: token → main 进程
+          try {
+            const { syncTokenToMain } = await import(
+              '@renderer/utils/githaveTokenSync.js'
+            )
+            await syncTokenToMain(token)
+          } catch (err) {
+            console.warn('[login callback] syncTokenToMain failed:', err)
+          }
 
           this.$store?.dispatch('snackbar/showSnackbar', {
             message: username ? `欢迎回来，${username}！` : 'GitHave登录成功！',

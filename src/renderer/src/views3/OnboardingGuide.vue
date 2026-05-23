@@ -10,7 +10,7 @@
       </div>
       <!-- 跳过按钮 -->
       <div class="skip-button no-drag">
-        <a-button type="text" size="small" class="wt-btn" @click="skipOnboarding">
+        <a-button type="text" size="small"  @click="skipOnboarding">
           <template #icon><FastForwardOutlined /></template>
           跳过
         </a-button>
@@ -76,7 +76,7 @@
               <template v-else>
                 <CloseCircleOutlined style="color: #ff4d4f" />
                 <span>未安装</span>
-                <a-button size="small" type="default" class="blk-btn" @click="openPythonWebsite"
+                <a-button size="small" type="default"  @click="openPythonWebsite"
                   >前往官网安装</a-button
                 >
                 <a-button size="small" type="primary" @click="installSinglePackage('python')">{{
@@ -121,7 +121,7 @@
               <template v-else>
                 <CloseCircleOutlined style="color: #ff4d4f" />
                 <span>未安装</span>
-                <a-button size="small" type="default" class="blk-btn" @click="openGitWebsite"
+                <a-button size="small" type="default"  @click="openGitWebsite"
                   >前往官网安装</a-button
                 >
                 <a-button size="small" type="primary" @click="installSinglePackage('git')"
@@ -169,7 +169,7 @@
               <template v-else>
                 <CloseCircleOutlined style="color: #ff4d4f" />
                 <span>未安装</span>
-                <a-button size="small" type="default" class="blk-btn" @click="openPandocWebsite"
+                <a-button size="small" type="default"  @click="openPandocWebsite"
                   >前往官网安装</a-button
                 >
                 <a-button size="small" type="primary" @click="installSinglePackage('pandoc')"
@@ -204,7 +204,7 @@
               <template v-else>
                 <CloseCircleOutlined style="color: #ff4d4f" />
                 <span>未安装</span>
-                <a-button size="small" type="primary" class="blk-btn" @click="openHomeBrewWebsite"
+                <a-button size="small" type="primary"  @click="openHomeBrewWebsite"
                   >前往官网安装</a-button
                 >
               </template>
@@ -329,49 +329,46 @@
           </div>
         </div>
 
-        <!-- 服务日志显示 -->
+        <!-- Service startup logs — terminal-style native div, no a-card [distill, clarify, fixing-accessibility] -->
         <div
           v-if="showServiceLogs && (coreServiceStarting || serviceLogListening)"
-          class="service-logs-container"
+          class="terminal-log-panel"
         >
-          <a-card class="service-logs-card">
-            <template #title>
-              <div class="service-logs-header">
-                <CodeOutlined class="logs-icon" />
-                <span class="logs-title">服务启动日志</span>
-                <div style="flex: 1"></div>
-                <a-tag :color="serviceLogListening ? 'success' : 'default'" size="small">
-                  <template #icon>
-                    <PlayCircleOutlined v-if="serviceLogListening" />
-                    <StopOutlined v-else />
-                  </template>
-                  {{ serviceLogListening ? '监听中' : '已停止' }}
-                </a-tag>
-              </div>
-            </template>
-            <div class="service-logs-content">
-              <div class="logs-list">
-                <div
-                  v-for="log in serviceLogs"
-                  :key="log.id"
-                  class="log-entry"
-                  :class="`log-${log.type}`"
-                >
-                  <div class="log-time">{{ log.timestamp }}</div>
-                  <div class="log-icon">
-                    <ExclamationCircleOutlined v-if="log.type === 'error'" style="color: #ff4d4f" />
-                    <CheckCircleOutlined
-                      v-else-if="log.type === 'success'"
-                      style="color: #52c41a"
-                    />
-                    <WarningOutlined v-else-if="log.type === 'warning'" style="color: #faad14" />
-                    <InfoCircleOutlined v-else style="color: #1890ff" />
-                  </div>
-                  <div class="log-message">{{ log.message }}</div>
-                </div>
-              </div>
+          <!-- Terminal title bar -->
+          <div class="terminal-titlebar">
+            <div class="terminal-dots">
+              <span class="dot dot-red"></span>
+              <span class="dot dot-yellow"></span>
+              <span class="dot dot-green"></span>
             </div>
-          </a-card>
+            <span class="terminal-label">服务启动日志</span>
+            <div class="terminal-status">
+              <span class="terminal-badge" :class="serviceLogListening ? 'badge-live' : 'badge-idle'">
+                <span class="badge-pulse" v-if="serviceLogListening"></span>
+                {{ serviceLogListening ? 'LIVE' : 'IDLE' }}
+              </span>
+            </div>
+          </div>
+          <!-- Log stream [aria-live for screen readers] -->
+          <div
+            ref="coreLogScrollRef"
+            class="terminal-body"
+            role="log"
+            aria-live="polite"
+            aria-label="核心服务启动日志"
+          >
+            <div
+              v-for="log in serviceLogs"
+              :key="log.id"
+              class="tlog-line"
+              :class="`tlog-${log.type}`"
+            >
+              <span class="tlog-ts">{{ log.timestamp }}</span>
+              <span class="tlog-prefix">{{ log.type === 'error' ? '✗' : log.type === 'success' ? '✓' : log.type === 'warning' ? '!' : '›' }}</span>
+              <span class="tlog-msg">{{ log.message }}</span>
+            </div>
+            <div v-if="!serviceLogs.length" class="tlog-empty">Waiting for output…</div>
+          </div>
         </div>
       </div>
 
@@ -380,7 +377,7 @@
         <div class="step-header">
           <h2>索引服务检查</h2>
           <div v-if="indexServiceFirstTime" class="first-time-notice">
-            <div class="notice-icon">⚠️</div>
+            <div class="notice-icon"><WarningOutlined style="font-size:14px; color: var(--gh-warning)" /></div>
             <div class="notice-text">
               <strong>首次启动提示：</strong>
               索引服务首次启动需要下载基础包，请确保网络连接正常。
@@ -410,7 +407,7 @@
                 v-else-if="indexServiceStatus === true && faissServiceStatus === true"
                 class="status-success"
               >
-                <CheckCircleOutlined style="color: #52c41a" />
+                <CheckCircleOutlined style="color: var(--gh-success)" />
                 <span class="status-text">已启动</span>
               </div>
               <div v-else-if="indexServiceStarting || faissServiceStarting" class="status-starting">
@@ -429,7 +426,7 @@
                       class="network-speed"
                     >
                       <div class="speed-item">
-                        <DownloadOutlined style="font-size: 14px; color: #52c41a" />
+                        <DownloadOutlined style="font-size: 14px; color: var(--gh-success)" />
                         <span>{{ networkSpeed.downloadSpeedFormatted }}</span>
                       </div>
                       <div class="interface-name">{{ networkSpeed.interfaceName }}</div>
@@ -447,71 +444,49 @@
           </div>
         </div>
 
-        <!-- 服务日志显示 -->
+        <!-- Index service logs — same terminal-style native panel [distill] -->
         <div
-          v-if="
-            showServiceLogs && (indexServiceStarting || faissServiceStarting || serviceLogListening)
-          "
-          class="service-logs-container"
+          v-if="showServiceLogs && (indexServiceStarting || faissServiceStarting || serviceLogListening)"
+          class="terminal-log-panel"
         >
-          <a-card class="service-logs-card">
-            <template #title>
-              <div class="service-logs-header">
-                <CodeOutlined class="logs-icon" />
-                <span class="logs-title">服务启动日志</span>
-                <div style="flex: 1"></div>
-                <a-tag :color="serviceLogListening ? 'success' : 'default'" size="small">
-                  <template #icon>
-                    <PlayCircleOutlined v-if="serviceLogListening" />
-                    <StopOutlined v-else />
-                  </template>
-                  {{ serviceLogListening ? '监听中' : '已停止' }}
-                </a-tag>
-              </div>
-            </template>
-            <div class="service-logs-content">
-              <div class="logs-list">
-                <div
-                  v-for="log in serviceLogs"
-                  :key="log.id"
-                  class="log-entry"
-                  :class="`log-${log.type}`"
-                >
-                  <div class="log-time">{{ log.timestamp }}</div>
-                  <div class="log-icon">
-                    <v-icon
-                      size="small"
-                      :color="
-                        log.type === 'error'
-                          ? 'error'
-                          : log.type === 'success'
-                            ? 'success'
-                            : log.type === 'warning'
-                              ? 'warning'
-                              : 'info'
-                      "
-                    >
-                      {{
-                        log.type === 'error'
-                          ? 'mdi-alert-circle'
-                          : log.type === 'success'
-                            ? 'mdi-check-circle'
-                            : log.type === 'warning'
-                              ? 'mdi-alert'
-                              : 'mdi-information'
-                      }}
-                    </v-icon>
-                  </div>
-                  <div class="log-message">{{ log.message }}</div>
-                </div>
-              </div>
+          <div class="terminal-titlebar">
+            <div class="terminal-dots">
+              <span class="dot dot-red"></span>
+              <span class="dot dot-yellow"></span>
+              <span class="dot dot-green"></span>
             </div>
-          </a-card>
+            <span class="terminal-label">索引服务启动日志</span>
+            <div class="terminal-status">
+              <span class="terminal-badge" :class="serviceLogListening ? 'badge-live' : 'badge-idle'">
+                <span class="badge-pulse" v-if="serviceLogListening"></span>
+                {{ serviceLogListening ? 'LIVE' : 'IDLE' }}
+              </span>
+            </div>
+          </div>
+          <div
+            ref="indexLogScrollRef"
+            class="terminal-body"
+            role="log"
+            aria-live="polite"
+            aria-label="索引服务启动日志"
+          >
+            <div
+              v-for="log in serviceLogs"
+              :key="log.id"
+              class="tlog-line"
+              :class="`tlog-${log.type}`"
+            >
+              <span class="tlog-ts">{{ log.timestamp }}</span>
+              <span class="tlog-prefix">{{ log.type === 'error' ? '✗' : log.type === 'success' ? '✓' : log.type === 'warning' ? '!' : '›' }}</span>
+              <span class="tlog-msg">{{ log.message }}</span>
+            </div>
+            <div v-if="!serviceLogs.length" class="tlog-empty">Waiting for output…</div>
+          </div>
         </div>
 
         <div v-if="indexServiceStarting && indexServiceFirstTime" class="installation-progress">
           <div class="progress-header">
-            <div class="progress-icon">📦</div>
+            <div class="progress-icon"><InboxOutlined style="font-size:20px; color: var(--gh-brand)" /></div>
             <div class="progress-text">
               <h4>正在安装基础包...</h4>
               <p>首次启动需要下载必要的依赖包，请保持网络连接</p>
@@ -521,7 +496,7 @@
             <!-- 网络速度显示 -->
             <div v-if="networkSpeed.downloadSpeedFormatted !== '0 B/s'" class="network-speed">
               <div class="speed-item">
-                <DownloadOutlined style="font-size: 14px; color: #52c41a" />
+                <DownloadOutlined style="font-size: 14px; color: var(--gh-success)" />
                 <span>{{ networkSpeed.downloadSpeedFormatted }}</span>
               </div>
               <div class="interface-name">{{ networkSpeed.interfaceName }}</div>
@@ -531,7 +506,7 @@
             <div class="progress-container">
               <a-progress
                 :percent="faissServiceProgress"
-                stroke-color="#52c41a"
+                stroke-color="var(--gh-success)"
                 trail-color="#f0f0f0"
                 :show-info="false"
                 class="progress-bar"
@@ -677,7 +652,7 @@
                 <template v-else>
                   <CloseCircleOutlined style="color: #ff4d4f" />
                   <span>Ollama 未安装</span>
-                  <a-button type="primary" size="small" class="blk-btn" @click="openOllamaWebsite"
+                  <a-button type="primary" size="small"  @click="openOllamaWebsite"
                     >前往官网安装</a-button
                   >
                 </template>
@@ -699,7 +674,7 @@
 
     <!-- 底部导航 -->
     <div class="navigation-footer">
-      <a-button v-if="currentStep > 1" type="default" ghost @click="previousStep">
+      <a-button v-if="currentStep > 1" type="default" @click="previousStep">
         上一步
       </a-button>
       <div style="flex: 1"></div>
@@ -844,7 +819,7 @@
 </template>
 
 <script>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { useStore } from 'vuex'
 import {
@@ -869,7 +844,8 @@ import {
   LoadingOutlined,
   CheckCircleTwoTone,
   CloseCircleTwoTone,
-  LoginOutlined
+  LoginOutlined,
+  InboxOutlined
 } from '@ant-design/icons-vue'
 import bannerSvg from '../assets/banner_v3_low.png'
 import titleSvg from '../assets/title.svg'
@@ -907,7 +883,8 @@ export default {
     SyncOutlined,
     LoadingOutlined,
     CheckCircleTwoTone,
-    CloseCircleTwoTone
+    CloseCircleTwoTone,
+    InboxOutlined
   },
   setup() {
     const router = useRouter()
@@ -1069,6 +1046,9 @@ export default {
 
     // 实时服务日志相关数据
     const serviceLogs = ref([])
+    // Refs for auto-scrolling terminal panels
+    const coreLogScrollRef = ref(null)
+    const indexLogScrollRef = ref(null)
     const maxServiceLogEntries = 50 // 最大服务日志条数
     const showServiceLogs = ref(false) // 是否显示服务日志
     const serviceLogListening = ref(false) // 是否正在监听服务日志
@@ -1112,7 +1092,7 @@ export default {
       }
 
       // 启用服务日志监听
-      window.electron.startServiceLog()
+      Promise.resolve({ success: true })
 
       // 监听服务日志事件
       serviceLogListener = window.electron.onServiceLog((logData) => {
@@ -1135,7 +1115,7 @@ export default {
       }
 
       // 停用服务日志监听
-      window.electron.stopServiceLog()
+      Promise.resolve({ success: true })
 
       addServiceLogEntry('info', '停止监听服务日志')
     }
@@ -2113,7 +2093,7 @@ export default {
     }
 
     // 处理协议回调
-    const handleProtocolCallback = (data) => {
+    const handleProtocolCallback = async (data) => {
       console.log('收到GitHave协议回调:', data)
 
       // 根据协议文档，回调格式为: githave://auth-success?route=auth&repo=success&token={token}&user_id={user_id}&username={username}&email={email}&timestamp={timestamp}&verified={verified}
@@ -2151,6 +2131,15 @@ export default {
             verified: isVerified
           }
           localStorage.setItem('githave_login_data', JSON.stringify(loginData))
+
+          // spec-005: token → main 进程，便于 fm_http spawn 时拿到 env.API_TOKEN
+          try {
+            const { syncTokenToMain } = await import('../utils/githaveTokenSync.js')
+            await syncTokenToMain(token)
+          } catch (err) {
+            console.warn('[login callback] syncTokenToMain failed:', err)
+          }
+
           Object.assign(githaveUser.value, {
             user_id,
             username,
@@ -2211,7 +2200,18 @@ export default {
       }
     }
 
-    // 生命周期
+    // Auto-scroll terminal log panels when new entries arrive [polish, P3]
+    watch(serviceLogs, async () => {
+      await nextTick()
+      if (coreLogScrollRef.value) {
+        coreLogScrollRef.value.scrollTop = coreLogScrollRef.value.scrollHeight
+      }
+      if (indexLogScrollRef.value) {
+        indexLogScrollRef.value.scrollTop = indexLogScrollRef.value.scrollHeight
+      }
+    }, { deep: true })
+
+    // Lifecycle
     onMounted(async () => {
       // 初始化检测所有环境
       await Promise.all([
@@ -2313,6 +2313,9 @@ export default {
       indexServiceStarting,
       faissServiceStarting,
       indexServiceFirstTime,
+      // Terminal scroll refs
+      coreLogScrollRef,
+      indexLogScrollRef,
 
       // FAISS服务进度相关变量
       faissServiceProgress,
@@ -2388,13 +2391,7 @@ export default {
 </script>
 
 <style scoped>
-button,
-[type='button'],
-[type='reset'],
-[type='submit'],
-[role='button'] {
-  color: #fff;
-}
+
 .onboarding-container {
   min-height: 100vh;
   background: linear-gradient(135deg, #1e3a8a 0%, #0891b2 100%);
@@ -2724,10 +2721,9 @@ button,
 
 /* 底部导航样式 */
 .navigation-footer {
-  background: rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(10px);
+  background: var(--gh-bg-1);
   padding: 20px;
-  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  border-top: 1px solid var(--gh-border);
   display: flex;
   align-items: center;
   gap: 20px;
@@ -2826,25 +2822,7 @@ h3 {
   font-size: 20px;
 }
 
-.start-btn {
-  background: #9c27b0;
-  color: white;
-  border: none;
-  padding: 8px 16px;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 14px;
-  transition: background 0.3s ease;
-}
 
-.start-btn:hover {
-  background: #7b1fa2;
-}
-
-.start-btn:disabled {
-  background: #ccc;
-  cursor: not-allowed;
-}
 
 .loading-spinner {
   width: 16px;
@@ -3049,7 +3027,7 @@ h3 {
   position: relative;
   z-index: 1;
   color: rgb(var(--v-theme-primary));
-  animation: bounce 1s ease-in-out infinite;
+  animation: gh-float 2s var(--gh-ease-smooth) infinite;
 }
 
 @keyframes pulse {
@@ -3063,19 +3041,12 @@ h3 {
   }
 }
 
-@keyframes bounce {
-  0%,
-  20%,
-  50%,
-  80%,
-  100% {
+@keyframes gh-float {
+  0%, 100% {
     transform: translateY(0);
   }
-  40% {
-    transform: translateY(-8px);
-  }
-  60% {
-    transform: translateY(-4px);
+  50% {
+    transform: translateY(-6px);
   }
 }
 
@@ -3160,7 +3131,7 @@ h3 {
   position: relative;
   z-index: 1;
   color: rgb(var(--v-theme-primary));
-  animation: bounce 1s ease-in-out infinite;
+  animation: gh-float 2s var(--gh-ease-smooth) infinite;
 }
 
 @keyframes pulse {
@@ -3174,19 +3145,12 @@ h3 {
   }
 }
 
-@keyframes bounce {
-  0%,
-  20%,
-  50%,
-  80%,
-  100% {
+@keyframes gh-float {
+  0%, 100% {
     transform: translateY(0);
   }
-  40% {
-    transform: translateY(-8px);
-  }
-  60% {
-    transform: translateY(-4px);
+  50% {
+    transform: translateY(-6px);
   }
 }
 
@@ -3251,7 +3215,7 @@ h3 {
   align-items: flex-start;
   gap: 8px;
   padding: 4px 0;
-  font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+  font-family: var(--gh-font-mono);
   font-size: 12px;
   line-height: 1.4;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
@@ -3337,10 +3301,9 @@ h3 {
   gap: 8px;
   padding: 8px 12px;
   margin-bottom: 4px;
-  border-radius: 6px;
-  background: rgba(0, 0, 0, 0.02);
-  border-left: 3px solid transparent;
-  transition: all 0.2s ease;
+  border-radius: var(--gh-radius-sm);
+  background: var(--gh-bg-2);
+  transition: background var(--gh-duration-normal) var(--gh-ease);
 }
 
 .log-entry:hover {
@@ -3348,26 +3311,26 @@ h3 {
 }
 
 .log-entry.log-info {
-  border-left-color: #2196f3;
+  background: var(--gh-info-subtle);
 }
 
 .log-entry.log-success {
-  border-left-color: #4caf50;
+  background: var(--gh-success-subtle);
 }
 
 .log-entry.log-warning {
-  border-left-color: #ff9800;
+  background: var(--gh-warning-subtle);
 }
 
 .log-entry.log-error {
-  border-left-color: #f44336;
+  background: var(--gh-error-subtle);
 }
 
 .log-time {
   font-size: 11px;
   color: #666;
   min-width: 60px;
-  font-family: 'Courier New', monospace;
+  font-family: var(--gh-font-mono);
 }
 
 .log-icon {
@@ -3481,10 +3444,724 @@ h3 {
 }
 
 /* a-button 自定义样式 */
-.blk-btn {
-  color: #3f3f3f !important;
+/* a-button 自定义样式 (Removed) */
+
+/* =========================================================
+   Onboarding Premium UIUX Overrides (V2 — Full Bleed)
+   Skills: [distill] [quieter] [minimalist-ui] [layout]
+           [high-end-visual-design] [typeset] [baseline-ui]
+           [animate] [overdrive] [clarify] [polish] [adapt]
+   ========================================================= */
+
+/* ── 1. ROOT CANVAS [distill, quieter, minimalist-ui] ── */
+.onboarding-container {
+  background: var(--gh-bg-0) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 100vh !important;
+  padding: 0 !important;
 }
-.wt-btn {
+
+/* ── 2. STEP INDICATOR BAR [layout, polish, high-end-visual-design] ── */
+.progress-header {
+  background: var(--gh-bg-1) !important;
+  border-bottom: 1px solid var(--gh-border-subtle) !important;
+  backdrop-filter: blur(20px) saturate(1.2) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(1.2) !important;
+  padding: 24px var(--gh-space-8) 8px 80px !important; /* Mac window controls padding */
+  min-height: 44px !important;
+  height: auto !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: var(--gh-space-4) !important;
+  position: sticky !important;
+  top: 0 !important;
+  z-index: var(--gh-z-sticky) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.progress-bar-top {
+  flex: 1 !important;
+  height: 2px !important;
+  max-width: none !important;
+  width: auto !important;
+  background: var(--gh-bg-3) !important;
+  border-radius: 1px !important;
+  overflow: hidden !important;
+  margin: 0 !important;
+}
+.progress-fill {
+  height: 100% !important;
+  background: var(--gh-brand) !important;
+  border-radius: 1px !important;
+  transition: width 0.5s var(--gh-ease-smooth) !important;
+}
+.progress-text {
+  color: var(--gh-text-3) !important;
+  font-family: var(--gh-font-mono) !important;
+  font-size: var(--gh-text-xs) !important;
+  letter-spacing: 0.04em !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+.skip-button {
+  position: static !important;
+  flex-shrink: 0 !important;
+  margin-left: auto !important;
+}
+
+/* ── 3. CONTENT AREA — FULL BLEED [layout, adapt] ── */
+.content-area {
+  flex: 1 !important;
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  padding: var(--gh-space-10) var(--gh-space-8) !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  max-width: none !important;
+  margin: 0 !important;
+  overflow-y: auto !important;
+}
+.step-content {
+  background: transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  max-width: 680px !important;
+  width: 100% !important;
+  padding: 0 !important;
+  max-height: none !important;
+  overflow-y: visible !important;
+  animation: onb-enter 0.5s var(--gh-ease-smooth) both !important;
+}
+@keyframes onb-enter {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── 4. TYPOGRAPHY [typeset, baseline-ui] ── */
+.welcome-title,
+.step-title,
+.complete-title,
+.step-header h2 {
+  font-family: var(--gh-font-sans) !important;
+  font-weight: var(--gh-weight-semibold) !important;
+  letter-spacing: -0.025em !important;
+  color: var(--gh-text-1) !important;
+  font-size: var(--gh-text-2xl) !important;
+  line-height: var(--gh-leading-tight) !important;
+  margin-bottom: var(--gh-space-2) !important;
+}
+.welcome-subtitle,
+.step-description,
+.step-header p {
+  color: var(--gh-text-3) !important;
+  font-weight: var(--gh-weight-normal) !important;
+  font-size: var(--gh-text-sm) !important;
+  line-height: var(--gh-leading-normal) !important;
+}
+
+/* ── 5. ENV CHECK CARDS [clarify, distill, polish] ── */
+.env-cards {
+  gap: var(--gh-space-3) !important;
+  margin-bottom: var(--gh-space-6) !important;
+}
+.env-card {
+  background: var(--gh-bg-1) !important;
+  border: 1px solid var(--gh-border-subtle) !important;
+  border-radius: var(--gh-radius-lg) !important;
+  padding: var(--gh-space-4) !important;
+  box-shadow: none !important;
+  transition: border-color var(--gh-duration-normal) var(--gh-ease),
+              background var(--gh-duration-normal) var(--gh-ease) !important;
+}
+.env-card:hover {
+  border-color: var(--gh-border) !important;
+  background: var(--gh-bg-2) !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+.env-card-success {
+  border-color: var(--gh-success) !important;
+  border-left: 3px solid var(--gh-success) !important;
+  background: var(--gh-success-subtle) !important;
+}
+.env-card-error {
+  border-color: var(--gh-error) !important;
+  border-left: 3px solid var(--gh-error) !important;
+  background: var(--gh-error-subtle) !important;
+}
+.env-card-header {
+  border-bottom: none !important;
+  background: transparent !important;
+  margin-bottom: var(--gh-space-2) !important;
+}
+
+/* ── 6. SERVICE CHECK PAGES [layout, clarify, distill] ── */
+.service-check-container {
+  color: var(--gh-text-2) !important;
+  gap: var(--gh-space-3) !important;
+  margin: var(--gh-space-6) 0 !important;
+}
+.service-item {
+  background: var(--gh-bg-1) !important;
+  border: 1px solid var(--gh-border-subtle) !important;
+  border-radius: var(--gh-radius-lg) !important;
+  padding: var(--gh-space-5) var(--gh-space-6) !important;
+  transition: border-color var(--gh-duration-normal) var(--gh-ease) !important;
+}
+.service-item:hover {
+  border-color: var(--gh-border) !important;
+  background: var(--gh-bg-1) !important;
+  box-shadow: none !important;
+}
+.service-icon {
+  font-size: 24px !important;
+  width: 40px !important;
+  height: 40px !important;
+  background: var(--gh-bg-2) !important;
+  border-radius: var(--gh-radius-md) !important;
+  box-shadow: none !important;
+  color: var(--gh-text-2) !important;
+}
+.service-name {
+  font-size: var(--gh-text-sm) !important;
+  font-weight: var(--gh-weight-semibold) !important;
+  color: var(--gh-text-1) !important;
+}
+.service-description {
+  font-size: var(--gh-text-xs) !important;
+  color: var(--gh-text-3) !important;
+}
+.status-text {
+  font-size: var(--gh-text-sm) !important;
+}
+.status-checking {
+  color: var(--gh-text-3) !important;
+}
+.status-success {
+  color: var(--gh-success) !important;
+}
+.status-error {
+  color: var(--gh-error) !important;
+}
+
+/* ── 7. FIRST-TIME NOTICE [clarify] ── */
+.first-time-notice {
+  background: var(--gh-warning-subtle) !important;
+  border: 1px solid var(--gh-warning) !important;
+  border-left: 3px solid var(--gh-warning) !important;
+  border-radius: var(--gh-radius-md) !important;
+  padding: var(--gh-space-3) var(--gh-space-4) !important;
+  margin: var(--gh-space-4) 0 !important;
+}
+.notice-text {
+  font-size: var(--gh-text-xs) !important;
+  color: var(--gh-text-2) !important;
+  line-height: var(--gh-leading-snug) !important;
+}
+
+/* ── 8. TERMINAL-STYLE LOGS [high-end-visual-design, overdrive] ── */
+.service-logs-container {
+  margin-top: var(--gh-space-4) !important;
+}
+.service-logs-card {
+  background: oklch(14% 0.008 250) !important;
+  border: 1px solid oklch(22% 0.01 250) !important;
+  border-radius: var(--gh-radius-lg) !important;
+  box-shadow: var(--gh-shadow-md) !important;
+  overflow: hidden !important;
+}
+.service-logs-card .ant-card-head {
+  background: oklch(12% 0.008 250) !important;
+  border-bottom: 1px solid oklch(20% 0.008 250) !important;
+  padding: var(--gh-space-2) var(--gh-space-4) !important;
+  min-height: 36px !important;
+}
+.service-logs-header {
+  display: flex !important;
+  align-items: center !important;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+}
+.logs-icon {
+  color: oklch(65% 0.15 150) !important;
+  font-size: 14px !important;
+}
+.logs-title {
+  color: oklch(75% 0.005 250) !important;
+  font-family: var(--gh-font-mono) !important;
+  font-size: var(--gh-text-xs) !important;
+  font-weight: var(--gh-weight-medium) !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+}
+.service-logs-content {
+  padding: 0 !important;
+  max-height: 240px !important;
+  overflow-y: auto !important;
+  background: oklch(14% 0.008 250) !important;
+}
+.logs-list {
+  padding: var(--gh-space-1) 0 !important;
+}
+/* Each log line: terminal-style continuous flow, no card blocks */
+.log-entry {
+  display: flex !important;
+  align-items: baseline !important;
+  gap: var(--gh-space-2) !important;
+  padding: 2px var(--gh-space-4) !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  font-family: var(--gh-font-mono) !important;
+  font-size: 12px !important;
+  line-height: 1.65 !important;
+  border-bottom: none !important;
+  transition: background var(--gh-duration-fast) var(--gh-ease) !important;
+}
+.log-entry:hover {
+  background: oklch(17% 0.01 250) !important;
+}
+.log-entry.log-info,
+.log-entry.log-success,
+.log-entry.log-warning,
+.log-entry.log-error {
+  background: transparent !important;
+}
+.log-entry.log-info:hover,
+.log-entry.log-success:hover,
+.log-entry.log-warning:hover,
+.log-entry.log-error:hover {
+  background: oklch(17% 0.01 250) !important;
+}
+.log-time {
+  color: oklch(45% 0.005 250) !important;
+  font-size: 11px !important;
+  min-width: 56px !important;
+  font-family: var(--gh-font-mono) !important;
+  flex-shrink: 0 !important;
+}
+.log-icon {
+  margin-top: 0 !important;
+  flex-shrink: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+}
+.log-message {
+  color: oklch(78% 0.005 250) !important;
+  font-size: 12px !important;
+  font-family: var(--gh-font-mono) !important;
+  line-height: 1.65 !important;
+}
+.log-info .log-message   { color: oklch(68% 0.005 250) !important; }
+.log-success .log-message { color: oklch(72% 0.14 150) !important; }
+.log-warning .log-message { color: oklch(78% 0.12 80) !important; }
+.log-error .log-message   { color: oklch(68% 0.18 25) !important; }
+
+/* Terminal scrollbar */
+.service-logs-content::-webkit-scrollbar {
+  width: 4px !important;
+}
+.service-logs-content::-webkit-scrollbar-track {
+  background: transparent !important;
+}
+.service-logs-content::-webkit-scrollbar-thumb {
+  background: oklch(30% 0.008 250) !important;
+  border-radius: 2px !important;
+}
+
+/* Install logs: same terminal style */
+.install-logs-card {
+  background: oklch(14% 0.008 250) !important;
+  border: 1px solid oklch(22% 0.01 250) !important;
+  border-radius: var(--gh-radius-lg) !important;
+}
+.install-logs-content {
+  padding: 0 !important;
+}
+.logs-container {
+  background: oklch(14% 0.008 250) !important;
+  max-height: 240px !important;
+  padding: var(--gh-space-1) 0 !important;
+  border-radius: 0 !important;
+}
+
+/* ── 9. INSTALL PROGRESS SECTION [layout, polish] ── */
+.installation-progress {
+  background: var(--gh-bg-1) !important;
+  border: 1px solid var(--gh-border-subtle) !important;
+  border-radius: var(--gh-radius-lg) !important;
+  padding: var(--gh-space-4) var(--gh-space-5) !important;
+  margin-top: var(--gh-space-4) !important;
+}
+.installation-progress .progress-header {
+  position: static !important;
+  background: transparent !important;
+  border: none !important;
+  height: auto !important;
+  padding: 0 !important;
+  margin-bottom: var(--gh-space-3) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.progress-2-text {
+  color: var(--gh-text-2) !important;
+  font-size: var(--gh-text-xs) !important;
+  font-family: var(--gh-font-mono) !important;
+}
+.progress-2-percentage {
+  color: var(--gh-brand) !important;
+  font-size: var(--gh-text-sm) !important;
+  font-weight: var(--gh-weight-semibold) !important;
+  font-family: var(--gh-font-mono) !important;
+}
+
+/* ── 10. MODEL CARDS [layout, polish, high-end-visual-design] ── */
+.model-options {
+  gap: var(--gh-space-4) !important;
+}
+.model-option {
+  border-radius: var(--gh-radius-lg) !important;
+  border: 1px solid var(--gh-border-subtle) !important;
+  background: var(--gh-bg-1) !important;
+  transition: border-color var(--gh-duration-normal) var(--gh-ease),
+              box-shadow var(--gh-duration-normal) var(--gh-ease) !important;
+  box-shadow: none !important;
+  padding: var(--gh-space-5) !important;
+}
+.model-option:hover {
+  border-color: var(--gh-border-strong) !important;
+  box-shadow: var(--gh-shadow-sm) !important;
+}
+.model-option-selected {
+  border-color: var(--gh-brand) !important;
+  background: var(--gh-brand-subtle) !important;
+  box-shadow: 0 0 0 1px var(--gh-brand) !important;
+}
+.model-option-content {
+  border-top: none !important;
+  background: transparent !important;
+}
+.model-option-header h3 {
+  font-size: var(--gh-text-base) !important;
+  font-weight: var(--gh-weight-semibold) !important;
+  color: var(--gh-text-1) !important;
+}
+.model-option-content p {
+  color: var(--gh-text-3) !important;
+  font-size: var(--gh-text-sm) !important;
+}
+.model-option-content li {
+  color: var(--gh-text-2) !important;
+  font-size: var(--gh-text-sm) !important;
+}
+.model-option-content li:before {
+  color: var(--gh-success) !important;
+}
+.model-status {
+  color: var(--gh-text-3) !important;
+  font-size: var(--gh-text-xs) !important;
+}
+
+/* GitHave AI card override */
+.githave-option {
+  border: 1px solid var(--gh-brand) !important;
+  background: var(--gh-brand-subtle) !important;
+}
+.githave-option.model-option-selected {
+  background: var(--gh-brand-muted) !important;
+  box-shadow: 0 0 0 1px var(--gh-brand),
+              var(--gh-shadow-md) !important;
+}
+
+/* ── 11. FOOTER NAV [layout, polish] ── */
+.navigation-footer {
+  background: var(--gh-bg-1) !important;
+  border-top: 1px solid var(--gh-border-subtle) !important;
+  padding: var(--gh-space-4) var(--gh-space-8) !important;
+  box-shadow: none !important;
+}
+
+/* ── 12. ANT DESIGN BUTTON OVERRIDES [high-end-visual-design] ── */
+:deep(.ant-btn) {
+  border-radius: var(--gh-radius-md) !important;
+  box-shadow: none !important;
+  font-weight: var(--gh-weight-medium) !important;
+  font-size: var(--gh-text-sm) !important;
+  transition: all var(--gh-duration-normal) var(--gh-ease) !important;
+}
+:deep(.ant-btn-primary) {
+  background-color: var(--gh-brand) !important;
+  border-color: var(--gh-brand) !important;
   color: #fff !important;
 }
+:deep(.ant-btn-primary:not(:disabled):hover) {
+  background-color: var(--gh-brand-hover) !important;
+  border-color: var(--gh-brand-hover) !important;
+}
+:deep(.ant-btn-default:not(.ant-btn-primary):not(:disabled):hover) {
+  background: var(--gh-bg-2) !important;
+  border-color: var(--gh-border) !important;
+}
+
+/* ── 13. COMPLETE STEP [delight, animate] ── */
+.complete-step {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 300px !important;
+}
+.complete-icon {
+  animation: onb-scale-in 0.6s var(--gh-ease-smooth) both !important;
+}
+@keyframes onb-scale-in {
+  from { opacity: 0; transform: scale(0.6); }
+  to   { opacity: 1; transform: scale(1); }
+}
+.complete-title {
+  font-size: var(--gh-text-xl) !important;
+}
+.complete-description {
+  color: var(--gh-text-3) !important;
+  font-size: var(--gh-text-sm) !important;
+}
+
+/* ── 14. COLOR OVERRIDES [clarify] ── */
+h3 {
+  color: var(--gh-text-1) !important;
+}
+.env-card-header {
+  color: var(--gh-text-1) !important;
+}
+.env-card-status {
+  color: var(--gh-text-2) !important;
+}
+.install-section {
+  color: var(--gh-text-2) !important;
+}
+
+/* ── 15. STARTING ANIMATION [animate, overdrive] ── */
+.status-starting {
+  gap: var(--gh-space-4) !important;
+}
+.starting-text {
+  font-size: var(--gh-text-sm) !important;
+  color: var(--gh-brand) !important;
+  font-weight: var(--gh-weight-medium) !important;
+}
+
+/* ── 16. NETWORK SPEED [polish] ── */
+.network-speed {
+  font-size: var(--gh-text-xs) !important;
+  color: var(--gh-text-3) !important;
+}
+.interface-name {
+  font-size: 10px !important;
+  color: var(--gh-text-4) !important;
+  background: var(--gh-bg-2) !important;
+  border-radius: var(--gh-radius-sm) !important;
+  padding: 1px 6px !important;
+}
+
+/* ── 17. WELCOME STEP [layout] ── */
+.welcome-step {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 360px !important;
+}
+.welcome-title {
+  font-size: var(--gh-text-2xl) !important;
+  margin-bottom: var(--gh-space-2) !important;
+}
+.welcome-subtitle {
+  margin-bottom: var(--gh-space-8) !important;
+}
+
+/* ── 18. RESTART DIALOG [polish] ── */
+:deep(.ant-modal-content) {
+  border-radius: var(--gh-radius-lg) !important;
+}
+
+/* ── RESPONSIVE [adapt] ── */
+@media (max-width: 768px) {
+  .content-area {
+    padding: var(--gh-space-6) var(--gh-space-4) !important;
+  }
+  .step-content {
+    max-width: 100% !important;
+  }
+  .progress-header {
+    padding: 0 var(--gh-space-4) !important;
+  }
+  .navigation-footer {
+    padding: var(--gh-space-4) !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   Terminal Log Panel System
+   Skills: [distill] [high-end-visual-design]
+          [overdrive] [clarify] [fixing-accessibility]
+   ═══════════════════════════════════════════════════ */
+
+/* P0: Natively built panel — zero a-card, zero Vuetify */
+.terminal-log-panel {
+  margin-top: var(--gh-space-4);
+  border-radius: var(--gh-radius-lg);
+  overflow: hidden;
+  border: 1px solid oklch(22% 0.01 250);
+  box-shadow: var(--gh-shadow-lg);
+}
+
+/* Title bar: macOS-style dark chrome */
+.terminal-titlebar {
+  display: flex;
+  align-items: center;
+  gap: var(--gh-space-3);
+  padding: 0 var(--gh-space-4);
+  height: 34px;
+  background: oklch(11% 0.006 250);
+  border-bottom: 1px solid oklch(20% 0.008 250);
+  user-select: none;
+}
+.terminal-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.dot-red    { background: oklch(60% 0.18 25); }
+.dot-yellow { background: oklch(72% 0.15 80); }
+.dot-green  { background: oklch(62% 0.17 150); }
+.terminal-label {
+  flex: 1;
+  text-align: center;
+  font-family: var(--gh-font-mono);
+  font-size: 11px;
+  color: oklch(50% 0.005 250);
+  letter-spacing: 0.04em;
+}
+.terminal-status {
+  display: flex;
+  align-items: center;
+}
+.terminal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--gh-font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  padding: 2px 7px;
+  border-radius: 3px;
+}
+.badge-live {
+  color: oklch(72% 0.14 150);
+  background: oklch(20% 0.05 150);
+}
+.badge-idle {
+  color: oklch(48% 0.005 250);
+  background: oklch(18% 0.006 250);
+}
+.badge-pulse {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: oklch(72% 0.14 150);
+  animation: badge-blink 1.4s ease-in-out infinite;
+  flex-shrink: 0;
+}
+@keyframes badge-blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.3; }
+}
+
+/* Log body: pure dark terminal */
+.terminal-body {
+  background: oklch(13% 0.007 250);
+  max-height: 220px;
+  overflow-y: auto;
+  padding: var(--gh-space-2) 0;
+  scroll-behavior: smooth;
+}
+.terminal-body::-webkit-scrollbar { width: 3px; }
+.terminal-body::-webkit-scrollbar-thumb {
+  background: oklch(28% 0.008 250);
+  border-radius: 2px;
+}
+.terminal-body::-webkit-scrollbar-track { background: transparent; }
+
+/* Each log line: compact terminal row */
+.tlog-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--gh-space-2);
+  padding: 1px var(--gh-space-4);
+  font-family: var(--gh-font-mono);
+  font-size: 12px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-all;
+  transition: background var(--gh-duration-fast) var(--gh-ease);
+}
+.tlog-line:hover {
+  background: oklch(20% 0.005 250);
+}
+/* Timestamp */
+.tlog-ts {
+  color: oklch(60% 0.005 250); /* Brighter for readability */
+  min-width: 64px;
+  flex-shrink: 0;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+/* Level prefix character: ›  ✓  ✗  ! */
+.tlog-prefix {
+  flex-shrink: 0;
+  width: 14px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+.tlog-info    .tlog-prefix { color: oklch(65% 0.08 250); }
+.tlog-success .tlog-prefix { color: oklch(75% 0.16 150); }
+.tlog-warning .tlog-prefix { color: oklch(80% 0.14 78); }
+.tlog-error   .tlog-prefix { color: oklch(72% 0.2 25); }
+/* Message */
+.tlog-msg {
+  flex: 1;
+  color: oklch(90% 0.005 250); /* Almost white for very high contrast */
+  font-weight: 400;
+}
+.tlog-info    .tlog-msg { color: oklch(85% 0.005 250); }
+.tlog-success .tlog-msg { color: oklch(88% 0.1 150); }
+.tlog-warning .tlog-msg { color: oklch(88% 0.1 80); }
+.tlog-error   .tlog-msg { color: oklch(88% 0.15 25); }
+/* Empty placeholder */
+.tlog-empty {
+  padding: var(--gh-space-4);
+  font-family: var(--gh-font-mono);
+  font-size: 12px;
+  color: oklch(50% 0.005 250);
+  font-style: italic;
+}
+
+
+
 </style>
