@@ -1440,6 +1440,15 @@ console.error('模拟错误信息，用于测试日志输出')
 // app.commandLine.appendSwitch('enable-accelerated-2d-canvas')
 // app.commandLine.appendSwitch('disk-cache-size', (100 * 1024 * 1024).toString()) // 100MB 缓存
 
+// ── 让渲染层对 loopback 直连，绕过系统代理 ─────────────────────────────
+// macOS 系统代理常被 Clash/Surge/V2Ray 等占用（HTTPEnable=1 指向 127.0.0.1:7890）。
+// Electron 渲染层（Chromium）默认读系统代理但不读 `no_proxy` 环境变量，
+// 会把对 127.0.0.1:19151 / :5566 / :5533 这些本地 Go 服务的请求也发去代理 →
+// 代理拒绝 → 渲染层报 ERR_CONNECTION_REFUSED。
+// `<-loopback>` 是 Chromium 内置 token，覆盖 127.0.0.1 / ::1 / localhost 全部直连。
+// 必须在 app ready 前调用才生效。
+app.commandLine.appendSwitch('proxy-bypass-list', '<-loopback>')
+
 // 定义全局变量保存启动后的进程
 // 注意：根据新要求，不进行自启动
 // let botProcess = null // 保留用于未来功能扩展
@@ -1924,20 +1933,35 @@ async function initBrewPath() {
 }
 
 async function updateBrew() {
-  if (process.platform === 'darwin') {
-    console.log('当前平台为 macOS')
-    const brewPath = await getBrewPath()
-    // 如果找到了 Homebrew 路径，获取版本信息
-    if (brewPath) {
-      execAsync(`${globalBrewPath} update`)
-        .then(({ stdout }) => {
-          console.log('Homebrew 版本更新信息:', stdout)
-        })
-        .catch((err) => {
-          console.error('Homebrew 更新失败:', err)
-        })
-    }
-  }
+  if (process.platform !== 'darwin') return
+  console.log('当前平台为 macOS')
+  const brewPath = await getBrewPath()
+  if (!brewPath) return
+
+  // 30s 超时兜底：brew update 走网络且可能与系统已有 brew 进程互斥
+  // ("Another brew update is running")，不应阻塞启动流程。
+  // execAsync 的 timeout 选项会向子进程发 SIGTERM，外层 Promise.race 再加一道保险。
+  const BREW_UPDATE_TIMEOUT_MS = 30 * 1000
+  const updateP = execAsync(`${globalBrewPath} update`, {
+    timeout: BREW_UPDATE_TIMEOUT_MS,
+    killSignal: 'SIGTERM'
+  })
+  const timeoutP = new Promise((resolve) =>
+    setTimeout(() => resolve({ __timedOut: true }), BREW_UPDATE_TIMEOUT_MS + 2000)
+  )
+
+  Promise.race([updateP, timeoutP])
+    .then((result) => {
+      if (result && result.__timedOut) {
+        console.warn(`Homebrew 更新超过 ${BREW_UPDATE_TIMEOUT_MS}ms，跳过（不影响启动）`)
+        return
+      }
+      console.log('Homebrew 版本更新信息:', result.stdout)
+    })
+    .catch((err) => {
+      // 包括 timeout 触发的 SIGTERM、"another brew update running" 等，全部吞掉
+      console.warn('Homebrew 更新失败（已跳过，不影响启动）:', err.message || err)
+    })
 }
 
 // 根据架构获取 Homebrew 路径

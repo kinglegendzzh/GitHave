@@ -2464,21 +2464,37 @@ export default {
       this.changeTip(this.appHealthState)
 
       // —— FM HTTP 服务健康检测 ——
+      // 鉴权失败（401/403）不应当卡在"正在启动"——只要 HTTP 层有响应，
+      // 就说明 server 已经在监听。鉴权问题由 axios interceptor 触发
+      // githave-login-expired 事件单独处理。
       try {
         const result = await window.electron.checkFmHttpHealth()
         if (result && result.state === '已启动') {
+          // 拆开判断两个子服务，分别容错
+          let fmOk = false
           try {
             const resp = await fmHealthCheck()
-            const faiss_resp = await faissHealthCheck()
-            if (resp.status === 200 && faiss_resp.status === 200) {
-              this.fmHttpHealthState = '已启动'
-            } else {
-              this.fmHttpHealthState = '正在启动'
-            }
+            fmOk = resp.status === 200
           } catch (err) {
-            console.error('FM HTTP 接口检查失败：', err)
-            this.fmHttpHealthState = '正在启动'
+            // err.response 存在意味着 server 在响应（含 401/403/404）
+            fmOk = !!err?.response
+            if (!fmOk) {
+              console.warn('FM HTTP 健康检查无响应:', err?.message || err)
+            }
           }
+
+          let faissOk = false
+          try {
+            const faiss_resp = await faissHealthCheck()
+            faissOk = faiss_resp.status === 200
+          } catch (err) {
+            faissOk = !!err?.response
+            if (!faissOk) {
+              console.warn('FAISS 健康检查无响应:', err?.message || err)
+            }
+          }
+
+          this.fmHttpHealthState = fmOk && faissOk ? '已启动' : '正在启动'
         } else {
           this.fmHttpHealthState = '已关闭'
         }

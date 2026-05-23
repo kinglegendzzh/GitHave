@@ -20,23 +20,27 @@ const instance_med = axios.create({
   timeout: 2 * 60 * 1000
 })
 
+// fm_http 监听 *:5566 (IPv6 socket)，faiss 同理。Chromium 对 "127.0.0.1" 字面量
+// 只走 IPv4，遇到只接受 IPv6 路径的 socket 会直接 ERR_CONNECTION_REFUSED；
+// "localhost" 会解析出 IPv4 + IPv6 都尝试，可靠性更高。app (19151) 是 IPv4 socket
+// 所以那边保持原样无碍。
 const fm = axios.create({
-  baseURL: 'http://127.0.0.1:5566/api',
+  baseURL: 'http://localhost:5566/api',
   timeout: 15000
 })
 
 const fm_long = axios.create({
-  baseURL: 'http://127.0.0.1:5566/api',
+  baseURL: 'http://localhost:5566/api',
   timeout: 6 * 60 * 60 * 1000
 })
 
-const fm_config = axios.create({
-  baseURL: 'http://127.0.0.1:5566/c',
+export const fm_config = axios.create({
+  baseURL: 'http://localhost:5566/c',
   timeout: 10000
 })
 
 const faiss = axios.create({
-  baseURL: 'http://127.0.0.1:5533',
+  baseURL: 'http://localhost:5533',
   timeout: 10000
 })
 
