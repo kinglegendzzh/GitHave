@@ -344,19 +344,10 @@
               <v-col cols="12">
                 <v-card
                   outlined
-                  class="elevation-4 pa-4 mt-4 githave-subscription-card"
-                  :class="isLoggedIn ? 'logged-in' : 'logged-out'"
-                  :style="
-                    isLoggedIn
-                      ? {
-                          border: '2px solid #3CB371',
-                          background: 'linear-gradient(90deg, #fff 10%, #E6FFED 100%)'
-                        }
-                      : {
-                          border: '2px solid #FFD700',
-                          background: 'linear-gradient(90deg, #FFFACD 60%, #fff 100%)'
-                        }
-                  "
+                  class="elevation-4 pa-4 mt-4 githave-subscription-card mc-v2-card"
+                  :class="[
+                    isLoggedIn ? 'logged-in mc-v2-card--success' : 'logged-out mc-v2-card--warning'
+                  ]"
                 >
                   <v-card-title class="d-flex align-center githave-subscription-title">
                     <v-icon v-if="!isLoggedIn" color="primary" class="mr-2" size="28"
@@ -511,8 +502,7 @@
               <v-col cols="12" md="5">
                 <v-card
                   outlined
-                  class="elevation-3 pa-4 mt-4 dark-text-force"
-                  style="border: 2px solid #42a5f5; background: #e3f2fd"
+                  class="elevation-3 pa-4 mt-4 mc-v2-card mc-v2-card--cloud"
                 >
                   <v-card-title class="d-flex align-center dark-text-force">
                     <v-icon color="info" class="mr-2">mdi-cloud</v-icon>
@@ -570,8 +560,7 @@
               <v-col cols="12" md="5">
                 <v-card
                   outlined
-                  class="elevation-3 pa-4 mt-4 dark-text-force"
-                  style="border: 2px solid #1976d2; background: #e3f2fd"
+                  class="elevation-3 pa-4 mt-4 mc-v2-card mc-v2-card--local"
                 >
                   <v-card-title class="d-flex align-center dark-text-force">
                     <v-icon color="primary" class="mr-2">mdi-harddisk</v-icon>
@@ -5413,34 +5402,64 @@ onBeforeUnmount(() => {
 }
 
 /* 夜间模式下保持订阅面板为日间配色（字体不随主题变色） */
-.v-theme--dark .githave-subscription-card:not(.logged-in):not(.logged-out) {
-  background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%) !important;
-}
-.v-theme--dark .githave-subscription-card,
-.v-theme--dark .githave-subscription-card .v-card-title,
-.v-theme--dark .githave-subscription-card .v-card-text,
-.v-theme--dark .githave-subscription-card .title-text,
-.v-theme--dark .githave-subscription-card .v-icon,
-.v-theme--dark .githave-subscription-card .text-primary,
-.v-theme--dark .githave-subscription-card span,
-.v-theme--dark .githave-subscription-card p {
-  color: #2c3e50 !important;
-}
-
-/* 夜间模式：登录/未登录的卡片配色（仅在暗色主题下启用） */
-.v-theme--dark .githave-subscription-card.logged-in {
-  border: 2px solid #3cb371 !important;
-  background: linear-gradient(90deg, #fff 10%, #e6ffed 100%) !important;
-}
-.v-theme--dark .githave-subscription-card.logged-out {
-  border: 2px solid #ffd700 !important;
-  background: linear-gradient(90deg, #fffacd 60%, #fff 100%) !important;
-}
+/* spec-007 P2: 移除了原 .v-theme--dark .githave-subscription-card 一系列
+   强行回退浅色的 override（继续保留会让卡片在暗色模式仍是白底）。
+   新版统一走 .mc-v2-card 系列 + gh-* token, 跟 prefers-color-scheme 联动。*/
 
 /* ============================================================
  * spec-007 P1: ModelConfigV2 外壳样式
  * 全部走 gh-* token，自动适配 OS prefers-color-scheme: dark
  * ============================================================ */
+/* === 模型配置内三种强调卡片（订阅/云端/本地）暗色自适应 === */
+.mc-v2-card {
+  /* v2 P3: 取代旧 inline 硬编码颜色, 全走 gh-* token */
+  border-width: 2px !important;
+  border-style: solid !important;
+  transition:
+    border-color var(--gh-duration-fast, 120ms) var(--gh-ease, ease),
+    background-color var(--gh-duration-fast, 120ms) var(--gh-ease, ease);
+}
+
+.mc-v2-card--success {
+  /* GitHave AI 已登录 */
+  border-color: var(--gh-success) !important;
+  background: linear-gradient(
+    90deg,
+    var(--gh-bg-1) 10%,
+    var(--gh-success-subtle) 100%
+  ) !important;
+}
+
+.mc-v2-card--warning {
+  /* GitHave AI 未登录 */
+  border-color: var(--gh-warning) !important;
+  background: linear-gradient(
+    90deg,
+    var(--gh-warning-subtle) 60%,
+    var(--gh-bg-1) 100%
+  ) !important;
+}
+
+.mc-v2-card--cloud {
+  /* 云端模型 */
+  border-color: var(--gh-info) !important;
+  background-color: var(--gh-info-subtle) !important;
+}
+
+.mc-v2-card--local {
+  /* 本地模型 */
+  border-color: var(--gh-brand) !important;
+  background-color: var(--gh-brand-subtle) !important;
+}
+
+/* 卡内文本走主题文字色, 让 dark-text-force 在暗色下别再强制深色 */
+.mc-v2-card :deep(.v-card-title),
+.mc-v2-card :deep(.v-card-text),
+.mc-v2-card :deep(.title-text),
+.mc-v2-card :deep(.dark-text-force) {
+  color: var(--gh-text-1) !important;
+}
+
 .mc-v2 {
   width: 100%;
   /* v2 P2 fix: 不再强制 100vh，让父容器（MainLayout v-main）的滚动接管，
