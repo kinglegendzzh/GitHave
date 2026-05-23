@@ -260,3 +260,86 @@ spec-003 是 spec-001 之后的**第二次完整 SDD 实战**。验证了：
 ```
 
 参见 `specs/003-file-preview-reader/RESULTS.md` 获取完整验收矩阵。
+
+---
+
+## 六、控制台 panel 重构（spec-004）
+
+> 提交日期：2026-05-17 · 4 个原子 commit + SDD 文档 · 实际 ~0.5 工作日
+> 来源：`/brainstorming` 1 轮 4 决策对话锁定
+
+### 战术沉淀
+
+**1. 从「右下角弹窗」到「底部可折叠 panel」的范式跃迁**
+
+原 LogConsole 用 `<v-dialog max-width="1200">` 浮在右下角，每次查日志需要
+打开 → 看 → 关闭，与"边写代码边追日志"的开发节奏不匹配。重构后：
+- Teleport to body + fixed bottom + slide-up transition
+- 30vh 默认 + 拖拽分隔条 + localStorage 缓存 + > 85vh 自动全屏
+- `Cmd/Ctrl+\`` 全局快捷键拉起 / 收起（VS Code Terminal 同款）
+
+panel 不再"占据"屏幕，而是"驻留"在底部，开发者可以在不切换上下文的
+情况下随时拉起追日志。
+
+**2. 三维过滤管线的可组合性**
+
+把过滤逻辑抽到 `utils/logFilter.js`：
+
+```js
+filterLogs(logs, { services, levels, query })
+```
+
+三个维度通过 `&&` 串联，每个维度是 `Set<string>`（空 Set = 显示全部）。
+关键字搜索跨 message / source / level / formatted time / detail 5 个字段。
+这种设计可复用到任何"多维过滤 + 搜索"场景。
+
+**3. 虚拟滚动 + FIFO buffer 的高吞吐策略**
+
+- `vue-virtual-scroller` + `:item-size="24"` 紧凑单行
+- 内存中保留最新 5000 条，超出自动 drop 最旧
+- 用户上滑后停留（followTail=false），新日志累计到 newLogsAfterScrollUp，
+  浮动按钮 `↓ 跳到最新 (+N)` 一键回到底部
+
+这套模式适用所有"实时流"场景（聊天 / 监控 / metric 流）。
+
+**4. 关键字高亮的 XSS-safe 实现**
+
+```js
+highlightQuery(text, query)
+// 内部：escapeHtml → indexOf → `<mark>` 包裹
+// 仅高亮第一处（避免性能 + 视觉噪声）
+// 所有非匹配文本通过 escapeHtml 转义
+```
+
+输出可以直接 v-html，零 XSS 风险。
+
+**5. hover 行 popover 展开 vs 永久展开两种交互**
+
+- **hover**：absolute 浮在原行上方，背景 bg-1 + shadow-md，离开自动收起
+- **点击行（有 detail 时）**：toggle expandedRows Set 永久展开，显示
+  `<pre>` 多行 stack trace
+
+两种交互不冲突 —— hover 用于快速扫一行长 message，click 用于读完整 stack。
+
+### 战略意义
+
+spec-004 验证了**轻量 SDD + 单一原子大重构**的可行性：
+- brainstorming 仅 1 轮 4 问题就锁定方向（不需要前置 grill-me 多轮）
+- T03-T08 这 6 个高耦合任务通过 Write 一次性覆写（不强行拆开半成品）
+- T11-T12 由 Write 覆写隐含完成（删旧 = 不写）
+- T09 由组件内部 onMounted 隐含完成（不需要 MainLayout 单独注册）
+
+实际工作量 ~0.5 人天，远低于 plan 估算的 2.5 人天 —— **当决策足够锁定 +
+代码可以一次性重写时，分阶段切片反而是浪费**。
+
+### 工程交付
+
+```
+utils/logFilter.js                148 行
+styles/tokens.css                  +21 行 (--gh-console-*)
+components/LogConsole.vue         879 → 995（v-dialog 0 / gh-token 108）
+components/MainLayout.vue          +199 / -25（接新接口契约）
+specs/004-console-panel-ui/        spec + plan + tasks + RESULTS
+```
+
+参见 `specs/004-console-panel-ui/RESULTS.md` 获取完整验收矩阵。
