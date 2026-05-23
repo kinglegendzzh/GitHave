@@ -22,6 +22,7 @@ import SlFileTypeBar from '../components/SpaceLens/SlFileTypeBar.vue'
 import SlSunburst from '../components/SpaceLens/SlSunburst.vue'
 import SlBreadcrumb from '../components/SpaceLens/SlBreadcrumb.vue'
 import SlHoverBubble from '../components/SpaceLens/SlHoverBubble.vue'
+import SlNodeSheet from '../components/SpaceLens/SlNodeSheet.vue'
 import SlEmptyState from '../components/SpaceLens/SlEmptyState.vue'
 
 defineOptions({ name: 'SpaceLensV2' })
@@ -150,7 +151,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="sl-v2-page">
-    <SlAlphaBanner stage="alpha" />
+    <SlAlphaBanner stage="beta" message="节点详情已就绪" />
     <SlToolbar />
     <SlFileTypeBar />
 
@@ -175,6 +176,9 @@ onBeforeUnmount(() => {
       :position="{ x: hoverState.x, y: hoverState.y }"
       :node="hoverState.node"
     />
+
+    <!-- 节点详情 sheet (C5) -->
+    <SlNodeSheet />
 
     <!-- C3-C6: 占位 sheet（未实现的 kind 渲染 SlEmptyState 逃生门）。
          C5+ 会被真实 sheet 取代。-->
