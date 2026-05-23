@@ -2,6 +2,7 @@
 import axios from 'axios'
 import { readBearerOrEmpty } from '../utils/authHeader'
 import { mergeAuthFields, AUTH_FIELD_WHITELIST } from '../utils/configAuthMerge'
+import { getCurrentEngine } from '../composables/useEngineConfig.js'
 
 // 创建一个 axios 实例
 const instance = axios.create({
@@ -204,12 +205,13 @@ export function clearCommitsCache(repoID) {
  * @param limit
  */
 export function searchCode(project_dir, query, search_mode, limit, strict = false) {
+  // spec-006: engine 来自 fm.yaml 单一真相（useEngineConfig store）
   return fm_long.post('/search', {
     project_dir: project_dir,
     query: query,
     search_mode: search_mode,
     limit: limit,
-    faiss: true,
+    engine: getCurrentEngine(),
     strict: strict
   })
 }
@@ -233,10 +235,11 @@ export function listFunctions(project_dir, scan = false) {
  */
 export function buildIndex(project_dir, relative_dir) {
   relative_dir = toUnixPath(relative_dir)
+  // spec-006: engine 来自 fm.yaml 单一真相
   return fm_long.post('/index', {
     project_dir: project_dir,
     relative_dir: relative_dir,
-    faiss: true
+    engine: getCurrentEngine()
   })
 }
 
@@ -324,11 +327,12 @@ export function listGraph(project_dir, sub_path = '') {
  * @param commit
  */
 export function incrementalIndex(project_dir, branch, commit) {
+  // spec-006: engine 来自 fm.yaml 单一真相
   return fm_long.post('/index/incremental', {
     project_dir: project_dir,
     branch: branch,
     commit: commit,
-    faiss: true
+    engine: getCurrentEngine()
   })
 }
 
