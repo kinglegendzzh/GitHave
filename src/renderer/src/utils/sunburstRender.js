@@ -207,6 +207,13 @@ export function createSunburst({ svgEl, data, palette, callbacks = {} }) {
     if (!node) return
     currentFocus = node
 
+    // 清除所有 hover inline style 残留 — zoom 后被 hover 过的 arc 不应保留 scale/filter
+    paths
+      .style('filter', null)
+      .style('transform', null)
+      .attr('stroke', '#ffffff')
+      .attr('stroke-width', 0.5)
+
     const transition = svg.transition().duration(400).ease(d3.easeCubicInOut)
 
     root.each((d) => {
