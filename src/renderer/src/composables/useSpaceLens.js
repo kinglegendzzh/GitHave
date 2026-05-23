@@ -158,8 +158,20 @@ function createStore() {
     progress.value = { percent: 0, message: '正在取消...', scanned: 0, total: 0 }
   }
 
+  // C4: SlSunburst 注册的 focus 控制器（让 drillUp 反向触发 D3 zoom）
+  let _focusController = null
+
+  function registerFocusController(ctrl) {
+    _focusController = ctrl
+  }
+
+  function unregisterFocusController() {
+    _focusController = null
+  }
+
   /**
-   * 钻取进节点。C3 接 D3 zoom，C4 接面包屑同步。
+   * 钻取进节点。C3 SlSunburst.onClick 调用：先 drillInto 改 store，
+   * 再 instance.focusTo(node) 触发 D3 缩放。
    */
   function drillInto(node) {
     if (!node) return
@@ -172,17 +184,17 @@ function createStore() {
       }
     ]
     activeNode.value = node
-    console.warn('[useSpaceLens.drillInto] TODO C4: trigger D3 zoom')
   }
 
   /**
-   * 钻取退栈到指定 depth（1-based，0 = 回根）。
+   * 钻取退栈到指定 depth（1-based；0 = 回根）。
+   * C4 ship：调用 _focusController.focusToDepth 让 D3 同步缩放。
    */
   function drillUp(depth) {
     if (depth < 0) depth = 0
     breadcrumb.value = breadcrumb.value.slice(0, depth)
     activeNode.value = depth === 0 ? null : breadcrumb.value[depth - 1]
-    console.warn('[useSpaceLens.drillUp] TODO C4: trigger D3 zoom-out')
+    _focusController?.focusToDepth?.(depth)
   }
 
   /**
@@ -290,6 +302,8 @@ function createStore() {
     cancelScan,
     drillInto,
     drillUp,
+    registerFocusController,
+    unregisterFocusController,
     openSheet,
     closeSheet,
     openNodeSheet,

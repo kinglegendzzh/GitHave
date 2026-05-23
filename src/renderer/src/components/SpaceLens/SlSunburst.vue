@@ -42,20 +42,27 @@ function buildInstance() {
       onClick: (node) => {
         if (!node) return
         const plain = nodeToPlain(node)
-        // C3 阶段：单击钻取（无 sheet），双击保留给 C5
+        // 单击：目录钻取；叶子（文件）→ 节点 sheet
         if (node.children) {
           store.drillInto(plain)
           instance?.focusTo(node)
         } else {
-          // 叶子节点 → 节点 sheet（C5 接通；C3 阶段仅写 activeNode）
           store.openNodeSheet(plain)
         }
       }
     }
   })
+
+  // C4: 注册 focus 控制器，让 store.drillUp 能反向触发 D3 zoom
+  store.registerFocusController({
+    focusToDepth(depth) {
+      instance?.focusToDepth?.(depth)
+    }
+  })
 }
 
 function cleanup() {
+  store.unregisterFocusController()
   if (instance) {
     instance.cleanup()
     instance = null

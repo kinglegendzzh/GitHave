@@ -13,7 +13,7 @@
  *
  * 状态来源：唯一 useSpaceLens()。
  */
-import { onMounted, ref, computed } from 'vue'
+import { onMounted, onBeforeUnmount, ref, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useSpaceLens } from '../composables/useSpaceLens.js'
 import SlAlphaBanner from '../components/SpaceLens/SlAlphaBanner.vue'
@@ -116,6 +116,22 @@ const emptyConfig = computed(() => {
   }
 })
 
+// C4: 全局 ESC — 关 sheet / 关 node sheet / drillUp 一层
+function onKeydown(event) {
+  if (event.key !== 'Escape') return
+  if (store.activeSheet) {
+    store.closeSheet()
+    return
+  }
+  if (store.activeNodeSheet) {
+    store.closeNodeSheet()
+    return
+  }
+  if (store.breadcrumb.length > 0) {
+    store.drillUp(store.breadcrumb.length - 1)
+  }
+}
+
 onMounted(async () => {
   await store.loadRepos()
 
@@ -123,6 +139,12 @@ onMounted(async () => {
   if (lp && typeof lp === 'string') {
     store.repoPath = lp
   }
+
+  window.addEventListener('keydown', onKeydown)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown)
 })
 </script>
 

@@ -183,7 +183,24 @@ export function createSunburst({ svgEl, data, palette, callbacks = {} }) {
     svg.on('.zoom', null)
   }
 
-  return { update, focusTo, cleanup }
+  /**
+   * 给定 depth（0=root，1=root.children[i]，...），找到当前 currentFocus 链上
+   * depth 对应的节点（沿着祖先链回到 root）。供 SlBreadcrumb 点击 drillUp 用。
+   */
+  function focusToDepth(depth) {
+    if (depth <= 0) {
+      focusTo(root)
+      return
+    }
+    // 从当前 focus 向上找到 depth-th 祖先
+    let node = currentFocus
+    while (node && node.depth > depth) {
+      node = node.parent
+    }
+    focusTo(node || root)
+  }
+
+  return { update, focusTo, focusToDepth, cleanup }
 }
 
 function computeSize(el) {
