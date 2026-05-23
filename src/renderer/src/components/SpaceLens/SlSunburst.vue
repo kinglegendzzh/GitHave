@@ -32,7 +32,7 @@ const emit = defineEmits(['hover', 'leave'])
 
 function buildInstance() {
   if (!svgEl.value || !store.lensData) return
-  cleanup()
+  cleanupInstance() // 仅清 D3，保留 ResizeObserver
   instance = createSunburst({
     svgEl: svgEl.value,
     data: store.lensData,
@@ -89,8 +89,18 @@ function buildInstance() {
   })
 }
 
-function cleanup() {
+// 仅清理 D3 实例 + focusController（buildInstance 重建前调用）
+// 不动 resizeObserver — 它在 onMounted/onBeforeUnmount 单独管理
+function cleanupInstance() {
   store.unregisterFocusController()
+  if (instance) {
+    instance.cleanup()
+    instance = null
+  }
+}
+
+function cleanupAll() {
+  cleanupInstance()
   if (resizeObserver) {
     resizeObserver.disconnect()
     resizeObserver = null
@@ -98,10 +108,6 @@ function cleanup() {
   if (_resizeRaf) {
     cancelAnimationFrame(_resizeRaf)
     _resizeRaf = null
-  }
-  if (instance) {
-    instance.cleanup()
-    instance = null
   }
 }
 
@@ -114,7 +120,6 @@ function observeResize() {
     const entry = entries[0]
     if (!entry) return
     const { width, height } = entry.contentRect
-    // 仅在尺寸明显变化时重建（避免子像素抖动）
     if (Math.abs(width - lastW) < 8 && Math.abs(height - lastH) < 8) return
     lastW = width
     lastH = height
@@ -167,7 +172,7 @@ onMounted(async () => {
   observeResize()
 })
 
-onBeforeUnmount(cleanup)
+onBeforeUnmount(cleanupAll)
 
 function onIconClick(kind) {
   store.openSheet(kind)
