@@ -158,27 +158,26 @@
             <div class="id-number">仓库ID:{{ repo.id }}</div>
             <div class="action-buttons">
               <v-btn
-                small
-                class="preview-btn mr-0"
-                color="warning"
-                variant="outlined"
+                size="small"
+                class="mr-0"
+                color="primary"
+                variant="tonal"
                 @click="previewRepo(repo)"
               >
-                <v-icon>mdi-eye</v-icon>
-                预览代码
+                <v-icon start size="small">mdi-eye</v-icon>
+                预览
               </v-btn>
               <v-tooltip text="编辑卡片">
                 <template #activator="{ props }">
                   <v-btn
                     v-bind="props"
-                    small
-                    class="detail-btn mr-0"
-                    color="primary"
-                    variant="outlined"
+                    size="small"
+                    class="mr-0"
+                    color="grey-darken-1"
+                    variant="text"
                     @click="viewRepo(repo)"
                   >
-                    <v-icon>mdi-pencil</v-icon>
-                    编辑卡片
+                    <v-icon size="small">mdi-pencil</v-icon>
                   </v-btn>
                 </template>
               </v-tooltip>
@@ -186,14 +185,13 @@
                 <template #activator="{ props }">
                   <v-btn
                     v-bind="props"
-                    small
-                    class="delete-btn mr-0"
+                    size="small"
+                    class="mr-0"
                     color="error"
-                    variant="outlined"
+                    variant="text"
                     @click="deleteRepoo(repo)"
                   >
-                    <v-icon>mdi-delete</v-icon>
-                    删除
+                    <v-icon size="small">mdi-delete</v-icon>
                   </v-btn>
                 </template>
               </v-tooltip>
@@ -238,7 +236,7 @@
                 <v-text-field
                   v-model="repoForm.repo_url"
                   required
-                  :rules="githubUrlRules"
+                  :rules="gitUrlRules"
                   density="compact"
                   variant="outlined"
                   bg-color="rgba(255,255,255,0.7)"
@@ -330,39 +328,36 @@
           <div class="id-number">{{ selectedRepo ? '编辑' : '新增' }}</div>
           <div class="action-buttons">
             <v-btn
-              small
-              class="local-path-btn mr-0"
-              color="success"
               size="small"
-              variant="outlined"
+              class="mr-0"
+              color="success"
+              variant="tonal"
               @click="openLocalPath(repoForm)"
             >
-              <v-icon>mdi-folder-open</v-icon>
+              <v-icon start size="small">mdi-folder-open</v-icon>
               打开本地路径
             </v-btn>
             <v-btn
-              small
-              class="git-link-btn mr-0"
-              color="info"
               size="small"
-              variant="outlined"
+              class="mr-0"
+              color="grey-darken-1"
+              variant="text"
               @click="openGitLink(repoForm)"
             >
-              <v-icon>mdi-github</v-icon>
-              打开仓库链接
+              <v-icon start size="small">mdi-github</v-icon>
+              仓库链接
             </v-btn>
             <v-btn
-              small
               size="small"
               color="primary"
+              variant="elevated"
               :disabled="!selectedRepo && (!repoForm.local_path || !localFolderValid)"
               @click="saveRepo"
             >
-              <v-icon>mdi-content-save</v-icon>
+              <v-icon start size="small">mdi-content-save</v-icon>
               {{ selectedRepo ? '保存' : '创建' }}
             </v-btn>
-            <v-btn small size="small" color="error" @click="closeDialog">
-              <v-icon>mdi-close</v-icon>
+            <v-btn size="small" variant="text" color="grey-darken-1" @click="closeDialog">
               取消
             </v-btn>
           </div>
@@ -445,11 +440,11 @@
           <v-form ref="importFormRef" v-model="importFormValid">
             <v-text-field
               v-model="importForm.repo_url"
-              label="GitHub 链接 (HTTPS)"
-              placeholder="https://github.com/username/project"
+              label="Git 链接 (HTTP/HTTPS)"
+              placeholder="https://github.com/username/project.git"
               prepend-inner-icon="mdi-link"
               required
-              :rules="githubUrlRules"
+              :rules="gitUrlRules"
             />
             <v-text-field
               v-model="importForm.local_path"
@@ -1086,17 +1081,17 @@ const completeProgress = async (success = true) => {
 
 // 保存仓库（判断更新或新增）
 const saveRepo = async () => {
-  // 验证 GitHub 链接（新增仓库时必须填写）
+  // 验证 Git 链接（新增仓库时必须填写）
   if (!selectedRepo.value && (!repoForm.repo_url || !repoForm.repo_url.trim())) {
-    showErrorSnackbar('GitHub 链接不能为空，请填写有效的 GitHub 仓库链接')
+    showErrorSnackbar('Git 链接不能为空，请填写有效的 Git 仓库链接')
     return
   }
 
-  // 验证 GitHub 链接格式（如果填写了链接）
+  // 验证 Git 链接格式（如果填写了链接）
   if (repoForm.repo_url && repoForm.repo_url.trim()) {
-    const githubPattern = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+(?:\.git)?\/?$/
-    if (!githubPattern.test(repoForm.repo_url.trim())) {
-      showErrorSnackbar('请输入有效的 GitHub HTTPS 链接格式，例如：https://github.com/username/project')
+    const gitPattern = /^https?:\/\/[^\s]+$/
+    if (!gitPattern.test(repoForm.repo_url.trim())) {
+      showErrorSnackbar('请输入有效的 Git HTTP/HTTPS 链接格式，例如：https://github.com/username/project.git')
       return
     }
   }
@@ -1327,13 +1322,13 @@ const importForm = reactive({
   local_path: ''
 })
 
-// GitHub URL 验证规则
-const githubUrlRules = [
-  (v) => !!v || 'GitHub 链接不能为空',
+// Git URL 验证规则
+const gitUrlRules = [
+  (v) => !!v || 'Git 链接不能为空',
   (v) => {
     if (!v) return true
-    const githubPattern = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+(?:\.git)?\/?$/
-    return githubPattern.test(v) || '请输入有效的 GitHub HTTPS 链接格式'
+    const gitPattern = /^https?:\/\/[^\s]+$/
+    return gitPattern.test(v) || '请输入有效的 Git HTTP/HTTPS 链接格式'
   }
 ]
 
@@ -1389,16 +1384,16 @@ const extractNameFromUrl = (url) => {
 const importRepo = async () => {
   if (!importFormValid.value) return
 
-  // 验证 GitHub 链接是否为空
+  // 验证 Git 链接是否为空
   if (!importForm.repo_url || !importForm.repo_url.trim()) {
-    showErrorSnackbar('GitHub 链接不能为空，请填写有效的 GitHub 仓库链接')
+    showErrorSnackbar('Git 链接不能为空，请填写有效的 Git 仓库链接')
     return
   }
 
-  // 验证 GitHub 链接格式
-  const githubPattern = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+(?:\.git)?\/?$/
-  if (!githubPattern.test(importForm.repo_url.trim())) {
-    showErrorSnackbar('请输入有效的 GitHub HTTPS 链接格式，例如：https://github.com/username/project')
+  // 验证 Git 链接格式
+  const gitPattern = /^https?:\/\/[^\s]+$/
+  if (!gitPattern.test(importForm.repo_url.trim())) {
+    showErrorSnackbar('请输入有效的 Git HTTP/HTTPS 链接格式，例如：https://github.com/username/project.git')
     return
   }
 
@@ -1471,51 +1466,57 @@ const handleRepoImported = () => {
 </script>
 
 <style scoped>
-/* 身份证卡片样式 */
+/* ============================================================
+ * 身份证卡片样式 (Holographic Minimalist Edition)
+ * ============================================================ */
 .id-card {
   width: 100%;
   height: 100%;
   margin: 10px 10px;
-  padding: 20px 20px 40px;
-  font-size: calc(14px + 0.3vw); /* 随屏幕宽度变化字体大小 */
-  background: linear-gradient(135deg, #f5f7fa 0%, #e4e7eb 100%);
+  padding: 24px 24px 44px;
+  font-size: calc(14px + 0.3vw); 
+  background-color: var(--gh-bg-1);
+  border: 1px solid var(--gh-border);
   position: relative;
-  border-radius: 10px;
+  border-radius: var(--gh-radius-lg);
   overflow: hidden;
+  transition: all var(--gh-duration-normal) var(--gh-ease);
 }
 
-.id-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M11 18c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm48 25c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm-43-7c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm63 31c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM34 90c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm56-76c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM12 86c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm28-65c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm23-11c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-6 60c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm29 22c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zM32 63c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm57-13c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-9-21c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM60 91c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM35 41c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM12 60c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2z' fill='%239C92AC' fill-opacity='0.05' fill-rule='evenodd'/%3E%3C/svg%3E")
-    repeat;
-  opacity: 0.3;
-  z-index: 0;
+.id-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px var(--gh-overlay);
+  border-color: var(--gh-border-hover);
+}
+
+/* Remove old background SVGs and pseudo elements completely */
+.id-card::before, .id-card-edit::before {
+  display: none !important;
 }
 
 .id-card-header {
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-bottom: 20px;
+  margin-bottom: 24px;
   position: relative;
   z-index: 1;
 }
 
 .id-card-title {
-  font-size: 24px;
-  font-weight: bold;
-  color: #1a237e;
-  margin-bottom: 5px;
+  font-size: 20px;
+  font-family: var(--gh-font-sans);
+  font-weight: var(--gh-weight-semibold);
+  color: var(--gh-text-1);
+  margin-bottom: 4px;
 }
 
 .id-card-subtitle {
-  font-size: 14px;
-  color: #5c6bc0;
+  font-family: var(--gh-font-mono);
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: var(--gh-text-3);
+  text-transform: uppercase;
 }
 
 .id-card-content {
@@ -1530,19 +1531,27 @@ const handleRepoImported = () => {
   flex-direction: column;
   align-items: center;
   padding-right: 20px;
-  border-right: 2px solid rgba(0, 0, 0, 0.1);
+  border-right: 1px dashed var(--gh-border);
 }
 
 .avatar-icon {
-  color: #1a237e;
-  margin-bottom: 15px;
+  color: var(--gh-text-2);
+  margin-bottom: 16px;
+  opacity: 0.8;
+  filter: grayscale(0.5);
+  transition: all var(--gh-duration-normal) var(--gh-ease);
+}
+.id-card:hover .avatar-icon {
+  opacity: 1;
+  filter: grayscale(0);
 }
 
 .repo-name {
-  font-size: 18px;
-  font-weight: bold;
+  font-size: 16px;
+  font-family: var(--gh-font-mono);
+  font-weight: var(--gh-weight-semibold);
   text-align: center;
-  color: #1a237e;
+  color: var(--gh-text-1);
   word-break: break-word;
 }
 
@@ -1552,124 +1561,93 @@ const handleRepoImported = () => {
 }
 
 .info-item {
-  margin-bottom: 15px;
+  margin-bottom: 16px;
 }
 
 .label {
   display: block;
-  font-size: 12px;
-  color: #5c6bc0;
-  margin-bottom: 3px;
+  font-size: 11px;
+  font-family: var(--gh-font-mono);
+  color: var(--gh-text-3);
+  margin-bottom: 4px;
+  text-transform: uppercase;
 }
 
 .value {
   display: block;
   font-size: 14px;
-  color: #1a237e;
+  font-family: var(--gh-font-sans);
+  color: var(--gh-text-2);
   word-break: break-word;
 }
 
 .id-card-footer {
   position: absolute;
   bottom: 20px;
-  left: 20px;
-  right: 20px;
+  left: 24px;
+  right: 24px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   z-index: 1;
+  border-top: 1px solid var(--gh-border-subtle);
+  padding-top: 16px;
 }
 
 .id-number {
-  font-family: 'Courier New', monospace;
-  font-size: 16px;
-  color: #1a237e;
-  letter-spacing: 1px;
+  font-family: var(--gh-font-mono);
+  font-size: 14px;
+  font-weight: var(--gh-weight-medium);
+  color: var(--gh-text-3);
+  letter-spacing: 0.5px;
 }
 
 .action-buttons {
   display: flex;
-  gap: 5px;
+  gap: 8px;
 }
 
-/* 设置容器垂直滚动 */
-.v-container {
-  padding: 0;
-  height: calc(100vh - 150px);
-  overflow-y: auto;
-}
-
-/* 确保卡片居中排列 */
-.v-row {
-  justify-content: center;
-}
-/* 身份证卡片编辑样式 */
+/* Edit Modal Card */
 .id-card-edit {
-  width: 650px; /* 与列表卡片宽度一致 */
-  height: 680px; /* 与列表卡片高度一致 */
+  width: 650px; 
+  height: 680px; 
   margin: 10px;
-  padding: 20px;
-  padding-bottom: 60px;
-  background: linear-gradient(135deg, #f5f7fa 0%, #e4e7eb 100%);
+  padding: 24px;
+  padding-bottom: 70px;
+  background-color: var(--gh-bg-0);
+  border: 1px solid var(--gh-border);
   position: relative;
-  border-radius: 10px; /* 圆角与列表卡片一致 */
-  box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.1); /* 与列表卡片一致的阴影 */
+  border-radius: var(--gh-radius-lg);
+  box-shadow: 0 12px 32px var(--gh-overlay);
   overflow: hidden;
 }
 
-/* 添加与列表卡片一致的背景图案 */
-.id-card-edit::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M11 18c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm48 25c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm-43-7c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm63 31c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM34 90c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm56-76c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM12 86c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm28-65c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm23-11c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-6 60c2.21 0 4-1.343 4-4s-1.343-4-4-4-4 1.79-4 4 1.343 3 3 3zm29 22c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zM32 63c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm57-13c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-9-21c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM60 91c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM35 41c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM12 60c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2z' fill='%239C92AC' fill-opacity='0.05' fill-rule='evenodd'/%3E%3C/svg%3E")
-    repeat;
-  opacity: 0.3;
-  z-index: 0;
-}
-
-/* 编辑表单内容区域 */
 .edit-form-content {
   flex-direction: column;
   overflow-y: auto;
   max-height: 260px;
-  padding-right: 10px;
+  padding-right: 12px;
   position: relative;
   z-index: 1;
+}
+.edit-form-content::-webkit-scrollbar {
+  width: 6px;
+}
+.edit-form-content::-webkit-scrollbar-thumb {
+  background-color: var(--gh-border);
+  border-radius: 4px;
 }
 
 .edit-form {
   width: 100%;
 }
 
-/* 自定义表单字段样式 */
 .custom-field {
-  margin-bottom: 5px;
+  margin-bottom: 8px;
   font-size: 14px;
-  color: #1a237e;
+  color: var(--gh-text-1);
 }
 
-/* 表单项样式 */
-.info-item {
-  margin-bottom: 10px;
-}
-
-/* 保存按钮样式 */
-.save-btn {
-  min-width: 36px;
-  height: 36px;
-}
-
-/* 取消按钮样式 */
-.cancel-btn {
-  min-width: 36px;
-  height: 36px;
-}
-
-/* 单行、超出 20 个字符时显示省略号 */
 .ellipsis {
   display: inline-block;
   max-width: 80ch;
@@ -1678,21 +1656,27 @@ const handleRepoImported = () => {
   text-overflow: ellipsis;
 }
 
-/* 搜索框样式 */
+/* 搜索框覆盖样式 - Holographic */
 .search-field {
-  transition: all 0.3s ease;
+  transition: all var(--gh-duration-normal) var(--gh-ease);
 }
-
-.search-field:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-}
-
 .search-field .v-field {
-  border-radius: 25px;
+  border-radius: var(--gh-radius-lg);
+  background-color: var(--gh-bg-1) !important;
+  border: 1px solid var(--gh-border);
+}
+.search-field .v-field--focused {
+  border-color: var(--gh-brand);
+  box-shadow: 0 0 0 1px var(--gh-brand);
 }
 
-.search-field .v-field--focused {
-  box-shadow: 0 0 0 2px rgba(25, 118, 210, 0.2);
+/* Global scroll and row layout */
+.v-container {
+  padding: 0;
+  height: calc(100vh - 150px);
+  overflow-y: auto;
+}
+.v-row {
+  justify-content: center;
 }
 </style>

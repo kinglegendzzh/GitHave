@@ -3811,7 +3811,7 @@ export default {
 .log-container {
   max-height: 200px;
   overflow-y: auto;
-  font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+  font-family: var(--gh-font-mono);
   font-size: 12px;
   width: 100%;
   min-width: 500px;
@@ -3842,7 +3842,7 @@ export default {
   max-height: 200px;
   overflow-y: auto;
   padding: 8px 16px 12px;
-  font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+  font-family: var(--gh-font-mono);
   font-size: 12px;
 }
 

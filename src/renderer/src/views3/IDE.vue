@@ -3260,7 +3260,7 @@ kbd {
   border: 1px solid rgba(var(--v-theme-outline), 0.3);
   border-radius: 4px;
   padding: 2px 6px;
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  font-family: var(--gh-font-mono);
   font-size: 11px;
   font-weight: 500;
   color: rgba(var(--v-theme-on-surface), 0.9);
@@ -3272,7 +3272,7 @@ kbd {
 
 /* 等宽字体样式 */
 .font-mono {
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', 'Courier New', monospace;
+  font-family: var(--gh-font-mono);
   font-size: 12px;
   line-height: 1.4;
 }
@@ -3357,7 +3357,7 @@ kbd {
   font-size: 11px;
   color: rgba(var(--v-theme-on-surface), 0.6);
   margin-left: 16px;
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  font-family: var(--gh-font-mono);
 }
 
 .context-menu-separator {

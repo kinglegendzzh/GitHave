@@ -534,7 +534,7 @@ export default {
   border-radius: 8px;
   overflow: hidden;
   background: v-bind('containerStyles.background');
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  font-family: var(--gh-font-mono);
 }
 
 .terminal-header {

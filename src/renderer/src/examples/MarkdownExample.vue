@@ -144,14 +144,16 @@ console.log(example);</code></pre>
   background: #f6f8fa;
   padding: 2px 4px;
   border-radius: 4px;
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  font-family: var(--gh-font-mono);
 }
 
 .custom-markdown :deep(blockquote) {
-  border-left: 4px solid #dfe2e5;
-  padding-left: 16px;
-  margin: 16px 0;
-  color: #6a737d;
+  background: var(--gh-bg-2);
+  padding: var(--gh-space-4);
+  padding-left: var(--gh-space-5);
+  margin: var(--gh-space-4) 0;
+  border-radius: var(--gh-radius-md);
+  color: var(--gh-text-3);
 }
 
 .custom-markdown :deep(ul),

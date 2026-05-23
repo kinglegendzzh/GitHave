@@ -200,7 +200,7 @@ export default {
 
 /* diff-line：使用等宽字体 + 更紧凑的行距 */
 .diff-line {
-  font-family: "Source Code Pro", "Courier New", monospace;
+  font-family: var(--gh-font-mono);
   font-size: 14px;
   line-height: 0.5; /* 行间距相对默认更紧凑一些 */
   margin: 0;
@@ -233,7 +233,7 @@ export default {
   padding: 8px;
   border-radius: 4px;
   margin-top: 8px;
-  font-family: monospace;
+  font-family: var(--gh-font-mono);
   color: #666;
 }
 </style>

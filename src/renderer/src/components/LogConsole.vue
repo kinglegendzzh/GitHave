@@ -85,8 +85,20 @@ function toggleLevel(key) {
   selectedLevels.value = s
 }
 
+// 归一化父组件传入的原始日志（兼容 MainLayout 用 type 字段 + 缺失 level / time 等情况）
+const normalizedLogs = computed(() => {
+  const raw = props.logs
+  if (!Array.isArray(raw) || !raw.length) return []
+  return raw.map((log, idx) => {
+    if (log && typeof log === 'object' && typeof log.level === 'string' && log.time && log.id) {
+      return log
+    }
+    return normalizeLog(log || {}, log?.service || 'system', idx)
+  })
+})
+
 const filteredLogs = computed(() =>
-  filterLogs(props.logs, {
+  filterLogs(normalizedLogs.value, {
     services: selectedServices.value,
     levels: selectedLevels.value,
     query: searchQuery.value
@@ -277,18 +289,22 @@ function setupServiceLogListener() {
   }
 }
 
-function normalizeLog(logData, defaultService) {
-  // 兼容现有 IPC 数据形态：{ message, type/level, source/serviceName, time }
-  const time = logData.time || logData.timestamp || Date.now()
-  const level = normalizeLevel(logData.level || logData.type)
+function normalizeLog(logData, defaultService, seq) {
+  // 兼容现有 IPC 数据形态：{ message, type/level, source/serviceName, time/timestamp }
+  const safe = logData && typeof logData === 'object' ? logData : {}
+  const time = safe.time || safe.timestamp || Date.now()
+  const level = normalizeLevel(safe.level || safe.type)
+  const id =
+    safe.id ||
+    `log-${time}-${typeof seq === 'number' ? seq : Math.random().toString(36).slice(2, 9)}`
   return Object.freeze({
-    id: `log-${time}-${Math.random().toString(36).slice(2, 9)}`,
+    id,
     time,
     level,
-    source: logData.source || logData.serviceName || defaultService || 'system',
-    service: logData.service || logData.serviceName || defaultService || 'system',
-    message: String(logData.message ?? ''),
-    detail: logData.detail || logData.stack || null
+    source: safe.source || safe.serviceName || defaultService || 'system',
+    service: safe.service || safe.serviceName || defaultService || 'system',
+    message: String(safe.message ?? ''),
+    detail: safe.detail || safe.stack || null
   })
 }
 
@@ -330,7 +346,8 @@ function levelColor(level) {
 }
 function levelLabel(level) {
   const map = { info: 'INFO', success: 'OK', warn: 'WARN', error: 'ERROR', debug: 'DEBUG' }
-  return map[level] || level.toUpperCase()
+  if (!level) return 'INFO'
+  return map[level] || String(level).toUpperCase()
 }
 
 /** 单行 message 渲染（含关键字高亮） */

@@ -229,7 +229,7 @@ function close() {
   color: #666;
 }
 .full-content {
-  font-family: 'Source Code Pro', 'Courier New', monospace;
+  font-family: var(--gh-font-mono);
   background-color: #f5f5f5;
   padding: 8px;
   border-radius: 4px;

@@ -1176,7 +1176,7 @@ export default {
   background-color: #eee;
   padding: 2px 4px;
   border-radius: 3px;
-  font-family: monospace;
+  font-family: var(--gh-font-mono);
 }
 
 .markdown-content :deep(pre) {
@@ -1188,9 +1188,10 @@ export default {
 }
 
 .markdown-content :deep(blockquote) {
-  border-left: 4px solid #ddd;
-  padding-left: 16px;
-  color: #666;
+  background: var(--gh-bg-2);
+  padding: var(--gh-space-4);
+  border-radius: var(--gh-radius-md);
+  color: var(--gh-text-3);
   margin: 12px 0;
 }
 
@@ -1275,9 +1276,8 @@ export default {
   }
 
   .markdown-content :deep(blockquote) {
-    border-left: 4px solid #444c56;
+    background: rgba(255, 255, 255, 0.04);
     color: #b3bac5;
-    background: rgba(255, 255, 255, 0.02);
   }
 
   .markdown-content :deep(a) {
@@ -2163,8 +2163,10 @@ export default {
   font-size: 1.2rem;
   margin-bottom: 8px;
   color: rgba(var(--v-theme-on-surface-rgb), 0.87);
-  border-left: 4px solid rgba(var(--v-theme-primary-rgb), 0.8);
-  padding-left: 8px;
+  padding-left: var(--gh-space-3);
+  background: var(--gh-brand-subtle);
+  border-radius: var(--gh-radius-sm);
+  padding: var(--gh-space-2) var(--gh-space-3);
 }
 .detail-section p {
   line-height: 1.6;
@@ -2175,7 +2177,7 @@ export default {
   border-radius: 6px;
   padding: 16px;
   overflow-x: auto;
-  font-family: 'Source Code Pro', monospace;
+  font-family: var(--gh-font-mono);
   font-size: 0.95rem;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
 }
