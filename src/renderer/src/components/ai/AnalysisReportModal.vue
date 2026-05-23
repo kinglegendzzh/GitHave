@@ -87,7 +87,8 @@
       <!-- Content: flex-1 + min-h-0 + overflow-auto -->
       <div class="flex-1 min-h-0 overflow-auto px-6 py-4 prose max-w-none" style="max-height: 70vh; max-width: 90vw;">
         <div v-if="props.api === 'deepResearch' || props.api === 'commitsResearch' || props.api === 'weeklyReport'">
-          <div v-html="renderedMarkdown" class="markdown-content" style="padding-left: 10px; padding-right: 10px;"></div>
+          <!-- v2.8: 复用文件枢纽的 .fp-md 主题（gh-md-* token 驱动，自动暗色） -->
+          <div v-html="renderedMarkdown" class="fp-md analysis-fp-md"></div>
         </div>
         <div v-else>
           <div class="flow-area flex gap-3">
@@ -158,6 +159,9 @@ import { deepResearch, flowChart, deleteFile, commitsResearch, generateWeeklyRep
 import { useStore } from 'vuex'
 import mermaid from 'mermaid'
 import html2canvas from 'html2canvas'
+// v2.8: 复用 文件枢纽 的 markdown-reader 主题，让分析报告/流程图 modal 的
+// markdown 渲染样式跟文件枢纽一致
+import '../../styles/markdown-reader.css'
 
 const mermaidContainer = ref<HTMLElement|null>(null)
 const zoomLevel = ref(1)
@@ -846,6 +850,14 @@ onUnmounted(() => {
   background-color: var(--gh-bg-0, #ffffff);
   color: var(--gh-text-1, #1f2328);
   border: 1px solid var(--gh-border-subtle, transparent);
+}
+
+/* fp-md 默认 max-width 70ch + 居中 padding 32/24/96 是给文件枢纽全屏 reader 用的；
+   modal 里需要撑满可用宽度并收紧 padding */
+.analysis-modal__shell :deep(.analysis-fp-md) {
+  max-width: none;
+  margin: 0;
+  padding: 8px 16px 24px;
 }
 
 /* Header & status bar bottom borders (override tailwind's hardcoded gray-200) */
