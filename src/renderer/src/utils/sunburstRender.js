@@ -1,0 +1,240 @@
+/**
+ * sunburstRender — D3 旭日图渲染纯函数
+ *
+ * spec-002 v2 C3：基于 d3.partition + d3.arc 的清洁实现。
+ * 替代 v1 SpaceLens.vue 内联的 ~250 行渲染代码，去掉硬编码颜色，
+ * 改用 useSpaceLens.palette 提供的色卡。
+ *
+ * 返回值 { update, cleanup, focus }，由调用方在 lifecycle 钩子里管理。
+ *
+ * @param {Object} args
+ * @param {SVGElement} args.svgEl 容器 svg DOM 节点
+ * @param {Object} args.data 文件树根节点（buildFileTreeAsync 产物）
+ * @param {string[]} args.palette 颜色数组
+ * @param {{ onHover, onLeave, onClick }} args.callbacks
+ * @returns {{ update, focusTo, cleanup }}
+ */
+import * as d3 from 'd3'
+
+const DEFAULT_PALETTE = [
+  '#2563eb', // brand-ish blue
+  '#0ea5e9',
+  '#10b981',
+  '#f59e0b',
+  '#ef4444',
+  '#8b5cf6',
+  '#ec4899',
+  '#14b8a6',
+  '#f97316',
+  '#6366f1'
+]
+
+export function createSunburst({ svgEl, data, palette, callbacks = {} }) {
+  if (!svgEl || !data) {
+    return { update() {}, focusTo() {}, cleanup() {} }
+  }
+
+  const colors = palette && palette.length ? palette : DEFAULT_PALETTE
+  const { width, height } = computeSize(svgEl)
+  const radius = Math.min(width, height) / 2
+  const innerRadius = radius * 0.12
+
+  const svg = d3
+    .select(svgEl)
+    .attr('viewBox', [-width / 2, -height / 2, width, height])
+    .attr('preserveAspectRatio', 'xMidYMid meet')
+    .attr('width', width)
+    .attr('height', height)
+
+  // 清空旧渲染
+  svg.selectAll('*').remove()
+
+  const g = svg.append('g').attr('class', 'sl-sunburst-g')
+
+  // hierarchy + partition
+  const root = d3
+    .hierarchy(data)
+    .sum((d) => (d.children && d.children.length ? 0 : Math.max(1, d.size || 1)))
+    .sort((a, b) => b.value - a.value)
+
+  d3.partition().size([2 * Math.PI, root.height + 1])(root)
+
+  // 给每个 root.children 分配色板基色，往下传递降明度
+  assignColors(root, colors)
+
+  let currentFocus = root
+
+  const arc = d3
+    .arc()
+    .startAngle((d) => d.x0)
+    .endAngle((d) => d.x1)
+    .padAngle((d) => Math.min((d.x1 - d.x0) / 2, 0.005))
+    .padRadius(radius * 1.5)
+    .innerRadius((d) => Math.max(innerRadius, d.y0 * (radius / (root.height + 1))))
+    .outerRadius((d) =>
+      Math.max(d.y0 * (radius / (root.height + 1)) + 1, d.y1 * (radius / (root.height + 1)) - 1)
+    )
+
+  // 渲染扇区
+  const paths = g
+    .selectAll('path.sl-arc')
+    .data(root.descendants().filter((d) => d.depth > 0))
+    .join('path')
+    .attr('class', 'sl-arc')
+    .attr('d', arc)
+    .attr('fill', (d) => d._color)
+    .attr('fill-opacity', (d) => (arcVisible(d, currentFocus) ? (d.children ? 0.85 : 0.7) : 0))
+    .attr('stroke', '#ffffff')
+    .attr('stroke-width', 0.5)
+    .style('cursor', (d) => (d.children ? 'pointer' : 'default'))
+    .style('transition', 'fill-opacity 200ms ease, fill 250ms ease')
+    .on('mouseenter', function (event, d) {
+      d3.select(this).attr('fill-opacity', 1)
+      callbacks.onHover?.(d, event)
+    })
+    .on('mousemove', function (event, d) {
+      callbacks.onHover?.(d, event)
+    })
+    .on('mouseleave', function (event, d) {
+      d3.select(this).attr(
+        'fill-opacity',
+        arcVisible(d, currentFocus) ? (d.children ? 0.85 : 0.7) : 0
+      )
+      callbacks.onLeave?.(d, event)
+    })
+    .on('click', function (event, d) {
+      callbacks.onClick?.(d, event)
+    })
+
+  // 中心圆（点击回退） — 仅用于副作用绑定 click，不持有变量
+  g.append('circle')
+    .attr('r', innerRadius - 2)
+    .attr('fill', 'var(--gh-bg-1, #ffffff)')
+    .attr('stroke', 'var(--gh-border, #e5e7eb)')
+    .attr('stroke-width', 1)
+    .style('cursor', 'pointer')
+    .on('click', () => {
+      if (currentFocus && currentFocus !== root) {
+        focusTo(currentFocus.parent || root)
+        callbacks.onClick?.(currentFocus, null)
+      }
+    })
+
+  const centerLabel = g
+    .append('text')
+    .attr('text-anchor', 'middle')
+    .attr('dy', '0.35em')
+    .attr('fill', 'var(--gh-text-2, #6b7280)')
+    .attr('font-size', Math.max(10, innerRadius * 0.4))
+    .attr('font-weight', '500')
+    .style('pointer-events', 'none')
+    .text(root.data.name || '/')
+
+  function arcVisible(d, focus) {
+    return d.y1 <= focus.y0 + 5 ? false : d.y0 >= focus.y0 && d.depth <= focus.depth + 4
+  }
+
+  function focusTo(node) {
+    if (!node) return
+    currentFocus = node
+
+    const transition = svg.transition().duration(400).ease(d3.easeCubicInOut)
+
+    root.each((d) => {
+      d.target = {
+        x0: Math.max(0, Math.min(1, (d.x0 - node.x0) / (node.x1 - node.x0))) * 2 * Math.PI,
+        x1: Math.max(0, Math.min(1, (d.x1 - node.x0) / (node.x1 - node.x0))) * 2 * Math.PI,
+        y0: Math.max(0, d.y0 - node.depth),
+        y1: Math.max(0, d.y1 - node.depth)
+      }
+    })
+
+    paths
+      .transition(transition)
+      .tween('data', (d) => {
+        const i = d3.interpolate(d.current || d, d.target)
+        return (t) => (d.current = i(t))
+      })
+      .attrTween('d', (d) => () => arc(d.current))
+      .attr('fill-opacity', (d) =>
+        arcVisible(d.target, { y0: 0, depth: node.depth }) ? (d.children ? 0.85 : 0.7) : 0
+      )
+
+    centerLabel.text(node.data?.name || '/')
+  }
+
+  // 初始化 .current 状态（focusTo 用）
+  root.each((d) => {
+    d.current = { x0: d.x0, x1: d.x1, y0: d.y0, y1: d.y1 }
+  })
+
+  function update(newPalette) {
+    if (newPalette && newPalette.length) {
+      assignColors(root, newPalette)
+      paths
+        .transition()
+        .duration(300)
+        .attr('fill', (d) => d._color)
+    }
+  }
+
+  function cleanup() {
+    svg.selectAll('*').remove()
+    svg.on('.zoom', null)
+  }
+
+  return { update, focusTo, cleanup }
+}
+
+function computeSize(el) {
+  const rect = el.getBoundingClientRect()
+  // 最少 400x400，否则用容器大小（保持正方形）
+  const side = Math.max(400, Math.min(rect.width || 600, rect.height || 600))
+  return { width: side, height: side }
+}
+
+/**
+ * 给 hierarchy 每个节点附加 _color：
+ * - depth=1 用 palette[i % palette.length]
+ * - depth>1 继承父级颜色但降低明度
+ */
+function assignColors(root, palette) {
+  if (!root.children) return
+  root.children.forEach((child, i) => {
+    child._color = palette[i % palette.length]
+    cascadeColor(child)
+  })
+}
+
+function cascadeColor(node) {
+  if (!node.children) return
+  const baseColor = d3.color(node._color)
+  node.children.forEach((c, i) => {
+    if (!baseColor) {
+      c._color = node._color
+    } else {
+      // 子节点稍微调暗 + 略偏色
+      const hsl = d3.hsl(baseColor)
+      hsl.l = Math.max(0.25, hsl.l * (1 - (i + 1) * 0.05))
+      hsl.s = Math.max(0.25, hsl.s * 0.95)
+      c._color = hsl.formatHex()
+    }
+    cascadeColor(c)
+  })
+}
+
+/**
+ * 把 d3.hierarchy 节点转换为简单 { name, path, size, count } 对象，供 sheet 用。
+ */
+export function nodeToPlain(node) {
+  if (!node) return null
+  return {
+    name: node.data?.name || node.name || '',
+    path: node.data?.fullPath || node.fullPath || '',
+    size: node.value || node.data?.size || 0,
+    count: node.data?.count || 0,
+    children: node.data?.children?.length || 0,
+    isDirectory: !!node.data?.isDirectory,
+    depth: node.depth
+  }
+}

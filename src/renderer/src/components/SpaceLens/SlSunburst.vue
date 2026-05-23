@@ -1,56 +1,200 @@
 <script setup>
 /**
- * 空间透镜主舞台（D3 旭日图容器）
- * spec-002 T33 实现。当前 stub。
+ * SlSunburst — 空间透镜主舞台（D3 旭日图容器）
  *
- * 右上角浮动 icon 组：🎨 配色 / ⚙ 权重 / 🧠 AI 参考
- * 节点点击 → emit 'select-node'
- * D3 渲染容器 #sunburst-svg-container 保留 id 不变
+ * spec-002 v2 C3 ship。
+ *
+ * 状态来源：唯一 useSpaceLens()。data 来自 store.lensData。
+ * 右上角浮动 icon 组（🎨 调色板 / ⚙ 权重 / 🧠 AI 参考）→ openSheet。
+ * 节点 hover → store 内部 activeNode + 父组件可放 SlHoverBubble；
+ * 节点 click → drillInto / openNodeSheet（C5 接 sheet）。
  */
+import { ref, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
+import { useSpaceLens } from '../../composables/useSpaceLens.js'
+import { createSunburst, nodeToPlain } from '../../utils/sunburstRender.js'
+
 defineOptions({ name: 'SlSunburst' })
 
-defineProps({
-  data: { type: Object, default: null },
-  palette: { type: Array, default: () => [] },
-  colorMode: { type: String, default: 'horizontal' },
-  loading: { type: Boolean, default: false }
+const store = useSpaceLens()
+
+const svgEl = ref(null)
+const stageEl = ref(null)
+let instance = null
+
+// hover 状态 emit 给父级 SlHoverBubble
+const emit = defineEmits(['hover', 'leave'])
+
+function buildInstance() {
+  if (!svgEl.value || !store.lensData) return
+  cleanup()
+  instance = createSunburst({
+    svgEl: svgEl.value,
+    data: store.lensData,
+    palette: store.palette,
+    callbacks: {
+      onHover: (node, event) => {
+        const plain = nodeToPlain(node)
+        emit('hover', { node: plain, event })
+      },
+      onLeave: () => {
+        emit('leave')
+      },
+      onClick: (node) => {
+        if (!node) return
+        const plain = nodeToPlain(node)
+        // C3 阶段：单击钻取（无 sheet），双击保留给 C5
+        if (node.children) {
+          store.drillInto(plain)
+          instance?.focusTo(node)
+        } else {
+          // 叶子节点 → 节点 sheet（C5 接通；C3 阶段仅写 activeNode）
+          store.openNodeSheet(plain)
+        }
+      }
+    }
+  })
+}
+
+function cleanup() {
+  if (instance) {
+    instance.cleanup()
+    instance = null
+  }
+}
+
+// 数据变化 → 重建
+watch(
+  () => store.lensData,
+  async () => {
+    await nextTick()
+    buildInstance()
+  }
+)
+
+// 调色板变化 → 平滑切换
+watch(
+  () => store.palette,
+  (newPalette) => {
+    instance?.update(newPalette)
+  },
+  { deep: true }
+)
+
+onMounted(async () => {
+  await nextTick()
+  if (store.lensData) buildInstance()
 })
 
-defineEmits([
-  'select-node',
-  'open-sheet', // 'palette' | 'weight' | 'ai-ref'
-  'breadcrumb-change'
-])
+onBeforeUnmount(cleanup)
+
+function onIconClick(kind) {
+  store.openSheet(kind)
+}
 </script>
 
 <template>
-  <div class="sl-sb sl-sb--stub">
-    <span class="sl-stub-hint">⚠ SlSunburst stub — 待 T33 实现（D3 旭日图 + 浮动 icon 组）</span>
-    <!-- 保留 D3 容器 id，让现有渲染代码不需要改 -->
-    <div id="sunburst-svg-container" class="sl-sb__d3-container" />
+  <div ref="stageEl" class="sl-sb">
+    <svg ref="svgEl" class="sl-sb__svg" role="img" aria-label="目录空间分布旭日图"></svg>
+
+    <!-- 浮动 icon 组（右上角） -->
+    <div class="sl-sb__floating">
+      <button
+        type="button"
+        class="sl-sb__icon"
+        title="配色方案"
+        aria-label="打开配色方案"
+        @click="onIconClick('palette')"
+      >
+        <i class="mdi mdi-palette-outline" aria-hidden="true"></i>
+      </button>
+      <button
+        type="button"
+        class="sl-sb__icon"
+        title="权重配置"
+        aria-label="打开权重配置"
+        @click="onIconClick('weight')"
+      >
+        <i class="mdi mdi-tune-variant" aria-hidden="true"></i>
+      </button>
+      <button
+        type="button"
+        class="sl-sb__icon"
+        :class="{ 'sl-sb__icon--active': store.aiReferenceMode }"
+        :title="store.aiReferenceMode ? 'AI 参考：索引 + 源码' : 'AI 参考：仅索引'"
+        aria-label="切换 AI 参考范围"
+        @click="store.setAiReferenceMode(!store.aiReferenceMode)"
+      >
+        <i class="mdi mdi-brain" aria-hidden="true"></i>
+      </button>
+    </div>
   </div>
 </template>
 
 <style scoped>
-.sl-sb--stub {
+.sl-sb {
+  position: relative;
   flex: 1;
-  padding: var(--gh-space-8);
-  background: var(--gh-warning-subtle);
-  border: 1px dashed var(--gh-warning);
-  border-radius: var(--gh-radius-md);
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
+  background-color: var(--gh-bg-0);
+  min-height: 480px;
+  overflow: hidden;
 }
-.sl-stub-hint {
-  font-family: var(--gh-font-mono);
-  font-size: var(--gh-text-sm);
-  color: var(--gh-text-2);
-  margin-bottom: var(--gh-space-4);
-}
-.sl-sb__d3-container {
+
+.sl-sb__svg {
   width: 100%;
-  height: 360px;
+  height: 100%;
+  max-width: 720px;
+  max-height: 720px;
+  display: block;
+}
+
+.sl-sb__floating {
+  position: absolute;
+  top: var(--gh-space-4, 16px);
+  right: var(--gh-space-4, 16px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 5;
+}
+
+.sl-sb__icon {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--gh-bg-1);
+  border: 1px solid var(--gh-border-subtle);
+  border-radius: var(--gh-radius-full, 999px);
+  color: var(--gh-text-3);
+  cursor: pointer;
+  transition:
+    background-color var(--gh-duration-fast, 120ms) var(--gh-ease, ease),
+    border-color var(--gh-duration-fast, 120ms) var(--gh-ease, ease),
+    color var(--gh-duration-fast, 120ms) var(--gh-ease, ease),
+    transform var(--gh-duration-fast, 120ms) var(--gh-ease, ease);
+}
+
+.sl-sb__icon:hover {
+  background-color: var(--gh-bg-2);
+  border-color: var(--gh-border-strong);
+  color: var(--gh-text-1);
+}
+
+.sl-sb__icon:active {
+  transform: translateY(1px);
+}
+
+.sl-sb__icon--active {
+  background-color: var(--gh-brand-subtle);
+  border-color: var(--gh-brand);
+  color: var(--gh-brand);
+}
+
+.sl-sb__icon .mdi {
+  font-size: 18px;
 }
 </style>
