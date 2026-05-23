@@ -283,6 +283,24 @@
             </v-row>
           </v-card-text>
         </v-card>
+
+        <!-- spec-006: 2. 向量引擎（介于"基础环境"与"模型配置"之间） -->
+        <v-card class="pa-4 mb-4" outlined>
+          <v-card-title
+            class="d-flex align-center dark-text-force"
+            style="background: var(--gh-brand-subtle); border-radius: var(--gh-radius-md);"
+          >
+            <v-icon color="primary" class="mr-2">mdi-vector-triangle</v-icon>
+            2. 向量引擎
+          </v-card-title>
+          <v-card-text class="text-compact pa-2">
+            <EngineConfigSection
+              @saved="onEngineSaved"
+              @error="onEngineError"
+            />
+          </v-card-text>
+        </v-card>
+
         <v-card class="pa-4 mb-4" outlined>
           <v-card-title
             class="d-flex align-center dark-text-force"
@@ -292,7 +310,7 @@
             "
           >
             <v-icon color="primary" class="mr-2">mdi-alert-decagram</v-icon>
-            2. 模型配置
+            3. 模型配置
           </v-card-title>
           <v-card-text
             class="d-flex flex-wrap justify-space-between align-center"
@@ -2478,6 +2496,23 @@ import {
 import { getConfig, updateConfig, getFmConfig, updateFmConfig } from '../service/api.js'
 import draggable from 'vuedraggable'
 import TipBanner from '../components/TipBanner.vue'
+import EngineConfigSection from './sections/EngineConfigSection.vue'
+
+// spec-006: 向量引擎切换事件处理
+function onEngineSaved(payload) {
+  store.dispatch('snackbar/showSnackbar', {
+    message: `向量引擎已切换为 ${payload.engine}，索引服务已重启`,
+    color: 'success'
+  })
+}
+
+function onEngineError(result) {
+  const msg = result?.restart?.error || result?.error || '保存失败，请查看日志'
+  store.dispatch('snackbar/showSnackbar', {
+    message: `向量引擎切换失败: ${msg}`,
+    color: 'error'
+  })
+}
 
 const selectedTab = ref('env')
 
