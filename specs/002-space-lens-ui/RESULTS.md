@@ -25,15 +25,22 @@
 | **C8** | cutover：`/space` → v2，`/space-legacy` → v1 | `2009758` |
 | **v2.1 polish** | arc 可见度 + autocomplete 仓库框 + 面包屑修位 + SlContextMenu + SlDirectoryList | `6a85f10` |
 | **v2.1 perf** | 扫描去 access + 并发限流 12 + rAF rebuild + hover 加强 (scale 1.05 + drop-shadow + raise) | `f5671f1` |
+| **v2.2 polish** | ResizeObserver 响应 / 目录列表 hover 联动 / 中心标签 displayName / 进度估算 sigmoid | `4905e44` |
+| **v2.3 polish** | HoverBubble 视口边缘自动翻向 / rescan icon 按钮 / cancel 即时反馈三态进度条 | `58fa2b7` |
+| **v2.4 fix** | 深度点击 breadcrumb 重建完整祖先链 | `ebfab78` |
+| **v2.4 fix** | 中心圆点击错配 — 改用 onDrillUp 回调 | `f7c93e7` |
+| **v2.4 fix** | ResizeObserver 第二次扫描后失效 — 拆分 cleanupInstance/cleanupAll | `72f912f` |
 
 ## 完成定义检查
 
 - [x] C1-C8 全部 ship
-- [x] v2.1 polish + perf 增补完成
-- [x] `npm run lint` 在 v2 所有 15+ 新建文件上 0 error 0 warning
+- [x] v2.1-v2.4 polish/perf/fix 增补完成
+- [x] `npm run lint` 在 v2 所有 17+ 新建文件上 0 error 0 warning
 - [x] v1 (`SpaceLens.vue`) 仅有一处必要改动（chip），整体功能保持
 - [x] v1 仍可在 `/space-legacy` 访问
 - [x] 大仓库扫描性能：每文件 IPC 减半 + 并发限流避免主进程过载
+- [x] 主舞台响应窗口 resize / 重扫不失效
+- [x] breadcrumb 与 D3 焦点始终同步（任意层钻取 / 中心点击 / 面包屑回退）
 
 ## 三个铁律达成
 
