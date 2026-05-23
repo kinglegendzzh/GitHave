@@ -783,9 +783,26 @@ async function startStreaming() {
     }
 
     if (buffer.trim()) {
-      const data = JSON.parse(buffer.trim())
-      if (data.answer) markdownContent.value += data.answer
-      if (data.status === 200) success.value = true
+      // 后端可能在最后追加非 SSE 协议的错误文本（如 "流式生成失败: ..."），
+      // 不能 strict JSON.parse；先尝试 parse，失败则当成错误文本提取
+      const tail = buffer.trim()
+      try {
+        const data = JSON.parse(tail)
+        if (data.answer) markdownContent.value += data.answer
+        if (data.status === 200) success.value = true
+      } catch {
+        // 从尾部抓取后端错误文本（关键标志：失败 / failed / error）
+        const m = tail.match(/(流式生成失败[^\n]*|failed[^\n]*|error[^\n]*)/i)
+        if (m && !errorMessage.value) {
+          errorMessage.value = `后端返回错误：${m[1]}`
+        }
+      }
+    }
+
+    // 关键修复：流正常 done 但没收到 status=200 → 上游连接被掐
+    //   这种情况下 catch 不会触发，errorMessage 不设置就会掉进 "等待生成…" 死分支
+    if (!success.value && !aborted && !errorMessage.value) {
+      errorMessage.value = '上游连接中断（未收到完成信号）。可能原因：模型超时 / 网络抖动 / 上游限流。建议重试。'
     }
   } catch (error) {
     console.error('流式解析失败:', error)
