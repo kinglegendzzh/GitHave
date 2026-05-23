@@ -2,9 +2,13 @@
 
 > **HOW**：把 SpaceLens.vue 从"Vuetify + 多色按钮 + 多 dialog 多 drawer"重构为
 > "纯 token + 主辅按钮 + 统一 sheet"的沉浸式可视化页面。
+>
+> **v2 修订（2026-05-23）**：迁移策略改为"路由级双轨 + 用户流分片"，避免上次
+> "一刀切删 dialog/drawer / 拆子组件状态散架"导致的回退。详见底部
+> [迁移策略 v2](#迁移策略-v2路由级双轨--用户流分片activation-gate)。
 
 **输入**：[spec.md](spec.md) + 已落地的 `specs/001-module-graphs-ui/`（共享 D3 色板与 sheet 模式）
-**技术栈约束**：Electron 35 + Vue 3；保留 D3.js / MarkdownIt；**移除** Vuetify 在本文件的所有引用
+**技术栈约束**：Electron 35 + Vue 3；保留 D3.js / MarkdownIt；**移除** Vuetify 在新文件的所有引用
 
 ## 整体方案
 
@@ -28,7 +32,8 @@ SpaceLens 的复杂度在两个维度：
 - [ ] 主进程（`src/main/`）：**无变更**
 - [ ] 预加载（`src/preload/`）：**无变更**
 - [ ] 渲染层（`src/renderer/src/views3/`）：
-  - `SpaceLens.vue`：**重写**为骨架 + 数据编排，行数目标 < 800
+  - `SpaceLens.vue` (v1)：**完全不动**——作为 legacy 备份并随时可切回
+  - `SpaceLensV2.vue` (v2)：**新建**，从零搭起；目标 < 600 行
   - `components/SpaceLens/SlToolbar.vue`：**新建**，顶部工具条
   - `components/SpaceLens/SlSunburst.vue`：**新建**，主舞台容器（包裹 D3 旭日图）
   - `components/SpaceLens/SlFileTypeBar.vue`：**新建**，文件类型分布（紧凑 / 展开统一）
@@ -36,11 +41,17 @@ SpaceLens 的复杂度在两个维度：
   - `components/SpaceLens/SlNodeSheet.vue`：**新建**，节点详情 sheet（参考 spec 001 的 MgNodeSheet）
   - `components/SpaceLens/SlActionSheet.vue`：**新建**，通用 sheet（配色 / 权重 / 报告等）
   - `components/SpaceLens/SlHoverBubble.vue`：**新建**，旭日图 hover 提示
-  - `components/SpaceLens/SlEmptyState.vue`：**新建**，空状态卡
+  - `components/SpaceLens/SlEmptyState.vue`：**新建**，空状态卡（含"在 v1 中打开此功能"逃生门）
+  - `components/SpaceLens/SlAlphaBanner.vue`：**新建**，顶部 alpha/beta banner（含 switch back 链接）
+- [ ] 状态层（`src/renderer/src/composables/`）：
+  - `useSpaceLens.js`：**新建**，单例 composable，所有 Sl* 组件唯一状态源
 - [ ] 工具（`src/renderer/src/utils/`）：
-  - 已抽出的旭日图 D3 渲染代码改为读 `moduleGraphTheme.js`（spec 001 落地）
-  - 新建 `spaceLensPalette.js`：色卡数据持久化（如未抽过）
-- [ ] 路由：**无变更**
+  - `sunburstRender.js`：**新建**，从 v1 抽出 D3 渲染纯函数（保持 v1 行为）
+  - `spaceLensPalette.js`：**新建**，色卡数据持久化
+- [ ] 路由（`src/renderer/src/router/index.js`）：
+  - 新增 `/space-v2/:localPath?` → SpaceLensV2
+  - C8 之前：v1 在 `/space`、v2 在 `/space-v2`（dev flag/Try V2 chip 触达）
+  - C8 之后：v2 升 `/space`，v1 移到 `/space-legacy`（保留一个版本周期后删）
 - [ ] Go 后端：**无变更**
 
 ## 目录结构
@@ -48,23 +59,28 @@ SpaceLens 的复杂度在两个维度：
 ```
 src/renderer/src/
 ├── views3/
-│   └── SpaceLens.vue                 ← 重写为骨架（< 800 行）
+│   ├── SpaceLens.vue                 ← v1，整轮不动
+│   └── SpaceLensV2.vue                ← v2，新建（C1）
 ├── components/
 │   ├── ModuleGraphs/                 ← spec 001 已建立
 │   └── SpaceLens/                    ← 新建目录
-│       ├── SlToolbar.vue
-│       ├── SlSunburst.vue
-│       ├── SlFileTypeBar.vue
-│       ├── SlBreadcrumb.vue
-│       ├── SlNodeSheet.vue
-│       ├── SlActionSheet.vue
-│       ├── SlHoverBubble.vue
-│       └── SlEmptyState.vue
+│       ├── SlToolbar.vue              ← C2 ship
+│       ├── SlSunburst.vue             ← C3 ship
+│       ├── SlHoverBubble.vue          ← C3 ship
+│       ├── SlBreadcrumb.vue           ← C3 ship
+│       ├── SlFileTypeBar.vue          ← C3 ship
+│       ├── SlNodeSheet.vue            ← C5 ship
+│       ├── SlActionSheet.vue          ← C6 ship
+│       ├── SlEmptyState.vue           ← C1 ship（占位 / 逃生门）
+│       └── SlAlphaBanner.vue          ← C3 ship（首次对外）
+├── composables/
+│   └── useSpaceLens.js                ← C1 ship（状态契约铁律）
 ├── utils/
-│   ├── moduleGraphTheme.js           ← spec 001 已建（共享）
-│   └── spaceLensPalette.js           ← 新建（如不存在）
+│   ├── moduleGraphTheme.js            ← spec 001 已建（共享）
+│   ├── sunburstRender.js              ← C3 ship（抽 D3 函数）
+│   └── spaceLensPalette.js            ← C6 ship
 └── styles/
-    └── tokens.css                    ← 已在 spec 001 T01 补充
+    └── tokens.css                     ← 已就位（fix 提交里补的 import）
 ```
 
 ## 顶部按钮重新分层
@@ -253,14 +269,117 @@ sheet 内点击色卡 → emit 'apply' → 父更新 palette state
 SlSunburst 收到新 palette prop → 重画 D3
 ```
 
-## 实施阶段
+## 迁移策略 v2：路由级双轨 + 用户流分片（activation gate）
 
-1. **Phase A（前置依赖）**：等 spec 001 阶段 A + D 完成（D3 theme 工具已建）
-2. **Phase B（骨架重写）**：父文件转 `<script setup>`，新骨架占位
-3. **Phase C（次重组件落地）**：SlToolbar / SlFileTypeBar / SlBreadcrumb
-4. **Phase D（主舞台落地）**：SlSunburst（嫁接现有 D3 代码）
-5. **Phase E（Sheet 系统）**：SlNodeSheet / SlActionSheet（6 个 kind）
-6. **Phase F（清理与回归）**：删除残留 v-* 引用，跑 lint，截图回归
+### 失败回顾
+
+上一版 plan 的"Phase B 删除整页 dialog/drawer/overlay → 业务函数掏空 + console.warn 占位"
+策略，制造了一批"假按钮"和"undefined is not a function"；同时 SlToolbar/SlSheet 等子组件
+拆开时父子状态契约没先冻结，导致 props/emits 接不上。这两条是直接导致用户**回退代码**的根因。
+
+### 新策略三个铁律
+
+1. **v1 文件全程不动**：`SpaceLens.vue` 是 legacy 兜底，整个迁移过程随时可一行代码切回
+2. **状态契约 C1 前先冻结**：`useSpaceLens.js` composable 单例必须先 ship，所有 Sl* 子组件
+   只从它读写状态，**禁止** 子组件互相 props 直连父级。父子状态散架问题从源头消解
+3. **每个 Cut ship 完整可演示用户流**：永远不出现"假按钮"。未实现的入口一律渲染
+   `SlEmptyState`，提供"在 v1 中打开此功能"逃生门 → 跳 `/space?ref=v2`，v1 自己显式打开
+   对应弹窗
+
+### Activation gate（三段对外）
+
+```
+Phase 0 (dev only)        Phase 1 (alpha)        Phase 2 (beta → GA)
+  C1 ─→ C2 ─────────→  C3 ─→ C4 ──────────→  C5 ─→ C6 ─→ C7 ─→  C8
+  路由 + 接 IPC          首次开放 "Try V2"      features 渐齐         默认 + v1 转 legacy
+  仅 localStorage flag    banner: "v2 Alpha"     banner: "v2 Beta"
+```
+
+- **C3 = aha milestone**：首次让用户看见旭日图（D3 渲染 + hover + 面包屑），这是 v2 vs v1
+  视觉差异最大的时刻
+- **C3 前 v2 对用户隐身**：仅 `localStorage.SPACE_LENS_V2_DEV=true` 时显示路由入口
+- **C3 起 v1 工具条出现 chip**：`✨ New SpaceLens preview available [Try V2 →]`，点击跳
+  `/space-v2`，记 `localStorage.spacelens_v2_tried=true`
+- **v2 内永远有 escape hatch**：顶部 `SlAlphaBanner` 右侧固定 "Switch back to v1" 链接
+
+### Empty state 规约
+
+每个未实现的入口都长这样：
+
+```
+┌─────────────────────────────────────────────────┐
+│ 🚧 构建索引                                       │
+│ 这个功能还在 v2 路线图里                          │
+│ [ 在 v1 中打开此功能 →  /space?ref=v2 ]          │
+└─────────────────────────────────────────────────┘
+```
+
+`SlEmptyState` props：`{ title, hint, deepLink, deepLinkLabel }`。
+
+### Cut 时间线与对外可见度
+
+| Cut | Ship 内容 | 对外开放 | Banner 文案 |
+|---|---|---|---|
+| **C1** | 路由 `/space-v2`、SpaceLensV2.vue 空壳、useSpaceLens 契约、SlEmptyState | dev flag 才显示 | "🔧 V2 Dev Preview" |
+| **C2** | SlToolbar 接 IPC（仓库下拉 + 扫描按钮 + loading） | dev flag | 同上 |
+| **C3** ⭐ | D3 旭日图、SlHoverBubble、SlBreadcrumb、SlFileTypeBar、SlAlphaBanner、v1 中 "Try V2" chip | **首次对外（alpha）** | "✨ SpaceLens v2 Alpha · Sunburst + navigation · [Send feedback] [Switch back]" |
+| **C4** | zoom 钻取、面包屑同步、ESC 退栈 | alpha | "v2 Alpha · Navigation ready" |
+| **C5** | SlNodeSheet（节点详情） | **beta** | "v2 Beta · Detail panel ready" |
+| **C6** | SlActionSheet（palette + weight） | beta | "v2 Beta · Customization ready" |
+| **C7** | SlActionSheet (report / architecture / index / finder) | **RC** | "v2 RC · Full feature parity" |
+| **C8** | `/space` 默认 v2、v1 移 `/space-legacy`、banner 撤除 | **GA** | — |
+
+### 状态契约（`useSpaceLens.js`，C1 前冻结）
+
+```js
+// 草案 — C1 ship 前最终定稿
+export function useSpaceLens() {
+  return {
+    // —— 数据 ——
+    repoPath: Ref<string>,         // 当前选中仓库 path
+    repos: Ref<PathSuggestion[]>,  // 仓库下拉列表
+    lensData: Ref<SunburstData|null>, // 旭日图数据
+    fileTypeStats: Ref<FileTypeStat[]>,
+    isScanning: Ref<boolean>,
+    progress: Ref<{ percent, message, scanned, total } | null>,
+    fullScan: Ref<boolean>,
+
+    // —— 钻取栈 ——
+    breadcrumb: Ref<{ name, path, depth }[]>,
+    activeNode: Ref<SunburstNode|null>,
+
+    // —— sheet 控制 ——
+    activeSheet: Ref<'palette'|'weight'|'report'|'architecture'|'finder'|'index'|null>,
+    sheetData: Ref<any>, // 因 kind 而异
+
+    // —— 视觉偏好 ——
+    palette: Ref<Palette>,
+    colorMode: Ref<'horizontal'|'vertical'>,
+    aiReferenceMode: Ref<boolean>,
+
+    // —— 动作 ——
+    loadRepos: () => Promise<void>,
+    triggerScan: (opts) => Promise<void>,
+    cancelScan: () => void,
+    drillInto: (node) => void,
+    drillUp: (depth) => void,
+    openSheet: (kind, data?) => void,
+    closeSheet: () => void,
+    applyPalette: (palette) => void,
+
+    // —— 持久化 ——
+    loadPrefs: () => void,    // 从 localStorage 读 palette / colorMode / aiReferenceMode
+    savePrefs: () => void,
+  }
+}
+```
+
+所有 Sl* 子组件**只读这个 composable**，禁止互传 props 描述业务状态。**例外**：父→子可
+传纯展示参数（如 `loading` boolean）。
+
+### 旧 `## 实施阶段` 已废弃
+
+原 Phase A-F 实施顺序不再适用。新顺序见 [tasks.md](tasks.md) 的 C1-C8。
 
 ## 风险与权衡
 
