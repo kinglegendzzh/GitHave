@@ -60,73 +60,8 @@
               <span>{{ showRightPanel ? '隐藏索引列表' : '显示索引列表' }}</span>
             </v-tooltip>
 
-            <!-- 主题选择器 -->
-            <v-menu>
-              <template #activator="{ props }">
-                <v-btn
-                  v-if="1 === 2"
-                  text
-                  size="small"
-                  class="pa-1 ma-0 mr-2"
-                  title="切换代码高亮主题"
-                  v-bind="props"
-                >
-                  <v-icon size="small">mdi-palette</v-icon>
-                  主题
-                </v-btn>
-              </template>
-              <v-list density="compact">
-                <v-list-subheader>亮色主题</v-list-subheader>
-                <v-list-item
-                  v-for="theme in lightThemes"
-                  :key="theme.value"
-                  :title="theme.title"
-                  :active="highlightTheme === theme.value"
-                  @click="changeHighlightTheme(theme.value)"
-                >
-                  <template #prepend>
-                    <v-icon
-                      :color="highlightTheme === theme.value ? 'primary' : undefined"
-                      size="small"
-                    >
-                      {{ highlightTheme === theme.value ? 'mdi-check' : 'mdi-code-tags' }}
-                    </v-icon>
-                  </template>
-                </v-list-item>
-                <v-divider></v-divider>
-                <v-list-subheader>暗色主题</v-list-subheader>
-                <v-list-item
-                  v-for="theme in darkThemes"
-                  :key="theme.value"
-                  :title="theme.title"
-                  :active="highlightTheme === theme.value"
-                  @click="changeHighlightTheme(theme.value)"
-                >
-                  <template #prepend>
-                    <v-icon
-                      :color="highlightTheme === theme.value ? 'primary' : undefined"
-                      size="small"
-                    >
-                      {{ highlightTheme === theme.value ? 'mdi-check' : 'mdi-code-tags' }}
-                    </v-icon>
-                  </template>
-                </v-list-item>
-              </v-list>
-            </v-menu>
-            <v-tooltip bottom>
-              <template #activator="{ props }">
-                <v-btn
-                  icon
-                  size="small"
-                  class="pa-1 ma-0"
-                  v-bind="props"
-                  @click="changeHighlightTheme()"
-                >
-                  <v-icon size="small">mdi-palette</v-icon>
-                </v-btn>
-              </template>
-              <span>切换代码高亮主题</span>
-            </v-tooltip>
+            <!-- v2.8: 移除手动主题切换按钮，编辑器主题由 OS prefers-color-scheme 自动驱动 -->
+
 
             <v-tooltip bottom>
               <template #activator="{ props }">
@@ -1240,16 +1175,34 @@ const isAiDescriptionOverflow = computed(() => {
   return currentFileAiDescription.value.length > aiDescriptionMaxLength
 })
 
-// 主题检测和高亮样式管理
+// v2.8: 主题跟随 OS prefers-color-scheme，不再手动切换
 const isDarkTheme = ref(false)
 const highlightTheme = ref('github')
 
-// MonacoEditor 相关配置
-// 读取黑色主题偏好设置
-// 修复点1：合理的默认值逻辑（无偏好时默认日间）
-const savedHighlightPref = localStorage.getItem('fileBrowser.highlightDark')
-const highlightThemeDark = ref(savedHighlightPref === null ? false : savedHighlightPref === 'true')
-const currentTheme = ref(highlightThemeDark.value ? 'vs-dark' : 'vs-light') // Monaco编辑器主题
+// MonacoEditor 主题：监听系统 dark/light 自动切换
+const _prefersDark = typeof window !== 'undefined'
+  && window.matchMedia
+  && window.matchMedia('(prefers-color-scheme: dark)')
+const highlightThemeDark = ref(!!_prefersDark?.matches)
+const currentTheme = ref(highlightThemeDark.value ? 'vs-dark' : 'vs-light')
+
+// OS 主题切换 → 同步 Monaco
+if (_prefersDark) {
+  const onSchemeChange = (e) => {
+    highlightThemeDark.value = e.matches
+    currentTheme.value = e.matches ? 'vs-dark' : 'vs-light'
+    if (typeof monacoInstance !== 'undefined' && monacoInstance) {
+      try { monacoInstance.updateOptions({ theme: currentTheme.value }) } catch { /* noop */ }
+    }
+    try {
+      monacoBridge?.updateOptions?.({ theme: currentTheme.value })
+      monacoBridge?.ensureTheme?.(currentTheme.value)
+    } catch { /* noop */ }
+  }
+  // addEventListener 是新 API，老 Safari 用 addListener
+  if (_prefersDark.addEventListener) _prefersDark.addEventListener('change', onSchemeChange)
+  else if (_prefersDark.addListener) _prefersDark.addListener(onSchemeChange)
+}
 
 const monacoOptions = reactive({
   fontFamily: 'Menlo, Monaco, Consolas, "Courier New", monospace',

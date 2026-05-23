@@ -422,12 +422,13 @@ async function renderMermaidOnce() {
     if (mermaidContainer.value) {
       const safeMessage = escapeHtml(errMessage)
       const safeCode = escapeHtml(code)
+      // 用 CSS class 替代写死颜色，dark mode 由 scoped <style> 的 @media 接管
       mermaidContainer.value.innerHTML = `
-        <div style="padding: 12px; border: 1px solid #f5c2c7; background: #f8d7da; color: #842029; border-radius: 8px;">
-          <div style="font-weight: 600; margin-bottom: 6px;">流程图解析失败</div>
-          <div style="margin-bottom: 8px;">失败原因：${safeMessage}</div>
-          <div style="font-weight: 600; margin-bottom: 6px;">Mermaid 源代码</div>
-          <pre style="white-space: pre-wrap; background: #fff; padding: 10px; border-radius: 6px; border: 1px solid #f1aeb5; color: #1f2328; max-height: 280px; overflow: auto;">${safeCode}</pre>
+        <div class="mermaid-error">
+          <div class="mermaid-error__title">流程图解析失败</div>
+          <div class="mermaid-error__reason">失败原因：${safeMessage}</div>
+          <div class="mermaid-error__title">Mermaid 源代码</div>
+          <pre class="mermaid-error__code">${safeCode}</pre>
         </div>
       `
     }
@@ -867,6 +868,67 @@ onUnmounted(() => {
 /* Close button icon */
 .analysis-modal__shell :deep(.text-gray-500.hover\:text-gray-800:hover) {
   color: var(--gh-text-1) !important;
+}
+
+/* === Mermaid 解析失败错误框 (innerHTML 注入，需要全局选择器) === */
+.analysis-modal__shell :deep(.mermaid-error) {
+  padding: 12px;
+  border: 1px solid var(--gh-error);
+  background-color: var(--gh-error-subtle);
+  color: var(--gh-text-1);
+  border-radius: var(--gh-radius-md, 8px);
+}
+.analysis-modal__shell :deep(.mermaid-error__title) {
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: var(--gh-error);
+}
+.analysis-modal__shell :deep(.mermaid-error__reason) {
+  margin-bottom: 8px;
+  color: var(--gh-text-2);
+}
+.analysis-modal__shell :deep(.mermaid-error__code) {
+  white-space: pre-wrap;
+  background-color: var(--gh-md-code-block-bg, var(--gh-bg-1));
+  padding: 10px;
+  border-radius: var(--gh-radius-sm, 4px);
+  border: 1px solid var(--gh-border);
+  color: var(--gh-text-1);
+  max-height: 280px;
+  overflow: auto;
+  font-family: var(--gh-font-mono, monospace);
+  font-size: 12px;
+}
+
+/* === 流程图解释 a-card / a-button (Ant Design) 暗色适配 === */
+.analysis-modal__shell :deep(.ant-card),
+.analysis-modal__shell :deep(.ant-card-head),
+.analysis-modal__shell :deep(.ant-card-body) {
+  background-color: var(--gh-bg-1) !important;
+  color: var(--gh-text-1) !important;
+  border-color: var(--gh-border) !important;
+}
+.analysis-modal__shell :deep(.ant-card-head-title) {
+  color: var(--gh-text-1) !important;
+}
+.analysis-modal__shell :deep(.ant-btn) {
+  background-color: transparent;
+  color: var(--gh-text-2);
+  border-color: var(--gh-border);
+}
+.analysis-modal__shell :deep(.ant-btn:hover) {
+  color: var(--gh-brand);
+  border-color: var(--gh-brand);
+  background-color: var(--gh-brand-subtle);
+}
+.analysis-modal__shell :deep(.ant-btn.ant-btn-text) {
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--gh-text-2);
+}
+.analysis-modal__shell :deep(.ant-btn.ant-btn-text:hover) {
+  background-color: var(--gh-bg-2);
+  color: var(--gh-text-1);
 }
 
 .mermaid-draggable {
