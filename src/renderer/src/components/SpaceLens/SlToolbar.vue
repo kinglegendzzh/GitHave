@@ -215,8 +215,9 @@ function openKind(kind) {
         <span class="sl-toolbar__toggle-label">全量扫描</span>
       </label>
 
-      <!-- 主操作 -->
+      <!-- 主操作：未扫描时"深度扫描"；已扫描时显示 icon 按钮即可（用户无需重读文案） -->
       <button
+        v-if="!store.lensData"
         type="button"
         class="sl-btn sl-btn--primary"
         :disabled="!store.canScan"
@@ -224,6 +225,22 @@ function openKind(kind) {
       >
         <i class="mdi mdi-line-scan" aria-hidden="true"></i>
         <span>{{ store.isScanning ? '扫描中…' : '深度扫描' }}</span>
+      </button>
+
+      <!-- 扫描完成后切换为 icon 按钮（强调 "再来一次" 的轻动作） -->
+      <button
+        v-else
+        type="button"
+        class="sl-toolbar__rescan"
+        :disabled="store.isScanning"
+        :title="store.isScanning ? '扫描中…' : '使用当前设置重新扫描'"
+        aria-label="重新扫描"
+        @click="onScan"
+      >
+        <i
+          :class="['mdi', store.isScanning ? 'mdi-loading mdi-spin' : 'mdi-refresh']"
+          aria-hidden="true"
+        ></i>
       </button>
 
       <!-- 次操作组 -->
@@ -244,18 +261,31 @@ function openKind(kind) {
     </div>
 
     <!-- 进度条 -->
-    <div v-if="store.isScanning || store.progress" class="sl-toolbar__progress">
+    <div
+      v-if="store.isScanning || store.progress"
+      class="sl-toolbar__progress"
+      :data-state="
+        store.progress?.cancelling
+          ? 'cancelling'
+          : store.progress?.percent === 100
+            ? 'done'
+            : 'scanning'
+      "
+    >
       <div class="sl-toolbar__progress-bar" :style="{ width: `${progressPercent}%` }"></div>
       <div class="sl-toolbar__progress-row">
         <span class="sl-toolbar__progress-msg">{{ progressMessage }}</span>
         <button
-          v-if="store.isScanning"
+          v-if="store.isScanning && !store.progress?.cancelling"
           type="button"
           class="sl-toolbar__progress-cancel"
           @click="onCancel"
         >
           取消
         </button>
+        <span v-else-if="store.progress?.cancelling" class="sl-toolbar__progress-cancelling">
+          <i class="mdi mdi-stop-circle" aria-hidden="true"></i> 取消中…
+        </span>
       </div>
     </div>
   </div>
@@ -528,6 +558,35 @@ function openKind(kind) {
   border-color: var(--gh-brand-hover);
 }
 
+/* Rescan icon 按钮 */
+.sl-toolbar__rescan {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: transparent;
+  border: 1px solid var(--gh-border);
+  border-radius: var(--gh-radius-md, 8px);
+  color: var(--gh-text-2);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color var(--gh-duration-fast, 120ms) var(--gh-ease, ease),
+    border-color var(--gh-duration-fast, 120ms) var(--gh-ease, ease),
+    color var(--gh-duration-fast, 120ms) var(--gh-ease, ease);
+}
+
+.sl-toolbar__rescan:hover {
+  background-color: var(--gh-brand-subtle);
+  border-color: var(--gh-brand);
+  color: var(--gh-brand);
+}
+
+.sl-toolbar__rescan .mdi {
+  font-size: 18px;
+}
+
 /* 次操作 ghost */
 .sl-btn--ghost {
   background-color: transparent;
@@ -558,7 +617,31 @@ function openKind(kind) {
   height: 2px;
   background-color: var(--gh-brand);
   border-radius: 1px;
-  transition: width var(--gh-duration-normal, 200ms) var(--gh-ease, ease);
+  transition:
+    width var(--gh-duration-normal, 200ms) var(--gh-ease, ease),
+    background-color 200ms ease;
+}
+
+.sl-toolbar__progress[data-state='cancelling'] .sl-toolbar__progress-bar {
+  background-color: var(--gh-warning);
+}
+
+.sl-toolbar__progress[data-state='done'] .sl-toolbar__progress-bar {
+  background-color: var(--gh-success);
+}
+
+.sl-toolbar__progress-cancelling {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 12px;
+  font-size: var(--gh-text-xs, 11px);
+  color: var(--gh-warning);
+  font-weight: var(--gh-weight-medium, 500);
+}
+
+.sl-toolbar__progress-cancelling .mdi {
+  font-size: 14px;
 }
 
 .sl-toolbar__progress-row {

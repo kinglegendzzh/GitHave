@@ -212,7 +212,14 @@ function createStore() {
   function cancelScan() {
     if (!isScanning.value) return
     _scanAbort = true
-    progress.value = { percent: 0, message: '正在取消...', scanned: 0, total: 0 }
+    // 立即可视反馈：保留已扫描数 + 明显的 cancelling 文案
+    progress.value = {
+      percent: progress.value?.percent || 0,
+      message: '正在取消扫描…',
+      scanned: progress.value?.scanned || 0,
+      total: 0,
+      cancelling: true
+    }
   }
 
   // C4: SlSunburst 注册的 focus 控制器（让 drillUp 反向触发 D3 zoom）

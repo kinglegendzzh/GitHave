@@ -5,7 +5,7 @@
  * spec-002 v2 C3 ship。跟随鼠标的浮动卡，显示节点路径 / 大小 / 子项数。
  * 由 SlSunburst emit 'hover' 触发，父组件透传给本组件。
  */
-import { computed } from 'vue'
+import { computed, ref, watch, nextTick } from 'vue'
 
 defineOptions({ name: 'SlHoverBubble' })
 
@@ -17,12 +17,39 @@ const props = defineProps({
 
 const offsetX = 14
 const offsetY = 14
+const bubbleEl = ref(null)
+const placement = ref({ x: 0, y: 0 })
+
+// 边界感知：鼠标靠近右/下边时翻到左/上
+watch(
+  () => [props.visible, props.position.x, props.position.y],
+  async () => {
+    if (!props.visible) return
+    await nextTick()
+    const rect = bubbleEl.value?.getBoundingClientRect()
+    const margin = 8
+    let x = props.position.x + offsetX
+    let y = props.position.y + offsetY
+    if (rect) {
+      // 右边溢出 → 翻到鼠标左侧
+      if (x + rect.width + margin > window.innerWidth) {
+        x = Math.max(margin, props.position.x - rect.width - offsetX)
+      }
+      // 下边溢出 → 翻到鼠标上方
+      if (y + rect.height + margin > window.innerHeight) {
+        y = Math.max(margin, props.position.y - rect.height - offsetY)
+      }
+    }
+    placement.value = { x, y }
+  },
+  { immediate: true }
+)
 
 const positionStyle = computed(() => {
   if (!props.visible) return { display: 'none' }
   return {
-    left: `${props.position.x + offsetX}px`,
-    top: `${props.position.y + offsetY}px`
+    left: `${placement.value.x}px`,
+    top: `${placement.value.y}px`
   }
 })
 
@@ -41,7 +68,7 @@ function getRelPath(p) {
 
 <template>
   <Teleport to="body">
-    <div v-if="visible && node" class="sl-hb" :style="positionStyle">
+    <div v-if="visible && node" ref="bubbleEl" class="sl-hb" :style="positionStyle">
       <div class="sl-hb__row sl-hb__row--name">
         <i
           :class="['mdi', node.isDirectory ? 'mdi-folder-outline' : 'mdi-file-outline']"
