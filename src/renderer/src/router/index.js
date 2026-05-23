@@ -108,22 +108,31 @@ const router = createRouter({
       })
     },
     {
+      // spec-002 v2 C8 cutover：/space 默认走 v2
       path: '/space/:localPath?',
       name: 'space',
       meta: { title: '空间透镜' },
-      component: () => import('../views3/SpaceLens.vue'),
+      component: () => import('../views3/SpaceLensV2.vue'),
       props: (route) => ({
         localPath: route.params.localPath
       })
     },
     {
-      // spec-002 v2 strategy：路由级双轨，v2 与 v1 并行
-      // C1-C2 期间仅 dev flag 知道入口；C3 起 v1 工具条加 chip 触达
-      // C8 cutover 后 /space 重映射到 SpaceLensV2，本 /space-v2 保留 alias
+      // /space-v2 alias，向后兼容旧链接
       path: '/space-v2/:localPath?',
       name: 'spaceV2',
-      meta: { title: '空间透镜 V2', devPreview: true },
+      meta: { title: '空间透镜 V2' },
       component: () => import('../views3/SpaceLensV2.vue'),
+      props: (route) => ({
+        localPath: route.params.localPath
+      })
+    },
+    {
+      // C8：v1 移到 /space-legacy，保留一个版本周期再决定是否删除
+      path: '/space-legacy/:localPath?',
+      name: 'spaceLegacy',
+      meta: { title: '空间透镜 (Legacy)' },
+      component: () => import('../views3/SpaceLens.vue'),
       props: (route) => ({
         localPath: route.params.localPath
       })

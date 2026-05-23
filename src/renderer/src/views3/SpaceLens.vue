@@ -1,9 +1,9 @@
 <template>
   <v-container class="cover-fill space-lens-container-modern" style="overflow-y: unset">
-    <!-- spec-002 v2 strategy C3: Try V2 chip (v1 唯一改动) -->
-    <div class="sl-v2-chip" role="button" tabindex="0" @click="goToV2" @keydown.enter="goToV2">
-      <i class="mdi mdi-creation" aria-hidden="true"></i>
-      <span>新版 SpaceLens 已 Alpha — 试试 V2</span>
+    <!-- spec-002 v2 C8 cutover：v1 进入 Legacy 模式，提示用户回到新版 -->
+    <div class="sl-v2-chip sl-v2-chip--legacy" role="button" tabindex="0" @click="goToV2" @keydown.enter="goToV2">
+      <i class="mdi mdi-history" aria-hidden="true"></i>
+      <span>Legacy 模式 — 切回新版 SpaceLens</span>
       <i class="mdi mdi-arrow-right-thin" aria-hidden="true"></i>
     </div>
 
@@ -1718,15 +1718,10 @@ const router = useRouter()
 const store = useStore()
 const snackbar = computed(() => store.state.snackbar)
 
-// spec-002 v2 strategy C3: 跳 SpaceLensV2，记 try flag
+// spec-002 v2 C8 cutover: v1 chip 跳回 /space（=v2 默认）
 const goToV2 = () => {
-  try {
-    localStorage.setItem('spacelens_v2_tried', 'true')
-  } catch {
-    /* ignore */
-  }
   const lp = (typeof lensPath.value !== 'undefined' && lensPath.value) || ''
-  router.push(lp ? `/space-v2/${encodeURIComponent(lp)}` : '/space-v2').catch(() => {
+  router.push(lp ? `/space/${encodeURIComponent(lp)}` : '/space').catch(() => {
     /* ignore nav errors */
   })
 }
@@ -4461,7 +4456,7 @@ watch(selectedPreset, () => {
   margin-bottom: 0;
 }
 
-/* spec-002 v2 strategy C3: Try V2 chip 样式 */
+/* spec-002 v2 C3/C8: v1 Legacy 提示 chip */
 .sl-v2-chip {
   position: absolute;
   top: 8px;
@@ -4484,10 +4479,20 @@ watch(selectedPreset, () => {
     transform 120ms ease,
     box-shadow 120ms ease;
 }
+.sl-v2-chip--legacy {
+  color: var(--gh-warning, #f59e0b);
+  background-color: var(--gh-warning-subtle, #fef3c7);
+  border-color: var(--gh-warning, #f59e0b);
+}
 .sl-v2-chip:hover {
   background-color: var(--gh-brand, #2563eb);
   color: #fff;
   box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+}
+.sl-v2-chip--legacy:hover {
+  background-color: var(--gh-warning, #f59e0b);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);
 }
 .sl-v2-chip:active {
   transform: translateY(1px);

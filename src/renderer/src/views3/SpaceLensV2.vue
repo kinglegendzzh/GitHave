@@ -32,6 +32,10 @@ defineOptions({ name: 'SpaceLensV2' })
 const route = useRoute()
 const store = useSpaceLens()
 
+// C8: 仅当用户主动通过 /space-v2 alias 进来时显示 banner（提示这是 v2）；
+// /space 直接进则不显示 banner（已是默认）
+const showAlphaBanner = computed(() => route.name === 'spaceV2')
+
 // hover 状态（SlSunburst emit → 本组件持有 → SlHoverBubble 消费）
 const hoverState = ref({ visible: false, x: 0, y: 0, node: null })
 
@@ -107,7 +111,8 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="sl-v2-page">
-    <SlAlphaBanner stage="rc" message="Feature parity 达成 · 全特性可用" />
+    <!-- C8 cutover：默认不显示 banner；如想试 legacy 见侧栏入口 -->
+    <SlAlphaBanner v-if="showAlphaBanner" stage="rc" message="Feature parity 达成" />
     <SlToolbar />
     <SlFileTypeBar />
 
