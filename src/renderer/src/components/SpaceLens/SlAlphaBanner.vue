@@ -44,14 +44,29 @@ function switchBack() {
 }
 
 function sendFeedback() {
-  // 简化版：复制反馈跳转链接到剪贴板提示用户。完整实现可在 polish cut 加
-  // localStorage 缓存或主进程 BrowserWindow 弹反馈表单。
+  // Electron 渲染层 window.location.href = mailto: 不能可靠唤起系统邮件 app；
+  // 走 preload 暴露的 shell.openExternal 才会被 OS 协议处理器接管
   const subject = encodeURIComponent('SpaceLens V2 feedback')
   const body = encodeURIComponent(
     `Stage: ${meta.value.label}\nRepo: ${store.repoPath || '(none)'}\n\n--- describe your feedback ---\n`
   )
+  const mailtoUrl = `mailto:noreply@githave.com?subject=${subject}&body=${body}`
   try {
-    window.location.href = `mailto:noreply@githave.com?subject=${subject}&body=${body}`
+    if (window.electron?.shell?.openExternal) {
+      window.electron.shell.openExternal(mailtoUrl)
+      store.showToast?.('已尝试唤起邮件 app', 'info', 2000)
+    } else {
+      // fallback：把反馈模板复制到剪贴板，让用户手动粘到邮件 / IM
+      if (navigator?.clipboard?.writeText) {
+        const plainBody = `Stage: ${meta.value.label}\nRepo: ${store.repoPath || '(none)'}\n\n--- describe your feedback ---\n`
+        navigator.clipboard
+          .writeText(plainBody)
+          .then(() => store.showToast?.('反馈模板已复制到剪贴板', 'success', 2500))
+          .catch(() => store.showToast?.('无法访问剪贴板', 'error', 2000))
+      } else {
+        store.showToast?.('未能唤起反馈通道', 'warning', 2000)
+      }
+    }
   } catch {
     /* ignore */
   }
