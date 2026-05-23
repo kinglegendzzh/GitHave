@@ -8,9 +8,9 @@
   "scripts": {
     "format": "prettier --write .",
     "lint": "eslint --cache .",
-    "test": "node --test --test-reporter=spec \"tests/**/*.test.mjs\"",
-    "test:unit": "node --test --test-reporter=spec \"tests/unit/**/*.test.mjs\"",
-    "test:smoke": "node --test --test-reporter=spec \"tests/smoke/**/*.test.mjs\"",
+    "test": "node --test --test-reporter=spec tests/unit/*.test.mjs tests/smoke/*.test.mjs",
+    "test:unit": "node --test --test-reporter=spec tests/unit/*.test.mjs",
+    "test:smoke": "node --test --test-reporter=spec tests/smoke/*.test.mjs",
     "dev": "GH_TOKEN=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 electron-vite dev",
     "start": "electron-vite preview",
     "build:renderer": "vite build",
