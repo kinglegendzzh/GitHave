@@ -1,6 +1,7 @@
 api_model: ""
 api_token: ""
 api_url: https://api.githave.com/api/v1
+api_url_simple: https://api.githave.com
 authorNameMap:
   zhanghao: 不愿透露姓名的周
   zhouzhanghao: 不愿透露姓名的周
@@ -19,7 +20,7 @@ cron_spec: 0 0 0 * * ?
 csv_file_template: 提交修改明细
 custom:
   chatter:
-    api: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3NzE4NTgxOTgsInVzZXJfaWQiOjF9.QJdtAtE8bODcBJItZeQwjKsPMwFE7gV4YoTFR29tz2w
+    api: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3ODIxMDkwNzMsInVzZXJfaWQiOjF9.PWCITCKO7aOh_Vuhl0XYQnj5Uh77MvQ2Exs4GBv5sCE
     enabled: true
     max_file_num: 0
     max_prompts: 30000
@@ -27,7 +28,7 @@ custom:
     type: githave
     url: https://api.githave.com/v1/
   coder:
-    api: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3NzE4NTgxOTgsInVzZXJfaWQiOjF9.QJdtAtE8bODcBJItZeQwjKsPMwFE7gV4YoTFR29tz2w
+    api: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3ODIxMDkwNzMsInVzZXJfaWQiOjF9.PWCITCKO7aOh_Vuhl0XYQnj5Uh77MvQ2Exs4GBv5sCE
     enabled: true
     max_file_num: 4
     max_prompts: 30000
@@ -35,7 +36,7 @@ custom:
     type: githave
     url: https://api.githave.com/v1/
   officer:
-    api: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3NzE4NTgxOTgsInVzZXJfaWQiOjF9.QJdtAtE8bODcBJItZeQwjKsPMwFE7gV4YoTFR29tz2w
+    api: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3ODIxMDkwNzMsInVzZXJfaWQiOjF9.PWCITCKO7aOh_Vuhl0XYQnj5Uh77MvQ2Exs4GBv5sCE
     enabled: true
     max_file_num: 0
     max_prompts: 30000
@@ -50,6 +51,7 @@ deep_research:
   max_code_snippet_limit: 15
   max_prompts: 30000
 doc_file_template: 提交分析报告
+expertSlots: {}
 files:
   save:
     csv: true
