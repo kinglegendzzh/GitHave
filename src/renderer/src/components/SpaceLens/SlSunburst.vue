@@ -83,12 +83,20 @@ function cleanup() {
   }
 }
 
-// 数据变化 → 重建
+// 数据变化 → 重建（rAF 调度避免阻塞 + 跳过引用相同的重复触发）
+let _rebuildHandle = null
+let _lastBuiltRef = null
 watch(
   () => store.lensData,
-  async () => {
-    await nextTick()
-    buildInstance()
+  async (newData) => {
+    if (newData === _lastBuiltRef) return
+    _lastBuiltRef = newData
+    if (_rebuildHandle) cancelAnimationFrame(_rebuildHandle)
+    _rebuildHandle = requestAnimationFrame(async () => {
+      _rebuildHandle = null
+      await nextTick()
+      buildInstance()
+    })
   }
 )
 

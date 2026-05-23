@@ -143,15 +143,20 @@ function createStore() {
 
     try {
       let scanned = 0
+      let lastUpdateTime = 0
       const tree = await buildFileTreeAsync(repoPath.value, '', 0, depth, {
+        concurrency: 12, // 主进程并发上限：测试下来 8-16 之间最佳
         onEnter: (p) => {
           if (_scanAbort) throw new Error('scan aborted')
           scanned += 1
-          // 每 10 个目录刷新一次 progress，避免过度重渲染
-          if (scanned % 10 === 0) {
+          // 节流：每 100ms 最多刷一次 progress（避免 reactivity 过载）
+          // 同时仍以"每 25 个目录"为最低触发频率，保证小项目也能看到进度
+          const now = Date.now()
+          if (now - lastUpdateTime >= 100 || scanned % 25 === 0) {
+            lastUpdateTime = now
             progress.value = {
-              percent: Math.min(99, scanned),
-              message: `扫描中...${p.slice(-40)}`,
+              percent: Math.min(95, Math.floor(scanned / 5)),
+              message: `扫描中... (${scanned}) ${p.slice(-40)}`,
               scanned,
               total: 0
             }

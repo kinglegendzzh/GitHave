@@ -83,6 +83,24 @@ export function createSunburst({ svgEl, data, palette, callbacks = {} }) {
     return d.children ? 0.78 : 0.62
   }
 
+  // SVG drop-shadow filter — 给 hover 的扇区加柔和外发光
+  const defs = svg.append('defs')
+  const filterId = `sl-hover-shadow-${Date.now().toString(36)}`
+  const filter = defs
+    .append('filter')
+    .attr('id', filterId)
+    .attr('x', '-20%')
+    .attr('y', '-20%')
+    .attr('width', '140%')
+    .attr('height', '140%')
+  filter
+    .append('feDropShadow')
+    .attr('dx', 0)
+    .attr('dy', 2)
+    .attr('stdDeviation', 4)
+    .attr('flood-color', 'currentColor')
+    .attr('flood-opacity', 0.45)
+
   // 渲染扇区
   const paths = g
     .selectAll('path.sl-arc')
@@ -97,16 +115,21 @@ export function createSunburst({ svgEl, data, palette, callbacks = {} }) {
     .style('cursor', 'pointer')
     .style(
       'transition',
-      'fill-opacity 180ms ease, fill 250ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1), filter 180ms ease, stroke-width 180ms ease'
+      'fill-opacity 180ms ease, fill 250ms ease, transform 220ms cubic-bezier(0.22, 1.4, 0.4, 1), filter 180ms ease, stroke-width 180ms ease, stroke 180ms ease'
     )
     .style('transform-box', 'fill-box')
     .style('transform-origin', 'center')
     .on('mouseenter', function (event, d) {
-      d3.select(this)
+      const sel = d3.select(this)
+      // raise() 把 hover 元素提到最上层 — 否则被相邻扇区遮挡导致 scale 看不见
+      sel
+        .raise()
         .attr('fill-opacity', 1)
-        .attr('stroke-width', 1.5)
-        .style('filter', 'brightness(1.08) saturate(1.15)')
-        .style('transform', 'scale(1.015)')
+        .attr('stroke-width', 2)
+        .attr('stroke', '#ffffff')
+        .style('color', d._color || '#000')
+        .style('filter', `brightness(1.1) saturate(1.2) url(#${filterId})`)
+        .style('transform', 'scale(1.05)')
       callbacks.onHover?.(d, event)
     })
     .on('mousemove', function (event, d) {
@@ -116,6 +139,7 @@ export function createSunburst({ svgEl, data, palette, callbacks = {} }) {
       d3.select(this)
         .attr('fill-opacity', baseOpacity(d))
         .attr('stroke-width', 0.5)
+        .attr('stroke', '#ffffff')
         .style('filter', null)
         .style('transform', null)
       callbacks.onLeave?.(d, event)

@@ -63,14 +63,44 @@ export function shouldFilterFile(fileName) {
 }
 
 /**
+ * 并发限流：避免 Promise.all(几千项) 同时打 IPC 把主进程打爆。
+ * @param {Array} items
+ * @param {(item:any)=>Promise} fn
+ * @param {number} concurrency 并发上限
+ * @returns {Promise<any[]>}
+ */
+async function mapWithConcurrency(items, fn, concurrency = 8) {
+  const results = new Array(items.length)
+  let idx = 0
+  async function worker() {
+    while (idx < items.length) {
+      const i = idx++
+      results[i] = await fn(items[i], i)
+    }
+  }
+  const workers = Array.from({ length: Math.min(concurrency, items.length) }, () => worker())
+  await Promise.all(workers)
+  return results
+}
+
+/**
  * 递归扫描文件树。
+ *
+ * 性能优化（v2.1 polish）：
+ * - 移除冗余 fs.promises.access 调用（readdir 已确认存在，getFileStats 会 throw）
+ *   → 每文件 IPC 从 2 次降到 1 次
+ * - mapWithConcurrency 限制每目录同时打 8 个 IPC，避免 5000 文件项目把主进程
+ *   IPC 队列打爆导致整体变慢
+ * - onEnter 仍然每个目录调一次（让 UI 进度条频繁刷新）
+ *
  * @param {string} dirPath
  * @param {string} parentName
  * @param {number} d 当前深度
  * @param {number} maxDepth
  * @param {Object} [opts]
- * @param {(p:string)=>void} [opts.onEnter] 进入目录回调（进度通知用）
+ * @param {(p:string)=>void} [opts.onEnter] 进入目录回调
  * @param {(skipped:string, reason:string)=>void} [opts.onSkip]
+ * @param {number} [opts.concurrency=8]
  * @returns {Promise<Object>}
  */
 export async function buildFileTreeAsync(dirPath, parentName = '', d = 0, maxDepth = 3, opts = {}) {
@@ -142,11 +172,14 @@ export async function buildFileTreeAsync(dirPath, parentName = '', d = 0, maxDep
     }
   }
 
-  const results = await Promise.all(
-    files.map(async (file) => {
+  const concurrency = opts.concurrency || 8
+  const results = await mapWithConcurrency(
+    files,
+    async (file) => {
       const fullPath = path.join(dirPath, file)
       try {
-        await fs.promises.access(fullPath, fs.constants.F_OK)
+        // 单次 IPC：getFileStats 失败时 throw（ENOENT / EACCES），
+        // 不再额外 fs.access — 节约一半 IPC
         const statData = await window.electron.getFileStats(fullPath)
         if (statData.isDirectory) {
           const subtree = await buildFileTreeAsync(fullPath, name, d + 1, maxDepth, opts)
@@ -169,7 +202,7 @@ export async function buildFileTreeAsync(dirPath, parentName = '', d = 0, maxDep
           }
         }
       } catch (err) {
-        if (err.code === 'ENOENT' || err.code === 'EACCES') {
+        if (err.code === 'ENOENT' || err.code === 'EACCES' || err.code === 'EPERM') {
           opts.onSkip?.(fullPath, `file-${err.code}`)
         } else {
           opts.onSkip?.(fullPath, `error:${err.message || err.code}`)
@@ -177,7 +210,8 @@ export async function buildFileTreeAsync(dirPath, parentName = '', d = 0, maxDep
         return null
       }
       return null
-    })
+    },
+    concurrency
   )
   children = results.filter((item) => item !== null)
 
