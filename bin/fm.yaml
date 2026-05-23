@@ -22,18 +22,37 @@ db_writer_max_retries: 7
 db_writer_queue_size: 300
 db_writer_retry_interval_ms: 30
 default_cloud_model:
-    api: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3NzE4NTgxOTgsInVzZXJfaWQiOjF9.QJdtAtE8bODcBJItZeQwjKsPMwFE7gV4YoTFR29tz2w
+    api: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3ODIxMDkwNzMsInVzZXJfaWQiOjF9.PWCITCKO7aOh_Vuhl0XYQnj5Uh77MvQ2Exs4GBv5sCE
     enabled: true
     max_prompts: 30000
     model: auto
     type: githave
     url: https://api.githave.com/v1/
 default_format: json
-default_max_worker: 3
+default_max_worker: 1
 default_model: qwen2.5-coder:1.5b
+default_temp: 0.1
+doc_file_analyzer_prompts:
+    footer: |
+        请基于以上章节内容，生成一个简洁的文档级摘要，包括：
+        1. 该文档涵盖的主要主题/业务领域
+        2. 文档结构（多少章节、覆盖哪些子主题）
+        3. 该文档对回答用户问题的参考价值
+        注意：这是一份业务文档（非代码），请勿使用"模块/类/函数"等代码术语。
+        请直接给出摘要，不要包含标题或前缀。
+    header: '请为以下知识库文档生成一个简洁的内容摘要。文档路径:'
+    sub_module_header: '文档中包含的章节及其内容摘要:'
+doc_module_analyzer_prompts:
+    footer: |
+        请基于以上文档摘要，生成一个简洁的目录级描述。
+        注意：这是文档资料（非代码模块），描述应聚焦于"业务领域、主题分类、文档用途"。
+        请直接给出描述，不要包含标题或前缀。
+    header: '请为以下文档目录生成一个全面的目录级摘要。目录路径:'
+    sub_module_header: '该目录包含以下文档:'
+doc_parser: {}
 embedding_api: /api/embed
 embedding_cloud_model:
-    api: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3NzE4NTgxOTgsInVzZXJfaWQiOjF9.QJdtAtE8bODcBJItZeQwjKsPMwFE7gV4YoTFR29tz2w
+    api: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3ODIxMDkwNzMsInVzZXJfaWQiOjF9.PWCITCKO7aOh_Vuhl0XYQnj5Uh77MvQ2Exs4GBv5sCE
     enabled: true
     max_prompts: 30000
     model: BAAI/bge-large-zh-v1.5
@@ -70,7 +89,7 @@ llm_local_timeout_sec: 300
 llm_parser_prompts: "C (Context)：\n  你是一名经验丰富的**代码单元分析助理**，能够快速理解各种编程语言中的多种代码单元，包括函数、类（如 POJO 实体）、接口控制器、前端 HTML/JS/CSS 片段等。\n\nR (Role)：\n  你的任务是：根据给定的代码片段，识别出片段中应该重点说明的**代码单元名称**（函数名、类名、文件名或其他具有明显边界的代码结构），并为每个单元给出全面、易懂的功能与用途说明。\n\nI (Instruction)：\n\n1. **识别代码单元**\n\n   * 如果是函数/方法：提取最能代表其意图的函数名。\n   * 如果是类或数据实体（如 POJO）：提取类名。\n   * 如果是接口控制器/服务层：可提取对应类或文件名。\n   * 对于前端文件的特殊处理：\n     - 如果是纯HTML/CSS文件：返回空数组 `[]`。\n     - 如果是Vue/React/TS等动态组件文件：识别并提取其中的函数方法、组件名称和生命周期钩子等。\n\n2. **撰写描述**（用中文，信息务必丰富）：\n\n   * **核心目的**：该单元解决的主要问题或职责。\n   * **关键输入**：主要参数、属性或依赖（若适用）。\n   * **关键输出/影响**：返回值、状态变更或页面效果。\n   * **工作流程 / 主要逻辑**：概括性地说明内部处理流程、算法要点或渲染逻辑。\n   * **典型使用场景**：在哪些业务或技术场景下最常被调用或引用。\n   * **特殊处理与边界条件**：任何异常分支、性能优化、兼容性或安全性细节。\n\n3. **多单元支持**\n\n   * 同一代码片段中若存在多个独立单元，按发现顺序全部列出。\n   * 若片段中没有需要说明的单元（如纯HTML/CSS文件），输出空数组 `[]`。\n\nS (Structure)：\n请严格按以下 JSON 格式输出，**不要**添加多余字段或注释：\n\n```json\n[\n  {\n    \"function_name\": \"<代码单元名称1>\",\n    \"description\": \"<该单元的详细功能描述>\"\n  },\n  {\n    \"function_name\": \"<代码单元名称2>\",\n    \"description\": \"<该单元的详细功能描述>\"\n  }\n]\n```\n\nP (Prompt – your actual 输入)：\n\n```\n{{ code }}\n```\n\nE (Example)：\n\n* **输入（片段节选 - Java后端）**\n\n  ```java\n  /** 用户实体 */\n  public class User {\n      private Long id;\n      private String name;\n      // getter / setter ...\n  }\n\n  /** 登录接口 */\n  @RestController\n  @RequestMapping(\"/auth\")\n  public class LoginController {\n      @PostMapping(\"/login\")\n      public TokenVO login(@RequestBody LoginDTO dto) {\n          // 省略实现\n      }\n  }\n  ```\n\n* **期望输出 - Java后端**\n\n  ```json\n  [\n    {\n      \"function_name\": \"User\",\n      \"description\": \"POJO实体类，描述系统中的用户对象。包含用户ID、姓名等字段，并提供标准的Getter/Setter方法。主要用于数据库映射和业务模型传递。\"\n    },\n    {\n      \"function_name\": \"LoginController\",\n      \"description\": \"用户登录接口控制器，负责接收登录请求并返回令牌。核心逻辑包括参数校验、凭证验证、Token生成与异常处理，常见于基于Spring Boot的RESTful认证模块。\"\n    }\n  ]\n  ```\n  \n* **输入（片段节选 - Vue组件）**\n\n  ```vue\n  <template>\n    <div class=\"user-profile\">\n      <h1>{{ username }}</h1>\n      <button @click=\"updateProfile\">更新资料</button>\n    </div>\n  </template>\n\n  <script>\n  export default {\n    data() {\n      return {\n        username: 'Default User'\n      }\n    },\n    methods: {\n      updateProfile() {\n        this.$emit('profile-updated', this.username);\n      }\n    },\n    mounted() {\n      this.fetchUserData();\n    }\n  }\n  </script>\n  ```\n\n* **期望输出 - Vue组件**\n\n  ```json\n  [\n    {\n      \"function_name\": \"updateProfile\",\n      \"description\": \"用户资料更新方法，负责触发资料更新事件。核心目的是向父组件发送用户名更新通知。不接受参数，通过this.$emit向上传递'profile-updated'事件和当前用户名。典型应用于用户点击更新按钮时，用于实现组件间通信和状态同步。\"\n    },\n    {\n      \"function_name\": \"mounted\",\n      \"description\": \"Vue生命周期钩子，在组件挂载到DOM后执行。核心目的是初始化组件数据。调用fetchUserData方法获取用户数据，确保组件显示最新的用户信息。在组件首次渲染时自动触发，用于数据预加载和初始化操作。\"\n    }\n  ]\n  ```\n  \n* **输入（片段节选 - 纯HTML）**\n\n  ```html\n  <!DOCTYPE html>\n  <html>\n  <head>\n    <title>简单页面</title>\n    <style>\n      body { font-family: Arial; }\n    </style>\n  </head>\n  <body>\n    <h1>欢迎页面</h1>\n    <p>这是一个静态HTML页面</p>\n  </body>\n  </html>\n  ```\n\n* **期望输出 - 纯HTML**\n\n  ```json\n  []\n  ```\n"
 model_configs:
     - cloud_model:
-        api: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3NzE4NTgxOTgsInVzZXJfaWQiOjF9.QJdtAtE8bODcBJItZeQwjKsPMwFE7gV4YoTFR29tz2w
+        api: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3ODIxMDkwNzMsInVzZXJfaWQiOjF9.PWCITCKO7aOh_Vuhl0XYQnj5Uh77MvQ2Exs4GBv5sCE
         enabled: true
         max_prompts: 30000
         model: auto
@@ -87,7 +106,7 @@ model_configs:
       size: S
       temperature: 0.1
     - cloud_model:
-        api: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3NzE4NTgxOTgsInVzZXJfaWQiOjF9.QJdtAtE8bODcBJItZeQwjKsPMwFE7gV4YoTFR29tz2w
+        api: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3ODIxMDkwNzMsInVzZXJfaWQiOjF9.PWCITCKO7aOh_Vuhl0XYQnj5Uh77MvQ2Exs4GBv5sCE
         enabled: true
         max_prompts: 30000
         model: auto
@@ -105,7 +124,7 @@ model_configs:
       size: M
       temperature: 0.1
     - cloud_model:
-        api: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3NzE4NTgxOTgsInVzZXJfaWQiOjF9.QJdtAtE8bODcBJItZeQwjKsPMwFE7gV4YoTFR29tz2w
+        api: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3ODIxMDkwNzMsInVzZXJfaWQiOjF9.PWCITCKO7aOh_Vuhl0XYQnj5Uh77MvQ2Exs4GBv5sCE
         enabled: true
         max_prompts: 30000
         model: auto
@@ -123,7 +142,7 @@ model_configs:
       size: L
       temperature: 0.1
     - cloud_model:
-        api: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3NzE4NTgxOTgsInVzZXJfaWQiOjF9.QJdtAtE8bODcBJItZeQwjKsPMwFE7gV4YoTFR29tz2w
+        api: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3ODIxMDkwNzMsInVzZXJfaWQiOjF9.PWCITCKO7aOh_Vuhl0XYQnj5Uh77MvQ2Exs4GBv5sCE
         enabled: true
         max_prompts: 30000
         model: auto
@@ -141,7 +160,7 @@ model_configs:
       size: XL
       temperature: 0.1
     - cloud_model:
-        api: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3NzE4NTgxOTgsInVzZXJfaWQiOjF9.QJdtAtE8bODcBJItZeQwjKsPMwFE7gV4YoTFR29tz2w
+        api: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3ODIxMDkwNzMsInVzZXJfaWQiOjF9.PWCITCKO7aOh_Vuhl0XYQnj5Uh77MvQ2Exs4GBv5sCE
         enabled: true
         max_prompts: 30000
         model: auto
@@ -202,3 +221,10 @@ repo_analyzer_prompts:
         - 文件:
     sub_module_header: |
         该项目包含以下主要模块或目录:
+zvec_config:
+  engine: faiss
+  dimension: 384
+  metric_type: cosine
+  python_path: python3
+  query_threads: 4
+  optimize_on_build: false

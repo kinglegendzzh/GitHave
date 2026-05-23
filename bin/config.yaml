@@ -1,5 +1,5 @@
 api_model: ""
-api_token: ""
+api_token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3ODIxMDkwNzMsInVzZXJfaWQiOjF9.PWCITCKO7aOh_Vuhl0XYQnj5Uh77MvQ2Exs4GBv5sCE
 api_url: https://api.githave.com/api/v1
 api_url_simple: https://api.githave.com
 authorNameMap:
