@@ -155,6 +155,12 @@ function createStore() {
   })
 
   function openAnalysisModal(opts) {
+    // v2.7 fix: 已有 modal 打开时拒绝重复 open，避免 visible 抖动 →
+    // AnalysisReportModal.watch(visible) 重新触发 startStreaming
+    if (analysisModal.value.visible) {
+      console.warn('[openAnalysisModal] 已有分析任务进行中，拒绝并发 open')
+      return false
+    }
     analysisModal.value = {
       visible: true,
       repoID: String(opts.repoID || ''),
@@ -165,10 +171,14 @@ function createStore() {
       count: opts.count || 0,
       config: opts.config || null
     }
+    return true
   }
 
   function closeAnalysisModal() {
-    analysisModal.value = { ...analysisModal.value, visible: false }
+    // v2.7 fix: 只翻 visible，不整对象 replace（避免 props 抖动让 modal
+    // 内部 watch 误触；保持其余字段稳定即可，下次 open 会重写）
+    if (!analysisModal.value.visible) return
+    analysisModal.value.visible = false
   }
 
   /**

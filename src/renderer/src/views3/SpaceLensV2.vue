@@ -39,9 +39,13 @@ const store = useSpaceLens()
 const showAlphaBanner = computed(() => route.name === 'spaceV2')
 
 // v2.5: AnalysisReportModal 的 v-model 桥接到 store.analysisModal.visible
+// v2.7 fix: setter 在 v 与当前一致时直接返回，避免 v-dialog 过渡期间
+//   重复设置触发 watch 二次启动 SSE
 const analysisModalVisible = computed({
   get: () => store.analysisModal.visible,
   set: (v) => {
+    const cur = !!store.analysisModal.visible
+    if (cur === !!v) return // 无变化，跳过
     if (v) {
       store.analysisModal.visible = true
     } else {

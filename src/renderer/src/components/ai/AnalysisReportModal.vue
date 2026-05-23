@@ -633,6 +633,13 @@ async function renderingMermaid() {
 }
 
 async function startStreaming() {
+  // v2.7 fix: 幂等保护。SpaceLensV2 共享 modal 时，watch(visible) 在某些
+  // 场景下可能因 v-dialog 过渡中 modelValue 短暂抖动而二次触发，造成
+  // 并行 SSE 写到同一个 markdownContent，最终渲染破裂（解释计数为 0）。
+  if (isProcessing.value) {
+    console.warn('[AnalysisReportModal] 拒绝并发 startStreaming（已有流式任务进行中）')
+    return
+  }
   isProcessing.value = true
   success.value = false
   try {
