@@ -311,7 +311,6 @@ let fileIds: number[] = []
 //   - 任何捕获到的错误都写入 errorMessage，UI 显示重试卡片
 const errorMessage = ref('')
 const MAX_CONTENT_BYTES = 256 * 1024
-const REPETITION_THRESHOLD = 40
 
 // —— 1. 初始化 Mermaid ——
 mermaid.initialize({ startOnLoad: false, theme: 'default' })
@@ -685,15 +684,48 @@ async function startStreaming() {
     let buffer = ''
 
     // v2.7 resilience: 退化检测局部状态
-    let lastAnswer = ''
-    let repeatCount = 0
+    //   单 chunk 维度太细（"量化"/"模型"/" --> " 轮转），用累计 buffer 的行级 + 边级滑窗
     let aborted = false
+    let lastDetectAt = 0  // 节流：每 N 字节才检一次
 
     const abortWithReason = async (reason: string) => {
       if (aborted) return
       aborted = true
       errorMessage.value = reason
       try { await reader.cancel() } catch { /* ignore */ }
+    }
+
+    // 在累计 markdown 上检测退化模式
+    //   1. 最后 30 个非空 trimmed 行高度同质（unique ≤ 2）→ 行级死循环
+    //   2. 最近 1KB 内 mermaid 自环边 (X --> X 形式) 出现 ≥ 15 次 → 边级死循环
+    const detectDegeneration = (): string | null => {
+      const md = markdownContent.value
+      // 1) 行级
+      const lines = md.split('\n').map((l) => l.trim()).filter(Boolean)
+      if (lines.length >= 30) {
+        const tail = lines.slice(-30)
+        const uniq = new Set(tail)
+        if (uniq.size <= 2) {
+          const sample = [...uniq][0] || ''
+          return `检测到模型生成进入行级重复循环（最近 30 行只有 ${uniq.size} 种形式，例："${sample.slice(0, 40)}"），已主动中断。建议换模型或调高 frequency_penalty。`
+        }
+      }
+      // 2) 自环边：A --> A 形式
+      const tailChunk = md.slice(-2048)
+      const edgeRe = /([^\s\->|()\[\]{}]+)\s*-->\s*([^\s\->|()\[\]{}\n]+)/g
+      let m: RegExpExecArray | null
+      let selfLoop = 0
+      let sampleEdge = ''
+      while ((m = edgeRe.exec(tailChunk)) !== null) {
+        if (m[1] === m[2]) {
+          selfLoop += 1
+          if (!sampleEdge) sampleEdge = `${m[1]} --> ${m[2]}`
+        }
+      }
+      if (selfLoop >= 15) {
+        return `检测到 Mermaid 自环边重复（"${sampleEdge}" × ${selfLoop}），模型已陷入退化循环，主动中断。`
+      }
+      return null
     }
 
     while (true) {
@@ -714,20 +746,6 @@ async function startStreaming() {
           break
         }
         if (data.answer) {
-          // 退化检测：同 chunk 连续 ≥ 阈值 → 模型死循环
-          const trimmed = data.answer.trim()
-          if (trimmed && trimmed === lastAnswer) {
-            repeatCount += 1
-            if (repeatCount >= REPETITION_THRESHOLD) {
-              await abortWithReason(
-                `检测到模型生成进入重复循环（"${trimmed.slice(0, 24)}" 连续 ${repeatCount} 次），已主动中断。建议换个模型或重试。`
-              )
-              break
-            }
-          } else {
-            lastAnswer = trimmed
-            repeatCount = trimmed ? 1 : 0
-          }
           markdownContent.value += data.answer
           // buffer 上限保护
           if (markdownContent.value.length > MAX_CONTENT_BYTES) {
@@ -735,6 +753,12 @@ async function startStreaming() {
               `生成内容超过 ${Math.round(MAX_CONTENT_BYTES / 1024)} KB，疑似上游异常输出，已主动中断。`
             )
             break
+          }
+          // 退化检测：节流（每新增 512 字节才扫一次，避免每 token 跑正则）
+          if (markdownContent.value.length - lastDetectAt >= 512) {
+            lastDetectAt = markdownContent.value.length
+            const reason = detectDegeneration()
+            if (reason) { await abortWithReason(reason); break }
           }
           if (props.api === 'flowChart') {
             const { code, explanation } = extractMermaidCodeFromMarkdown(markdownContent.value)
