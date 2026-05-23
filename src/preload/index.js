@@ -243,6 +243,12 @@ const api = {
   // 检查 fm_http 健康状态
   checkFmHttpHealth: () => ipcRenderer.invoke('check-fm_http-health'),
 
+  // ── spec-005: GitHave API token 桥（main 进程内存 + bin/config.yaml 持久化） ─
+  // token 不进 console.log；preload 这里也只透传 channel
+  setApiToken: (token) => ipcRenderer.invoke('api-token:set', token),
+  clearApiToken: () => ipcRenderer.invoke('api-token:clear'),
+  getApiToken: () => ipcRenderer.invoke('api-token:get'),
+
   checkMemoryFlashStatus: async (localPath) => {
     const { exists, indexing, hasDb, hasFullIndex, moduleAnalyzing } = await ipcRenderer.invoke(
       'check-memory-flash',

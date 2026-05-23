@@ -30,6 +30,14 @@ const tar = require('tar')
 const si = require('systeminformation')
 import { fileTypeFromFile } from 'file-type'
 import { lookup } from 'mime-types'
+import {
+  createTokenStore,
+  patchYamlApiToken,
+  describeToken
+} from './lib/apiTokenStore.js'
+
+// spec-005: GitHave API token 状态机（供 fm_http spawn env + IPC 桥使用）
+const apiTokenStore = createTokenStore()
 let pty
 try {
   pty = require('node-pty')
@@ -1035,7 +1043,7 @@ async function testSingleEndpoint(endpoint) {
 remoteMain.initialize()
 const BOT_PORT = 19150
 const APP_PORT = 19151
-const FM_PORT = 5532
+const FM_PORT = 5566
 
 console.log('UserData 路径是：', app.getPath('userData'))
 
@@ -2274,6 +2282,57 @@ ipcMain.on('open-new-window', (event, url) => {
   win.loadURL(url)
 })
 
+// ── spec-005: GitHave API token 管理 IPC ─────────────────────
+ipcMain.handle('api-token:set', async (_event, payload) => {
+  try {
+    const token = typeof payload === 'string' ? payload : payload?.token || ''
+    apiTokenStore.set(token)
+    winstonLogger.log(
+      'info',
+      `[IPC api-token:set] memory token updated ${describeToken(apiTokenStore.get())}`
+    )
+    // 同步写 bin/config.yaml::api_token（best-effort，失败不阻塞）
+    try {
+      const configPath = getUserResourcePath('config.yaml')
+      const result = await patchYamlApiToken(configPath, apiTokenStore.get())
+      if (!result.ok) {
+        winstonLogger.log('warn', `[IPC api-token:set] yaml patch failed: ${result.error}`)
+      }
+    } catch (err) {
+      winstonLogger.log('warn', `[IPC api-token:set] yaml patch error: ${err.message}`)
+    }
+    return { ok: true }
+  } catch (err) {
+    winstonLogger.log('error', `[IPC api-token:set] error: ${err.message}`)
+    return { ok: false, error: err.message }
+  }
+})
+
+ipcMain.handle('api-token:clear', async () => {
+  try {
+    apiTokenStore.clear()
+    winstonLogger.log('info', '[IPC api-token:clear] memory token cleared')
+    try {
+      const configPath = getUserResourcePath('config.yaml')
+      const result = await patchYamlApiToken(configPath, '')
+      if (!result.ok) {
+        winstonLogger.log('warn', `[IPC api-token:clear] yaml patch failed: ${result.error}`)
+      }
+    } catch (err) {
+      winstonLogger.log('warn', `[IPC api-token:clear] yaml patch error: ${err.message}`)
+    }
+    return { ok: true }
+  } catch (err) {
+    winstonLogger.log('error', `[IPC api-token:clear] error: ${err.message}`)
+    return { ok: false, error: err.message }
+  }
+})
+
+ipcMain.handle('api-token:get', () => {
+  // 返回当前 token 给 renderer（用于启动期还原后双向校验，不写日志）
+  return { token: apiTokenStore.get() }
+})
+
 ipcMain.handle('dialog:openDirectory', async (event, options) => {
   const focusedWindow = BrowserWindow.getFocusedWindow()
   return await dialog.showOpenDialog(focusedWindow, options)
@@ -2556,7 +2615,8 @@ ipcMain.handle('start-fm_http', async (event, configPath) => {
   const fmHttpPath = getExecutablePath('fm_http')
   const newFmHttp = spawnAndTrack(fmHttpPath, ['-config', configPath], {
     detached: true,
-    stdio: 'pipe'
+    stdio: 'pipe',
+    env: { ...process.env, FM_PORT: String(FM_PORT), FAISS_SERVICE_PATH: getUserResourcePath('FAISSService') }
   })
   newFmHttp.unref()
   newFmHttp.tag = 'fm_http' // 设置标记以便后续识别
@@ -4058,6 +4118,11 @@ async function initializeUserDataBin() {
   for (const name of entries) {
     const src = path.join(sourceBinPath, name)
     const dest = path.join(userDataPath, name)
+    
+    if (src === dest) {
+      continue
+    }
+
     const stat = await fsPromises.stat(src)
     const shouldForce = isNewVersion && forceOverride.includes(name)
 
