@@ -24,6 +24,8 @@ const router = useRouter()
 const svgEl = ref(null)
 const stageEl = ref(null)
 let instance = null
+let resizeObserver = null
+let _resizeRaf = null
 
 // hover 状态 emit 给父级 SlHoverBubble
 const emit = defineEmits(['hover', 'leave'])
@@ -77,10 +79,40 @@ function buildInstance() {
 
 function cleanup() {
   store.unregisterFocusController()
+  if (resizeObserver) {
+    resizeObserver.disconnect()
+    resizeObserver = null
+  }
+  if (_resizeRaf) {
+    cancelAnimationFrame(_resizeRaf)
+    _resizeRaf = null
+  }
   if (instance) {
     instance.cleanup()
     instance = null
   }
+}
+
+// 容器尺寸变化 → 重建（rAF 节流避免 resize 风暴）
+function observeResize() {
+  if (resizeObserver || !stageEl.value) return
+  let lastW = 0
+  let lastH = 0
+  resizeObserver = new ResizeObserver((entries) => {
+    const entry = entries[0]
+    if (!entry) return
+    const { width, height } = entry.contentRect
+    // 仅在尺寸明显变化时重建（避免子像素抖动）
+    if (Math.abs(width - lastW) < 8 && Math.abs(height - lastH) < 8) return
+    lastW = width
+    lastH = height
+    if (_resizeRaf) cancelAnimationFrame(_resizeRaf)
+    _resizeRaf = requestAnimationFrame(() => {
+      _resizeRaf = null
+      if (store.lensData) buildInstance()
+    })
+  })
+  resizeObserver.observe(stageEl.value)
 }
 
 // 数据变化 → 重建（rAF 调度避免阻塞 + 跳过引用相同的重复触发）
@@ -109,9 +141,18 @@ watch(
   { deep: true }
 )
 
+// 外部 hover（来自 SlDirectoryList）→ 高亮对应扇区
+watch(
+  () => store.externalHoverPath,
+  (newPath) => {
+    instance?.highlightByPath?.(newPath)
+  }
+)
+
 onMounted(async () => {
   await nextTick()
   if (store.lensData) buildInstance()
+  observeResize()
 })
 
 onBeforeUnmount(cleanup)

@@ -166,15 +166,32 @@ export function createSunburst({ svgEl, data, palette, callbacks = {} }) {
       }
     })
 
+  // 中心标签：root 时取仓库 basename（更直观）；钻取后取节点 name
+  function displayName(node) {
+    const raw = node?.data?.name || ''
+    if (!raw || raw === '/' || raw === '\\') return 'ROOT'
+    // 路径只显示 basename 不要太长
+    return raw.length > 14 ? raw.slice(0, 12) + '…' : raw
+  }
+
   const centerLabel = g
     .append('text')
     .attr('text-anchor', 'middle')
     .attr('dy', '0.35em')
-    .attr('fill', 'var(--gh-text-2, #6b7280)')
-    .attr('font-size', Math.max(10, innerRadius * 0.4))
-    .attr('font-weight', '500')
+    .attr('fill', 'var(--gh-text-1, #1f2937)')
+    .attr('font-size', Math.max(11, innerRadius * 0.36))
+    .attr('font-weight', '600')
     .style('pointer-events', 'none')
-    .text(root.data.name || '/')
+    .text(displayName(root))
+
+  const centerHint = g
+    .append('text')
+    .attr('text-anchor', 'middle')
+    .attr('dy', '1.6em')
+    .attr('fill', 'var(--gh-text-3, #9ca3af)')
+    .attr('font-size', Math.max(8, innerRadius * 0.22))
+    .style('pointer-events', 'none')
+    .text('双击退栈')
 
   // 判断 arc 是否在当前焦点圈层范围内（用于决定饱和透明度）
   // 旧版本用 d.y1 <= focus.y0 + 5 是误植 Observable example，导致 root 时全部不可见
@@ -208,7 +225,8 @@ export function createSunburst({ svgEl, data, palette, callbacks = {} }) {
       .attrTween('d', (d) => () => arc(d.current))
       .attr('fill-opacity', baseOpacity)
 
-    centerLabel.text(node.data?.name || '/')
+    centerLabel.text(displayName(node))
+    centerHint.text(node === root ? '双击退栈' : '点击中心回上一级')
   }
 
   // 初始化 .current 状态（focusTo 用）
@@ -224,6 +242,35 @@ export function createSunburst({ svgEl, data, palette, callbacks = {} }) {
         .duration(300)
         .attr('fill', (d) => d._color)
     }
+  }
+
+  /**
+   * 外部 hover（如 SlDirectoryList 鼠标移到列表项）→ 高亮对应扇区。
+   * v1 同款交互。fullPath 为 null 时清除高亮。
+   */
+  function highlightByPath(fullPath) {
+    paths.each(function (d) {
+      const sel = d3.select(this)
+      const matches = fullPath && d.data?.fullPath === fullPath
+      if (matches) {
+        sel
+          .raise()
+          .attr('fill-opacity', 1)
+          .attr('stroke-width', 2)
+          .attr('stroke', '#ffffff')
+          .style('color', d._color || '#000')
+          .style('filter', `brightness(1.1) saturate(1.2) url(#${filterId})`)
+          .style('transform', 'scale(1.05)')
+      } else if (!fullPath) {
+        // 清除全部高亮 — 仅当显式传 null 时
+        sel
+          .attr('fill-opacity', baseOpacity(d))
+          .attr('stroke-width', 0.5)
+          .attr('stroke', '#ffffff')
+          .style('filter', null)
+          .style('transform', null)
+      }
+    })
   }
 
   function cleanup() {
@@ -248,7 +295,7 @@ export function createSunburst({ svgEl, data, palette, callbacks = {} }) {
     focusTo(node || root)
   }
 
-  return { update, focusTo, focusToDepth, cleanup }
+  return { update, focusTo, focusToDepth, highlightByPath, cleanup }
 }
 
 function computeSize(el) {

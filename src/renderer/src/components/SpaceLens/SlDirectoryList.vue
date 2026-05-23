@@ -100,6 +100,8 @@ function onItemContextMenu(event, item) {
         class="sl-dl__item"
         @click="onItemClick(item)"
         @contextmenu="onItemContextMenu($event, item)"
+        @mouseenter="store.setExternalHover(item.path)"
+        @mouseleave="store.setExternalHover(null)"
       >
         <i :class="['mdi', item.icon, 'sl-dl__item-icon']" aria-hidden="true"></i>
         <div class="sl-dl__item-main">

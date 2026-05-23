@@ -43,6 +43,13 @@ function createStore() {
   const colorMode = ref('horizontal') // 'horizontal' | 'vertical'
   const aiReferenceMode = ref(null) // null=未选 / true=索引+源码 / false=仅索引
 
+  // —— 旁路 hover（外部组件如 SlDirectoryList 通知 SlSunburst 高亮）——
+  const externalHoverPath = ref(null) // string | null
+
+  function setExternalHover(path) {
+    externalHoverPath.value = path || null
+  }
+
   // —— 右键上下文菜单（v2.1 polish） ——
   const contextMenu = ref(null) // { position:{x,y}, node, items } | null
 
@@ -144,19 +151,22 @@ function createStore() {
     try {
       let scanned = 0
       let lastUpdateTime = 0
+      const startTime = Date.now()
       const tree = await buildFileTreeAsync(repoPath.value, '', 0, depth, {
-        concurrency: 12, // 主进程并发上限：测试下来 8-16 之间最佳
+        concurrency: 12,
         onEnter: (p) => {
           if (_scanAbort) throw new Error('scan aborted')
           scanned += 1
-          // 节流：每 100ms 最多刷一次 progress（避免 reactivity 过载）
-          // 同时仍以"每 25 个目录"为最低触发频率，保证小项目也能看到进度
           const now = Date.now()
           if (now - lastUpdateTime >= 100 || scanned % 25 === 0) {
             lastUpdateTime = now
+            // 进度估算：基于经验，正常项目深度扫描 = 几十到几百目录；
+            // 用 log scale + sigmoid 类映射让前 50 个增长快、后续渐缓，到 95% 封顶
+            const est = Math.min(95, Math.floor(95 * (1 - Math.exp(-scanned / 60))))
+            const elapsed = ((now - startTime) / 1000).toFixed(1)
             progress.value = {
-              percent: Math.min(95, Math.floor(scanned / 5)),
-              message: `扫描中... (${scanned}) ${p.slice(-40)}`,
+              percent: est,
+              message: `扫描中 (${scanned} 个目录 · ${elapsed}s) ${p.slice(-32)}`,
               scanned,
               total: 0
             }
@@ -340,6 +350,9 @@ function createStore() {
     contextMenu,
     openContextMenu,
     closeContextMenu,
+    // 外部 hover 联动
+    externalHoverPath,
+    setExternalHover,
     // 视觉偏好
     palette,
     colorMode,
