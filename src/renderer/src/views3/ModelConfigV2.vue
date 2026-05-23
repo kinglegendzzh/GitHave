@@ -325,22 +325,7 @@
           </v-card-text>
         </v-card>
 
-        <!-- spec-006: 2. 向量引擎（介于"基础环境"与"模型配置"之间） -->
-        <v-card class="pa-4 mb-4" outlined>
-          <v-card-title
-            class="d-flex align-center dark-text-force"
-            style="background: var(--gh-brand-subtle); border-radius: var(--gh-radius-md);"
-          >
-            <v-icon color="primary" class="mr-2">mdi-vector-triangle</v-icon>
-            2. 向量引擎
-          </v-card-title>
-          <v-card-text class="text-compact pa-2">
-            <EngineConfigSection
-              @saved="onEngineSaved"
-              @error="onEngineError"
-            />
-          </v-card-text>
-        </v-card>
+        <!-- v2 P2 fix: 向量引擎已移至 高级配置 tab（用户反馈应归属高级配置） -->
 
         <v-card class="pa-4 mb-4" outlined>
           <v-card-title
@@ -351,7 +336,7 @@
             "
           >
             <v-icon color="primary" class="mr-2">mdi-alert-decagram</v-icon>
-            3. 模型配置
+            2. 模型配置
           </v-card-title>
           <v-card-text
             class="d-flex flex-wrap justify-space-between align-center"
@@ -1456,6 +1441,23 @@
     </div>
     <div v-else-if="selectedTab === 'conf'">
       <v-container class="bottom-nav-padding">
+        <!-- v2 P2 fix: 向量引擎从 基础环境 移到此处（高级配置） -->
+        <v-card class="pa-4 mb-4" outlined>
+          <v-card-title
+            class="d-flex align-center dark-text-force"
+            style="background: var(--gh-brand-subtle); border-radius: var(--gh-radius-md);"
+          >
+            <v-icon color="primary" class="mr-2">mdi-vector-triangle</v-icon>
+            向量引擎
+          </v-card-title>
+          <v-card-text class="text-compact pa-2">
+            <EngineConfigSection
+              @saved="onEngineSaved"
+              @error="onEngineError"
+            />
+          </v-card-text>
+        </v-card>
+
         <v-card class="pa-4" outlined>
           <v-card-title class="headline">高级配置</v-card-title>
           <v-card-text>
@@ -5467,10 +5469,13 @@ onBeforeUnmount(() => {
  * ============================================================ */
 .mc-v2 {
   width: 100%;
-  min-height: 100vh;
+  /* v2 P2 fix: 不再强制 100vh，让父容器（MainLayout v-main）的滚动接管，
+     避免子内容被父级 overflow 截断 + 我们自己的 min-height: 100vh 叠加冲突 */
+  min-height: 100%;
   background-color: var(--gh-bg-0);
   color: var(--gh-text-1);
   font-family: var(--gh-font-sans, system-ui, sans-serif);
+  padding-bottom: 64px; /* 给底部留更多空间防止最后一张卡被截 */
 }
 
 .mc-v2__header {
@@ -5637,7 +5642,14 @@ onBeforeUnmount(() => {
 
 .mc-v2__body {
   padding-top: var(--gh-space-4, 16px);
-  padding-bottom: var(--gh-space-12, 48px);
+  padding-bottom: var(--gh-space-16, 64px);
+}
+
+/* v2 P2 fix: 原 v1 模板里每个 tab 顶部 v-container 上有 "bottom-nav-padding" class
+   （留给 v-bottom-navigation 占位）。v2 已移除底部导航 → 这个 padding 不再需要，
+   而且会跟我们的 mc-v2 padding-bottom 叠加把最后一张卡推出视口外。 */
+.mc-v2 :deep(.bottom-nav-padding) {
+  padding-bottom: 16px !important;
 }
 
 @media (max-width: 640px) {
