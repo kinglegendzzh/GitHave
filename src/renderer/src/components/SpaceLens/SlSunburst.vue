@@ -41,6 +41,10 @@ function buildInstance() {
       onHover: (node, event) => {
         const plain = nodeToPlain(node)
         emit('hover', { node: plain, event })
+        // v2.5: 异步拉索引统计（带缓存，无重复请求）
+        if (plain.path) {
+          store.loadIndexStatus(plain.path).catch(() => {})
+        }
       },
       onLeave: () => {
         emit('leave')
@@ -81,10 +85,13 @@ function buildInstance() {
     }
   })
 
-  // C4: 注册 focus 控制器，让 store.drillUp 能反向触发 D3 zoom
+  // C4: 注册 focus 控制器；v2.5 polish 新增 focusByPath
   store.registerFocusController({
     focusToDepth(depth) {
       instance?.focusToDepth?.(depth)
+    },
+    focusByPath(fullPath) {
+      instance?.focusByPath?.(fullPath)
     }
   })
 }

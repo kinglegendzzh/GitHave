@@ -12,6 +12,7 @@
  * └────────────────────────────────────────────────────────────────────┘
  */
 import { computed, ref, watch, nextTick } from 'vue'
+import { useRouter } from 'vue-router'
 import { useSpaceLens } from '../../composables/useSpaceLens.js'
 
 defineOptions({ name: 'SlToolbar' })
@@ -21,6 +22,7 @@ const emit = defineEmits([
 ])
 
 const store = useSpaceLens()
+const router = useRouter()
 
 const progressPercent = computed(() => store.progress?.percent ?? 0)
 const progressMessage = computed(() => store.progress?.message ?? '')
@@ -131,6 +133,16 @@ function onFullScanToggle(e) {
 function openKind(kind) {
   emit('open-sheet', kind)
   store.openSheet(kind)
+}
+
+// 代码视窗：直接跳转 finder，不弹 sheet（v1 同款行为）
+function openFinder() {
+  const targetPath = store.activeNode?.path || store.repoPath
+  if (!targetPath) {
+    store.showToast?.('请先选择仓库', 'warning', 1500)
+    return
+  }
+  router.push({ name: 'finder', params: { localPath: targetPath } }).catch(() => {})
 }
 </script>
 
@@ -248,8 +260,8 @@ function openKind(kind) {
         <button type="button" class="sl-btn sl-btn--ghost" @click="openKind('index')">
           <i class="mdi mdi-database-plus" aria-hidden="true"></i><span>构建索引</span>
         </button>
-        <button type="button" class="sl-btn sl-btn--ghost" @click="openKind('finder')">
-          <i class="mdi mdi-code-braces" aria-hidden="true"></i><span>代码视窗</span>
+        <button type="button" class="sl-btn sl-btn--ghost" @click="openFinder">
+          <i class="mdi mdi-code-braces" aria-hidden="true"></i><span>从代码视窗打开</span>
         </button>
         <button type="button" class="sl-btn sl-btn--ghost" @click="openKind('architecture')">
           <i class="mdi mdi-sitemap" aria-hidden="true"></i><span>流程图</span>

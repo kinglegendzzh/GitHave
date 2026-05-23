@@ -44,16 +44,26 @@ function sizeText(kb) {
   return `${(kb / 1024).toFixed(1)} MB`
 }
 
+function onItemHover(item) {
+  store.setExternalHover(item.path)
+  if (item.path) store.loadIndexStatus(item.path).catch(() => {})
+}
+
 function onItemClick(item) {
-  store.openNodeSheet({
-    name: item.name,
-    path: item.path,
-    size: item.size,
-    count: item.count,
-    children: item.children,
-    isDirectory: item.isDirectory,
-    depth: 1
-  })
+  // v2.5: 文件夹自动钻取（v1 同款行为）；文件 → 打开 NodeSheet
+  if (item.isDirectory && item.path) {
+    store.drillDownByPath(item.path)
+  } else {
+    store.openNodeSheet({
+      name: item.name,
+      path: item.path,
+      size: item.size,
+      count: item.count,
+      children: item.children,
+      isDirectory: item.isDirectory,
+      depth: 1
+    })
+  }
 }
 
 function onItemContextMenu(event, item) {
@@ -100,7 +110,7 @@ function onItemContextMenu(event, item) {
         class="sl-dl__item"
         @click="onItemClick(item)"
         @contextmenu="onItemContextMenu($event, item)"
-        @mouseenter="store.setExternalHover(item.path)"
+        @mouseenter="onItemHover(item)"
         @mouseleave="store.setExternalHover(null)"
       >
         <i :class="['mdi', item.icon, 'sl-dl__item-icon']" aria-hidden="true"></i>

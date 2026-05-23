@@ -6,8 +6,11 @@
  * 由 SlSunburst emit 'hover' 触发，父组件透传给本组件。
  */
 import { computed, ref, watch, nextTick } from 'vue'
+import { useSpaceLens } from '../../composables/useSpaceLens.js'
 
 defineOptions({ name: 'SlHoverBubble' })
+
+const store = useSpaceLens()
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
@@ -64,6 +67,17 @@ function getRelPath(p) {
   if (!p) return ''
   return p.length > 64 ? '…' + p.slice(-60) : p
 }
+
+// v2.5: 从 store 读 hover 节点的索引状态
+const indexStatus = computed(() => {
+  if (!props.node?.path) return null
+  return store.indexStatusCache.get(props.node.path) || null
+})
+
+const topFunctions = computed(() => {
+  const fns = indexStatus.value?.functions || []
+  return fns.slice(0, 3).map((f) => f.function_name || f.name || '未知函数')
+})
 </script>
 
 <template>
@@ -91,6 +105,35 @@ function getRelPath(p) {
         <span v-if="node.depth" class="sl-hb__chip sl-hb__chip--depth">
           depth {{ node.depth }}
         </span>
+      </div>
+
+      <!-- v2.5: 索引摘要（loading / unindexed / indexed 三态） -->
+      <div v-if="indexStatus" class="sl-hb__row sl-hb__index">
+        <div v-if="indexStatus.loading" class="sl-hb__index-loading">
+          <i class="mdi mdi-loading mdi-spin" aria-hidden="true"></i>
+          <span>读取索引状态…</span>
+        </div>
+        <template v-else-if="indexStatus.hasIndex">
+          <div class="sl-hb__index-head">
+            <i class="mdi mdi-database-check" aria-hidden="true"></i>
+            <span>已索引</span>
+          </div>
+          <div class="sl-hb__index-stats">
+            <span>📄 {{ indexStatus.totalFiles }} / {{ indexStatus.realFiles }} 文件</span>
+            <span>⚡ {{ indexStatus.totalFunctions }} 函数</span>
+          </div>
+          <div v-if="topFunctions.length" class="sl-hb__index-fns">
+            <span class="sl-hb__index-fns-label">主要函数</span>
+            <span v-for="(fn, i) in topFunctions" :key="i" class="sl-hb__index-fn">{{ fn }}</span>
+            <span v-if="indexStatus.functions.length > 3" class="sl-hb__index-more">
+              ＋{{ indexStatus.functions.length - 3 }}
+            </span>
+          </div>
+        </template>
+        <div v-else class="sl-hb__index-head sl-hb__index-head--none">
+          <i class="mdi mdi-database-off-outline" aria-hidden="true"></i>
+          <span>未索引</span>
+        </div>
       </div>
     </div>
   </Teleport>
@@ -169,5 +212,74 @@ function getRelPath(p) {
 .sl-hb__chip--depth {
   font-family: var(--gh-font-mono, monospace);
   color: var(--gh-text-3);
+}
+
+/* v2.5: 索引摘要区 */
+.sl-hb__index {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--gh-border-subtle);
+  font-size: var(--gh-text-xs, 11px);
+}
+
+.sl-hb__index-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--gh-text-3);
+}
+
+.sl-hb__index-loading .mdi {
+  font-size: 12px;
+}
+
+.sl-hb__index-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: var(--gh-weight-semibold, 600);
+  color: var(--gh-success);
+}
+
+.sl-hb__index-head--none {
+  color: var(--gh-text-3);
+}
+
+.sl-hb__index-head .mdi {
+  font-size: 14px;
+}
+
+.sl-hb__index-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+  color: var(--gh-text-2);
+}
+
+.sl-hb__index-fns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+  align-items: center;
+}
+
+.sl-hb__index-fns-label {
+  color: var(--gh-text-3);
+  margin-right: 2px;
+}
+
+.sl-hb__index-fn {
+  font-family: var(--gh-font-mono, monospace);
+  padding: 1px 6px;
+  background-color: var(--gh-bg-2);
+  border-radius: var(--gh-radius-sm, 4px);
+  color: var(--gh-text-1);
+}
+
+.sl-hb__index-more {
+  color: var(--gh-text-3);
+  font-size: var(--gh-text-xs, 11px);
 }
 </style>

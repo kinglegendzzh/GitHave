@@ -11,7 +11,7 @@
  * 后续 cut 逐步把方法体接上真实 IPC。
  */
 import { ref, reactive, computed } from 'vue'
-import { listRepos } from '../service/api'
+import { listRepos, checkIndexApi } from '../service/api'
 import { buildFileTreeAsync, analyzeFileTypes, computeScanDepth } from '../utils/sunburstScan.js'
 
 // ── 模块级单例 ──────────────────────────────────────────────────────────
@@ -48,6 +48,67 @@ function createStore() {
 
   function setExternalHover(path) {
     externalHoverPath.value = path || null
+  }
+
+  // —— 索引状态缓存（v1 hoverApiCache + indexStatusMap 合并）——
+  // path → { hasIndex, totalFunctions, totalFiles, realFiles, functions[], loading, error }
+  const indexStatusCache = ref(new Map())
+
+  /**
+   * 异步加载某路径的索引状态。带缓存。
+   * v1 同款 API：checkIndexApi(projectDir, relativePath)
+   */
+  async function loadIndexStatus(fullPath) {
+    if (!fullPath || !repoPath.value) return null
+    const cached = indexStatusCache.value.get(fullPath)
+    if (cached && !cached.loading && cached._fetched) return cached
+
+    // 标记 loading 占位（避免重复请求）
+    const placeholder = { loading: true, hasIndex: false }
+    indexStatusCache.value.set(fullPath, placeholder)
+    // 触发 reactivity：reassign Map 引用
+    indexStatusCache.value = new Map(indexStatusCache.value)
+
+    try {
+      const projectDir = repoPath.value
+      const relativePath = fullPath.replace(repoPath.value, '').replace(/^[/\\]/, '')
+      const resp = await checkIndexApi(projectDir, relativePath)
+      const data = resp?.data?.data || {}
+      const totalFunctions = data.total_function_count || 0
+      const totalFiles = data.total_file_count || 0
+      const realFiles = data.real_file_count || 0
+      const functionDetails = data.function_details || data.functions || []
+      const status = {
+        loading: false,
+        _fetched: true,
+        hasIndex: totalFunctions > 0 || totalFiles > 0,
+        totalFunctions,
+        totalFiles,
+        realFiles,
+        functions: functionDetails
+      }
+      indexStatusCache.value.set(fullPath, status)
+      indexStatusCache.value = new Map(indexStatusCache.value)
+      return status
+    } catch (err) {
+      const status = {
+        loading: false,
+        _fetched: true,
+        hasIndex: false,
+        totalFunctions: 0,
+        totalFiles: 0,
+        realFiles: 0,
+        functions: [],
+        error: err?.message || 'unknown'
+      }
+      indexStatusCache.value.set(fullPath, status)
+      indexStatusCache.value = new Map(indexStatusCache.value)
+      return status
+    }
+  }
+
+  function clearIndexStatusCache() {
+    indexStatusCache.value = new Map()
   }
 
   // —— 右键上下文菜单（v2.1 polish） ——
@@ -275,6 +336,35 @@ function createStore() {
   }
 
   /**
+   * 通过 fullPath 钻取（用于 SlDirectoryList 点击文件夹 / 协议跳转等场景）。
+   * 内部找 lensData 上对应路径的祖先链，重写 breadcrumb，
+   * 调用 _focusController.focusByPath 同步 D3。
+   */
+  function drillDownByPath(fullPath) {
+    if (!fullPath || !lensData.value) return
+    const chain = findAncestorChain(lensData.value, fullPath)
+    if (!chain || chain.length === 0) return
+    breadcrumb.value = chain.map((n, i) => ({
+      name: n.name || '?',
+      path: n.fullPath || '',
+      depth: i + 1
+    }))
+    activeNode.value = chain[chain.length - 1]
+    _focusController?.focusByPath?.(fullPath)
+  }
+
+  // helper: DFS find chain from root.children to target (含目标，不含 root)
+  function findAncestorChain(root, fullPath) {
+    if (!root || !root.children) return null
+    for (const child of root.children) {
+      if (child.fullPath === fullPath) return [child]
+      const sub = findAncestorChain(child, fullPath)
+      if (sub) return [child, ...sub]
+    }
+    return null
+  }
+
+  /**
    * 打开/关闭 action sheet。
    * kind: 'palette' | 'weight' | 'report' | 'architecture' | 'finder' | 'index'
    */
@@ -373,6 +463,10 @@ function createStore() {
     // 外部 hover 联动
     externalHoverPath,
     setExternalHover,
+    // 索引状态
+    indexStatusCache,
+    loadIndexStatus,
+    clearIndexStatusCache,
     // 视觉偏好
     palette,
     colorMode,
@@ -390,6 +484,7 @@ function createStore() {
     cancelScan,
     drillInto,
     drillUp,
+    drillDownByPath,
     registerFocusController,
     unregisterFocusController,
     openSheet,

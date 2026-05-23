@@ -289,7 +289,6 @@ export function createSunburst({ svgEl, data, palette, callbacks = {} }) {
       focusTo(root)
       return
     }
-    // 从当前 focus 向上找到 depth-th 祖先
     let node = currentFocus
     while (node && node.depth > depth) {
       node = node.parent
@@ -297,7 +296,19 @@ export function createSunburst({ svgEl, data, palette, callbacks = {} }) {
     focusTo(node || root)
   }
 
-  return { update, focusTo, focusToDepth, highlightByPath, cleanup }
+  /**
+   * 通过 fullPath 找节点并 focusTo（用于目录列表点击 / 协议跳转）。
+   */
+  function focusByPath(fullPath) {
+    if (!fullPath) {
+      focusTo(root)
+      return
+    }
+    const target = root.descendants().find((d) => d.data?.fullPath === fullPath)
+    if (target) focusTo(target)
+  }
+
+  return { update, focusTo, focusToDepth, focusByPath, highlightByPath, cleanup }
 }
 
 function computeSize(el) {
