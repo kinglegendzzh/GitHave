@@ -2613,10 +2613,24 @@ ipcMain.handle('start-fm_http', async (event, configPath) => {
   }
 
   const fmHttpPath = getExecutablePath('fm_http')
+  // spec-005 C1：把当前 GitHave API token 透传给 fm_http 子进程 env。
+  // 新版 flashmemory fm_http (commit 1097242) 启动时绑定 os.Getenv("API_TOKEN") →
+  // TokenManager；之后再由 inbound Authorization header / config.api_token 兜底。
+  // 这里只打长度脱敏，绝不把 token 全值写进 winston / console。
+  const currentApiToken = apiTokenStore.get()
+  winstonLogger.log(
+    'info',
+    `[IPC start-fm_http] inject API_TOKEN ${describeToken(currentApiToken)}`
+  )
   const newFmHttp = spawnAndTrack(fmHttpPath, ['-config', configPath], {
     detached: true,
     stdio: 'pipe',
-    env: { ...process.env, FM_PORT: String(FM_PORT), FAISS_SERVICE_PATH: getUserResourcePath('FAISSService') }
+    env: {
+      ...process.env,
+      FM_PORT: String(FM_PORT),
+      FAISS_SERVICE_PATH: getUserResourcePath('FAISSService'),
+      API_TOKEN: currentApiToken
+    }
   })
   newFmHttp.unref()
   newFmHttp.tag = 'fm_http' // 设置标记以便后续识别
