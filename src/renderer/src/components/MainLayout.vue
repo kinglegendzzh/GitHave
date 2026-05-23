@@ -619,13 +619,16 @@
         <a-button type="link" @click="showRestartDialog = false">关闭</a-button>
       </div>
     </a-modal>
-    <!-- 日志控制台 -->
+    <!-- 日志控制台（spec-004 T10：底部 panel + 三维过滤 + 虚拟滚动） -->
     <LogConsole
       v-model="showLogConsole"
       :logs="serviceLogs"
-      :max-log-entries="maxServiceLogEntries"
-      @clear-logs="clearServiceLogs"
+      :max-logs="maxServiceLogEntries"
+      :is-listening="serviceLogListening"
       @add-log="addServiceLogEntry"
+      @remove-oldest-log="removeOldestServiceLog"
+      @clear-logs="clearServiceLogs"
+      @toggle-listening="toggleServiceLogListening"
     />
 
     <!-- 导入索引确认弹窗 -->
@@ -2542,6 +2545,13 @@ export default {
       }
     },
 
+    // spec-004 T10：超 maxServiceLogEntries 时由子组件触发 FIFO drop
+    removeOldestServiceLog() {
+      if (this.serviceLogs.length > 0) {
+        this.serviceLogs.shift()
+      }
+    },
+
     // 启动服务日志监听
     async startServiceLogListening() {
       try {
@@ -3799,6 +3809,20 @@ export default {
     if (!sessionRestored) {
       // 会话恢复失败，使用默认初始化
       this.initializeDefaultTab()
+    } else {
+      // 同步 router 到当前激活 tab 的路径——否则 v-tabs 选中 C 但 router-view
+      // 还停在 redirect 的 /start，导致点击其他 tab 时若目标路径恰为当前路径，
+      // Vue Router 视为重复导航不更新 view
+      const activeTab = this.openTabs[this.activeTabIndex]
+      if (activeTab) {
+        const target = activeTab.history?.stack?.[activeTab.history.index] || activeTab.to
+        if (target && target !== (this.$route.fullPath || this.$route.path)) {
+          this.lastNavigatedTabId = activeTab.id
+          this.$router.push(target).catch((err) => {
+            console.warn('[TabSession] 恢复激活标签路由失败:', err)
+          })
+        }
+      }
     }
 
     // 初始化导航历史
@@ -4020,7 +4044,7 @@ export default {
 }
 
 .empty-tabs {
-  padding: 8px 16px;
+  padding: var(--gh-space-2) var(--gh-space-4);
   display: flex;
   align-items: center;
 }
@@ -4028,7 +4052,7 @@ export default {
 .toolbar-right {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--gh-space-2);
 }
 
 .theme-chip {
@@ -4045,7 +4069,7 @@ export default {
   justify-content: center;
   align-items: center;
   min-height: calc(100vh - 64px);
-  padding: 24px;
+  padding: var(--gh-space-6);
 }
 
 /* 标签页切换loading覆盖层样式 */
@@ -4065,10 +4089,10 @@ export default {
 
 .tab-switching-content {
   text-align: center;
-  padding: 24px;
-  border-radius: 12px;
+  padding: var(--gh-space-6);
+  border-radius: var(--gh-radius-lg);
   background-color: rgba(var(--v-theme-surface), 0.95);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--gh-shadow-md);
 }
 
 .loading-content {
@@ -4080,18 +4104,18 @@ export default {
 .service-status {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin: 24px 0;
+  gap: var(--gh-space-3);
+  margin: var(--gh-space-6) 0;
 }
 
 .status-item {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  padding: 8px 16px;
+  padding: var(--gh-space-2) var(--gh-space-4);
   background-color: rgba(var(--v-theme-surface-variant), 0.1);
-  border-radius: 8px;
-  font-size: 0.875rem;
+  border-radius: var(--gh-radius-lg);
+  font-size: var(--gh-text-sm);
 }
 
 .skeleton-container {
@@ -4102,15 +4126,15 @@ export default {
 /* 服务日志样式 */
 .service-logs {
   border: 1px solid rgba(var(--v-theme-outline), 0.2);
-  border-radius: 8px;
-  padding: 12px;
+  border-radius: var(--gh-radius-lg);
+  padding: var(--gh-space-3);
   background-color: rgba(var(--v-theme-surface-variant), 0.05);
 }
 
 .log-container {
   max-height: 200px;
   overflow-y: auto;
-  font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+  font-family: var(--gh-font-mono);
   font-size: 12px;
   width: 100%;
   min-width: 500px;
@@ -4119,15 +4143,15 @@ export default {
 /* 重启对话框中的服务日志样式 */
 .service-logs-container {
   border: 1px solid rgba(var(--v-theme-outline), 0.2);
-  border-radius: 8px;
+  border-radius: var(--gh-radius-lg);
   background-color: rgba(var(--v-theme-surface-variant), 0.05);
-  margin-top: 16px;
+  margin-top: var(--gh-space-4);
 }
 
 .service-logs-header {
   display: flex;
   align-items: center;
-  padding: 12px 16px 8px;
+  padding: var(--gh-space-3) var(--gh-space-4) var(--gh-space-2);
   border-bottom: 1px solid rgba(var(--v-theme-outline), 0.1);
 }
 
@@ -4140,16 +4164,16 @@ export default {
 .service-logs-content {
   max-height: 200px;
   overflow-y: auto;
-  padding: 8px 16px 12px;
-  font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
-  font-size: 12px;
+  padding: var(--gh-space-2) var(--gh-space-4) var(--gh-space-3);
+  font-family: var(--gh-font-mono);
+  font-size: var(--gh-text-xs);
 }
 
 .service-log-entry {
   display: flex;
   align-items: center;
-  padding: 4px 0;
-  gap: 8px;
+  padding: var(--gh-space-1) 0;
+  gap: var(--gh-space-2);
 }
 
 .service-log-entry .log-time {
@@ -4353,5 +4377,155 @@ export default {
   :deep(.v-chip) .theme-chip-text {
     color: #fff !important;
   }
+}
+/* =========================================================
+   Premium High-End UIUX Override Layer (OpenAI / Apple / Arc)
+   Mapped Skills: distill, quieter, high-end-visual-design, animate, impeccable, minimalist-ui
+   ========================================================= */
+
+/* 1. App Level Background & Glassmorphism */
+:deep(.v-application) {
+  background-color: var(--gh-bg-0) !important;
+}
+
+/* 2. Navigation Drawer (Sidebar) [distill, quieter] */
+:deep(.v-navigation-drawer) {
+  background: rgba(var(--v-theme-surface), 0.5) !important;
+  backdrop-filter: blur(24px) saturate(1.2);
+  -webkit-backdrop-filter: blur(24px) saturate(1.2);
+  border-right: 1px solid rgba(var(--v-theme-outline), 0.08) !important;
+}
+
+/* Sidebar Hover / Active Feedback (Island Pills) [high-end-visual-design, animate] */
+:deep(.v-list) {
+  padding: 12px 8px !important;
+}
+:deep(.v-list-item) {
+  margin: 0 4px 4px 4px !important;
+  border-radius: 8px !important;
+  padding: 0 !important;
+  min-height: 40px !important;
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+:deep(.v-list-item__prepend) {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  margin: 0 !important;
+}
+
+:deep(.v-list-item__spacer) {
+  display: none !important;
+}
+
+/* Completely kill Ripple effect logic [distill] */
+:deep(.v-ripple__container) { display: none !important; }
+:deep(.v-list-item__overlay) { display: none !important; opacity: 0 !important; }
+
+:deep(.v-list-item:hover) {
+  background-color: rgba(var(--v-theme-on-surface), 0.04) !important;
+  transform: scale(0.98);
+}
+
+:deep(.v-list-item.active-link) {
+  background-color: var(--gh-bg-1) !important; 
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05), 0 0 0 1px rgba(var(--v-theme-outline), 0.08) !important;
+  transform: scale(1);
+}
+
+/* Adjust Sidebar Icon sizes [baseline-ui] */
+:deep(.v-list-item__prepend > .v-icon) {
+  font-size: 1.1rem !important;
+  opacity: 0.8;
+}
+:deep(.v-list-item.active-link .v-list-item__prepend > .v-icon) {
+  opacity: 1;
+  color: var(--gh-brand) !important;
+}
+
+/* 3. Top Floating Tabs (Arc Browser Aesthetic) [impeccable, typeset] */
+.tabs-toolbar {
+  background: rgba(var(--v-theme-surface), 0.65) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(var(--v-theme-outline), 0.06) !important;
+}
+.tabs-toolbar.dark-toolbar {
+  background: rgba(30, 30, 30, 0.65) !important;
+}
+
+/* Eradicate the sliding line */
+:deep(.v-tab__slider) { display: none !important; }
+
+.tab-item {
+  margin: 4px 2px !important;
+  border-radius: 6px !important;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  opacity: 1 !important;
+}
+
+:deep(.v-tab--selected) {
+  background: var(--gh-bg-0) !important;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06), 0 0 0 1px rgba(var(--v-theme-outline), 0.06) !important;
+  transform: scale(1.02);
+}
+:deep(.v-tab:not(.v-tab--selected)) {
+  color: rgba(var(--v-theme-on-surface), 0.6) !important;
+}
+:deep(.v-tab:not(.v-tab--selected):hover) {
+  background: rgba(var(--v-theme-on-surface), 0.04) !important;
+  color: rgba(var(--v-theme-on-surface), 0.9) !important;
+}
+
+/* 4. Minimalist Loading Overlays [minimalist-ui, polish] */
+.loading-container {
+  background: rgba(var(--v-theme-surface), 0.2) !important;
+  backdrop-filter: blur(40px) saturate(1.8);
+  -webkit-backdrop-filter: blur(40px) saturate(1.8);
+}
+.tab-switching-overlay {
+  background-color: transparent !important;
+  backdrop-filter: blur(12px) !important;
+}
+.tab-switching-content {
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* 5. High-end Modals Integration [critique, high-end-visual-design] */
+:deep(.v-overlay__content > .v-card),
+:deep(.ant-modal-content) {
+  border-radius: 16px !important;
+  box-shadow: 0 24px 64px rgba(0,0,0,0.15), 0 0 0 1px rgba(var(--v-theme-outline), 0.08) !important;
+  background: rgba(var(--v-theme-surface), 0.9) !important;
+  backdrop-filter: blur(40px) saturate(2);
+  -webkit-backdrop-filter: blur(40px) saturate(2);
+}
+
+:deep(.v-card-title),
+:deep(.ant-modal-title) {
+  font-family: var(--gh-font-sans);
+  font-weight: 600 !important;
+  letter-spacing: -0.01em;
+}
+
+:deep(.v-btn--variant-outlined) {
+  border: 1px solid rgba(var(--v-theme-outline), 0.15) !important;
+  border-radius: 8px !important;
+  transition: all 0.2s ease !important;
+  background: var(--gh-bg-0) !important;
+}
+:deep(.v-btn--variant-outlined:hover) {
+  background: rgba(var(--v-theme-on-surface), 0.04) !important;
+}
+
+:deep(.v-alert) {
+  border-radius: 8px !important;
+  border: 1px solid rgba(var(--v-theme-outline), 0.1) !important;
+  background: rgba(var(--v-theme-surface-variant), 0.2) !important;
 }
 </style>
