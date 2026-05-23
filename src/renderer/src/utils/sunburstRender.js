@@ -152,7 +152,8 @@ export function createSunburst({ svgEl, data, palette, callbacks = {} }) {
       callbacks.onContextMenu?.(d, event)
     })
 
-  // 中心圆（点击回退） — 仅用于副作用绑定 click，不持有变量
+  // 中心圆（点击回退一层）— 用 onDrillUp 而非 onClick 回调，避免被
+  // 父组件误当作 "drillInto" 触发反向行为
   g.append('circle')
     .attr('r', innerRadius - 2)
     .attr('fill', 'var(--gh-bg-1, #ffffff)')
@@ -160,10 +161,11 @@ export function createSunburst({ svgEl, data, palette, callbacks = {} }) {
     .attr('stroke-width', 1)
     .style('cursor', 'pointer')
     .on('click', () => {
-      if (currentFocus && currentFocus !== root) {
-        focusTo(currentFocus.parent || root)
-        callbacks.onClick?.(currentFocus, null)
-      }
+      if (!currentFocus || currentFocus === root) return
+      const targetDepth = currentFocus.parent?.depth ?? 0
+      // 通知父组件同步 breadcrumb；父端会通过 focusController 反过来
+      // 调用 instance.focusToDepth — 视觉一致
+      callbacks.onDrillUp?.(targetDepth)
     })
 
   // 中心标签：root 时取仓库 basename（更直观）；钻取后取节点 name

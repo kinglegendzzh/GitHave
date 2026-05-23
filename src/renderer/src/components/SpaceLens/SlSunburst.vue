@@ -72,6 +72,11 @@ function buildInstance() {
           node: plain,
           items: buildNodeContextMenuItems(plain, { store, router })
         })
+      },
+      onDrillUp: (depth) => {
+        // 中心圆点击 → store.drillUp 维护 breadcrumb + focusController
+        // 反向触发 D3 zoom-out
+        store.drillUp(depth)
       }
     }
   })
