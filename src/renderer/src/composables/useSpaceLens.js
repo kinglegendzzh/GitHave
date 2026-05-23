@@ -141,6 +141,59 @@ function createStore() {
     analysisModal.value = { ...analysisModal.value, visible: false }
   }
 
+  /**
+   * 直接对某个路径触发分析（右键菜单用，不弹 scope picker）。
+   * v1 generateFileAnalysisReport / generateFolderArchitectureMap 同款。
+   *
+   * @param {'deepResearch'|'flowChart'} apiType
+   * @param {Object} node 节点 plain 表示（含 path / isDirectory / count）
+   */
+  async function startAnalysisAtPath(apiType, node) {
+    if (!node?.path) {
+      showToast?.('未指定目标路径', 'warning', 2000)
+      return
+    }
+    const repoMeta = findRepoMeta()
+    if (!repoMeta) {
+      showToast?.('请先选择仓库', 'warning', 2000)
+      return
+    }
+    const targetPath = node.path
+    const scopeText = node.isDirectory ? '单点目录' : '单点文件'
+    const isFile = !node.isDirectory
+
+    // v1 同款：检查 fm_http 索引状态
+    try {
+      if (typeof window !== 'undefined' && window.electron?.checkMemoryFlashStatus) {
+        const status = await window.electron.checkMemoryFlashStatus(repoPath.value)
+        if (status?.indexing) {
+          window.alert(`检测到正在对 "${targetPath}" 构建索引，请等待索引构建完成后再分析`)
+          return
+        }
+      }
+    } catch (err) {
+      console.warn('[startAnalysisAtPath] checkMemoryFlashStatus failed:', err?.message || err)
+    }
+
+    const count = isFile ? 1 : node.count || 1
+    const wholeCode = isFile ? true : !!aiReferenceMode.value
+
+    openAnalysisModal({
+      repoID: repoMeta.id || repoMeta.value,
+      targetPath,
+      scopeText,
+      apiType,
+      wholeCode,
+      count,
+      config: null
+    })
+    showToast?.(
+      `正在为 ${node.name || targetPath} 生成${apiType === 'flowChart' ? '流程图' : '分析报告'}…`,
+      'info',
+      2000
+    )
+  }
+
   // —— 当前焦点目录路径（用于 scope='current'）——
   // 返回 breadcrumb 末项的 path，没有时回 repoPath
   const currentFocusPath = computed(() => {
@@ -513,6 +566,7 @@ function createStore() {
     analysisModal,
     openAnalysisModal,
     closeAnalysisModal,
+    startAnalysisAtPath,
     // helper
     currentFocusPath,
     findRepoMeta,

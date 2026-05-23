@@ -84,20 +84,22 @@ export function buildNodeContextMenuItems(node, { store, router }) {
       title: '生成代码分析报告',
       icon: 'mdi-file-document-outline',
       action: () => {
-        store.openSheet('report', { path })
+        // v1 同款：直接对当前 path 触发，不弹 scope picker
+        store.startAnalysisAtPath('deepResearch', node)
       }
     },
     {
       title: '解释并生成流程图',
       icon: 'mdi-sitemap',
       action: () => {
-        store.openSheet('architecture', { path })
+        store.startAnalysisAtPath('flowChart', node)
       }
     },
     {
       title: '构建索引',
       icon: 'mdi-database-plus',
       action: () => {
+        // 构建索引保留 scope picker，因为 v1 这里也是弹 drawer 让用户选
         store.openSheet('index', { path })
       }
     },
