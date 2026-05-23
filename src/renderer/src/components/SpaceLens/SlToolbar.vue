@@ -2,19 +2,16 @@
 /**
  * SlToolbar — 空间透镜 v2 顶部工具条
  *
- * spec-002 v2 C2 ship。
+ * spec-002 v2 C2 ship；v2.1 polish 把仓库下拉改为 autocomplete 输入框。
  *
- * 视觉布局：
+ * 视觉：
  * ┌────────────────────────────────────────────────────────────────────┐
- * │ [🔍 仓库 ▾]  [☐ 全量扫描]   [⚡深度扫描]                            │
+ * │ [🔍 输入或选仓库... ⌄]  [☐ 全量扫描]  [⚡深度扫描]                  │
  * │                                  [索引] [视窗] [流程] [报告]       │
  * │ ━━━━━━━━━━━━━━ 扫描中 src/core...  [取消]                          │ ← 仅扫描时
  * └────────────────────────────────────────────────────────────────────┘
- *
- * 状态来源：唯一从 useSpaceLens() composable。组件不持有业务 state，
- * 不接受 props 描述业务（铁律 2）。
  */
-import { computed } from 'vue'
+import { computed, ref, watch, nextTick } from 'vue'
 import { useSpaceLens } from '../../composables/useSpaceLens.js'
 
 defineOptions({ name: 'SlToolbar' })
@@ -28,6 +25,96 @@ const store = useSpaceLens()
 const progressPercent = computed(() => store.progress?.percent ?? 0)
 const progressMessage = computed(() => store.progress?.message ?? '')
 
+// —— Autocomplete 状态 ——
+const inputValue = ref(store.repoPath || '')
+const dropdownOpen = ref(false)
+const highlightIdx = ref(-1)
+const inputEl = ref(null)
+const dropdownEl = ref(null)
+
+// 当 store.repoPath 从外部变化（例如路由参数预填），同步到输入框
+watch(
+  () => store.repoPath,
+  (v) => {
+    if (v !== inputValue.value) inputValue.value = v || ''
+  }
+)
+
+const filteredRepos = computed(() => {
+  const q = inputValue.value.trim().toLowerCase()
+  if (!q) return store.repos
+  return store.repos.filter(
+    (r) => r.title?.toLowerCase().includes(q) || r.value?.toLowerCase().includes(q)
+  )
+})
+
+function openDropdown() {
+  dropdownOpen.value = true
+  highlightIdx.value = -1
+}
+
+function closeDropdown() {
+  // 延迟一帧，让 click 事件先触发
+  setTimeout(() => {
+    dropdownOpen.value = false
+    highlightIdx.value = -1
+  }, 150)
+}
+
+function onInputFocus() {
+  openDropdown()
+}
+
+function onInput(e) {
+  inputValue.value = e.target.value
+  openDropdown()
+  // 用户自由输入时，先把 store.repoPath 同步（允许任意路径，不限制必须从下拉选）
+  store.repoPath = inputValue.value
+}
+
+function selectRepo(repo) {
+  inputValue.value = repo.value
+  store.repoPath = repo.value
+  dropdownOpen.value = false
+  inputEl.value?.blur()
+}
+
+function onKeydown(e) {
+  if (!dropdownOpen.value) return
+  if (e.key === 'ArrowDown') {
+    e.preventDefault()
+    highlightIdx.value = Math.min(filteredRepos.value.length - 1, highlightIdx.value + 1)
+    scrollToHighlighted()
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault()
+    highlightIdx.value = Math.max(0, highlightIdx.value - 1)
+    scrollToHighlighted()
+  } else if (e.key === 'Enter') {
+    if (highlightIdx.value >= 0 && filteredRepos.value[highlightIdx.value]) {
+      selectRepo(filteredRepos.value[highlightIdx.value])
+    } else if (store.canScan) {
+      onScan()
+    }
+  } else if (e.key === 'Escape') {
+    dropdownOpen.value = false
+    inputEl.value?.blur()
+  }
+}
+
+function scrollToHighlighted() {
+  if (!dropdownEl.value) return
+  nextTick(() => {
+    const item = dropdownEl.value.children[highlightIdx.value]
+    item?.scrollIntoView({ block: 'nearest' })
+  })
+}
+
+function clearInput() {
+  inputValue.value = ''
+  store.repoPath = ''
+  inputEl.value?.focus()
+}
+
 function onScan() {
   if (store.isScanning) return
   store.triggerScan({ fullScan: store.fullScan })
@@ -35,10 +122,6 @@ function onScan() {
 
 function onCancel() {
   store.cancelScan()
-}
-
-function onRepoChange(e) {
-  store.repoPath = e.target.value
 }
 
 function onFullScanToggle(e) {
@@ -54,20 +137,68 @@ function openKind(kind) {
 <template>
   <div class="sl-toolbar">
     <div class="sl-toolbar__row sl-toolbar__row--main">
-      <!-- 仓库选择 -->
+      <!-- 仓库选择（autocomplete） -->
       <div class="sl-toolbar__field sl-toolbar__field--repo">
         <i class="mdi mdi-folder-search-outline sl-toolbar__field-icon" aria-hidden="true"></i>
-        <select
-          v-model="store.repoPath"
-          class="sl-toolbar__select"
-          aria-label="选择代码仓库"
-          @change="onRepoChange"
+        <input
+          ref="inputEl"
+          :value="inputValue"
+          type="text"
+          class="sl-toolbar__autocomplete-input"
+          placeholder="输入路径或搜索仓库..."
+          aria-label="选择或输入代码仓库路径"
+          autocomplete="off"
+          spellcheck="false"
+          @focus="onInputFocus"
+          @blur="closeDropdown"
+          @input="onInput"
+          @keydown="onKeydown"
+        />
+        <button
+          v-if="inputValue"
+          type="button"
+          class="sl-toolbar__autocomplete-clear"
+          tabindex="-1"
+          aria-label="清除"
+          @mousedown.prevent="clearInput"
         >
-          <option value="" disabled>选择代码仓库...</option>
-          <option v-for="r in store.repos" :key="r.value" :value="r.value">
-            {{ r.title }} <template v-if="r.title !== r.value">— {{ r.value }}</template>
-          </option>
-        </select>
+          <i class="mdi mdi-close-circle" aria-hidden="true"></i>
+        </button>
+        <i
+          class="mdi mdi-chevron-down sl-toolbar__autocomplete-chevron"
+          :class="{ 'sl-toolbar__autocomplete-chevron--open': dropdownOpen }"
+          aria-hidden="true"
+        ></i>
+
+        <ul
+          v-show="dropdownOpen && filteredRepos.length > 0"
+          ref="dropdownEl"
+          class="sl-toolbar__autocomplete-list"
+          role="listbox"
+        >
+          <li
+            v-for="(r, idx) in filteredRepos"
+            :key="r.value + idx"
+            class="sl-toolbar__autocomplete-item"
+            :class="{ 'sl-toolbar__autocomplete-item--active': idx === highlightIdx }"
+            role="option"
+            :aria-selected="idx === highlightIdx"
+            @mousedown.prevent="selectRepo(r)"
+            @mouseenter="highlightIdx = idx"
+          >
+            <i class="mdi mdi-folder-outline" aria-hidden="true"></i>
+            <span class="sl-toolbar__autocomplete-title">{{ r.title }}</span>
+            <span v-if="r.value !== r.title" class="sl-toolbar__autocomplete-path">{{
+              r.value
+            }}</span>
+          </li>
+        </ul>
+        <div
+          v-show="dropdownOpen && inputValue && filteredRepos.length === 0"
+          class="sl-toolbar__autocomplete-empty"
+        >
+          无匹配仓库，按 Enter 使用当前路径
+        </div>
       </div>
 
       <!-- 全量扫描 toggle -->
@@ -152,8 +283,8 @@ function openKind(kind) {
   display: flex;
   align-items: center;
   min-width: 280px;
-  flex: 1 1 320px;
-  max-width: 480px;
+  flex: 1 1 360px;
+  max-width: 520px;
 }
 
 .sl-toolbar__field-icon {
@@ -162,34 +293,144 @@ function openKind(kind) {
   color: var(--gh-text-3);
   font-size: 16px;
   pointer-events: none;
+  z-index: 1;
 }
 
-.sl-toolbar__select {
+.sl-toolbar__autocomplete-input {
   width: 100%;
   height: 36px;
-  padding: 0 12px 0 32px;
+  padding: 0 56px 0 32px;
   font-family: inherit;
   font-size: var(--gh-text-sm, 13px);
   color: var(--gh-text-1);
   background-color: var(--gh-bg-0);
   border: 1px solid var(--gh-border);
   border-radius: var(--gh-radius-md, 8px);
-  appearance: none;
-  cursor: pointer;
+  outline: none;
   transition:
     border-color var(--gh-duration-fast, 120ms) var(--gh-ease, ease),
-    background-color var(--gh-duration-fast, 120ms) var(--gh-ease, ease);
+    box-shadow var(--gh-duration-fast, 120ms) var(--gh-ease, ease);
 }
 
-.sl-toolbar__select:hover {
+.sl-toolbar__autocomplete-input:hover {
   border-color: var(--gh-border-strong);
-  background-color: var(--gh-bg-1);
 }
 
-.sl-toolbar__select:focus {
-  outline: none;
+.sl-toolbar__autocomplete-input:focus {
   border-color: var(--gh-brand);
   box-shadow: 0 0 0 3px var(--gh-brand-subtle);
+}
+
+.sl-toolbar__autocomplete-input::placeholder {
+  color: var(--gh-text-4);
+}
+
+.sl-toolbar__autocomplete-clear {
+  position: absolute;
+  right: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  background: none;
+  border: none;
+  color: var(--gh-text-3);
+  cursor: pointer;
+  z-index: 2;
+}
+
+.sl-toolbar__autocomplete-clear:hover {
+  color: var(--gh-text-1);
+}
+
+.sl-toolbar__autocomplete-chevron {
+  position: absolute;
+  right: 10px;
+  color: var(--gh-text-3);
+  font-size: 16px;
+  pointer-events: none;
+  transition: transform var(--gh-duration-fast, 120ms) var(--gh-ease, ease);
+}
+
+.sl-toolbar__autocomplete-chevron--open {
+  transform: rotate(180deg);
+}
+
+.sl-toolbar__autocomplete-list {
+  position: absolute;
+  top: 40px;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  max-height: 320px;
+  overflow-y: auto;
+  background-color: var(--gh-bg-0);
+  border: 1px solid var(--gh-border);
+  border-radius: var(--gh-radius-md, 8px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+.sl-toolbar__autocomplete-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--gh-radius-sm, 4px);
+  font-size: var(--gh-text-sm, 13px);
+  color: var(--gh-text-1);
+  cursor: pointer;
+  user-select: none;
+}
+
+.sl-toolbar__autocomplete-item--active,
+.sl-toolbar__autocomplete-item:hover {
+  background-color: var(--gh-brand-subtle);
+}
+
+.sl-toolbar__autocomplete-item .mdi {
+  color: var(--gh-brand);
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.sl-toolbar__autocomplete-title {
+  font-weight: var(--gh-weight-medium, 500);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 0;
+  max-width: 50%;
+}
+
+.sl-toolbar__autocomplete-path {
+  font-family: var(--gh-font-mono, monospace);
+  font-size: var(--gh-text-xs, 11px);
+  color: var(--gh-text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+  min-width: 0;
+}
+
+.sl-toolbar__autocomplete-empty {
+  position: absolute;
+  top: 40px;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  padding: 10px 12px;
+  background-color: var(--gh-bg-0);
+  border: 1px solid var(--gh-border);
+  border-radius: var(--gh-radius-md, 8px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  font-size: var(--gh-text-xs, 11px);
+  color: var(--gh-text-3);
+  font-style: italic;
 }
 
 /* 全量扫描 toggle */

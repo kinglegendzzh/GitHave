@@ -75,6 +75,14 @@ export function createSunburst({ svgEl, data, palette, callbacks = {} }) {
       Math.max(d.y0 * (radius / (root.height + 1)) + 1, d.y1 * (radius / (root.height + 1)) - 1)
     )
 
+  // 默认状态：低饱和高透明，hover 时 → 高饱和满 opacity + 微放大
+  // 非聚焦层 arc 不再 opacity:0 完全隐藏（之前的 bug），改为更低 opacity
+  // 让用户始终能看到全图轮廓
+  const baseOpacity = (d) => {
+    if (!arcVisible(d, currentFocus)) return 0.18 // 远离当前焦点 — 浅色提示
+    return d.children ? 0.78 : 0.62
+  }
+
   // 渲染扇区
   const paths = g
     .selectAll('path.sl-arc')
@@ -83,27 +91,41 @@ export function createSunburst({ svgEl, data, palette, callbacks = {} }) {
     .attr('class', 'sl-arc')
     .attr('d', arc)
     .attr('fill', (d) => d._color)
-    .attr('fill-opacity', (d) => (arcVisible(d, currentFocus) ? (d.children ? 0.85 : 0.7) : 0))
+    .attr('fill-opacity', baseOpacity)
     .attr('stroke', '#ffffff')
     .attr('stroke-width', 0.5)
-    .style('cursor', (d) => (d.children ? 'pointer' : 'default'))
-    .style('transition', 'fill-opacity 200ms ease, fill 250ms ease')
+    .style('cursor', 'pointer')
+    .style(
+      'transition',
+      'fill-opacity 180ms ease, fill 250ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1), filter 180ms ease, stroke-width 180ms ease'
+    )
+    .style('transform-box', 'fill-box')
+    .style('transform-origin', 'center')
     .on('mouseenter', function (event, d) {
-      d3.select(this).attr('fill-opacity', 1)
+      d3.select(this)
+        .attr('fill-opacity', 1)
+        .attr('stroke-width', 1.5)
+        .style('filter', 'brightness(1.08) saturate(1.15)')
+        .style('transform', 'scale(1.015)')
       callbacks.onHover?.(d, event)
     })
     .on('mousemove', function (event, d) {
       callbacks.onHover?.(d, event)
     })
     .on('mouseleave', function (event, d) {
-      d3.select(this).attr(
-        'fill-opacity',
-        arcVisible(d, currentFocus) ? (d.children ? 0.85 : 0.7) : 0
-      )
+      d3.select(this)
+        .attr('fill-opacity', baseOpacity(d))
+        .attr('stroke-width', 0.5)
+        .style('filter', null)
+        .style('transform', null)
       callbacks.onLeave?.(d, event)
     })
     .on('click', function (event, d) {
       callbacks.onClick?.(d, event)
+    })
+    .on('contextmenu', function (event, d) {
+      event.preventDefault()
+      callbacks.onContextMenu?.(d, event)
     })
 
   // 中心圆（点击回退） — 仅用于副作用绑定 click，不持有变量
@@ -130,8 +152,12 @@ export function createSunburst({ svgEl, data, palette, callbacks = {} }) {
     .style('pointer-events', 'none')
     .text(root.data.name || '/')
 
+  // 判断 arc 是否在当前焦点圈层范围内（用于决定饱和透明度）
+  // 旧版本用 d.y1 <= focus.y0 + 5 是误植 Observable example，导致 root 时全部不可见
   function arcVisible(d, focus) {
-    return d.y1 <= focus.y0 + 5 ? false : d.y0 >= focus.y0 && d.depth <= focus.depth + 4
+    if (!focus) return true
+    if (d.x1 <= d.x0) return false
+    return d.depth >= Math.max(1, focus.depth) && d.depth <= focus.depth + 4
   }
 
   function focusTo(node) {
@@ -156,9 +182,7 @@ export function createSunburst({ svgEl, data, palette, callbacks = {} }) {
         return (t) => (d.current = i(t))
       })
       .attrTween('d', (d) => () => arc(d.current))
-      .attr('fill-opacity', (d) =>
-        arcVisible(d.target, { y0: 0, depth: node.depth }) ? (d.children ? 0.85 : 0.7) : 0
-      )
+      .attr('fill-opacity', baseOpacity)
 
     centerLabel.text(node.data?.name || '/')
   }

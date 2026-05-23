@@ -20,11 +20,12 @@ import SlAlphaBanner from '../components/SpaceLens/SlAlphaBanner.vue'
 import SlToolbar from '../components/SpaceLens/SlToolbar.vue'
 import SlFileTypeBar from '../components/SpaceLens/SlFileTypeBar.vue'
 import SlSunburst from '../components/SpaceLens/SlSunburst.vue'
-import SlBreadcrumb from '../components/SpaceLens/SlBreadcrumb.vue'
 import SlHoverBubble from '../components/SpaceLens/SlHoverBubble.vue'
 import SlNodeSheet from '../components/SpaceLens/SlNodeSheet.vue'
 import SlActionSheet from '../components/SpaceLens/SlActionSheet.vue'
 import SlToast from '../components/SpaceLens/SlToast.vue'
+import SlDirectoryList from '../components/SpaceLens/SlDirectoryList.vue'
+import SlContextMenu from '../components/SpaceLens/SlContextMenu.vue'
 import SlEmptyState from '../components/SpaceLens/SlEmptyState.vue'
 
 defineOptions({ name: 'SpaceLensV2' })
@@ -117,18 +118,16 @@ onBeforeUnmount(() => {
     <SlFileTypeBar />
 
     <main class="sl-v2-page__stage">
-      <SlSunburst v-if="store.lensData" @hover="onSunburstHover" @leave="onSunburstLeave" />
-      <SlEmptyState
-        v-else
-        :title="emptyConfig.title"
-        :hint="emptyConfig.hint"
-        :icon="emptyConfig.icon"
-      />
-
-      <!-- 面包屑（底部 sticky） -->
-      <div v-if="store.lensData" class="sl-v2-page__breadcrumb">
-        <SlBreadcrumb />
+      <div class="sl-v2-page__chart">
+        <SlSunburst v-if="store.lensData" @hover="onSunburstHover" @leave="onSunburstLeave" />
+        <SlEmptyState
+          v-else
+          :title="emptyConfig.title"
+          :hint="emptyConfig.hint"
+          :icon="emptyConfig.icon"
+        />
       </div>
+      <SlDirectoryList v-if="store.lensData" />
     </main>
 
     <!-- hover bubble (teleport to body) -->
@@ -146,6 +145,9 @@ onBeforeUnmount(() => {
 
     <!-- Toast (C7) -->
     <SlToast />
+
+    <!-- 右键菜单 (v2.1 polish) -->
+    <SlContextMenu />
   </div>
 </template>
 
@@ -165,19 +167,27 @@ onBeforeUnmount(() => {
   position: relative;
   flex: 1;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   min-height: 480px;
+  overflow: hidden;
 }
 
-.sl-v2-page__breadcrumb {
-  position: absolute;
-  bottom: var(--gh-space-4, 16px);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 5;
-  max-width: calc(100% - 32px);
+.sl-v2-page__chart {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  overflow: hidden;
 }
 
-/* C6 起 sheet 系统统一由 SlActionSheet / SlNodeSheet 处理，
-   原 placeholder sheet CSS 已移除 */
+/* v2.1 polish: 面包屑改到 SlSunburst 内部，自适应不再被截断；
+   原 .sl-v2-page__breadcrumb 已移除 */
+
+@media (max-width: 900px) {
+  .sl-v2-page__stage {
+    flex-direction: column;
+  }
+}
 </style>

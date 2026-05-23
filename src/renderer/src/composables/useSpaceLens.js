@@ -43,6 +43,19 @@ function createStore() {
   const colorMode = ref('horizontal') // 'horizontal' | 'vertical'
   const aiReferenceMode = ref(null) // null=未选 / true=索引+源码 / false=仅索引
 
+  // —— 右键上下文菜单（v2.1 polish） ——
+  const contextMenu = ref(null) // { position:{x,y}, node, items } | null
+
+  function openContextMenu({ x, y, node, items }) {
+    contextMenu.value = { position: { x, y }, node, items }
+    // 互斥：打开 context menu 时关闭其他浮层
+    activeSheet.value = null
+  }
+
+  function closeContextMenu() {
+    contextMenu.value = null
+  }
+
   // —— Toast 通知（C7 ship） ——
   const toast = ref(null) // { id, message, tone, ts } | null
   let _toastTimer = null
@@ -318,6 +331,10 @@ function createStore() {
     activeSheet,
     sheetData,
     activeNodeSheet,
+    // 右键菜单
+    contextMenu,
+    openContextMenu,
+    closeContextMenu,
     // 视觉偏好
     palette,
     colorMode,

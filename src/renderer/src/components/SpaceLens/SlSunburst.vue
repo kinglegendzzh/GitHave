@@ -10,12 +10,16 @@
  * 节点 click → drillInto / openNodeSheet（C5 接 sheet）。
  */
 import { ref, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
+import { useRouter } from 'vue-router'
 import { useSpaceLens } from '../../composables/useSpaceLens.js'
 import { createSunburst, nodeToPlain } from '../../utils/sunburstRender.js'
+import { buildNodeContextMenuItems } from '../../utils/spaceLensContextMenu.js'
+import SlBreadcrumb from './SlBreadcrumb.vue'
 
 defineOptions({ name: 'SlSunburst' })
 
 const store = useSpaceLens()
+const router = useRouter()
 
 const svgEl = ref(null)
 const stageEl = ref(null)
@@ -49,6 +53,16 @@ function buildInstance() {
         } else {
           store.openNodeSheet(plain)
         }
+      },
+      onContextMenu: (node, event) => {
+        if (!node) return
+        const plain = nodeToPlain(node)
+        store.openContextMenu({
+          x: event.clientX,
+          y: event.clientY,
+          node: plain,
+          items: buildNodeContextMenuItems(plain, { store, router })
+        })
       }
     }
   })
@@ -103,6 +117,12 @@ function onIconClick(kind) {
   <div ref="stageEl" class="sl-sb">
     <svg ref="svgEl" class="sl-sb__svg" role="img" aria-label="目录空间分布旭日图"></svg>
 
+    <!-- 面包屑（底部居中，浮在 SVG 上方）— v2.1 polish 从 SpaceLensV2
+         移到 SlSunburst 内部，避免被 stage overflow 截掉 -->
+    <div class="sl-sb__breadcrumb">
+      <SlBreadcrumb />
+    </div>
+
     <!-- 浮动 icon 组（右上角） -->
     <div class="sl-sb__floating">
       <button
@@ -155,6 +175,15 @@ function onIconClick(kind) {
   max-width: 720px;
   max-height: 720px;
   display: block;
+}
+
+.sl-sb__breadcrumb {
+  position: absolute;
+  bottom: var(--gh-space-3, 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 32px);
+  z-index: 4;
 }
 
 .sl-sb__floating {
