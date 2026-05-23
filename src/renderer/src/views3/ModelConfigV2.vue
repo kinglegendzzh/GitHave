@@ -6,19 +6,7 @@
         <h2 class="mc-v2__title">
           <i class="mdi mdi-cog-outline" aria-hidden="true"></i>
           <span>模型配置中心</span>
-          <span class="mc-v2__badge">V2</span>
         </h2>
-        <div class="mc-v2__legacy">
-          <button
-            type="button"
-            class="mc-v2__legacy-link"
-            title="回退到经典 V1 界面"
-            @click="$router.push('/model-legacy')"
-          >
-            <i class="mdi mdi-backup-restore" aria-hidden="true"></i>
-            <span>经典版</span>
-          </button>
-        </div>
       </div>
       <nav class="mc-v2__steps" aria-label="配置步骤">
         <button
@@ -5524,34 +5512,6 @@ onBeforeUnmount(() => {
   background-color: var(--gh-brand-subtle);
   border: 1px solid var(--gh-brand);
   border-radius: var(--gh-radius-sm, 4px);
-}
-
-.mc-v2__legacy-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 28px;
-  padding: 0 10px;
-  font-size: var(--gh-text-xs, 11px);
-  color: var(--gh-text-3);
-  background: transparent;
-  border: 1px solid var(--gh-border);
-  border-radius: var(--gh-radius-sm, 4px);
-  cursor: pointer;
-  transition:
-    color var(--gh-duration-fast, 120ms) var(--gh-ease, ease),
-    border-color var(--gh-duration-fast, 120ms) var(--gh-ease, ease),
-    background-color var(--gh-duration-fast, 120ms) var(--gh-ease, ease);
-}
-
-.mc-v2__legacy-link:hover {
-  color: var(--gh-text-1);
-  border-color: var(--gh-border-strong);
-  background-color: var(--gh-bg-2);
-}
-
-.mc-v2__legacy-link .mdi {
-  font-size: 13px;
 }
 
 .mc-v2__steps {

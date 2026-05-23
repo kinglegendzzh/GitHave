@@ -10,7 +10,6 @@
  * C8 cutover 后此组件撤除。
  */
 import { computed } from 'vue'
-import { useRouter } from 'vue-router'
 import { useSpaceLens } from '../../composables/useSpaceLens.js'
 
 defineOptions({ name: 'SlAlphaBanner' })
@@ -24,7 +23,6 @@ const props = defineProps({
   message: { type: String, default: '' }
 })
 
-const router = useRouter()
 const store = useSpaceLens()
 
 const stageMeta = {
@@ -36,12 +34,6 @@ const stageMeta = {
 
 const meta = computed(() => stageMeta[props.stage] || stageMeta.alpha)
 const message = computed(() => props.message || meta.value.default)
-
-function switchBack() {
-  // 切回 v1 时保留路径 query，让 v1 自然继续
-  const lp = store.repoPath || ''
-  router.push(lp ? `/space/${encodeURIComponent(lp)}` : '/space').catch(() => {})
-}
 
 function sendFeedback() {
   // Electron 渲染层 window.location.href = mailto: 不能可靠唤起系统邮件 app；
@@ -86,10 +78,7 @@ function sendFeedback() {
         <i class="mdi mdi-comment-text-outline" aria-hidden="true"></i>
         反馈
       </button>
-      <button type="button" class="sl-banner__action sl-banner__action--exit" @click="switchBack">
-        <i class="mdi mdi-arrow-u-left-top" aria-hidden="true"></i>
-        切回 v1
-      </button>
+      <!-- spec-002 final: 移除 "切回 v1" 逃生门 (v1 路由已删除) -->
     </div>
   </div>
 </template>
