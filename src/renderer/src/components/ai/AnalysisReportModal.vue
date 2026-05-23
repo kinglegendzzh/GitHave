@@ -69,6 +69,16 @@
             </v-btn>
           </div>
         </template>
+        <template v-else-if="errorMessage">
+          <v-icon color="error">mdi-alert-circle-outline</v-icon>
+          <span class="text-red-darken-2" style="max-width: 60%; white-space: normal;">{{ errorMessage }}</span>
+          <div class="ml-auto flex items-center space-x-2">
+            <v-btn color="primary" variant="outlined" size="small" @click="restartStreaming">
+              <v-icon left>mdi-refresh</v-icon> 重试
+            </v-btn>
+            <v-btn variant="text" size="small" @click="close">关闭</v-btn>
+          </div>
+        </template>
         <template v-else>
           <span class="text-gray-500"><v-icon color="gray">mdi-account-hard-hat</v-icon> 等待生成...</span>
         </template>
@@ -294,6 +304,14 @@ const isProcessing = ref(false)
 const success = ref(false)
 const scopeText = ref('')
 let fileIds: number[] = []
+
+// v2.7 resilience: 上游 LLM 退化检测（greedy decoding 死循环 → 重复 token）
+//   - 连续 40 次相同 chunk → 判定退化，主动 cancel reader
+//   - markdownContent 超过 256KB → 异常体量，提前断流
+//   - 任何捕获到的错误都写入 errorMessage，UI 显示重试卡片
+const errorMessage = ref('')
+const MAX_CONTENT_BYTES = 256 * 1024
+const REPETITION_THRESHOLD = 40
 
 // —— 1. 初始化 Mermaid ——
 mermaid.initialize({ startOnLoad: false, theme: 'default' })
@@ -604,6 +622,7 @@ const reset = () => {
   mermaidExplanation.value = ''
   pendingLarge.value = false
   userConfirmLarge.value = false
+  errorMessage.value = ''
   if (hoverTimer) { window.clearTimeout(hoverTimer); hoverTimer = null }
 }
 
@@ -665,6 +684,18 @@ async function startStreaming() {
     const decoder = new TextDecoder()
     let buffer = ''
 
+    // v2.7 resilience: 退化检测局部状态
+    let lastAnswer = ''
+    let repeatCount = 0
+    let aborted = false
+
+    const abortWithReason = async (reason: string) => {
+      if (aborted) return
+      aborted = true
+      errorMessage.value = reason
+      try { await reader.cancel() } catch { /* ignore */ }
+    }
+
     while (true) {
       const { value, done } = await reader.read()
       if (done) break
@@ -678,8 +709,33 @@ async function startStreaming() {
         if (!raw) continue
         const data = JSON.parse(raw)
         if (data.title) { scopeText.value += data.title }
+        if (data.error || data.err || data.errorMessage) {
+          await abortWithReason(String(data.error || data.err || data.errorMessage))
+          break
+        }
         if (data.answer) {
+          // 退化检测：同 chunk 连续 ≥ 阈值 → 模型死循环
+          const trimmed = data.answer.trim()
+          if (trimmed && trimmed === lastAnswer) {
+            repeatCount += 1
+            if (repeatCount >= REPETITION_THRESHOLD) {
+              await abortWithReason(
+                `检测到模型生成进入重复循环（"${trimmed.slice(0, 24)}" 连续 ${repeatCount} 次），已主动中断。建议换个模型或重试。`
+              )
+              break
+            }
+          } else {
+            lastAnswer = trimmed
+            repeatCount = trimmed ? 1 : 0
+          }
           markdownContent.value += data.answer
+          // buffer 上限保护
+          if (markdownContent.value.length > MAX_CONTENT_BYTES) {
+            await abortWithReason(
+              `生成内容超过 ${Math.round(MAX_CONTENT_BYTES / 1024)} KB，疑似上游异常输出，已主动中断。`
+            )
+            break
+          }
           if (props.api === 'flowChart') {
             const { code, explanation } = extractMermaidCodeFromMarkdown(markdownContent.value)
             mermaidCode.value = code
@@ -699,7 +755,7 @@ async function startStreaming() {
           break
         }
       }
-      if (!isProcessing.value) break
+      if (aborted || !isProcessing.value) break
     }
 
     if (buffer.trim()) {
@@ -709,6 +765,10 @@ async function startStreaming() {
     }
   } catch (error) {
     console.error('流式解析失败:', error)
+    if (!errorMessage.value) {
+      const msg = (error as Error)?.message || String(error)
+      errorMessage.value = `流式连接异常：${msg}`
+    }
   } finally {
     isProcessing.value = false
     store.dispatch('snackbar/showSnackbar', {

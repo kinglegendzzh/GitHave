@@ -70,6 +70,9 @@ function buildInstance() {
       onContextMenu: (node, event) => {
         if (!node) return
         const plain = nodeToPlain(node)
+        // 异步 fire-and-forget 拉索引状态；菜单先以 cached 状态打开，
+        // 状态到达后用户可看到反馈（或下次右键时已就位）
+        if (plain.path) store.loadIndexStatus(plain.path).catch(() => {})
         store.openContextMenu({
           x: event.clientX,
           y: event.clientY,
