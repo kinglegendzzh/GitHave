@@ -1,5 +1,6 @@
 // api.js
 import axios from 'axios'
+import { readBearerOrEmpty } from '../utils/authHeader'
 
 // 创建一个 axios 实例
 const instance = axios.create({
@@ -18,17 +19,17 @@ const instance_med = axios.create({
 })
 
 const fm = axios.create({
-  baseURL: 'http://127.0.0.1:5532/api',
+  baseURL: 'http://127.0.0.1:5566/api',
   timeout: 15000
 })
 
 const fm_long = axios.create({
-  baseURL: 'http://127.0.0.1:5532/api',
+  baseURL: 'http://127.0.0.1:5566/api',
   timeout: 6 * 60 * 60 * 1000
 })
 
 const fm_config = axios.create({
-  baseURL: 'http://127.0.0.1:5532/c',
+  baseURL: 'http://127.0.0.1:5566/c',
   timeout: 10000
 })
 
@@ -36,6 +37,48 @@ const faiss = axios.create({
   baseURL: 'http://127.0.0.1:5533',
   timeout: 10000
 })
+
+// ── spec-005 B1：fm 系 axios 注入 Authorization ─────────────────
+// flashmemory 新版 fm_http 鉴权来源优先级：
+//   1. inbound Authorization: Bearer <token>  ← 这里注入
+//   2. env API_TOKEN                          ← main 进程 spawn 时注入
+//   3. config.yaml::api_token                 ← apiTokenStore 持久化兜底
+// token 来自 localStorage.githave_login_data，由 authHeader.js helper 读取。
+function attachGithaveAuthInterceptor(client) {
+  client.interceptors.request.use((cfg) => {
+    const bearer = readBearerOrEmpty()
+    if (bearer) {
+      cfg.headers = cfg.headers || {}
+      if (!cfg.headers.Authorization) {
+        cfg.headers.Authorization = bearer
+      }
+    }
+    return cfg
+  })
+  client.interceptors.response.use(
+    (resp) => resp,
+    (err) => {
+      const status = err?.response?.status
+      if (status === 401) {
+        try {
+          // 让 UI 层有机会感知登录过期，但不在这里直接清 localStorage —
+          // 由订阅方决定（避免 race condition / 重复刷新）
+          window.dispatchEvent(
+            new CustomEvent('githave-login-expired', {
+              detail: { source: 'fm-axios', url: err?.config?.url }
+            })
+          )
+        } catch {
+          /* ignore (e.g. SSR / no window) */
+        }
+      }
+      return Promise.reject(err)
+    }
+  )
+}
+attachGithaveAuthInterceptor(fm)
+attachGithaveAuthInterceptor(fm_long)
+attachGithaveAuthInterceptor(fm_config)
 
 // 工具函数：将路径转换为Unix格式
 const toUnixPath = (path) => {
