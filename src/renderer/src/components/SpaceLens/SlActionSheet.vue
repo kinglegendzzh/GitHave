@@ -74,6 +74,7 @@ function applyPaletteById(id) {
   const p = findPaletteById(id)
   store.applyPalette(p.colors)
   setStoredPaletteId(id)
+  store.showToast(`已应用色卡：${p.name}`, 'success', 1500)
 }
 
 // —— weight ——
@@ -113,8 +114,8 @@ watch(
 )
 
 function submitReport() {
-  // C7：触发后端生成。当前先 close + 跳转 /report 让用户继续
   close()
+  store.showToast('正在打开报告生成页…', 'info', 2000)
   router
     .push({ name: 'report', query: { repo: reportPath.value, scope: reportScope.value } })
     .catch(() => {})
@@ -122,7 +123,7 @@ function submitReport() {
 
 function submitArchitecture() {
   close()
-  // 复用 v1 后端能力 - 简化版：跳 /report 视图，参数带 architecture mode
+  store.showToast('正在生成架构图…', 'info', 2000)
   router
     .push({ name: 'report', query: { repo: archPath.value, mode: 'architecture' } })
     .catch(() => {})
@@ -131,6 +132,7 @@ function submitArchitecture() {
 function submitFinder() {
   if (!finderPath.value) return
   close()
+  store.showToast('跳转到代码视窗…', 'info', 1500)
   router
     .push({ name: 'finder', params: { localPath: encodeURIComponent(finderPath.value) } })
     .catch(() => {})
@@ -138,9 +140,8 @@ function submitFinder() {
 
 function submitIndex() {
   close()
-  // 触发 fullScan 重新扫描（C2 已有 fullScan toggle 在 toolbar，
-  // 这里 sheet 提供一键入口）
   store.fullScan = indexFullScan.value
+  store.showToast(indexFullScan.value ? '开始全量扫描…' : '开始扫描…', 'info', 2000)
   store.triggerScan({ fullScan: indexFullScan.value })
 }
 </script>

@@ -24,6 +24,7 @@ import SlBreadcrumb from '../components/SpaceLens/SlBreadcrumb.vue'
 import SlHoverBubble from '../components/SpaceLens/SlHoverBubble.vue'
 import SlNodeSheet from '../components/SpaceLens/SlNodeSheet.vue'
 import SlActionSheet from '../components/SpaceLens/SlActionSheet.vue'
+import SlToast from '../components/SpaceLens/SlToast.vue'
 import SlEmptyState from '../components/SpaceLens/SlEmptyState.vue'
 
 defineOptions({ name: 'SpaceLensV2' })
@@ -106,7 +107,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="sl-v2-page">
-    <SlAlphaBanner stage="beta" message="所有 sheet 已就绪 · 调色板即点即用" />
+    <SlAlphaBanner stage="rc" message="Feature parity 达成 · 全特性可用" />
     <SlToolbar />
     <SlFileTypeBar />
 
@@ -137,6 +138,9 @@ onBeforeUnmount(() => {
 
     <!-- 通用 Action Sheet (C6-C7)：palette/weight/report/architecture/finder/index -->
     <SlActionSheet />
+
+    <!-- Toast (C7) -->
+    <SlToast />
   </div>
 </template>
 

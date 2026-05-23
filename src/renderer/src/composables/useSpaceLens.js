@@ -43,6 +43,28 @@ function createStore() {
   const colorMode = ref('horizontal') // 'horizontal' | 'vertical'
   const aiReferenceMode = ref(null) // null=未选 / true=索引+源码 / false=仅索引
 
+  // —— Toast 通知（C7 ship） ——
+  const toast = ref(null) // { id, message, tone, ts } | null
+  let _toastTimer = null
+
+  function showToast(message, tone = 'info', durationMs = 3000) {
+    if (_toastTimer) clearTimeout(_toastTimer)
+    toast.value = {
+      id: Date.now(),
+      message,
+      tone, // 'info' | 'success' | 'warning' | 'error'
+      ts: Date.now()
+    }
+    _toastTimer = setTimeout(() => {
+      toast.value = null
+    }, durationMs)
+  }
+
+  function hideToast() {
+    if (_toastTimer) clearTimeout(_toastTimer)
+    toast.value = null
+  }
+
   // —— 派生状态 ——
   const canScan = computed(() => repoPath.value && !isScanning.value)
   const hasData = computed(() => !!lensData.value)
@@ -140,6 +162,13 @@ function createStore() {
       setTimeout(() => {
         if (!isScanning.value) progress.value = null
       }, 800)
+
+      // C7：扫描完成 toast
+      showToast(
+        `扫描完成 · ${scanned} 个目录 · ${fileTypeStats.value.length} 种文件类型`,
+        'success',
+        2500
+      )
     } catch (err) {
       if (err.message === 'scan aborted') {
         console.info('[triggerScan] 用户取消扫描')
@@ -293,6 +322,10 @@ function createStore() {
     palette,
     colorMode,
     aiReferenceMode,
+    // toast
+    toast,
+    showToast,
+    hideToast,
     // 派生
     canScan,
     hasData,
