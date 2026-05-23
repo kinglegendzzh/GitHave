@@ -205,6 +205,38 @@ function createStore() {
     return tail?.path || repoPath.value
   })
 
+  // —— 当前焦点节点（lensData 中匹配 currentFocusPath 的 node）——
+  const currentFocusNode = computed(() => {
+    if (!lensData.value) return null
+    if (breadcrumb.value.length === 0) return lensData.value
+    const target = currentFocusPath.value
+    return findNodeByPath(lensData.value, target) || lensData.value
+  })
+
+  // —— 当前焦点的 children（用于 SlDirectoryList 跟随钻取）——
+  // 目录优先 (isDirectory desc)，size desc 次排
+  const currentFocusChildren = computed(() => {
+    const node = currentFocusNode.value
+    if (!node?.children) return []
+    return [...node.children].sort((a, b) => {
+      const aDir = !!a.isDirectory || !!(a.children && a.children.length)
+      const bDir = !!b.isDirectory || !!(b.children && b.children.length)
+      if (aDir !== bDir) return aDir ? -1 : 1
+      return (b.size || 0) - (a.size || 0)
+    })
+  })
+
+  function findNodeByPath(root, fullPath) {
+    if (!root) return null
+    if (root.fullPath === fullPath) return root
+    if (!root.children) return null
+    for (const c of root.children) {
+      const f = findNodeByPath(c, fullPath)
+      if (f) return f
+    }
+    return null
+  }
+
   // —— Repo 元数据（id 来源于 repos 列表）——
   function findRepoMeta() {
     return repos.value.find((r) => r.value === repoPath.value) || null
@@ -577,6 +609,8 @@ function createStore() {
     startAnalysisAtPath,
     // helper
     currentFocusPath,
+    currentFocusNode,
+    currentFocusChildren,
     findRepoMeta,
     // 视觉偏好
     palette,

@@ -75,13 +75,24 @@ export function createSunburst({ svgEl, data, palette, callbacks = {} }) {
       Math.max(d.y0 * (radius / (root.height + 1)) + 1, d.y1 * (radius / (root.height + 1)) - 1)
     )
 
-  // 默认状态：低饱和高透明，hover 时 → 高饱和满 opacity + 微放大
-  // 非聚焦层 arc 不再 opacity:0 完全隐藏（之前的 bug），改为更低 opacity
-  // 让用户始终能看到全图轮廓
+  // v2.6: 加大文件 vs 目录视觉区分
+  // - 目录 (d.children): 高饱和高 opacity，主色调
+  // - 文件 (leaf, !d.children): 显著降低 opacity + 通过 saturation filter 去色，
+  //   让目录在视觉上占据"主体"，文件作为"细节装饰"
   const baseOpacity = (d) => {
-    if (!arcVisible(d, currentFocus)) return 0.18 // 远离当前焦点 — 浅色提示
-    return d.children ? 0.78 : 0.62
+    if (!arcVisible(d, currentFocus)) return 0.12
+    return d.children ? 0.92 : 0.42
   }
+  const baseSaturation = (d) => {
+    if (!d.children) return 0.45 // 文件去 60% 色
+    return 1
+  }
+  const baseFilter = (d) => {
+    if (!arcVisible(d, currentFocus)) return null
+    return d.children ? null : `saturate(${baseSaturation(d)})`
+  }
+  const baseStrokeWidth = (d) => (d.children ? 0.5 : 0.3)
+  const baseStrokeDash = (d) => (d.children ? null : '1.5 1')
 
   // SVG drop-shadow filter — 给 hover 的扇区加柔和外发光
   const defs = svg.append('defs')
@@ -106,12 +117,14 @@ export function createSunburst({ svgEl, data, palette, callbacks = {} }) {
     .selectAll('path.sl-arc')
     .data(root.descendants().filter((d) => d.depth > 0))
     .join('path')
-    .attr('class', 'sl-arc')
+    .attr('class', (d) => ['sl-arc', d.children ? 'sl-arc--dir' : 'sl-arc--file'].join(' '))
     .attr('d', arc)
     .attr('fill', (d) => d._color)
     .attr('fill-opacity', baseOpacity)
     .attr('stroke', '#ffffff')
-    .attr('stroke-width', 0.5)
+    .attr('stroke-width', baseStrokeWidth)
+    .attr('stroke-dasharray', baseStrokeDash)
+    .style('filter', baseFilter)
     .style('cursor', 'pointer')
     .style(
       'transition',
@@ -138,9 +151,10 @@ export function createSunburst({ svgEl, data, palette, callbacks = {} }) {
     .on('mouseleave', function (event, d) {
       d3.select(this)
         .attr('fill-opacity', baseOpacity(d))
-        .attr('stroke-width', 0.5)
+        .attr('stroke-width', baseStrokeWidth(d))
+        .attr('stroke-dasharray', baseStrokeDash(d))
         .attr('stroke', '#ffffff')
-        .style('filter', null)
+        .style('filter', baseFilter(d))
         .style('transform', null)
       callbacks.onLeave?.(d, event)
     })
@@ -233,6 +247,7 @@ export function createSunburst({ svgEl, data, palette, callbacks = {} }) {
       })
       .attrTween('d', (d) => () => arc(d.current))
       .attr('fill-opacity', baseOpacity)
+      .style('filter', baseFilter)
 
     centerLabel.text(displayName(node))
     centerHint.text(node === root ? '双击退栈' : '点击中心回上一级')

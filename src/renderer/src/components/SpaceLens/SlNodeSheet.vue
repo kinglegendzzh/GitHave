@@ -2,14 +2,25 @@
 /**
  * SlNodeSheet — 节点详情右侧 sheet
  *
- * spec-002 v2 C5 ship。
+ * spec-002 v2 C5 ship；v2.6 polish 加齐操作项 + 接入索引状态/函数列表 AI 摘要。
  *
  * 状态来源：useSpaceLens().activeNodeSheet（设置 = 显示）。
- * 内容：路径 / 大小 / 类型 / 子项数 / 跳代码视窗 / 跳 IDE。
  *
- * AI 摘要在 C7 接 IPC（这里先留 placeholder，按需放）。
+ * 内容（分区）：
+ *   - 路径 + 复制路径
+ *   - 概览（大小 / 文件总数 / 直接子项）
+ *   - 索引摘要（loading / 已索引 N 函数 + 函数列表 / 未索引 [一键构建]）
+ *   - 操作（与右键菜单一致）：
+ *     ▶ 钻取本节点（仅目录）
+ *     ▶ 从代码视窗打开
+ *     ▶ 在 IDE 中打开
+ *     ▶ 生成代码分析报告（→ AnalysisReportModal）
+ *     ▶ 解释并生成流程图（→ AnalysisReportModal）
+ *     ▶ 构建索引（current path 同 v1 checkIndexStatus4Toolbar 同款）
+ *     ▶ 检查/刷新索引状态
+ *     ▶ 复制路径
  */
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useSpaceLens } from '../../composables/useSpaceLens.js'
 
@@ -21,19 +32,80 @@ const store = useSpaceLens()
 const open = computed(() => !!store.activeNodeSheet)
 const node = computed(() => store.activeNodeSheet)
 
+// v2.6: 打开 sheet 时自动拉索引状态
+watch(
+  () => node.value?.path,
+  (p) => {
+    if (p) store.loadIndexStatus(p).catch(() => {})
+  },
+  { immediate: true }
+)
+
 const sizeText = computed(() => {
   const kb = node.value?.size || 0
   if (kb < 1024) return `${kb} KB`
   return `${(kb / 1024).toFixed(2)} MB`
 })
 
+const indexStatus = computed(() => {
+  if (!node.value?.path) return null
+  return store.indexStatusCache.get(node.value.path) || null
+})
+
+const indexLabel = computed(() => {
+  const s = indexStatus.value
+  if (!s) return '查询中…'
+  if (s.loading) return '检查中…'
+  if (s.hasIndex) return `已索引 · ${s.totalFunctions} 函数 / ${s.totalFiles} 文件`
+  return '未索引'
+})
+
+const indexTone = computed(() => {
+  const s = indexStatus.value
+  if (!s || s.loading) return 'info'
+  return s.hasIndex ? 'success' : 'warning'
+})
+
+// 函数列表（按 file 分组）— 用于 AI 摘要区
+const functionGroups = computed(() => {
+  const fns = indexStatus.value?.functions || []
+  if (!Array.isArray(fns) || fns.length === 0) {
+    // 也许是 v1 格式：functions = { 'file.go': [{name, ...}] }
+    const obj = indexStatus.value?.functions
+    if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+      return Object.entries(obj)
+        .slice(0, 5)
+        .map(([file, list]) => ({
+          file,
+          items: (list || []).slice(0, 6)
+        }))
+    }
+    return []
+  }
+  // 数组格式：按 file_path 分组
+  const groups = new Map()
+  for (const f of fns.slice(0, 30)) {
+    const file = f.file_path || f.file || '(unknown)'
+    if (!groups.has(file)) groups.set(file, [])
+    groups.get(file).push(f)
+  }
+  return Array.from(groups.entries())
+    .slice(0, 5)
+    .map(([file, items]) => ({ file, items: items.slice(0, 6) }))
+})
+
 function close() {
   store.closeNodeSheet()
 }
 
+function drillIntoNode() {
+  if (!node.value?.path) return
+  store.drillDownByPath(node.value.path)
+  close()
+}
+
 function jumpToFinder() {
   if (!node.value?.path) return
-  // 不要手动 encodeURIComponent —— Vue Router 会自动编码 params
   router.push({ name: 'finder', params: { localPath: node.value.path } }).catch(() => {})
   close()
 }
@@ -44,10 +116,43 @@ function jumpToIDE() {
   close()
 }
 
+function generateReport() {
+  if (!node.value) return
+  close()
+  store.startAnalysisAtPath('deepResearch', node.value)
+}
+
+function generateFlowChart() {
+  if (!node.value) return
+  close()
+  store.startAnalysisAtPath('flowChart', node.value)
+}
+
+function buildIndex() {
+  if (!node.value?.path) return
+  store.openSheet('index', { path: node.value.path })
+  // NodeSheet 与 ActionSheet 互斥，openSheet 内部已 closeNodeSheet
+}
+
+async function refreshIndex() {
+  if (!node.value?.path) return
+  store.indexStatusCache.delete(node.value.path)
+  store.indexStatusCache = new Map(store.indexStatusCache)
+  const s = await store.loadIndexStatus(node.value.path)
+  if (s?.hasIndex) {
+    store.showToast?.(`已索引 · ${s.totalFunctions} 函数 / ${s.totalFiles} 文件`, 'success', 2500)
+  } else {
+    store.showToast?.('当前路径未索引', 'warning', 2500)
+  }
+}
+
 function copyPath() {
   if (!node.value?.path) return
   if (navigator?.clipboard?.writeText) {
-    navigator.clipboard.writeText(node.value.path).catch(() => {})
+    navigator.clipboard
+      .writeText(node.value.path)
+      .then(() => store.showToast?.('已复制路径', 'success', 1500))
+      .catch(() => store.showToast?.('复制失败', 'error', 1500))
   }
 }
 </script>
@@ -80,6 +185,7 @@ function copyPath() {
           </header>
 
           <div class="sl-ns__body">
+            <!-- 位置 -->
             <section class="sl-ns__section">
               <h3 class="sl-ns__section-title">位置</h3>
               <div class="sl-ns__path-row">
@@ -90,6 +196,7 @@ function copyPath() {
               </div>
             </section>
 
+            <!-- 概览 -->
             <section class="sl-ns__section">
               <h3 class="sl-ns__section-title">概览</h3>
               <div class="sl-ns__stats">
@@ -108,23 +215,102 @@ function copyPath() {
               </div>
             </section>
 
+            <!-- 索引摘要（含函数列表） -->
+            <section class="sl-ns__section">
+              <div class="sl-ns__section-title-row">
+                <h3 class="sl-ns__section-title">AI 索引摘要</h3>
+                <span class="sl-ns__chip" :data-tone="indexTone">{{ indexLabel }}</span>
+              </div>
+
+              <div v-if="!indexStatus || indexStatus.loading" class="sl-ns__hint">
+                <i class="mdi mdi-loading mdi-spin" aria-hidden="true"></i>
+                正在读取索引状态…
+              </div>
+
+              <div v-else-if="!indexStatus.hasIndex" class="sl-ns__hint sl-ns__hint--warn">
+                <i class="mdi mdi-database-off-outline" aria-hidden="true"></i>
+                <span>此路径未建立索引。点击下方"构建索引"即可生成。</span>
+              </div>
+
+              <div v-else>
+                <div class="sl-ns__index-meta">
+                  <div class="sl-ns__index-cell">
+                    <span class="sl-ns__index-num">{{ indexStatus.totalFunctions }}</span>
+                    <span class="sl-ns__index-tag">函数</span>
+                  </div>
+                  <div class="sl-ns__index-cell">
+                    <span class="sl-ns__index-num"
+                      >{{ indexStatus.totalFiles
+                      }}<span class="sl-ns__index-num-sub">/{{ indexStatus.realFiles }}</span></span
+                    >
+                    <span class="sl-ns__index-tag">文件已索引</span>
+                  </div>
+                </div>
+
+                <div v-if="functionGroups.length" class="sl-ns__fn-groups">
+                  <div v-for="g in functionGroups" :key="g.file" class="sl-ns__fn-group">
+                    <div class="sl-ns__fn-file">
+                      <i class="mdi mdi-file-code-outline" aria-hidden="true"></i>
+                      <code>{{ g.file }}</code>
+                    </div>
+                    <ul class="sl-ns__fn-list">
+                      <li v-for="(fn, i) in g.items" :key="i" class="sl-ns__fn-item">
+                        <i class="mdi mdi-function" aria-hidden="true"></i>
+                        <span class="sl-ns__fn-name">{{
+                          fn.function_name || fn.name || 'fn'
+                        }}</span>
+                        <span v-if="fn.start_line" class="sl-ns__fn-line"
+                          >L{{ fn.start_line }}–{{ fn.end_line }}</span
+                        >
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- 操作 -->
             <section class="sl-ns__section">
               <h3 class="sl-ns__section-title">操作</h3>
-              <div class="sl-ns__actions">
+              <div class="sl-ns__action-grid">
+                <button
+                  v-if="node?.isDirectory"
+                  type="button"
+                  class="sl-ns__action sl-ns__action--primary"
+                  @click="drillIntoNode"
+                >
+                  <i class="mdi mdi-magnify-plus-outline" aria-hidden="true"></i>
+                  <span>钻取本节点</span>
+                </button>
+                <button type="button" class="sl-ns__action" @click="generateReport">
+                  <i class="mdi mdi-file-document-outline" aria-hidden="true"></i>
+                  <span>生成代码分析报告</span>
+                </button>
+                <button type="button" class="sl-ns__action" @click="generateFlowChart">
+                  <i class="mdi mdi-sitemap" aria-hidden="true"></i>
+                  <span>解释并生成流程图</span>
+                </button>
+                <button type="button" class="sl-ns__action" @click="buildIndex">
+                  <i class="mdi mdi-database-plus" aria-hidden="true"></i>
+                  <span>构建索引</span>
+                </button>
+                <button type="button" class="sl-ns__action" @click="refreshIndex">
+                  <i class="mdi mdi-database-refresh" aria-hidden="true"></i>
+                  <span>刷新索引状态</span>
+                </button>
                 <button type="button" class="sl-ns__action" @click="jumpToFinder">
                   <i class="mdi mdi-folder-multiple-outline" aria-hidden="true"></i>
-                  <span>在代码视窗中查看</span>
+                  <span>从代码视窗打开</span>
                 </button>
                 <button type="button" class="sl-ns__action" @click="jumpToIDE">
                   <i class="mdi mdi-code-braces" aria-hidden="true"></i>
                   <span>在 IDE 中打开</span>
                 </button>
+                <button type="button" class="sl-ns__action" @click="copyPath">
+                  <i class="mdi mdi-content-copy" aria-hidden="true"></i>
+                  <span>复制路径</span>
+                </button>
               </div>
-            </section>
-
-            <section class="sl-ns__section">
-              <h3 class="sl-ns__section-title">AI 摘要</h3>
-              <p class="sl-ns__hint">🚧 AI 摘要将于 C7 接入。</p>
             </section>
           </div>
         </aside>
@@ -153,7 +339,7 @@ function copyPath() {
 
 .sl-ns__panel {
   position: relative;
-  width: 480px;
+  width: 520px;
   max-width: 92vw;
   height: 100vh;
   background-color: var(--gh-bg-0);
@@ -256,6 +442,45 @@ function copyPath() {
   letter-spacing: 0.06em;
 }
 
+.sl-ns__section-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--gh-space-2, 8px);
+}
+
+.sl-ns__section-title-row .sl-ns__section-title {
+  margin: 0;
+}
+
+.sl-ns__chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  font-size: var(--gh-text-xs, 11px);
+  font-weight: var(--gh-weight-medium, 500);
+  border-radius: var(--gh-radius-full, 999px);
+  border: 1px solid;
+}
+
+.sl-ns__chip[data-tone='success'] {
+  color: var(--gh-success);
+  background-color: var(--gh-success-subtle);
+  border-color: var(--gh-success);
+}
+
+.sl-ns__chip[data-tone='warning'] {
+  color: var(--gh-warning);
+  background-color: var(--gh-warning-subtle);
+  border-color: var(--gh-warning);
+}
+
+.sl-ns__chip[data-tone='info'] {
+  color: var(--gh-info);
+  background-color: var(--gh-info-subtle);
+  border-color: var(--gh-info);
+}
+
 .sl-ns__path-row {
   display: flex;
   align-items: center;
@@ -322,9 +547,146 @@ function copyPath() {
   font-variant-numeric: tabular-nums;
 }
 
-.sl-ns__actions {
+/* 索引摘要区 */
+.sl-ns__hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px;
+  background-color: var(--gh-bg-1);
+  border: 1px dashed var(--gh-border);
+  border-radius: var(--gh-radius-md, 8px);
+  font-size: var(--gh-text-sm, 13px);
+  color: var(--gh-text-3);
+  width: 100%;
+}
+
+.sl-ns__hint--warn {
+  border-color: var(--gh-warning);
+  background-color: var(--gh-warning-subtle);
+  color: var(--gh-text-1);
+}
+
+.sl-ns__hint .mdi {
+  color: var(--gh-warning);
+  font-size: 18px;
+}
+
+.sl-ns__index-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.sl-ns__index-cell {
   display: flex;
   flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  background: linear-gradient(135deg, var(--gh-brand-subtle), var(--gh-bg-1));
+  border: 1px solid var(--gh-border-subtle);
+  border-radius: var(--gh-radius-md, 8px);
+}
+
+.sl-ns__index-num {
+  font-size: 22px;
+  font-weight: var(--gh-weight-semibold, 600);
+  color: var(--gh-brand);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.sl-ns__index-num-sub {
+  font-size: 14px;
+  color: var(--gh-text-3);
+  font-weight: var(--gh-weight-normal, 400);
+}
+
+.sl-ns__index-tag {
+  font-size: var(--gh-text-xs, 11px);
+  color: var(--gh-text-3);
+}
+
+.sl-ns__fn-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.sl-ns__fn-group {
+  padding: 8px 10px;
+  background-color: var(--gh-bg-1);
+  border: 1px solid var(--gh-border-subtle);
+  border-radius: var(--gh-radius-md, 8px);
+}
+
+.sl-ns__fn-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+  font-size: var(--gh-text-xs, 11px);
+  color: var(--gh-text-2);
+}
+
+.sl-ns__fn-file .mdi {
+  font-size: 14px;
+  color: var(--gh-text-3);
+}
+
+.sl-ns__fn-file code {
+  font-family: var(--gh-font-mono, monospace);
+  font-weight: var(--gh-weight-medium, 500);
+  background: none;
+}
+
+.sl-ns__fn-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sl-ns__fn-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px;
+  border-radius: var(--gh-radius-sm, 4px);
+  font-family: var(--gh-font-mono, monospace);
+  font-size: var(--gh-text-xs, 11px);
+  color: var(--gh-text-1);
+}
+
+.sl-ns__fn-item:hover {
+  background-color: var(--gh-bg-2);
+}
+
+.sl-ns__fn-item .mdi {
+  font-size: 12px;
+  color: var(--gh-brand);
+}
+
+.sl-ns__fn-name {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sl-ns__fn-line {
+  color: var(--gh-text-3);
+  font-size: 10px;
+}
+
+/* 操作 */
+.sl-ns__action-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
   gap: 6px;
 }
 
@@ -351,19 +713,26 @@ function copyPath() {
   border-color: var(--gh-border-strong);
 }
 
+.sl-ns__action--primary {
+  background-color: var(--gh-brand-subtle);
+  border-color: var(--gh-brand);
+  color: var(--gh-brand);
+  grid-column: 1 / -1;
+}
+
+.sl-ns__action--primary:hover {
+  background-color: var(--gh-brand);
+  color: #ffffff;
+}
+
 .sl-ns__action .mdi {
   color: var(--gh-brand);
   font-size: 18px;
+  flex-shrink: 0;
 }
 
-.sl-ns__hint {
-  margin: 0;
-  font-size: var(--gh-text-sm, 13px);
-  color: var(--gh-text-3);
-  padding: 12px;
-  background-color: var(--gh-bg-1);
-  border: 1px dashed var(--gh-border);
-  border-radius: var(--gh-radius-md, 8px);
+.sl-ns__action--primary .mdi {
+  color: inherit;
 }
 
 /* 转场 */

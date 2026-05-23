@@ -21,23 +21,32 @@ defineOptions({ name: 'SlDirectoryList' })
 const store = useSpaceLens()
 const router = useRouter()
 
-// root.children 的简化展示
+// v2.6: 跟随钻取 — 列表显示 currentFocusChildren（已在 composable 排好序：
+// 目录优先 + size desc）
 const items = computed(() => {
-  const children = store.lensData?.children || []
-  return children.map((c) => ({
+  return (store.currentFocusChildren || []).map((c) => ({
     name: c.name,
     path: c.fullPath || c.path || '',
     size: c.size || 0,
     count: c.count || 0,
     isDirectory: !!c.isDirectory || !!(c.children && c.children.length),
     children: c.children?.length || 0,
-    icon: c.isDirectory
-      ? 'mdi-folder-outline'
-      : getFileTypeIcon((c.name?.match(/\.[^.]+$/) || [''])[0])
+    icon:
+      c.isDirectory || (c.children && c.children.length)
+        ? 'mdi-folder-outline'
+        : getFileTypeIcon((c.name?.match(/\.[^.]+$/) || [''])[0])
   }))
 })
 
-const sortedItems = computed(() => [...items.value].sort((a, b) => b.size - a.size))
+const sortedItems = computed(() => items.value)
+
+// 头部 title 反映当前焦点
+const headerLabel = computed(() => {
+  if (!store.currentFocusNode || store.breadcrumb.length === 0) {
+    return '顶层目录 / 文件'
+  }
+  return store.currentFocusNode.name || '当前层级'
+})
 
 function sizeText(kb) {
   if (kb < 1024) return `${kb} KB`
@@ -68,6 +77,7 @@ function onItemClick(item) {
 
 function onItemContextMenu(event, item) {
   event.preventDefault()
+  if (item.path) store.loadIndexStatus(item.path).catch(() => {})
   store.openContextMenu({
     x: event.clientX,
     y: event.clientY,
@@ -97,9 +107,19 @@ function onItemContextMenu(event, item) {
 <template>
   <aside v-if="store.lensData" class="sl-dl">
     <header class="sl-dl__header">
+      <button
+        v-if="store.breadcrumb.length > 0"
+        type="button"
+        class="sl-dl__back"
+        title="返回上一层"
+        aria-label="返回上一层"
+        @click="store.drillUp(store.breadcrumb.length - 1)"
+      >
+        <i class="mdi mdi-arrow-left" aria-hidden="true"></i>
+      </button>
       <h3 class="sl-dl__title">
         <i class="mdi mdi-folder-multiple-outline" aria-hidden="true"></i>
-        顶层目录 / 文件
+        <span class="sl-dl__title-text">{{ headerLabel }}</span>
       </h3>
       <span class="sl-dl__count">{{ sortedItems.length }} 项</span>
     </header>
@@ -150,9 +170,35 @@ function onItemContextMenu(event, item) {
 .sl-dl__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 8px;
   padding: var(--gh-space-3, 12px) var(--gh-space-4, 16px);
   border-bottom: 1px solid var(--gh-border-subtle);
+}
+
+.sl-dl__back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  background: none;
+  border: 1px solid var(--gh-border);
+  border-radius: var(--gh-radius-sm, 4px);
+  color: var(--gh-text-3);
+  cursor: pointer;
+  transition:
+    color var(--gh-duration-fast, 120ms) var(--gh-ease, ease),
+    background-color var(--gh-duration-fast, 120ms) var(--gh-ease, ease);
+}
+
+.sl-dl__back:hover {
+  background-color: var(--gh-bg-2);
+  color: var(--gh-brand);
+  border-color: var(--gh-brand);
+}
+
+.sl-dl__back .mdi {
+  font-size: 14px;
 }
 
 .sl-dl__title {
@@ -160,9 +206,17 @@ function onItemContextMenu(event, item) {
   align-items: center;
   gap: 6px;
   margin: 0;
+  flex: 1;
+  min-width: 0;
   font-size: var(--gh-text-sm, 13px);
   font-weight: var(--gh-weight-semibold, 600);
   color: var(--gh-text-1);
+}
+
+.sl-dl__title-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .sl-dl__title .mdi {
