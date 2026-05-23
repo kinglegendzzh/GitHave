@@ -64,9 +64,9 @@ export function buildNodeContextMenuItems(node, { store, router }) {
       icon: 'mdi-folder-multiple-outline',
       action: () => {
         if (!path) return
-        router
-          ?.push({ name: 'finder', params: { localPath: encodeURIComponent(path) } })
-          .catch(() => {})
+        // Vue Router 会自动编码 params；手动 encodeURIComponent 会造成
+        // 双重编码（/ → %252F），导致 finder 收到错误路径
+        router?.push({ name: 'finder', params: { localPath: path } }).catch(() => {})
       }
     },
     {
@@ -74,9 +74,7 @@ export function buildNodeContextMenuItems(node, { store, router }) {
       icon: 'mdi-code-braces',
       action: () => {
         if (!path) return
-        router
-          ?.push({ name: 'ide', params: { localPath: encodeURIComponent(path) } })
-          .catch(() => {})
+        router?.push({ name: 'ide', params: { localPath: path } }).catch(() => {})
       }
     },
     { divider: true },

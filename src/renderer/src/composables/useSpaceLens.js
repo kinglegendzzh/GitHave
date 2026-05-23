@@ -158,6 +158,10 @@ function createStore() {
       showToast?.('请先选择仓库', 'warning', 2000)
       return
     }
+    if (!repoMeta.id) {
+      showToast?.('当前仓库缺少 ID，无法生成（请刷新仓库列表）', 'error', 3000)
+      return
+    }
     const targetPath = node.path
     const scopeText = node.isDirectory ? '单点目录' : '单点文件'
     const isFile = !node.isDirectory
@@ -179,7 +183,7 @@ function createStore() {
     const wholeCode = isFile ? true : !!aiReferenceMode.value
 
     openAnalysisModal({
-      repoID: repoMeta.id || repoMeta.value,
+      repoID: repoMeta.id,
       targetPath,
       scopeText,
       apiType,
@@ -255,9 +259,13 @@ function createStore() {
     try {
       const resp = await listRepos()
       const list = resp?.data?.list || resp?.data || []
+      // v2.6: 保留 id（v1 用 selectedItem.id 作为 AnalysisReportModal 的
+      // repoID，缺失会导致分析 API 调用失败）
       repos.value = list.map((r) => ({
+        id: r.id ?? r.ID ?? r.repo_id ?? null,
         title: r.name || r.title || r.value,
-        value: r.local_path || r.value || r.path || r.name
+        value: r.local_path || r.value || r.path || r.name,
+        repo_url: r.repo_url || r.url || ''
       }))
     } catch (err) {
       console.warn('[useSpaceLens.loadRepos] failed:', err?.message || err)

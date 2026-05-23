@@ -33,23 +33,14 @@ function close() {
 
 function jumpToFinder() {
   if (!node.value?.path) return
-  router
-    .push({
-      name: 'finder',
-      params: { localPath: encodeURIComponent(node.value.path) }
-    })
-    .catch(() => {})
+  // 不要手动 encodeURIComponent —— Vue Router 会自动编码 params
+  router.push({ name: 'finder', params: { localPath: node.value.path } }).catch(() => {})
   close()
 }
 
 function jumpToIDE() {
   if (!node.value?.path) return
-  router
-    .push({
-      name: 'ide',
-      params: { localPath: encodeURIComponent(node.value.path) }
-    })
-    .catch(() => {})
+  router.push({ name: 'ide', params: { localPath: node.value.path } }).catch(() => {})
   close()
 }
 

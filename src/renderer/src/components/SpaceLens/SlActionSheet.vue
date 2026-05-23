@@ -126,6 +126,10 @@ async function startAnalysis(apiType, scope) {
     store.showToast?.('请先选择仓库', 'warning', 2000)
     return
   }
+  if (!repoMeta.id) {
+    store.showToast?.('当前仓库缺少 ID，无法生成（请刷新仓库列表）', 'error', 3000)
+    return
+  }
   const targetPath = scope === 'current' ? store.currentFocusPath : store.repoPath
   const scopeText = scope === 'current' ? '当前层级' : '整个仓库'
   const isFile = scope === 'current' && store.activeNode && !store.activeNode.isDirectory
@@ -154,7 +158,7 @@ async function startAnalysis(apiType, scope) {
 
   close()
   store.openAnalysisModal({
-    repoID: repoMeta.id || repoMeta.value,
+    repoID: repoMeta.id,
     targetPath,
     scopeText,
     apiType,
