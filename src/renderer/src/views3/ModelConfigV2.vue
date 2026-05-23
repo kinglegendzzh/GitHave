@@ -43,25 +43,11 @@
         </div>
       </div>
     </v-col>
-    <!-- v2 P1: 隐藏底部导航（已被顶部 step bar 替换），保留以防回退 -->
-    <v-bottom-navigation v-model="selectedTab" grow style="display: none">
-      <v-btn value="env">
-        <v-icon>mdi-briefcase</v-icon>
-        <span>基础环境</span>
-      </v-btn>
-      <v-btn value="local">
-        <v-icon>mdi-harddisk</v-icon>
-        <span>本地模型</span>
-      </v-btn>
-      <v-btn value="remote">
-        <v-icon>mdi-cloud</v-icon>
-        <span>云端模型</span>
-      </v-btn>
-      <v-btn value="conf">
-        <v-icon>mdi-code-greater-than-or-equal</v-icon>
-        <span>高级配置</span>
-      </v-btn>
-    </v-bottom-navigation>
+    <!-- v2 P2 fix: 彻底移除 v-bottom-navigation。
+         display:none 不能阻止 Vuetify 的 useLayout 注册占位 — v-main 仍按
+         56px 给 padding-bottom 留空，导致页面最后一截内容被截掉。
+         tab 切换走 mc-v2__step 按钮 click → selectedTab.value = step.id 即可。-->
+
     <div v-if="selectedTab === 'env'">
       <v-container class="bottom-nav-padding">
         <!-- 环境检测模块 -->
@@ -5605,9 +5591,8 @@ onBeforeUnmount(() => {
   padding-bottom: var(--gh-space-16, 64px);
 }
 
-/* v2 P2 fix: 原 v1 模板里每个 tab 顶部 v-container 上有 "bottom-nav-padding" class
-   （留给 v-bottom-navigation 占位）。v2 已移除底部导航 → 这个 padding 不再需要，
-   而且会跟我们的 mc-v2 padding-bottom 叠加把最后一张卡推出视口外。 */
+/* v1 模板里每个 tab 顶部 v-container 带 bottom-nav-padding class（给
+   v-bottom-navigation 占位）。v2 已彻底删除底部导航 → 重置成正常 padding。 */
 .mc-v2 :deep(.bottom-nav-padding) {
   padding-bottom: 16px !important;
 }
