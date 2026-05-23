@@ -20,6 +20,32 @@ async function getFileStats(filePath) {
   }
 }
 
+// 批量 stat：一次 IPC 处理一组路径，大幅减少大仓库扫描的 roundtrip 开销
+// 返回与入参等长的数组，元素形如 { ok, data?, error?: { code, message } }
+async function getFileStatsBatch(paths) {
+  if (!Array.isArray(paths) || paths.length === 0) return []
+  return Promise.all(
+    paths.map(async (p) => {
+      try {
+        const stats = await fs.promises.stat(p)
+        return {
+          ok: true,
+          data: {
+            isDirectory: stats.isDirectory(),
+            isFile: stats.isFile(),
+            size: stats.size
+          }
+        }
+      } catch (error) {
+        return {
+          ok: false,
+          error: { code: error.code || 'ERROR', message: error.message || String(error) }
+        }
+      }
+    })
+  )
+}
+
 // 封装注册监听器函数
 function onInstallProgress(callback) {
   if (installProgressCallbacks.size === 0) {
@@ -162,6 +188,7 @@ const api = {
     promises: fs.promises
   },
   getFileStats: getFileStats,
+  getFileStatsBatch: getFileStatsBatch,
   path: {
     extname: (filePath) => path.extname(filePath),
     basename: (filePath) => path.basename(filePath),

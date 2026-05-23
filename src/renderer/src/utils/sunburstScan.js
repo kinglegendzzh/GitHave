@@ -173,41 +173,67 @@ export async function buildFileTreeAsync(dirPath, parentName = '', d = 0, maxDep
   }
 
   const concurrency = opts.concurrency || 8
+
+  // 性能优化：批量 stat —— 一次 IPC 处理本层全部 entry，
+  // 大仓库可省下 N-1 个 IPC roundtrip。失败时回退到单条 getFileStats。
+  const fullPaths = files.map((f) => path.join(dirPath, f))
+  let batchStats = null
+  if (typeof window.electron.getFileStatsBatch === 'function') {
+    try {
+      batchStats = await window.electron.getFileStatsBatch(fullPaths)
+    } catch {
+      batchStats = null
+    }
+  }
+
   const results = await mapWithConcurrency(
     files,
-    async (file) => {
-      const fullPath = path.join(dirPath, file)
-      try {
-        // 单次 IPC：getFileStats 失败时 throw（ENOENT / EACCES），
-        // 不再额外 fs.access — 节约一半 IPC
-        const statData = await window.electron.getFileStats(fullPath)
-        if (statData.isDirectory) {
-          const subtree = await buildFileTreeAsync(fullPath, name, d + 1, maxDepth, opts)
-          totalSize += subtree.size
-          totalCount += subtree.count
-          return subtree
-        } else if (statData.isFile) {
-          const fileSizeKB = Math.ceil(statData.size / 1024)
-          totalSize += fileSizeKB
-          totalCount += 1
-          return {
-            name: file,
-            size: fileSizeKB,
-            count: 1,
-            group: name,
-            fullPath,
-            isDirectory: false,
-            children: [],
-            incomplete: false
-          }
+    async (file, idx) => {
+      const fullPath = fullPaths[idx]
+      let statData
+      let statErr
+      if (batchStats && batchStats[idx]) {
+        const entry = batchStats[idx]
+        if (entry.ok) statData = entry.data
+        else statErr = entry.error
+      } else {
+        try {
+          statData = await window.electron.getFileStats(fullPath)
+        } catch (err) {
+          statErr = { code: err.code, message: err.message }
         }
-      } catch (err) {
-        if (err.code === 'ENOENT' || err.code === 'EACCES' || err.code === 'EPERM') {
-          opts.onSkip?.(fullPath, `file-${err.code}`)
+      }
+
+      if (statErr) {
+        const code = statErr.code || ''
+        if (code === 'ENOENT' || code === 'EACCES' || code === 'EPERM') {
+          opts.onSkip?.(fullPath, `file-${code}`)
         } else {
-          opts.onSkip?.(fullPath, `error:${err.message || err.code}`)
+          opts.onSkip?.(fullPath, `error:${statErr.message || code}`)
         }
         return null
+      }
+      if (!statData) return null
+
+      if (statData.isDirectory) {
+        const subtree = await buildFileTreeAsync(fullPath, name, d + 1, maxDepth, opts)
+        totalSize += subtree.size
+        totalCount += subtree.count
+        return subtree
+      } else if (statData.isFile) {
+        const fileSizeKB = Math.ceil(statData.size / 1024)
+        totalSize += fileSizeKB
+        totalCount += 1
+        return {
+          name: file,
+          size: fileSizeKB,
+          count: 1,
+          group: name,
+          fullPath,
+          isDirectory: false,
+          children: [],
+          incomplete: false
+        }
       }
       return null
     },
