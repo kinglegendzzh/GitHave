@@ -94,6 +94,13 @@ const emptyConfig = computed(() => {
 // C4: 全局 ESC — 关 sheet / 关 node sheet / drillUp 一层
 function onKeydown(event) {
   if (event.key !== 'Escape') return
+  // v2.5: 分析 modal 打开时 ESC 不影响 breadcrumb（modal 自己 persistent
+  // 由其内部关闭按钮处理）
+  if (store.analysisModal.visible) return
+  if (store.contextMenu) {
+    store.closeContextMenu()
+    return
+  }
   if (store.activeSheet) {
     store.closeSheet()
     return
