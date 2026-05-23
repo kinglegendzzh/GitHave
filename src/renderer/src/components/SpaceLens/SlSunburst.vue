@@ -50,7 +50,14 @@ function buildInstance() {
         const plain = nodeToPlain(node)
         // 单击：目录钻取；叶子（文件）→ 节点 sheet
         if (node.children) {
-          store.drillInto(plain)
+          // 构造完整祖先链（root → ... → 目标，不含 root）
+          // node.ancestors() 返回 [node, parent, ..., root]
+          const chain = node
+            .ancestors()
+            .slice(0, -1) // 去掉 root
+            .reverse() // root 端 → leaf 端
+            .map(nodeToPlain)
+          store.drillInto(plain, chain)
           instance?.focusTo(node)
         } else {
           store.openNodeSheet(plain)

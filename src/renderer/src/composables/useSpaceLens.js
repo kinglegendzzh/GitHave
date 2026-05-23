@@ -234,19 +234,32 @@ function createStore() {
   }
 
   /**
-   * 钻取进节点。C3 SlSunburst.onClick 调用：先 drillInto 改 store，
-   * 再 instance.focusTo(node) 触发 D3 缩放。
+   * 钻取进节点。SlSunburst.onClick 调用。
+   * v2.4: 接受 ancestorChain (祖先链，root → 目标节点，不含 root)，
+   * 重写整个 breadcrumb 而非 push 一项 — 修深度点击时 breadcrumb 缺失
+   * 中间层的 bug。如果只传单个 node，退化为旧 push 行为。
+   *
+   * @param {Object} node 目标节点的扁平表示
+   * @param {Object[]} [ancestorChain] 从根（不含）到目标节点的完整链
    */
-  function drillInto(node) {
+  function drillInto(node, ancestorChain) {
     if (!node) return
-    breadcrumb.value = [
-      ...breadcrumb.value,
-      {
-        name: node.name || node.data?.name || '?',
-        path: node.path || '',
-        depth: breadcrumb.value.length + 1
-      }
-    ]
+    if (Array.isArray(ancestorChain) && ancestorChain.length > 0) {
+      breadcrumb.value = ancestorChain.map((n, i) => ({
+        name: n.name || '?',
+        path: n.path || '',
+        depth: i + 1
+      }))
+    } else {
+      breadcrumb.value = [
+        ...breadcrumb.value,
+        {
+          name: node.name || node.data?.name || '?',
+          path: node.path || '',
+          depth: breadcrumb.value.length + 1
+        }
+      ]
+    }
     activeNode.value = node
   }
 
