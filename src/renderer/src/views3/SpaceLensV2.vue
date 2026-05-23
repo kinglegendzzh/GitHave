@@ -27,6 +27,7 @@ import SlToast from '../components/SpaceLens/SlToast.vue'
 import SlDirectoryList from '../components/SpaceLens/SlDirectoryList.vue'
 import SlContextMenu from '../components/SpaceLens/SlContextMenu.vue'
 import SlEmptyState from '../components/SpaceLens/SlEmptyState.vue'
+import AnalysisReportModal from '../components/ai/AnalysisReportModal.vue'
 
 defineOptions({ name: 'SpaceLensV2' })
 
@@ -36,6 +37,18 @@ const store = useSpaceLens()
 // C8: 仅当用户主动通过 /space-v2 alias 进来时显示 banner（提示这是 v2）；
 // /space 直接进则不显示 banner（已是默认）
 const showAlphaBanner = computed(() => route.name === 'spaceV2')
+
+// v2.5: AnalysisReportModal 的 v-model 桥接到 store.analysisModal.visible
+const analysisModalVisible = computed({
+  get: () => store.analysisModal.visible,
+  set: (v) => {
+    if (v) {
+      store.analysisModal.visible = true
+    } else {
+      store.closeAnalysisModal()
+    }
+  }
+})
 
 // hover 状态（SlSunburst emit → 本组件持有 → SlHoverBubble 消费）
 const hoverState = ref({ visible: false, x: 0, y: 0, node: null })
@@ -148,6 +161,18 @@ onBeforeUnmount(() => {
 
     <!-- 右键菜单 (v2.1 polish) -->
     <SlContextMenu />
+
+    <!-- 分析报告 / 流程图 流式输出 modal (v2.5 polish) -->
+    <AnalysisReportModal
+      v-model="analysisModalVisible"
+      :repo-i-d="store.analysisModal.repoID"
+      :target-path="store.analysisModal.targetPath"
+      :scope-text="store.analysisModal.scopeText"
+      :whole-code="store.analysisModal.wholeCode"
+      :api="store.analysisModal.apiType"
+      :count="store.analysisModal.count"
+      :config="store.analysisModal.config"
+    />
   </div>
 </template>
 

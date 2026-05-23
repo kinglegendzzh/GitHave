@@ -8,15 +8,29 @@
  * SlSunburst + SlDirectoryList 触发右键时调 store.openContextMenu(...)
  */
 import { computed, onMounted, onBeforeUnmount, nextTick, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { useSpaceLens } from '../../composables/useSpaceLens.js'
+import { buildNodeContextMenuItems } from '../../utils/spaceLensContextMenu.js'
 
 defineOptions({ name: 'SlContextMenu' })
 
 const store = useSpaceLens()
+const router = useRouter()
 
 const menuEl = ref(null)
 const pos = computed(() => store.contextMenu?.position || { x: 0, y: 0 })
-const items = computed(() => store.contextMenu?.items || [])
+
+// v2.5: items reactive — 当 indexStatusCache 变化时重新构造，
+// 实现"打开菜单后状态到达自动刷新 title"
+const items = computed(() => {
+  if (!store.contextMenu) return []
+  const node = store.contextMenu.node
+  if (!node) return store.contextMenu.items || []
+  // 读 indexStatusCache (依赖) 触发 reactivity
+  // eslint-disable-next-line no-unused-vars
+  const _bump = store.indexStatusCache?.size
+  return buildNodeContextMenuItems(node, { store, router })
+})
 const visible = computed(() => !!store.contextMenu)
 const adjustedPos = ref({ x: 0, y: 0 })
 

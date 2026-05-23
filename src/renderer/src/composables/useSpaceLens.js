@@ -111,6 +111,48 @@ function createStore() {
     indexStatusCache.value = new Map()
   }
 
+  // —— AnalysisReportModal 状态（v1 同款流式输出弹窗）——
+  // visible / repoID / targetPath / scopeText / apiType / wholeCode / count / config
+  const analysisModal = ref({
+    visible: false,
+    repoID: '',
+    targetPath: '',
+    scopeText: '',
+    apiType: 'deepResearch', // 'deepResearch' | 'flowChart'
+    wholeCode: false,
+    count: 0,
+    config: null
+  })
+
+  function openAnalysisModal(opts) {
+    analysisModal.value = {
+      visible: true,
+      repoID: String(opts.repoID || ''),
+      targetPath: opts.targetPath || '',
+      scopeText: opts.scopeText || '',
+      apiType: opts.apiType || 'deepResearch',
+      wholeCode: opts.wholeCode ?? false,
+      count: opts.count || 0,
+      config: opts.config || null
+    }
+  }
+
+  function closeAnalysisModal() {
+    analysisModal.value = { ...analysisModal.value, visible: false }
+  }
+
+  // —— 当前焦点目录路径（用于 scope='current'）——
+  // 返回 breadcrumb 末项的 path，没有时回 repoPath
+  const currentFocusPath = computed(() => {
+    const tail = breadcrumb.value[breadcrumb.value.length - 1]
+    return tail?.path || repoPath.value
+  })
+
+  // —— Repo 元数据（id 来源于 repos 列表）——
+  function findRepoMeta() {
+    return repos.value.find((r) => r.value === repoPath.value) || null
+  }
+
   // —— 右键上下文菜单（v2.1 polish） ——
   const contextMenu = ref(null) // { position:{x,y}, node, items } | null
 
@@ -467,6 +509,13 @@ function createStore() {
     indexStatusCache,
     loadIndexStatus,
     clearIndexStatusCache,
+    // AnalysisReportModal
+    analysisModal,
+    openAnalysisModal,
+    closeAnalysisModal,
+    // helper
+    currentFocusPath,
+    findRepoMeta,
     // 视觉偏好
     palette,
     colorMode,

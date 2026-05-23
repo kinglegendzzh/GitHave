@@ -17,9 +17,50 @@ export function buildNodeContextMenuItems(node, { store, router }) {
 
   const path = node.path || node.fullPath || ''
 
+  // 索引状态项（v1 同款动态 title）
+  const status = store?.indexStatusCache?.get?.(path)
+  let indexTitle = '检查索引状态'
+  let indexIcon = 'mdi-database-search'
+  let indexTone = ''
+  if (status?.loading) {
+    indexTitle = '检查索引状态 (检查中…)'
+    indexIcon = 'mdi-loading mdi-spin'
+  } else if (status?._fetched) {
+    if (status.hasIndex) {
+      indexTitle = `已索引 · ${status.totalFunctions} 函数 / ${status.totalFiles} 文件`
+      indexIcon = 'mdi-database-check'
+    } else {
+      indexTitle = '未索引 (点击检查)'
+      indexIcon = 'mdi-database-remove-outline'
+      indexTone = 'warning'
+    }
+  }
+
   const items = [
     {
-      title: '从代码视窗查看',
+      title: indexTitle,
+      icon: indexIcon,
+      tone: indexTone,
+      action: async () => {
+        // 强制刷新索引状态 + toast 反馈
+        if (!path) return
+        store.indexStatusCache.delete(path)
+        store.indexStatusCache = new Map(store.indexStatusCache)
+        const s = await store.loadIndexStatus(path)
+        if (s?.hasIndex) {
+          store.showToast?.(
+            `已索引 · ${s.totalFunctions} 函数 / ${s.totalFiles} 文件`,
+            'success',
+            2500
+          )
+        } else {
+          store.showToast?.('当前路径未索引', 'warning', 2500)
+        }
+      }
+    },
+    { divider: true },
+    {
+      title: '从代码视窗打开',
       icon: 'mdi-folder-multiple-outline',
       action: () => {
         if (!path) return
