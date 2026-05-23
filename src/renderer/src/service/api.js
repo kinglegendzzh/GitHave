@@ -1,6 +1,7 @@
 // api.js
 import axios from 'axios'
 import { readBearerOrEmpty } from '../utils/authHeader'
+import { mergeAuthFields, AUTH_FIELD_WHITELIST } from '../utils/configAuthMerge'
 
 // 创建一个 axios 实例
 const instance = axios.create({
@@ -124,9 +125,26 @@ export function getConfig() {
   return instance.get('/config')
 }
 
-// 更新配置（PUT /config）
-export function updateConfig(data) {
-  return instance.put('/config', data)
+/**
+ * spec-005 T22：PUT 前从 server 回填鉴权字段，避免 caller 漏字段把
+ * 后端已写入的 api_token 等抹平。基于白名单 AUTH_FIELD_WHITELIST，
+ * 仅 4 个字段参与回填。
+ */
+async function mergeAuthFieldsBeforePut(localData, fetcher) {
+  try {
+    const resp = await fetcher()
+    const serverData = resp?.data || {}
+    return mergeAuthFields(localData, serverData)
+  } catch {
+    // server GET 失败时退化为透传，避免阻塞写
+    return localData
+  }
+}
+
+// 更新配置（PUT /config）—— D3：自动回填鉴权字段
+export async function updateConfig(data) {
+  const merged = await mergeAuthFieldsBeforePut(data, getConfig)
+  return instance.put('/config', merged)
 }
 
 /**
@@ -331,9 +349,14 @@ export function getFmConfig() {
   return fm_config.get('/config')
 }
 
-export function updateFmConfig(data) {
-  return fm_config.put('/config', data)
+// 更新 fm 配置（PUT /config）—— D3：自动回填鉴权字段
+export async function updateFmConfig(data) {
+  const merged = await mergeAuthFieldsBeforePut(data, getFmConfig)
+  return fm_config.put('/config', merged)
 }
+
+// 暴露白名单常量，方便 UI 层做调试展示（不要在 production console.log token）
+export { AUTH_FIELD_WHITELIST }
 
 /* -------------------------- AI服务 -------------------------- */
 
