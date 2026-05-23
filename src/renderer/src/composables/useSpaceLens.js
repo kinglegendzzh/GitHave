@@ -12,6 +12,7 @@
  */
 import { ref, reactive, computed } from 'vue'
 import { listRepos } from '../service/api'
+import { buildFileTreeAsync, analyzeFileTypes, computeScanDepth } from '../utils/sunburstScan.js'
 
 // ── 模块级单例 ──────────────────────────────────────────────────────────
 let _instance = null
@@ -66,28 +67,95 @@ function createStore() {
     }
   }
 
+  // C2: scan 取消标记（buildFileTreeAsync 不支持 AbortSignal，
+  // 这里用变量软取消——下次 onEnter 检查到 abort 直接 throw）
+  let _scanAbort = false
+
   /**
-   * 触发深度扫描。C2 阶段才把 buildFileTreeAsync 真实接上；
-   * C1 占位仅打 console.warn 不真执行。
+   * 触发深度扫描。C2 ship。
+   * 通过 utils/sunburstScan 复用 v1 buildFileTreeAsync 算法。
    *
-   * @param {Object} _opts C2 ship 时定义结构（depth / strict 等）
+   * @param {Object} [opts]
+   * @param {boolean} [opts.fullScan]
    */
-  // eslint-disable-next-line no-unused-vars
-  async function triggerScan(_opts) {
+  async function triggerScan(opts = {}) {
     if (!repoPath.value || isScanning.value) return
-    console.warn('[useSpaceLens.triggerScan] TODO C2: integrate buildFileTreeAsync')
+    if (typeof window === 'undefined' || !window.electron) {
+      console.warn('[triggerScan] window.electron 不可用，跳过扫描')
+      return
+    }
+
     isScanning.value = true
-    progress.value = { percent: 0, message: '准备扫描...', scanned: 0, total: 0 }
-    // C2 ship 时替换为真实实现
-    isScanning.value = false
-    progress.value = null
+    _scanAbort = false
+
+    // 规范化路径（v1 同款）
+    try {
+      repoPath.value = window.electron.normalize(repoPath.value)
+    } catch {
+      /* normalize 失败保留原值 */
+    }
+
+    const useFullScan = typeof opts.fullScan === 'boolean' ? opts.fullScan : fullScan.value
+    const depth = computeScanDepth(repoPath.value, useFullScan)
+    scanDepth.value = depth
+
+    progress.value = {
+      percent: 0,
+      message: useFullScan ? `全量扫描（深度 ${depth}）...` : `扫描中（深度 ${depth}）...`,
+      scanned: 0,
+      total: 0
+    }
+
+    try {
+      let scanned = 0
+      const tree = await buildFileTreeAsync(repoPath.value, '', 0, depth, {
+        onEnter: (p) => {
+          if (_scanAbort) throw new Error('scan aborted')
+          scanned += 1
+          // 每 10 个目录刷新一次 progress，避免过度重渲染
+          if (scanned % 10 === 0) {
+            progress.value = {
+              percent: Math.min(99, scanned),
+              message: `扫描中...${p.slice(-40)}`,
+              scanned,
+              total: 0
+            }
+          }
+        }
+      })
+
+      if (_scanAbort) return
+
+      fileTreeRaw.value = tree
+      lensData.value = tree // C3 后 SlSunburst 直接读它渲染
+      fileTypeStats.value = analyzeFileTypes(tree)
+
+      progress.value = {
+        percent: 100,
+        message: '扫描完成',
+        scanned,
+        total: scanned
+      }
+      // 短暂保留完成态，再清空
+      setTimeout(() => {
+        if (!isScanning.value) progress.value = null
+      }, 800)
+    } catch (err) {
+      if (err.message === 'scan aborted') {
+        console.info('[triggerScan] 用户取消扫描')
+      } else {
+        console.error('[triggerScan] 扫描失败:', err)
+      }
+      progress.value = null
+    } finally {
+      isScanning.value = false
+    }
   }
 
   function cancelScan() {
     if (!isScanning.value) return
-    console.warn('[useSpaceLens.cancelScan] TODO C2: signal abort')
-    isScanning.value = false
-    progress.value = null
+    _scanAbort = true
+    progress.value = { percent: 0, message: '正在取消...', scanned: 0, total: 0 }
   }
 
   /**

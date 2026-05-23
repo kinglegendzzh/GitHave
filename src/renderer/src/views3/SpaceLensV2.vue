@@ -2,15 +2,15 @@
 /**
  * SpaceLensV2 — 空间透镜 v2（spec-002 v2 strategy）
  *
- * C1 ship：仅空骨架 + dev preview 占位卡 + useSpaceLens composable 单例消费验证。
- * 后续 cut（C2-C7）逐步装上 SlToolbar / SlSunburst / sheet 系统。
- * C8 cutover 后此文件升为 /space 默认。
+ * C2 ship：装上 SlToolbar，扫描 IPC 接通，loading 进度可见。
+ * 主舞台仍是 SlEmptyState 占位（C3 才上旭日图）。
  *
  * 状态来源：唯一从 useSpaceLens() 读写。**禁止**在本文件持有业务 ref。
  */
-import { onMounted } from 'vue'
+import { onMounted, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useSpaceLens } from '../composables/useSpaceLens.js'
+import SlToolbar from '../components/SpaceLens/SlToolbar.vue'
 import SlEmptyState from '../components/SpaceLens/SlEmptyState.vue'
 
 defineOptions({ name: 'SpaceLensV2' })
@@ -18,11 +18,39 @@ defineOptions({ name: 'SpaceLensV2' })
 const route = useRoute()
 const store = useSpaceLens()
 
+// 占位卡变体：未扫描 / 扫描中 / 扫描完成（无图，C3 接旭日图）
+const stagePlaceholder = computed(() => {
+  if (store.isScanning) {
+    return {
+      title: '正在扫描',
+      hint: store.progress?.message || '请稍候…',
+      icon: 'mdi-radar'
+    }
+  }
+  if (store.lensData) {
+    return {
+      title: '扫描已完成',
+      hint: '🚧 旭日图将在 C3 上线 — 当前数据已就绪',
+      icon: 'mdi-chart-donut-variant'
+    }
+  }
+  if (store.repoPath) {
+    return {
+      title: '点击「深度扫描」开始',
+      hint: '选定仓库已就位，点工具栏的「深度扫描」按钮开始扫描',
+      icon: 'mdi-cursor-default-click-outline'
+    }
+  }
+  return {
+    title: '先选一个仓库',
+    hint: '从顶部下拉选仓库；扫描完成后此处将出现旭日图（C3）',
+    icon: 'mdi-folder-search-outline'
+  }
+})
+
 onMounted(async () => {
-  // C1：仅验证 composable 可消费 + 仓库列表能加载（loadRepos 已是真实实现）
   await store.loadRepos()
 
-  // 如果路由参数带了 localPath，预填到 repoPath（C2 才接 triggerScan）
   const lp = route.params.localPath
   if (lp && typeof lp === 'string') {
     store.repoPath = lp
@@ -38,34 +66,16 @@ onMounted(async () => {
         <span class="sl-v2-page__title">SpaceLens</span>
         <span class="sl-v2-page__badge">V2 Dev Preview</span>
       </div>
-      <div class="sl-v2-page__hint">
-        C1 阶段：路由 + 骨架就位 · 后续 cut 将上线工具条 / 旭日图 / sheet
-      </div>
     </header>
 
+    <SlToolbar />
+
     <main class="sl-v2-page__main">
-      <SlEmptyState variant="dev-preview" icon="mdi-flask-outline">
-        <template #default>
-          <div class="sl-v2-page__diag">
-            <div class="sl-v2-page__diag-row">
-              <span class="sl-v2-page__diag-label">composable</span>
-              <span class="sl-v2-page__diag-value">useSpaceLens() OK</span>
-            </div>
-            <div class="sl-v2-page__diag-row">
-              <span class="sl-v2-page__diag-label">repos loaded</span>
-              <span class="sl-v2-page__diag-value">{{ store.repos.length }}</span>
-            </div>
-            <div class="sl-v2-page__diag-row">
-              <span class="sl-v2-page__diag-label">route.localPath</span>
-              <span class="sl-v2-page__diag-value">{{ route.params.localPath || '(none)' }}</span>
-            </div>
-            <div class="sl-v2-page__diag-row">
-              <span class="sl-v2-page__diag-label">repoPath in store</span>
-              <span class="sl-v2-page__diag-value">{{ store.repoPath || '(empty)' }}</span>
-            </div>
-          </div>
-        </template>
-      </SlEmptyState>
+      <SlEmptyState
+        :title="stagePlaceholder.title"
+        :hint="stagePlaceholder.hint"
+        :icon="stagePlaceholder.icon"
+      />
     </main>
   </div>
 </template>
