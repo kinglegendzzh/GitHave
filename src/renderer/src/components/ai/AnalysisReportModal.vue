@@ -1,7 +1,7 @@
 <template>
   <v-dialog v-model="visible" max-height="90vh" persistent scrollable>
     <div
-      class="bg-white bg-opacity-90 rounded-2xl shadow-lg flex flex-col"
+      class="analysis-modal__shell rounded-2xl shadow-lg flex flex-col"
       :style="dialogStyle"
     >
       <!-- Header -->
@@ -840,6 +840,35 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+/* === Analysis modal shell — dark-mode aware === */
+.analysis-modal__shell {
+  background-color: var(--gh-bg-0, #ffffff);
+  color: var(--gh-text-1, #1f2328);
+  border: 1px solid var(--gh-border-subtle, transparent);
+}
+
+/* Header & status bar bottom borders (override tailwind's hardcoded gray-200) */
+.analysis-modal__shell :deep(.border-b) {
+  border-bottom-color: var(--gh-border-subtle) !important;
+}
+
+/* Title color */
+.analysis-modal__shell :deep(h3) {
+  color: var(--gh-text-1);
+}
+
+/* Status text in waiting / processing / error states should adapt */
+.analysis-modal__shell :deep(.text-gray-500),
+.analysis-modal__shell :deep(.text-gray-600),
+.analysis-modal__shell :deep(.text-grey-lighten-1) {
+  color: var(--gh-text-3) !important;
+}
+
+/* Close button icon */
+.analysis-modal__shell :deep(.text-gray-500.hover\:text-gray-800:hover) {
+  color: var(--gh-text-1) !important;
+}
+
 .mermaid-draggable {
   user-select: none;
   -webkit-user-select: none;

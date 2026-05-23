@@ -228,9 +228,87 @@
 
 
 /* === DARK THEME ===
- * Applied via Vuetify's .v-theme--dark class or data attribute.
- * Overrides surface, border, and text tokens.
+ * Applied via Vuetify's .v-theme--dark class, [data-theme="dark"], OR OS-level
+ * prefers-color-scheme: dark. The @media block below mirrors the same overrides
+ * at :root so that teleported elements (context menus, drawers, modals rendered
+ * outside the Vuetify app tree) still inherit dark tokens via CSS cascade.
  */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --gh-bg-0: oklch(12% 0.008 250);
+    --gh-bg-1: oklch(16% 0.01 250);
+    --gh-bg-2: oklch(20% 0.012 250);
+    --gh-bg-3: oklch(24% 0.015 250);
+
+    --gh-border: oklch(28% 0.01 250);
+    --gh-border-subtle: oklch(22% 0.008 250);
+    --gh-border-strong: oklch(38% 0.012 250);
+
+    --gh-text-1: oklch(93% 0.005 250);
+    --gh-text-2: oklch(75% 0.008 250);
+    --gh-text-3: oklch(58% 0.005 250);
+    --gh-text-4: oklch(42% 0.005 250);
+
+    --gh-brand-subtle: oklch(22% 0.04 250);
+    --gh-brand-muted: oklch(28% 0.06 250);
+
+    --gh-success-subtle: oklch(18% 0.04 150);
+    --gh-warning-subtle: oklch(20% 0.04 80);
+    --gh-error-subtle: oklch(18% 0.04 25);
+    --gh-info-subtle: oklch(18% 0.03 250);
+
+    --gh-overlay: oklch(0% 0 0 / 0.6);
+
+    --gh-shadow-sm: 0 1px 2px oklch(0% 0 0 / 0.2);
+    --gh-shadow-md: 0 2px 8px oklch(0% 0 0 / 0.25),
+                    0 1px 3px oklch(0% 0 0 / 0.15);
+    --gh-shadow-lg: 0 8px 24px oklch(0% 0 0 / 0.3),
+                    0 2px 8px oklch(0% 0 0 / 0.2);
+    --gh-shadow-xl: 0 16px 48px oklch(0% 0 0 / 0.4),
+                    0 4px 12px oklch(0% 0 0 / 0.2);
+
+    --gh-graph-bg: var(--gh-bg-1);
+    --gh-graph-edge: oklch(45% 0.015 250 / 0.5);
+    --gh-graph-edge-strong: oklch(60% 0.025 250 / 0.85);
+
+    --gh-graph-node-1: oklch(82% 0.08 250);
+    --gh-graph-node-2: oklch(72% 0.11 250);
+    --gh-graph-node-3: oklch(62% 0.14 250);
+    --gh-graph-node-4: oklch(52% 0.16 250);
+    --gh-graph-node-5: oklch(42% 0.14 250);
+    --gh-graph-node-6: oklch(34% 0.10 250);
+
+    --gh-graph-selected: oklch(72% 0.20 250);
+    --gh-graph-hover-ring: oklch(72% 0.20 250 / 0.4);
+
+    --gh-md-leading: 1.75;
+    --gh-md-code-bg: oklch(20% 0.01 250);
+    --gh-md-code-text: oklch(85% 0.005 250);
+    --gh-md-code-block-bg: oklch(14% 0.008 250);
+    --gh-md-code-border: oklch(28% 0.012 250);
+    --gh-md-blockquote-bg: oklch(20% 0.04 250);
+    --gh-md-blockquote-border: oklch(50% 0.12 250);
+    --gh-md-table-header-bg: oklch(22% 0.01 250);
+    --gh-md-table-zebra-bg: oklch(16% 0.01 250);
+    --gh-md-link: oklch(72% 0.18 250);
+
+    --gh-ide-panel-bg: oklch(16% 0.01 250);
+    --gh-ide-panel-border: oklch(22% 0.008 250);
+    --gh-ide-fn-bg: oklch(12% 0.008 250);
+    --gh-ide-fn-bg-hover: oklch(20% 0.012 250);
+    --gh-ide-fn-bg-active: oklch(24% 0.015 250);
+    --gh-ide-fn-border: oklch(28% 0.01 250);
+    --gh-ide-fn-border-hover: oklch(38% 0.012 250);
+    --gh-ide-tooltip-bg: oklch(16% 0.01 250);
+    --gh-ide-tooltip-border: oklch(28% 0.01 250);
+    --gh-ide-ctx-bg: oklch(16% 0.01 250);
+    --gh-ide-ctx-hover: oklch(20% 0.012 250);
+    --gh-ide-ctx-border: oklch(22% 0.008 250);
+  }
+}
+
+/* Vuetify / manual class overrides — same tokens, take precedence when
+ * the user explicitly toggles theme rather than relying on OS setting. */
 .v-theme--dark,
 [data-theme="dark"] {
   --gh-bg-0: oklch(12% 0.008 250);

@@ -66,7 +66,7 @@ function onClick(item) {
   flex-wrap: wrap;
   gap: 2px;
   padding: var(--gh-space-2, 8px) var(--gh-space-4, 16px);
-  background-color: rgba(255, 255, 255, 0.8);
+  background-color: color-mix(in oklch, var(--gh-bg-0) 80%, transparent);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   border: 1px solid var(--gh-border-subtle);

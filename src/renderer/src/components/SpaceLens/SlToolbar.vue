@@ -249,7 +249,7 @@ function openFinder() {
         <span class="sl-toolbar__toggle-label">全量扫描</span>
       </label>
 
-      <!-- 主操作：未扫描时"深度扫描"；已扫描时显示 icon 按钮即可（用户无需重读文案） -->
+      <!-- 主操作：扫描按钮文案保持原样不切 loading，扫描进度通过下方进度条体现 -->
       <button
         v-if="!store.lensData"
         type="button"
@@ -258,7 +258,7 @@ function openFinder() {
         @click="onScan"
       >
         <i class="mdi mdi-line-scan" aria-hidden="true"></i>
-        <span>{{ store.isScanning ? '扫描中…' : '深度扫描' }}</span>
+        <span>深度扫描</span>
       </button>
 
       <!-- 扫描完成后切换为 icon 按钮（强调 "再来一次" 的轻动作） -->

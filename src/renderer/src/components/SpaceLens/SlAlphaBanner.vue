@@ -178,7 +178,7 @@ function sendFeedback() {
 .sl-banner__action:hover {
   color: var(--gh-text-1);
   border-color: var(--gh-border-strong);
-  background-color: rgba(255, 255, 255, 0.4);
+  background-color: var(--gh-bg-2);
 }
 
 .sl-banner__action--exit {
