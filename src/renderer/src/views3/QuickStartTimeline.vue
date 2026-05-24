@@ -27,29 +27,176 @@
             <img :src="logoSrc" alt="GitHave" class="qs-logo-img" />
           </div>
 
-          <h1 class="qs-hero-title gh-reveal" style="transform: translateZ(80px)">AI代码仓库助理</h1>
+          <h1 class="qs-hero-title gh-reveal" style="transform: translateZ(80px)">
+            把任何 Git 仓库扔进来<br />
+            <span class="qs-hero-title-em">立马看懂它的全貌</span>
+          </h1>
 
-          <p class="qs-hero-tagline gh-reveal" style="transform: translateZ(50px)">
-            深度理解代码 <span class="qs-dot">·</span>
-            智能搜索 <span class="qs-dot">·</span>
-            文档生成
-          </p>
+          <ul class="qs-hero-bullets gh-reveal" style="transform: translateZ(50px)">
+            <li><v-icon size="14">mdi-telescope</v-icon><span>可视化结构</span></li>
+            <li><v-icon size="14">mdi-book-search</v-icon><span>自然语言搜代码</span></li>
+            <li><v-icon size="14">mdi-file-document-outline</v-icon><span>AI 写架构报告</span></li>
+          </ul>
 
           <div class="qs-hero-actions gh-reveal" style="transform: translateZ(100px)">
-            <button class="qs-btn qs-btn-primary" @click="jumpToRoute('/repo')">
-              <span>开始使用</span>
-              <v-icon size="16">mdi-arrow-right</v-icon>
-            </button>
-            <button class="qs-btn qs-btn-secondary" @click="jumpToRoute('/model')">
-              <v-icon size="16">mdi-brain</v-icon>
-              <span>配置模型</span>
+            <button class="qs-btn qs-btn-primary" @click="scrollToHub">
+              <span>一键开始 · 把仓库扔进来</span>
+              <v-icon size="16">mdi-arrow-down</v-icon>
             </button>
           </div>
 
           <button class="qs-scroll-hint gh-reveal" @click="scrollToSteps">
-            <span>了解更多</span>
+            <span>四步教学（可选）</span>
             <v-icon size="14">mdi-chevron-down</v-icon>
           </button>
+        </div>
+      </section>
+
+      <!-- ── Hub: 单一动作中心（环境合约 + 入料口 + 速度档位） ── -->
+      <section class="qs-hub" id="hub-section">
+        <div class="qs-section-inner">
+          <!-- ① 环境合约层：透明告知前置条件 -->
+          <div class="qs-env-bar gh-reveal">
+            <span
+              class="qs-env-chip"
+              :class="envClassFor(envStatus.app)"
+              :title="envHintFor('app')"
+            >
+              <v-icon size="12">{{ envIconFor(envStatus.app) }}</v-icon>
+              核心服务
+            </span>
+            <span
+              class="qs-env-chip"
+              :class="envClassFor(envStatus.fm)"
+              :title="envHintFor('fm')"
+            >
+              <v-icon size="12">{{ envIconFor(envStatus.fm) }}</v-icon>
+              索引服务
+            </span>
+            <span
+              class="qs-env-chip"
+              :class="envClassFor(envStatus.git)"
+              :title="envHintFor('git')"
+            >
+              <v-icon size="12">{{ envIconFor(envStatus.git) }}</v-icon>
+              Git
+            </span>
+            <span
+              class="qs-env-chip qs-env-chip--ai"
+              :title="aiReady ? 'AI 已就绪' : '未配置 AI，首次使用时会引导启用 GitHave AI（赠 1 万 tokens）'"
+              @click="jumpToRoute('/model')"
+            >
+              <v-icon size="12">{{ aiReady ? 'mdi-check-circle' : 'mdi-brain' }}</v-icon>
+              {{ aiReady ? 'AI 已就绪' : 'AI 待启用' }}
+            </span>
+            <span class="qs-env-spacer"></span>
+            <button v-if="hasEnvIssue" class="qs-env-fix" @click="jumpToRoute('/onboarding')">
+              <v-icon size="12">mdi-wrench</v-icon>
+              一键修复
+            </button>
+          </div>
+
+          <!-- ② 入料口：dropzone + URL 输入 + 选文件夹 + 剪贴板嗅探 -->
+          <div
+            class="qs-dropzone gh-reveal"
+            :class="{ 'qs-dropzone--hover': isDragging, 'qs-dropzone--ready': hasInput }"
+            @dragenter.prevent="isDragging = true"
+            @dragover.prevent="isDragging = true"
+            @dragleave.prevent="isDragging = false"
+            @drop.prevent="onDropFolder"
+          >
+            <div class="qs-dropzone-icon">
+              <v-icon size="44">{{
+                hasInput ? 'mdi-check-circle' : 'mdi-folder-arrow-down-outline'
+              }}</v-icon>
+            </div>
+
+            <div class="qs-dropzone-main">
+              <div v-if="!hasInput" class="qs-dropzone-prompt">
+                <strong>把仓库扔到这里</strong>
+                <span>拖入本地文件夹 / 粘贴 GitHub URL / 点击右侧按钮选择</span>
+              </div>
+              <div v-else class="qs-dropzone-summary">
+                <strong>已识别：{{ inputDisplay }}</strong>
+                <button class="qs-dropzone-reset" @click.stop="resetInput">
+                  <v-icon size="12">mdi-close</v-icon>更换
+                </button>
+              </div>
+
+              <div class="qs-dropzone-inputs">
+                <input
+                  v-model="urlInput"
+                  type="text"
+                  class="qs-dropzone-url"
+                  placeholder="粘贴 https://github.com/... 或 git@github.com:..."
+                  spellcheck="false"
+                  @paste="onUrlPaste"
+                  @input="onUrlInput"
+                />
+                <button class="qs-dropzone-btn" @click="pickLocalFolder">
+                  <v-icon size="14">mdi-folder-open</v-icon>
+                  选择本地文件夹
+                </button>
+              </div>
+            </div>
+
+            <transition name="qs-fade">
+              <div v-if="clipboardHint && !hasInput" class="qs-clipboard-hint">
+                <v-icon size="14">mdi-clipboard-text-outline</v-icon>
+                <span>检测到剪贴板：{{ clipboardHint }}</span>
+                <button class="qs-clipboard-use" @click="useClipboardHint">使用 →</button>
+              </div>
+            </transition>
+          </div>
+
+          <!-- ③ 速度档位 -->
+          <div class="qs-modes gh-reveal">
+            <h3 class="qs-modes-title">今天怎么读这个仓库？</h3>
+            <div class="qs-modes-grid">
+              <label
+                v-for="mode in indexModes"
+                :key="mode.key"
+                class="qs-mode-card"
+                :class="{
+                  'qs-mode-card--active': selectedMode === mode.key,
+                  'qs-mode-card--disabled': mode.disabled
+                }"
+              >
+                <input
+                  type="radio"
+                  :value="mode.key"
+                  v-model="selectedMode"
+                  :disabled="mode.disabled"
+                />
+                <div class="qs-mode-head">
+                  <v-icon
+                    size="20"
+                    :color="selectedMode === mode.key ? 'primary' : undefined"
+                  >{{ mode.icon }}</v-icon>
+                  <span class="qs-mode-name">{{ mode.title }}</span>
+                  <span class="qs-mode-time">{{ mode.eta }}</span>
+                </div>
+                <p class="qs-mode-desc">{{ mode.hint }}</p>
+                <span v-if="mode.tag" class="qs-mode-tag">{{ mode.tag }}</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- ④ 收口 CTA -->
+          <div class="qs-hub-cta gh-reveal">
+            <button
+              class="qs-btn qs-btn-primary qs-btn-jumbo"
+              :disabled="!canStart"
+              @click="startNow"
+            >
+              <v-icon size="18">mdi-rocket-launch</v-icon>
+              <span>{{ ctaLabel }}</span>
+              <v-icon size="16">mdi-arrow-right</v-icon>
+            </button>
+            <button class="qs-hub-cta-demo" @click="useDemoRepo">
+              想看产品长什么样？用示例仓库试试 →
+            </button>
+          </div>
         </div>
       </section>
 
@@ -252,6 +399,7 @@ import { prepare, layout } from '@chenglou/pretext'
 import dynamicLoadingSvg from '../assets/load.svg'
 import titleSrc from '../assets/title.svg'
 import titleNSrc from '../assets/title-night.svg'
+import { appHealthCheck, fmHealthCheck } from '../service/api'
 
 const router = useRouter()
 const theme = useTheme()
@@ -260,6 +408,238 @@ const activeStep = ref(0)
 const heroRef = ref(null)
 const matrixCanvas = ref(null)
 let matrixInstance = null
+
+// ── Hub: 动作中心 state ─────────────────────────────
+// 环境合约（'ok' | 'warn' | 'error' | 'unknown'）
+const envStatus = ref({
+  app: 'unknown',
+  fm: 'unknown',
+  git: 'unknown'
+})
+const aiReady = ref(false) // 是否已配置 AI 模型
+const hasEnvIssue = computed(() =>
+  Object.values(envStatus.value).some((s) => s === 'error' || s === 'warn')
+)
+
+// 入料口
+const isDragging = ref(false)
+const urlInput = ref('')
+const localPath = ref('')
+const clipboardHint = ref('')
+
+const GIT_URL_RE = /^(https?:\/\/|git@)[^\s]+(\.git)?$/i
+const isGitUrl = (s) => GIT_URL_RE.test(String(s || '').trim())
+
+const hasInput = computed(() => !!(localPath.value || (urlInput.value && isGitUrl(urlInput.value))))
+const inputDisplay = computed(() => {
+  if (localPath.value) return `本地：${localPath.value}`
+  if (urlInput.value) return `URL：${urlInput.value}`
+  return ''
+})
+
+// 速度档位
+const selectedMode = ref('quick') // quick | community | full
+const indexModes = computed(() => [
+  {
+    key: 'quick',
+    title: '🚀 快速浏览',
+    eta: '~ 10 秒',
+    hint: '不索引，立刻看到目录结构与体量。适合临时浏览、第一次接触一个仓库。',
+    icon: 'mdi-flash',
+    disabled: false
+  },
+  {
+    key: 'community',
+    title: '🌐 用社区索引',
+    eta: '~ 15 秒',
+    hint: '从 GitHave 门户下载已有的索引，秒级获得 AI 能力。',
+    icon: 'mdi-cloud-download-outline',
+    tag: communityIndexAvailable.value ? '门户已收录' : '此仓库暂未收录',
+    disabled: !communityIndexAvailable.value
+  },
+  {
+    key: 'full',
+    title: '🧠 全量 AI 索引',
+    eta: '~ 3-8 分钟',
+    hint: '深度搜索、跨函数调用图、AI 报告等高阶功能必选；后台跑，可继续浏览。',
+    icon: 'mdi-brain',
+    disabled: false
+  }
+])
+
+// 社区索引可用性（先做静态：URL 形态时 = true，本地路径无法预判 = false）
+// 后续真正接入 GitHave 门户查询接口
+const communityIndexAvailable = computed(() => {
+  if (urlInput.value && isGitUrl(urlInput.value)) return true
+  return false
+})
+
+const canStart = computed(() => hasInput.value)
+const ctaLabel = computed(() => {
+  if (!hasInput.value) return '先选一个仓库'
+  const eta = indexModes.value.find((m) => m.key === selectedMode.value)?.eta || ''
+  if (selectedMode.value === 'full') return `开始索引并通知我（${eta}）`
+  if (selectedMode.value === 'community') return `从社区下载并进入（${eta}）`
+  return `一键开始 · ${eta} 后看到结构`
+})
+
+function envClassFor(state) {
+  return {
+    'qs-env-chip--ok': state === 'ok',
+    'qs-env-chip--warn': state === 'warn',
+    'qs-env-chip--error': state === 'error',
+    'qs-env-chip--pending': state === 'unknown'
+  }
+}
+function envIconFor(state) {
+  if (state === 'ok') return 'mdi-check-circle'
+  if (state === 'warn') return 'mdi-alert-circle-outline'
+  if (state === 'error') return 'mdi-close-circle'
+  return 'mdi-progress-clock'
+}
+function envHintFor(key) {
+  const map = {
+    app: '核心服务（app）：负责 Git/AI 协议、扫描调度等',
+    fm: '索引服务（fm_http）：负责函数级索引与代码 RAG',
+    git: 'Git 命令行：clone / 提交分析需要'
+  }
+  return map[key] || ''
+}
+
+async function refreshEnvStatus() {
+  // axios interceptor 可能把 response 解包成裸 data，所以只用「Promise resolve / reject」判定
+  const [appResp, fmResp] = await Promise.allSettled([appHealthCheck(), fmHealthCheck()])
+  envStatus.value.app = appResp.status === 'fulfilled' ? 'ok' : 'warn'
+  envStatus.value.fm = fmResp.status === 'fulfilled' ? 'ok' : 'warn'
+  // Git 检测：保守乐观（v2 后续接主进程 git --version 真实检测）
+  envStatus.value.git = 'ok'
+  // AI 检测：先用 localStorage 标志位（真实接入待后续）
+  try {
+    aiReady.value = !!localStorage.getItem('githave_model_ready')
+  } catch {
+    aiReady.value = false
+  }
+}
+
+// 拖拽：取 e.dataTransfer.files 第一个 entry 的路径（Electron 暴露 .path）
+function onDropFolder(e) {
+  isDragging.value = false
+  const files = e?.dataTransfer?.files
+  if (!files || !files.length) return
+  const f = files[0]
+  // Electron 给 File 注入了 path 属性
+  const p = f?.path || ''
+  if (!p) return
+  localPath.value = p
+  urlInput.value = ''
+}
+
+async function pickLocalFolder() {
+  if (!window.electron?.openDirectory) return
+  try {
+    const result = await window.electron.openDirectory({
+      title: '选择本地 Git 仓库',
+      properties: ['openDirectory']
+    })
+    // result 可能是 string 或 { filePaths: [...] } 或 undefined
+    const picked = Array.isArray(result?.filePaths)
+      ? result.filePaths[0]
+      : typeof result === 'string'
+        ? result
+        : ''
+    if (picked) {
+      localPath.value = picked
+      urlInput.value = ''
+    }
+  } catch (err) {
+    console.warn('[QuickStart] 选择文件夹失败:', err)
+  }
+}
+
+function onUrlPaste(e) {
+  // 粘贴时清掉 localPath 以避免歧义
+  const text = e?.clipboardData?.getData('text') || ''
+  if (isGitUrl(text)) {
+    localPath.value = ''
+  }
+}
+function onUrlInput() {
+  if (urlInput.value) localPath.value = ''
+}
+function resetInput() {
+  localPath.value = ''
+  urlInput.value = ''
+}
+
+// 剪贴板嗅探（一次性，进入页面时检测）
+async function sniffClipboard() {
+  if (!navigator?.clipboard?.readText) return
+  try {
+    const text = (await navigator.clipboard.readText()) || ''
+    if (text && isGitUrl(text)) {
+      clipboardHint.value = text.length > 60 ? text.slice(0, 60) + '…' : text
+    }
+  } catch {
+    // 用户未授权读剪贴板，静默忽略
+  }
+}
+function useClipboardHint() {
+  if (!clipboardHint.value) return
+  // 还原完整 URL：如果是截断的，重新读一次
+  if (navigator?.clipboard?.readText) {
+    navigator.clipboard
+      .readText()
+      .then((text) => {
+        if (text && isGitUrl(text)) {
+          urlInput.value = text.trim()
+          localPath.value = ''
+        }
+      })
+      .catch(() => {
+        urlInput.value = clipboardHint.value
+      })
+  } else {
+    urlInput.value = clipboardHint.value
+  }
+  clipboardHint.value = ''
+}
+
+const DEMO_REPO_URL = 'https://github.com/cloudwego/eino'
+function useDemoRepo() {
+  urlInput.value = DEMO_REPO_URL
+  localPath.value = ''
+  selectedMode.value = 'community' // 示例仓库假定门户已收录
+  nextTick(() => {
+    document.getElementById('hub-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  })
+}
+
+function scrollToHub() {
+  document.getElementById('hub-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+function startNow() {
+  if (!canStart.value) return
+  // 把用户输入存到 sessionStorage，让下一个页面（/repo 或 /space）能 inline 接管
+  // 实际接管点：CodeRepoManagement.vue / SpaceLensV2.vue 后续读取此 key 自动展开导入面板
+  try {
+    const payload = {
+      kind: localPath.value ? 'local' : 'url',
+      path: localPath.value || '',
+      url: urlInput.value || '',
+      mode: selectedMode.value, // quick | community | full
+      ts: Date.now()
+    }
+    sessionStorage.setItem('githave_quickstart_handoff', JSON.stringify(payload))
+  } catch {
+    // 忽略 sessionStorage 写入失败
+  }
+  // 路由决策：
+  //   quick → 直接进空间透镜（最快 aha）；如果是 URL 需先 clone，由 /repo 中转
+  //   community / full → 进 /repo 流程（含 clone / 索引调度）
+  const target = localPath.value && selectedMode.value === 'quick' ? '/space' : '/repo'
+  jumpToRoute(target)
+}
 
 // ── Hero 3D Parallax Integration ──
 // GPU-optimized: rAF-throttled, direct style write (no Vue reactivity per move),
@@ -874,6 +1254,10 @@ onMounted(() => {
     }
   })
 
+  // Hub: 异步刷新环境合约 + 嗅探剪贴板
+  refreshEnvStatus()
+  sniffClipboard()
+
   // Loading simulation
   setTimeout(() => {
     loading.value = false
@@ -1202,6 +1586,382 @@ onUnmounted(() => {
     transform: none !important;
     transition: none !important;
   }
+}
+
+/* ============================================================
+   Hub: 单一动作中心
+   ① 环境合约徽章 ② Dropzone ③ 三档速度卡 ④ 收口 CTA
+   ============================================================ */
+.qs-hub {
+  padding: var(--gh-space-12) 0 var(--gh-space-16);
+  background: var(--gh-bg-0);
+  border-top: 1px solid var(--gh-border-subtle);
+}
+
+/* ① 环境合约徽章一行 */
+.qs-env-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gh-space-2);
+  margin: 0 auto var(--gh-space-6);
+  max-width: 760px;
+  padding: 10px 14px;
+  background: var(--gh-bg-1);
+  border: 1px solid var(--gh-border-subtle);
+  border-radius: 999px;
+  font-size: var(--gh-text-xs);
+}
+.qs-env-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-family: var(--gh-font-sans);
+  color: var(--gh-text-3);
+  cursor: default;
+}
+.qs-env-chip--ok { color: var(--gh-success, #10b981); }
+.qs-env-chip--warn { color: var(--gh-warn, #d97706); }
+.qs-env-chip--error { color: var(--gh-error, #ef4444); }
+.qs-env-chip--pending { color: var(--gh-text-4); opacity: 0.7; }
+.qs-env-chip--ai {
+  cursor: pointer;
+  background: rgba(var(--gh-brand-rgb), 0.08);
+  color: var(--gh-brand);
+}
+.qs-env-chip--ai:hover { background: rgba(var(--gh-brand-rgb), 0.15); }
+.qs-env-spacer { flex: 1; }
+.qs-env-fix {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(217, 119, 6, 0.12);
+  border: 1px solid rgba(217, 119, 6, 0.3);
+  color: var(--gh-warn, #d97706);
+  font-size: var(--gh-text-xs);
+  cursor: pointer;
+  transition: background var(--gh-duration-fast) var(--gh-ease);
+}
+.qs-env-fix:hover { background: rgba(217, 119, 6, 0.2); }
+
+/* ② Dropzone */
+.qs-dropzone {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--gh-space-4);
+  max-width: 760px;
+  margin: 0 auto var(--gh-space-6);
+  padding: 24px;
+  background: var(--gh-bg-1);
+  border: 2px dashed var(--gh-border);
+  border-radius: 16px;
+  transition:
+    border-color var(--gh-duration-normal) var(--gh-ease),
+    background var(--gh-duration-normal) var(--gh-ease),
+    transform var(--gh-duration-normal) var(--gh-ease-snappy);
+}
+.qs-dropzone--hover {
+  border-color: var(--gh-brand);
+  background: rgba(var(--gh-brand-rgb), 0.04);
+  transform: scale(1.005);
+}
+.qs-dropzone--ready {
+  border-style: solid;
+  border-color: var(--gh-success, #10b981);
+  background: rgba(16, 185, 129, 0.05);
+}
+.qs-dropzone-icon {
+  flex-shrink: 0;
+  width: 60px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: rgba(var(--gh-text-1-rgb), 0.04);
+  color: var(--gh-text-3);
+}
+.qs-dropzone--ready .qs-dropzone-icon {
+  background: rgba(16, 185, 129, 0.12);
+  color: var(--gh-success, #10b981);
+}
+.qs-dropzone-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gh-space-3);
+}
+.qs-dropzone-prompt strong,
+.qs-dropzone-summary strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--gh-text-1);
+  margin-bottom: 2px;
+}
+.qs-dropzone-prompt span {
+  font-size: var(--gh-text-xs);
+  color: var(--gh-text-3);
+}
+.qs-dropzone-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gh-space-2);
+}
+.qs-dropzone-summary strong {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qs-dropzone-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border: 1px solid var(--gh-border);
+  background: transparent;
+  border-radius: 8px;
+  color: var(--gh-text-3);
+  font-size: var(--gh-text-xs);
+  cursor: pointer;
+}
+.qs-dropzone-reset:hover {
+  border-color: var(--gh-text-3);
+  color: var(--gh-text-1);
+}
+.qs-dropzone-inputs {
+  display: flex;
+  align-items: stretch;
+  gap: var(--gh-space-2);
+}
+.qs-dropzone-url {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--gh-border);
+  border-radius: 10px;
+  background: var(--gh-bg-0);
+  color: var(--gh-text-1);
+  font-family: var(--gh-font-mono);
+  font-size: var(--gh-text-xs);
+  outline: none;
+  transition: border-color var(--gh-duration-fast) var(--gh-ease);
+}
+.qs-dropzone-url::placeholder { color: var(--gh-text-4); }
+.qs-dropzone-url:focus { border-color: var(--gh-brand); }
+.qs-dropzone-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 14px;
+  background: var(--gh-bg-2);
+  border: 1px solid var(--gh-border);
+  border-radius: 10px;
+  color: var(--gh-text-2);
+  font-size: var(--gh-text-xs);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.qs-dropzone-btn:hover {
+  background: var(--gh-bg-3, var(--gh-bg-1));
+  color: var(--gh-text-1);
+}
+.qs-clipboard-hint {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: -16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--gh-brand, #6366f1);
+  color: #fff;
+  border-radius: 999px;
+  font-size: var(--gh-text-xs);
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+}
+.qs-clipboard-hint span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qs-clipboard-use {
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  color: #fff;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: var(--gh-text-xs);
+}
+.qs-clipboard-use:hover { background: rgba(255, 255, 255, 0.35); }
+
+.qs-fade-enter-active,
+.qs-fade-leave-active { transition: opacity var(--gh-duration-fast) var(--gh-ease); }
+.qs-fade-enter-from,
+.qs-fade-leave-to { opacity: 0; }
+
+/* ③ 速度档位卡片 */
+.qs-modes {
+  max-width: 760px;
+  margin: 0 auto var(--gh-space-6);
+}
+.qs-modes-title {
+  font-size: var(--gh-text-sm);
+  font-weight: 600;
+  color: var(--gh-text-2);
+  margin: 0 0 var(--gh-space-3);
+  text-align: center;
+  letter-spacing: 0.04em;
+}
+.qs-modes-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--gh-space-3);
+}
+.qs-mode-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  background: var(--gh-bg-1);
+  border: 1.5px solid var(--gh-border);
+  border-radius: 12px;
+  cursor: pointer;
+  transition:
+    border-color var(--gh-duration-fast) var(--gh-ease),
+    background var(--gh-duration-fast) var(--gh-ease),
+    transform var(--gh-duration-fast) var(--gh-ease-snappy);
+}
+.qs-mode-card input[type='radio'] {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.qs-mode-card:hover:not(.qs-mode-card--disabled) {
+  border-color: var(--gh-text-3);
+  transform: translateY(-1px);
+}
+.qs-mode-card--active {
+  border-color: var(--gh-brand);
+  background: rgba(var(--gh-brand-rgb), 0.05);
+  box-shadow: 0 4px 16px rgba(var(--gh-brand-rgb), 0.1);
+}
+.qs-mode-card--disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.qs-mode-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.qs-mode-name {
+  flex: 1;
+  font-size: var(--gh-text-sm);
+  font-weight: 600;
+  color: var(--gh-text-1);
+}
+.qs-mode-time {
+  font-size: 11px;
+  color: var(--gh-text-4);
+  font-family: var(--gh-font-mono);
+}
+.qs-mode-desc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--gh-text-3);
+}
+.qs-mode-tag {
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--gh-brand);
+  font-weight: 600;
+}
+.qs-mode-card--disabled .qs-mode-tag { color: var(--gh-text-4); }
+
+/* ④ Hub CTA */
+.qs-hub-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--gh-space-3);
+}
+.qs-btn-jumbo {
+  padding: 16px 36px;
+  font-size: 15px;
+  border-radius: 14px;
+  box-shadow: 0 12px 36px rgba(var(--gh-brand-rgb), 0.25);
+}
+.qs-btn-jumbo:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none !important;
+}
+.qs-hub-cta-demo {
+  background: none;
+  border: none;
+  color: var(--gh-text-3);
+  font-size: var(--gh-text-xs);
+  cursor: pointer;
+  padding: 6px;
+}
+.qs-hub-cta-demo:hover { color: var(--gh-brand); }
+
+/* Hero: bullets （取代旧 tagline） */
+.qs-hero-title-em {
+  display: inline-block;
+  background: linear-gradient(120deg, var(--gh-brand, #6366f1), var(--gh-text-1));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: 600;
+}
+.qs-hero-bullets {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--gh-space-10) 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--gh-space-3);
+  font-size: var(--gh-text-sm);
+  color: var(--gh-text-2);
+}
+.qs-hero-bullets li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  background: rgba(var(--gh-text-1-rgb), 0.04);
+  border-radius: 999px;
+  backdrop-filter: blur(4px);
+}
+
+/* 响应式：窄屏改纵排 */
+@media (max-width: 720px) {
+  .qs-modes-grid { grid-template-columns: 1fr; }
+  .qs-dropzone { flex-direction: column; align-items: stretch; }
+  .qs-dropzone-icon { width: 100%; height: 50px; }
+  .qs-dropzone-inputs { flex-direction: column; }
 }
 
 /* ── Steps ── */
