@@ -28,7 +28,7 @@
           </div>
 
           <h1 class="qs-hero-title gh-reveal" style="transform: translateZ(80px)">
-            把任何 Git 仓库扔进来<br />
+            把任何 Git 仓库<br />扔进来<br />
             <span class="qs-hero-title-em">立马看懂它的全貌</span>
           </h1>
 
@@ -400,6 +400,12 @@ import dynamicLoadingSvg from '../assets/load.svg'
 import titleSrc from '../assets/title.svg'
 import titleNSrc from '../assets/title-night.svg'
 import { appHealthCheck, fmHealthCheck } from '../service/api'
+import {
+  isGitUrl as _isGitUrl,
+  buildHandoff,
+  isValidHandoffInput,
+  writeHandoff
+} from '../utils/quickstartHandoff'
 
 const router = useRouter()
 const theme = useTheme()
@@ -427,10 +433,10 @@ const urlInput = ref('')
 const localPath = ref('')
 const clipboardHint = ref('')
 
-const GIT_URL_RE = /^(https?:\/\/|git@)[^\s]+(\.git)?$/i
-const isGitUrl = (s) => GIT_URL_RE.test(String(s || '').trim())
+// 复用 utils/quickstartHandoff.isGitUrl，覆盖 HTTP/HTTPS/SSH/git@ 四种形态
+const isGitUrl = _isGitUrl
 
-const hasInput = computed(() => !!(localPath.value || (urlInput.value && isGitUrl(urlInput.value))))
+const hasInput = computed(() => isValidHandoffInput({ localPath: localPath.value, urlInput: urlInput.value }))
 const inputDisplay = computed(() => {
   if (localPath.value) return `本地：${localPath.value}`
   if (urlInput.value) return `URL：${urlInput.value}`
@@ -521,15 +527,29 @@ async function refreshEnvStatus() {
   }
 }
 
-// 拖拽：取 e.dataTransfer.files 第一个 entry 的路径（Electron 暴露 .path）
+// 拖拽：取 e.dataTransfer.files 第一个 entry 的本地路径。
+// Electron 32+ 不再给 File 注入 .path 属性，必须经 preload 暴露的 webUtils.getPathForFile。
+// 同时容错：不在 Electron 环境（浏览器调试）时 fall back 到 f.path（旧版）/ 提示用户。
 function onDropFolder(e) {
   isDragging.value = false
   const files = e?.dataTransfer?.files
   if (!files || !files.length) return
   const f = files[0]
-  // Electron 给 File 注入了 path 属性
-  const p = f?.path || ''
-  if (!p) return
+  let p = ''
+  // 优先 preload 桥接的 getPathForFile
+  if (window?.electron?.getPathForFile) {
+    try {
+      p = window.electron.getPathForFile(f) || ''
+    } catch (err) {
+      console.warn('[QuickStart] getPathForFile 失败:', err)
+    }
+  }
+  // Fallback：旧 Electron / 测试场景
+  if (!p && typeof f?.path === 'string') p = f.path
+  if (!p) {
+    console.warn('[QuickStart] 无法从 drop 事件取得本地路径，请改用「选择本地文件夹」按钮')
+    return
+  }
   localPath.value = p
   urlInput.value = ''
 }
@@ -620,24 +640,21 @@ function scrollToHub() {
 
 function startNow() {
   if (!canStart.value) return
-  // 把用户输入存到 sessionStorage，让下一个页面（/repo 或 /space）能 inline 接管
-  // 实际接管点：CodeRepoManagement.vue / SpaceLensV2.vue 后续读取此 key 自动展开导入面板
-  try {
-    const payload = {
-      kind: localPath.value ? 'local' : 'url',
-      path: localPath.value || '',
-      url: urlInput.value || '',
-      mode: selectedMode.value, // quick | community | full
-      ts: Date.now()
-    }
-    sessionStorage.setItem('githave_quickstart_handoff', JSON.stringify(payload))
-  } catch {
-    // 忽略 sessionStorage 写入失败
+  // 构造 handoff payload（统一走 utils/quickstartHandoff，避免协议字段不对齐）
+  const payload = buildHandoff({
+    localPath: localPath.value,
+    urlInput: urlInput.value,
+    mode: selectedMode.value
+  })
+  if (!payload) {
+    console.warn('[QuickStart] startNow 无有效输入，跳过')
+    return
   }
+  writeHandoff(payload)
   // 路由决策：
-  //   quick → 直接进空间透镜（最快 aha）；如果是 URL 需先 clone，由 /repo 中转
-  //   community / full → 进 /repo 流程（含 clone / 索引调度）
-  const target = localPath.value && selectedMode.value === 'quick' ? '/space' : '/repo'
+  //   local + quick → 直接进空间透镜（最快 aha）
+  //   其他（含所有 URL）→ 进 /repo 中转（clone 后再走下一步）
+  const target = payload.kind === 'local' && payload.mode === 'quick' ? '/space' : '/repo'
   jumpToRoute(target)
 }
 

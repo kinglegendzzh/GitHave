@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer, shell } = require('electron')
+const { contextBridge, ipcRenderer, shell, webUtils } = require('electron')
 const os = require('os')
 const fs = require('fs')
 const path = require('path')
@@ -85,6 +85,19 @@ const api = {
   // 专门封装 openPathWithApp 接口
   openPathWithApp: (targetPath, appPath) =>
     ipcRenderer.invoke('open-path-with-app', targetPath, appPath),
+
+  // Electron 32+ 起 File.path 被移除，必须用 webUtils.getPathForFile 才能
+  // 从拖拽 DataTransfer 的 File 对象拿到本地绝对路径。
+  // 调用方应当 try/catch，若 file 不是 File 对象或 webUtils 不可用会抛错或返回空串。
+  getPathForFile: (file) => {
+    try {
+      return webUtils && typeof webUtils.getPathForFile === 'function'
+        ? webUtils.getPathForFile(file)
+        : ''
+    } catch {
+      return ''
+    }
+  },
 
   // 文件/目录操作
   openDirectory: async (options) => await ipcRenderer.invoke('dialog:openDirectory', options),

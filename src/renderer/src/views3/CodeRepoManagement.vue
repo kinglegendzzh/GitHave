@@ -570,7 +570,8 @@
 </template>
 
 <script setup>
-import { ref, reactive, watch, onMounted, computed } from 'vue'
+import { ref, reactive, watch, onMounted, computed, nextTick } from 'vue'
+import { readAndConsumeHandoff, extractDirName } from '../utils/quickstartHandoff'
 import { useRouter } from 'vue-router'
 import {
   listRepos,
@@ -1453,10 +1454,39 @@ const importLocalRepo = async () => {
   }
 }
 
+// QuickStart → /repo 接管：读 sessionStorage 的 handoff payload，自动填表并展开对话框
+// 协议见 utils/quickstartHandoff.js
+function consumeQuickStartHandoff() {
+  const { payload, reason } = readAndConsumeHandoff()
+  if (!payload) {
+    if (reason !== 'empty') console.log('[CodeRepoManagement] handoff 跳过:', reason)
+    return
+  }
+  if (payload.kind === 'local') {
+    Object.assign(localImportForm, {
+      local_path: payload.path,
+      name: extractDirName(payload.path),
+      branch: 'main',
+      desc: ''
+    })
+    localImportDialog.value = true
+    console.log('[CodeRepoManagement] 从快速开始接管：本地路径', payload.path, 'mode=', payload.mode)
+  } else if (payload.kind === 'url') {
+    Object.assign(importForm, {
+      repo_url: payload.url,
+      local_path: importForm.local_path || ''
+    })
+    importDialog.value = true
+    console.log('[CodeRepoManagement] 从快速开始接管：URL', payload.url, 'mode=', payload.mode)
+  }
+}
+
 onMounted(() => {
   fetchRepos()
   // 监听全局仓库导入事件
   window.addEventListener('repo-imported', handleRepoImported)
+  // QuickStart 接管：放到下一 tick，等 dialog/form ref 都挂载好
+  nextTick(consumeQuickStartHandoff)
 })
 
 // 处理仓库导入成功事件

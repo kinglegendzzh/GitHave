@@ -16,6 +16,7 @@
 import { onMounted, onBeforeUnmount, ref, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useSpaceLens } from '../composables/useSpaceLens.js'
+import { readAndConsumeHandoff, writeHandoff } from '../utils/quickstartHandoff'
 import SlAlphaBanner from '../components/SpaceLens/SlAlphaBanner.vue'
 import SlToolbar from '../components/SpaceLens/SlToolbar.vue'
 import SlFileTypeBar from '../components/SpaceLens/SlFileTypeBar.vue'
@@ -118,12 +119,43 @@ function onKeydown(event) {
   }
 }
 
+// QuickStart → /space 接管：本地路径 + quick 模式直接进 SpaceLens 自动扫描
+// 协议见 utils/quickstartHandoff.js
+// 注意 URL 类 handoff 由 /repo 接管（需先 clone），如这里读到 url 则原样回写让 /repo 拿
+async function consumeQuickStartHandoff() {
+  const { payload, reason } = readAndConsumeHandoff()
+  if (!payload) {
+    if (reason !== 'empty') console.log('[SpaceLensV2] handoff 跳过:', reason)
+    return false
+  }
+  // url 类 handoff 不归 /space 管，回写让 /repo 后续读取
+  if (payload.kind !== 'local') {
+    writeHandoff(payload)
+    return false
+  }
+  store.repoPath = payload.path
+  console.log('[SpaceLensV2] 从快速开始接管，path=', payload.path, 'mode=', payload.mode)
+  // 等待 store 一轮 reactivity 后触发扫描
+  await Promise.resolve()
+  try {
+    await store.triggerScan({ fullScan: payload.mode === 'full' })
+  } catch (err) {
+    console.error('[SpaceLensV2] handoff 自动扫描失败:', err)
+  }
+  return true
+}
+
 onMounted(async () => {
   await store.loadRepos()
 
-  const lp = route.params.localPath
-  if (lp && typeof lp === 'string') {
-    store.repoPath = lp
+  // 优先消费快速开始 handoff；命中则不再读 route.params
+  const handoffHit = await consumeQuickStartHandoff()
+
+  if (!handoffHit) {
+    const lp = route.params.localPath
+    if (lp && typeof lp === 'string') {
+      store.repoPath = lp
+    }
   }
 
   window.addEventListener('keydown', onKeydown)
