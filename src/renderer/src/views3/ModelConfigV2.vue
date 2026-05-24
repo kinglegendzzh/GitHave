@@ -3252,7 +3252,11 @@ const logoutGithave = async () => {
     }
 
     // D. 重启 fm_http（核心服务 + 索引服务）让 bearerToken 重新加载为 ""
-    //    直接走 IPC, 不经过 executeModelSwitch（它内部又会 PUT, 而此时 token 已清）
+    //    直接走 preload 暴露的封装 API, 不要用 window.electron.ipcRenderer.invoke
+    //    （preload 没暴露 ipcRenderer 对象, 只暴露 invoke + 各 wrapper, 见
+    //    src/preload/index.js line 78 vs line 247/259）
+    //    正确的 fm_http 启停 wrapper: window.electron.startFmHttp / stopFmHttp
+    //    对应 main 里 ipcMain.handle('start-fm_http' / 'stop-fm_http')
     showRestartDialog.value = true
     isRestarting.value = true
     restartProgress.value.forEach((step) => (step.status = 'pending'))
@@ -3262,23 +3266,31 @@ const logoutGithave = async () => {
       try { await window.electron.stopApp() } catch (e) { console.warn('stopApp failed', e) }
       restartProgress.value[1].status = 'completed'
       restartProgress.value[2].status = 'running'
-      try { await window.electron.ipcRenderer.invoke('stop-fm-serve') } catch (e) { console.warn('stop-fm-serve failed', e) }
+      try { await window.electron.stopFmHttp() } catch (e) { console.warn('stopFmHttp failed', e) }
       restartProgress.value[2].status = 'completed'
       await new Promise((r) => setTimeout(r, 800))
       restartProgress.value[3].status = 'running'
-      const sysConfigResp = await window.electron.sysConfig()
-      await window.electron.startApp(sysConfigResp.configPath)
+      try {
+        const sysConfigResp = await window.electron.sysConfig()
+        await window.electron.startApp(sysConfigResp.configPath)
+      } catch (e) { console.warn('startApp failed', e) }
       restartProgress.value[3].status = 'completed'
       await new Promise((r) => setTimeout(r, 1500))
       restartProgress.value[4].status = 'running'
-      await window.electron.fmConfig()
-      await window.electron.ipcRenderer.invoke('start-fm-serve')
+      try {
+        const fmConfigResp = await window.electron.fmConfig()
+        await window.electron.startFmHttp(fmConfigResp?.configPath)
+      } catch (e) { console.warn('startFmHttp failed', e) }
       restartProgress.value[4].status = 'completed'
       restartProgress.value[5].status = 'completed'
     } finally {
       isRestarting.value = false
       setTimeout(() => { showRestartDialog.value = false }, 1500)
     }
+
+    // D-bonus: 重置 subscribe modal 显示守卫, 让用户下次登录还能弹订阅 modal
+    //   subscribePromptShown 单 session 只置 true 一次, 不清的话再次登录就不弹了
+    subscribePromptShown.value = false
 
     // E. UI 状态重置
     isLoggedIn.value = false
