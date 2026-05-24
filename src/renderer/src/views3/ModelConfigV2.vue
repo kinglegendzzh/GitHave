@@ -606,12 +606,9 @@
                       </v-alert>
                     </template>
 
-                    <!-- 弹窗内容 -->
-                    <v-card min-width="500" class="pa-3" style="background-color: white !important">
-                      <v-card-text
-                        class="dark-text-force"
-                        style="background-color: white !important"
-                      >
+                    <!-- 弹窗内容（v2 P3 美化 + 暗色适配） -->
+                    <v-card min-width="500" class="pa-3 mc-tooltip-card">
+                      <v-card-text class="pa-3">
                         <v-row>
                           <!-- Ollama 状态 -->
                           <v-col cols="12" md="6" class="d-flex align-center">
@@ -3128,29 +3125,12 @@ const logoutGithave = async () => {
     return
   }
   try {
-    localStorage.removeItem('githave_login_data')
+    // v2 P3 bug fix: 必须先用现有 token 把 config 写下去（清掉 cloud_model.api），
+    // 否则 clearTokenInMain 一旦先发，后续 updateFmConfig → mergeAuthFieldsBeforePut
+    // 的 getFmConfig 立刻 401，UI 报"退出登录失败"。
 
-    // spec-005: 同步清 main 进程内存 + bin/config.yaml::api_token
-    try {
-      const { clearTokenInMain } = await import('../utils/githaveTokenSync.js')
-      await clearTokenInMain()
-    } catch (err) {
-      console.warn('[logoutGithave] clearTokenInMain failed:', err)
-    }
-
-    isLoggedIn.value = false
-    showToken.value = false
-    Object.assign(githaveUser, {
-      user_id: '',
-      username: '',
-      email: '',
-      token: '',
-      expires: 0,
-      loginTime: 0,
-      verified: false
-    })
-
-    // 清除 GitHave 相关 API 配置
+    // 1. 在内存中清除 GitHave 相关 API 配置（仅修改本地 fmConfig / config 对象，
+    //    暂不发请求）
     if (fmConfig && fmConfig.default_cloud_model) {
       fmConfig.default_cloud_model.api = ''
     }
@@ -3173,8 +3153,31 @@ const logoutGithave = async () => {
       })
     }
 
-    // 保存配置
+    // 2. 趁 token 还在，把配置 PUT 上去（mergeAuthFieldsBeforePut 内部
+    //    fallback 已能容忍 GET 失败，但 PUT 本身需要 token）
     await Promise.all([updateConfig(config), updateFmConfig(fmConfig)])
+
+    // 3. 才清 localStorage + main 进程 token
+    localStorage.removeItem('githave_login_data')
+    try {
+      const { clearTokenInMain } = await import('../utils/githaveTokenSync.js')
+      await clearTokenInMain()
+    } catch (err) {
+      console.warn('[logoutGithave] clearTokenInMain failed:', err)
+    }
+
+    // 4. UI 状态更新
+    isLoggedIn.value = false
+    showToken.value = false
+    Object.assign(githaveUser, {
+      user_id: '',
+      username: '',
+      email: '',
+      token: '',
+      expires: 0,
+      loginTime: 0,
+      verified: false
+    })
 
     await executeModelSwitch(true)
 
@@ -5237,6 +5240,41 @@ onBeforeUnmount(() => {
   background: linear-gradient(135deg, #1e3a8a 0%, #0891b2 100%);
   color: white !important;
   border-radius: 12px 12px 0 0 !important;
+}
+
+/* v2 P3: 白天模式下 .v-card-title 内的 v-icon (color="primary") + 任意
+   text 颜色被 Vuetify 主题色覆盖成深蓝, 在深蓝渐变 bg 上几乎看不见。
+   全部强制白色保证对比度。 */
+.cloud-config-card .v-card-title :deep(.v-icon),
+.cloud-config-card .v-card-title .v-icon,
+.cloud-config-card .v-card-title :deep(*),
+.cloud-config-card .v-card-title * {
+  color: #ffffff !important;
+}
+
+/* v2 P3: 本地模型部署状态 tooltip 浮窗美化 + 暗色适配 */
+:deep(.mc-tooltip-card),
+.mc-tooltip-card {
+  background-color: var(--gh-bg-1) !important;
+  color: var(--gh-text-1) !important;
+  border: 1px solid var(--gh-border) !important;
+  border-radius: var(--gh-radius-lg, 12px) !important;
+  box-shadow: var(--gh-shadow-lg, 0 8px 24px rgba(0, 0, 0, 0.18)) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+:deep(.mc-tooltip-card) :deep(.v-card-text),
+.mc-tooltip-card :deep(.v-card-text),
+.mc-tooltip-card :deep(.dark-text-force) {
+  color: var(--gh-text-1) !important;
+  background: transparent !important;
+}
+
+:deep(.mc-tooltip-card) :deep(.text-grey),
+.mc-tooltip-card :deep(.text-grey),
+.mc-tooltip-card :deep(.text--secondary) {
+  color: var(--gh-text-3) !important;
 }
 
 .cloud-config-card .v-text-field--outlined {
