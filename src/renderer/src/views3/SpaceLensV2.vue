@@ -201,11 +201,14 @@ onBeforeUnmount(() => {
 
 .sl-v2-page__stage {
   position: relative;
-  flex: 1;
+  flex: 1 1 0;
   display: flex;
   flex-direction: row;
   align-items: stretch; /* v2.7: 强制子项垂直填满 */
-  min-height: 480px;
+  /* v2.8 fix: 必须 min-height:0 覆盖 flex item 默认 min-block-size:auto，
+     否则 RecycleScroller 的 __item-wrapper(min-height) 会把 stage 直接撑高，
+     连带 sl-v2-page__chart 被 stretch 拉伸，SVG 视觉上向下居中偏移 */
+  min-height: 0;
   min-width: 0;
   overflow: hidden;
 }

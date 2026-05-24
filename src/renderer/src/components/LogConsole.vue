@@ -55,9 +55,11 @@ const themeClass = computed(() =>
 )
 
 // ── 过滤状态 ─────────────────────────────────────────
+// 三档服务：electron / fm / botgo（与主进程 normalizeServiceTag 输出对齐）
 const SERVICES = [
-  { key: 'system', label: 'Electron-Core' },
-  { key: 'childProcess', label: 'BotGo / FM' }
+  { key: 'electron', label: 'Electron' },
+  { key: 'fm', label: 'FM' },
+  { key: 'botgo', label: 'BotGo' }
 ]
 const LEVELS = [
   { key: 'info', label: 'INFO', cssVar: '--gh-console-level-info' },
@@ -86,14 +88,17 @@ function toggleLevel(key) {
 }
 
 // 归一化父组件传入的原始日志（兼容 MainLayout 用 type 字段 + 缺失 level / time 等情况）
+// 同时把 service 字段强制走 mapServiceKey，确保 chip 过滤稳定（旧条目可能携带 'system' / 'fm_http' 等）
 const normalizedLogs = computed(() => {
   const raw = props.logs
   if (!Array.isArray(raw) || !raw.length) return []
   return raw.map((log, idx) => {
     if (log && typeof log === 'object' && typeof log.level === 'string' && log.time && log.id) {
-      return log
+      const service = mapServiceKey(log.service || log.source)
+      if (service === log.service) return log
+      return Object.freeze({ ...log, service })
     }
-    return normalizeLog(log || {}, log?.service || 'system', idx)
+    return normalizeLog(log || {}, log?.service || log?.serviceName || 'electron', idx)
   })
 })
 
@@ -236,76 +241,63 @@ function toggleRow(id) {
   expandedRows.value = s
 }
 
-// ── 监听器生命周期（保留现有 IPC 调用方式） ───────────
-let serviceLogListener = null
-let winstonLogListener = null
-let childProcessLogListener = null
-
-function cleanupLogListeners() {
-  if (serviceLogListener) {
-    try {
-      serviceLogListener()
-    } catch {
-      /* ignore */
-    }
-    serviceLogListener = null
-  }
-  if (winstonLogListener) {
-    try {
-      winstonLogListener()
-    } catch {
-      /* ignore */
-    }
-    winstonLogListener = null
-  }
-  if (childProcessLogListener) {
-    try {
-      childProcessLogListener()
-    } catch {
-      /* ignore */
-    }
-    childProcessLogListener = null
-  }
+// ── 详情预览栏（避免 hover 多行 absolute 展开覆盖下方行）─────────
+// RecycleScroller 是固定 item-size: 24，无法承载可变行高；
+// 与其在原地撑大行（必然重叠下方行），不如把"完整内容"挪到 body 底部的独立栏：
+//   - hover 任一行：preview 显示该行 message + detail（多行任意撑高，可滚动）
+//   - 鼠标离开列表后 preview 保留最后一次 hover 的内容（方便用户复制/继续阅读）
+//   - 点击日志行的 detail 切换 expanded 仍然有效（紧凑模式下整段 detail 仍在 preview 内可见）
+const hoveredLogId = ref(null)
+const previewLog = computed(() => {
+  if (!hoveredLogId.value) return null
+  return normalizedLogs.value.find((l) => l.id === hoveredLogId.value) || null
+})
+function onRowMouseEnter(log) {
+  hoveredLogId.value = log?.id || null
+}
+function onRowMouseLeave() {
+  // 不立刻清空：让用户能把鼠标移到 preview 栏上选中文本而不丢失内容
+  // 如要彻底关闭可点击 preview 栏右上角 × 按钮
+}
+function closePreview() {
+  hoveredLogId.value = null
 }
 
-function setupServiceLogListener() {
-  cleanupLogListeners()
-  if (!window?.electron) return
-
-  if (window.electron.onServiceLog) {
-    serviceLogListener = window.electron.onServiceLog((logData) => {
-      emit('add-log', normalizeLog(logData, 'system'))
-    })
-  }
-  if (window.electron.onWinstonLog) {
-    winstonLogListener = window.electron.onWinstonLog((logData) => {
-      emit('add-log', normalizeLog(logData, 'system'))
-    })
-  }
-  if (window.electron.onChildProcessLog) {
-    childProcessLogListener = window.electron.onChildProcessLog((logData) => {
-      emit('add-log', normalizeLog(logData, 'childProcess'))
-    })
-  }
-}
+// ── IPC 监听由父组件（MainLayout）统一接管 ───────────
+// 这里曾经也注册过三路 IPC listener，但会与父组件重复添加日志条目。
+// 现在仅保留 normalizeLog 作为 props.logs 兜底归一化（normalizedLogs computed 引用），
+// 不再自行 ipcRenderer.on(...)。
 
 function normalizeLog(logData, defaultService, seq) {
   // 兼容现有 IPC 数据形态：{ message, type/level, source/serviceName, time/timestamp }
   const safe = logData && typeof logData === 'object' ? logData : {}
   const time = safe.time || safe.timestamp || Date.now()
+  const timeMs = typeof time === 'number' ? time : new Date(time).getTime()
   const level = normalizeLevel(safe.level || safe.type)
   const id =
     safe.id ||
-    `log-${time}-${typeof seq === 'number' ? seq : Math.random().toString(36).slice(2, 9)}`
+    `log-${timeMs}-${typeof seq === 'number' ? seq : Math.random().toString(36).slice(2, 9)}`
+  const rawSvc = safe.source || safe.service || safe.serviceName || defaultService || 'electron'
+  const service = mapServiceKey(rawSvc)
   return Object.freeze({
     id,
-    time,
+    time: timeMs,
     level,
-    source: safe.source || safe.serviceName || defaultService || 'system',
-    service: safe.service || safe.serviceName || defaultService || 'system',
+    source: rawSvc,
+    service,
     message: String(safe.message ?? ''),
     detail: safe.detail || safe.stack || null
   })
+}
+
+// 把任意来源字符串归一化成 SERVICES 的 key（electron / fm / botgo），过滤 chip 才有意义
+function mapServiceKey(raw) {
+  if (!raw) return 'electron'
+  const t = String(raw).toLowerCase()
+  if (t.startsWith('fm')) return 'fm'
+  if (t.startsWith('bot')) return 'botgo'
+  if (t === 'app' || t === 'electron-core' || t === 'system' || t === 'electron') return 'electron'
+  return t
 }
 
 function normalizeLevel(raw) {
@@ -362,13 +354,12 @@ function renderSource(log) {
 // ── 生命周期 ──────────────────────────────────────
 onMounted(() => {
   lastLogCount = props.logs.length
-  setupServiceLogListener()
+  // IPC 监听全部由父组件 MainLayout 统一接管；这里只负责渲染
   document.addEventListener('keydown', onGlobalKeydown)
   nextTick(scrollToBottom)
 })
 
 onBeforeUnmount(() => {
-  cleanupLogListeners()
   cleanupResize()
   document.removeEventListener('keydown', onGlobalKeydown)
 })
@@ -580,7 +571,12 @@ onBeforeUnmount(() => {
             <template #default="{ item: log }">
               <div
                 class="gh-log-row"
-                :class="{ 'is-expanded': expandedRows.has(log.id) }"
+                :class="{
+                  'is-expanded': expandedRows.has(log.id),
+                  'is-hovered': hoveredLogId === log.id
+                }"
+                @mouseenter="onRowMouseEnter(log)"
+                @mouseleave="onRowMouseLeave"
                 @click="log.detail && toggleRow(log.id)"
               >
                 <span class="gh-log-row__time">{{ formatLogTime(log.time) }}</span>
@@ -592,12 +588,50 @@ onBeforeUnmount(() => {
                 <span v-if="log.detail" class="gh-log-row__expand" aria-hidden="true">
                   {{ expandedRows.has(log.id) ? '▾' : '▸' }}
                 </span>
-                <pre v-if="expandedRows.has(log.id) && log.detail" class="gh-log-row__detail">{{
-                  log.detail
-                }}</pre>
               </div>
             </template>
           </RecycleScroller>
+
+          <!-- 详情预览栏：hover/sticky 显示完整 message + detail，
+               与列表完全分离不会重叠任何行 -->
+          <div v-if="previewLog" class="gh-console__preview">
+            <div class="gh-console__preview-head">
+              <span
+                class="gh-console__preview-level"
+                :style="{ color: levelColor(previewLog.level) }"
+              >
+                {{ levelLabel(previewLog.level) }}
+              </span>
+              <span class="gh-console__preview-source">{{ previewLog.source }}</span>
+              <span class="gh-console__preview-time">{{ formatLogTime(previewLog.time) }}</span>
+              <span class="gh-console__spacer" />
+              <button
+                type="button"
+                class="gh-console__icon-btn"
+                title="关闭预览"
+                @click="closePreview"
+              >
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M18 6L6 18M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <div class="gh-console__preview-body">
+              <pre class="gh-console__preview-msg">{{ previewLog.message }}</pre>
+              <pre v-if="previewLog.detail" class="gh-console__preview-detail">{{
+                previewLog.detail
+              }}</pre>
+            </div>
+          </div>
 
           <!-- 跳到最新浮动按钮 -->
           <Transition name="gh-jump-fade">
@@ -846,6 +880,8 @@ onBeforeUnmount(() => {
   position: relative;
   flex: 1;
   min-height: 0;
+  display: flex;
+  flex-direction: column; /* 让 scroller + preview 栏纵向并列、互不重叠 */
   background: var(--gh-bg-0);
 }
 
@@ -853,13 +889,72 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 100%;
+  flex: 1;
   font-size: var(--gh-text-xs);
   color: var(--gh-text-4);
 }
 
 .gh-console__scroller {
-  height: 100%;
+  flex: 1;
+  min-height: 0; /* 必要：让 flex item 内部的 RecycleScroller 收敛而不被内容撑大 */
+}
+
+/* ── 详情预览栏（多行内容专用区域） ────────────── */
+.gh-console__preview {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  max-height: 45%; /* 永远不挤掉列表的一半以上 */
+  min-height: 90px;
+  border-top: 1px solid var(--gh-border);
+  background: var(--gh-bg-1);
+  box-shadow: 0 -2px 8px oklch(0% 0 0 / 0.06);
+}
+.gh-console__preview-head {
+  display: flex;
+  align-items: center;
+  gap: var(--gh-space-2);
+  height: 26px;
+  padding: 0 var(--gh-space-3);
+  background: var(--gh-bg-2);
+  border-bottom: 1px solid var(--gh-border-subtle);
+  font-family: var(--gh-font-mono);
+  font-size: var(--gh-text-xs);
+  flex-shrink: 0;
+}
+.gh-console__preview-level {
+  font-weight: var(--gh-weight-semibold);
+  letter-spacing: 0.04em;
+}
+.gh-console__preview-source {
+  color: var(--gh-text-2);
+}
+.gh-console__preview-time {
+  color: var(--gh-text-4);
+}
+.gh-console__preview-body {
+  flex: 1;
+  min-height: 0;
+  padding: var(--gh-space-2) var(--gh-space-3);
+  overflow-y: auto;
+  font-family: var(--gh-font-mono);
+  font-size: var(--gh-text-xs);
+  color: var(--gh-text-1);
+}
+.gh-console__preview-msg {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--gh-text-1);
+}
+.gh-console__preview-detail {
+  margin: var(--gh-space-2) 0 0;
+  padding: var(--gh-space-2);
+  background: var(--gh-bg-2);
+  border-radius: var(--gh-radius-sm);
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--gh-text-2);
 }
 
 /* ── log row（24px 单行） ──────────────────── */
@@ -877,24 +972,16 @@ onBeforeUnmount(() => {
   cursor: default;
   transition: background var(--gh-duration-fast) var(--gh-ease);
 }
-.gh-log-row:hover {
+.gh-log-row:hover,
+.gh-log-row.is-hovered {
   background: var(--gh-bg-2);
 }
-.gh-log-row:hover .gh-log-row__msg {
-  /* hover 时整行允许换行展示完整内容（浮在原行上方） */
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  z-index: 5;
-  background: var(--gh-bg-1);
-  padding: 4px var(--gh-space-3) 4px 200px;
-  white-space: pre-wrap;
-  word-break: break-all;
-  box-shadow: var(--gh-shadow-md);
-  border-bottom: 1px solid var(--gh-border-subtle);
-  min-height: var(--gh-console-row-h);
+.gh-log-row.is-hovered {
+  /* 当前被预览栏锁定的行：左侧加强视觉锚点 */
+  box-shadow: inset 2px 0 0 0 var(--gh-brand);
 }
+/* 注：旧版用 position:absolute 把 msg 浮起来多行展开，会覆盖下方行。
+   现在完整内容统一走底部预览栏（.gh-console__preview），行内永远单行省略，不再重叠。*/
 
 .gh-log-row__time {
   flex-shrink: 0;
@@ -933,26 +1020,10 @@ onBeforeUnmount(() => {
 }
 
 .gh-log-row.is-expanded {
-  height: auto;
-  min-height: var(--gh-console-row-h);
   background: var(--gh-bg-1);
-  padding-top: 4px;
-  padding-bottom: 4px;
 }
-.gh-log-row.is-expanded .gh-log-row__detail {
-  flex-basis: 100%;
-  margin: 6px 0 0;
-  padding: var(--gh-space-2) var(--gh-space-3);
-  background: var(--gh-bg-2);
-  border-radius: var(--gh-radius-sm);
-  font-family: var(--gh-font-mono);
-  font-size: var(--gh-text-xs);
-  color: var(--gh-text-2);
-  white-space: pre-wrap;
-  word-break: break-all;
-  max-height: 200px;
-  overflow-y: auto;
-}
+/* is-expanded 现在仅作为视觉锁定标记；完整 detail 走底部 .gh-console__preview，
+   不再行内渲染，避免与 RecycleScroller 固定 item-size 冲突而重叠下方行 */
 
 /* 关键字高亮（v-html 注入） */
 .gh-log-row :deep(.gh-log-hl) {

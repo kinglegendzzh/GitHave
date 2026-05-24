@@ -1226,6 +1226,67 @@ let serviceLogEnabled = true
 let serviceLogListeners = new Set()
 let serviceLogTimer = null // 存储日志监听的计时器ID
 
+/**
+ * 从日志正文解析等级。
+ * 适配场景：
+ *   - Go zap/logrus 风格：`level=error`、`"level":"error"`、`[ERROR]`
+ *   - 行首关键字：`ERROR xxx`、`WARN xxx`、`DEBUG xxx`
+ *   - 中文：`错误`、`警告`
+ * 当无法判定时返回 defaultLevel（通常 stdout→info，stderr→info；
+ * 注意 Go 程序经常把 INFO 也写 stderr，所以 stderr 不强行视为 error）。
+ *
+ * @param {string} message
+ * @param {'info'|'warn'|'error'|'debug'|'success'} defaultLevel
+ * @returns {'info'|'warn'|'error'|'debug'|'success'}
+ */
+function parseLogLevel(message, defaultLevel = 'info') {
+  if (!message) return defaultLevel
+  const s = String(message)
+  // ERROR / FATAL / PANIC
+  if (
+    /\[(ERROR|ERR|FATAL|PANIC)\]/i.test(s) ||
+    /(?:^|[\s|"'])(?:level|lvl)[="':\s]+(?:error|err|fatal|panic)/i.test(s) ||
+    /(?:^|[\s|])(?:ERROR|ERR|FATAL|PANIC)\b/i.test(s) ||
+    /错误|致命|崩溃/.test(s)
+  ) return 'error'
+  // WARN
+  if (
+    /\[(WARN|WARNING)\]/i.test(s) ||
+    /(?:^|[\s|"'])(?:level|lvl)[="':\s]+(?:warn|warning)/i.test(s) ||
+    /(?:^|[\s|])(?:WARN|WARNING)\b/i.test(s) ||
+    /警告/.test(s)
+  ) return 'warn'
+  // DEBUG / TRACE
+  if (
+    /\[(DEBUG|TRACE)\]/i.test(s) ||
+    /(?:^|[\s|"'])(?:level|lvl)[="':\s]+(?:debug|trace)/i.test(s) ||
+    /(?:^|[\s|])(?:DEBUG|TRACE)\b/i.test(s)
+  ) return 'debug'
+  // INFO / SUCCESS
+  if (
+    /\[(INFO|INFORMATION|OK|SUCCESS)\]/i.test(s) ||
+    /(?:^|[\s|"'])(?:level|lvl)[="':\s]+(?:info|success)/i.test(s) ||
+    /(?:^|[\s|])(?:INFO|SUCCESS)\b/i.test(s)
+  ) return 'info'
+  return defaultLevel
+}
+
+/**
+ * 把内部子进程 tag 归一化为前端友好的服务名。
+ *   fm_http → fm
+ *   bot     → botgo
+ *   app     → electron-core（Electron 内嵌的 app 二进制）
+ * 主进程自身的 winston 日志由调用方直接传 'electron'。
+ */
+function normalizeServiceTag(tag) {
+  if (!tag) return 'system'
+  const t = String(tag).toLowerCase()
+  if (t.startsWith('fm')) return 'fm'
+  if (t.startsWith('bot')) return 'botgo'
+  if (t === 'app') return 'electron-core'
+  return tag
+}
+
 // 清理已销毁的服务日志监听器
 function cleanupServiceLogListeners() {
   const validListeners = new Set()
@@ -1331,9 +1392,12 @@ function flushLogQueue() {
 
     // 如果启用了winston日志监听，发送日志到前端
     if (winstonLogEnabled && winstonLogListeners.size > 0) {
+      // 优先按内容解析（兼容 console.log 里塞了 [ERROR]/level=error 的场景），
+      // 解析失败再 fallback 到 winston 自带的 level
+      const fallback = level === 'error' ? 'error' : level === 'success' ? 'info' : level === 'warn' ? 'warn' : level === 'debug' ? 'debug' : 'info'
       const logData = {
-        serviceName: 'system', // winston日志标记为系统日志
-        type: level === 'error' ? 'error' : level === 'success' ? 'success' : 'info',
+        serviceName: 'electron', // winston日志归类为 electron 主进程
+        type: parseLogLevel(message, fallback),
         message: message.trim(),
         timestamp: new Date().toISOString()
       }
@@ -1372,9 +1436,10 @@ function logMessage(level, ...args) {
 
   // 即时发送winston日志到前端，不等待队列刷新
   if (winstonLogEnabled && winstonLogListeners.size > 0) {
+    const fallback = level === 'error' ? 'error' : level === 'success' ? 'info' : level === 'warn' ? 'warn' : level === 'debug' ? 'debug' : 'info'
     const logData = {
-      serviceName: 'system',
-      type: level === 'error' ? 'error' : level === 'success' ? 'success' : 'info',
+      serviceName: 'electron',
+      type: parseLogLevel(message, fallback),
       message: message.trim(),
       timestamp: new Date().toISOString()
     }
@@ -1544,27 +1609,32 @@ function spawnAndTrack(command, args, options = {}) {
     }
   }
 
+  // 把解析出的日志等级映射到 winston 支持的 4 个等级（debug/info/warn/error）
+  const toWinstonLevel = (lv) => (lv === 'debug' || lv === 'warn' || lv === 'error' ? lv : 'info')
+
   // 定义独立的事件处理函数，方便后面移除监听器
+  // 关键改动：stdout / stderr 都按内容解析真实等级。
+  // 之所以 stderr 默认仍然取 'info' 而不是 'error'：Go 生态（zap/logrus/标准 log）
+  // 默认把 INFO 也写到 stderr，简单按 stream 分级会把 99% 的启动日志都标成 ERROR。
   const onStdoutData = (chunk) => {
     const dataStr = chunk.toString()
-    // console.log(dataStr);
-    // 同时调用 winstonLogger.log 记录日志
-    winstonLogger.log('info', dataStr)
-
-    // 发送实时日志到前端（根据进程标记确定服务名称）
+    const trimmed = dataStr.trim()
+    if (!trimmed) return
+    const level = parseLogLevel(trimmed, 'info')
+    winstonLogger.log(toWinstonLevel(level), trimmed)
     if (proc.tag) {
-      sendServiceLogToFrontend('info', dataStr, proc.tag)
+      sendServiceLogToFrontend(level, trimmed, normalizeServiceTag(proc.tag))
     }
   }
 
   const onStderrData = (chunk) => {
     const dataStr = chunk.toString()
-    // console.error(dataStr);
-    winstonLogger.log('error', dataStr)
-
-    // 发送实时日志到前端（根据进程标记确定服务名称）
+    const trimmed = dataStr.trim()
+    if (!trimmed) return
+    const level = parseLogLevel(trimmed, 'info')
+    winstonLogger.log(toWinstonLevel(level), trimmed)
     if (proc.tag) {
-      sendServiceLogToFrontend('error', dataStr, proc.tag)
+      sendServiceLogToFrontend(level, trimmed, normalizeServiceTag(proc.tag))
     }
   }
 
@@ -1584,10 +1654,12 @@ function spawnAndTrack(command, args, options = {}) {
     if (proc.stdout) {
       const onChildStdoutData = (chunk) => {
         const dataStr = chunk.toString()
+        const trimmed = dataStr.trim()
+        if (!trimmed) return
         const logData = {
-          serviceName: proc.tag || 'unknown',
-          type: 'info',
-          message: dataStr.trim(),
+          serviceName: normalizeServiceTag(proc.tag),
+          type: parseLogLevel(trimmed, 'info'),
+          message: trimmed,
           timestamp: new Date().toISOString()
         }
 
@@ -1615,14 +1687,16 @@ function spawnAndTrack(command, args, options = {}) {
       proc._stdoutHandler = onChildStdoutData
     }
 
-    // 添加stderr监听器
+    // 添加stderr监听器（stderr 默认按 info 解析，由 parseLogLevel 升格为 warn/error）
     if (proc.stderr) {
       const onChildStderrData = (chunk) => {
         const dataStr = chunk.toString()
+        const trimmed = dataStr.trim()
+        if (!trimmed) return
         const logData = {
-          serviceName: proc.tag || 'unknown',
-          type: 'error',
-          message: dataStr.trim(),
+          serviceName: normalizeServiceTag(proc.tag),
+          type: parseLogLevel(trimmed, 'info'),
+          message: trimmed,
           timestamp: new Date().toISOString()
         }
 
@@ -4976,11 +5050,13 @@ ipcMain.handle('start-child-process-log', async (event) => {
       if (proc.stdout) {
         const onStdoutData = (chunk) => {
           const dataStr = chunk.toString()
+          const trimmed = dataStr.trim()
+          if (!trimmed) return
           if (childProcessLogEnabled && childProcessLogListeners.size > 0) {
             const logData = {
-              serviceName: proc.tag || 'unknown',
-              type: 'info',
-              message: dataStr.trim(),
+              serviceName: normalizeServiceTag(proc.tag),
+              type: parseLogLevel(trimmed, 'info'),
+              message: trimmed,
               timestamp: new Date().toISOString()
             }
 
@@ -5012,11 +5088,13 @@ ipcMain.handle('start-child-process-log', async (event) => {
       if (proc.stderr) {
         const onStderrData = (chunk) => {
           const dataStr = chunk.toString()
+          const trimmed = dataStr.trim()
+          if (!trimmed) return
           if (childProcessLogEnabled && childProcessLogListeners.size > 0) {
             const logData = {
-              serviceName: proc.tag || 'unknown',
-              type: 'error',
-              message: dataStr.trim(),
+              serviceName: normalizeServiceTag(proc.tag),
+              type: parseLogLevel(trimmed, 'info'),
+              message: trimmed,
               timestamp: new Date().toISOString()
             }
 

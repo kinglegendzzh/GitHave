@@ -1103,7 +1103,9 @@ export default {
       servicesReady: false, // 核心和索引服务是否都已启动
       // 服务日志相关
       serviceLogs: [], // 服务启动日志
-      serviceLogListener: null, // 日志监听器清理函数
+      serviceLogListener: null, // service-log 通道清理函数（spawnAndTrack 子进程 stdio）
+      winstonLogListener: null, // winston-log 通道清理函数（electron 主进程）
+      childProcessLogListener: null, // child-process-log 通道清理函数（fm / botgo 实时）
       maxLogEntries: 50, // 最大日志条目数
       showLogConsole: false, // 控制日志控制台显示
       // 协议操作弹窗相关
@@ -1259,8 +1261,9 @@ export default {
     this.changeTip(this.appHealthState)
     console.log('初始 appHealthState:', this.appHealthState)
 
-    // 设置服务日志监听器
-    this.setupServiceLogListener()
+    // 进程启动期就把三路日志监听打开，避免控制台首次打开时空空如也
+    // （历史版本只挂前端 IPC listener、未 invoke('start-*-log')，主进程其实从不发送 → 控制台永远没数据）
+    this.startServiceLogListening()
 
     // 立即执行一次服务状态检测
     await this.checkAllServicesStatus()
@@ -1346,10 +1349,8 @@ export default {
     if (this.healthInterval) {
       clearInterval(this.healthInterval)
     }
-    // 清理服务日志监听器
-    if (this.serviceLogListener) {
-      this.serviceLogListener()
-    }
+    // 清理服务日志监听器（三路一起清，不调 stop invoke 以免影响其他窗口）
+    this._cleanupAllLogListeners()
     // 无需清理 tabTitleUnwatch
     window.removeEventListener('resize', this.updateTabsScrollState)
     window.removeEventListener('tabs:set-title', this.onSetTabTitle)
@@ -2210,10 +2211,7 @@ export default {
         this.coreDialog = false
         this.fmDialog = false
 
-        // 延迟停止服务日志监听，让用户看到完整的启动日志
-        setTimeout(async () => {
-          await this.stopServiceLogListening()
-        }, 5000)
+        // v2: 不再自动 stop —— 保持三路监听常驻，由 LogConsole 上的"监听中"chip 显式控制
 
         // 3秒后关闭进度对话框
         setTimeout(() => {
@@ -2513,31 +2511,57 @@ export default {
       // 更新服务准备状态：核心服务和索引服务都已启动才算准备就绪
       this.servicesReady = this.appHealthState === '已启动' && this.fmHttpHealthState === '已启动'
 
-      // 如果服务都已启动，停止日志监听以避免内存泄漏
-      if (this.servicesReady && this.serviceLogListener) {
-        await this.stopServiceLogListener()
-      }
+      // NOTE: 历史版本会在 servicesReady=true 时调 stopServiceLogListener() 释放监听，
+      // 导致用户后续打开控制台时 service-log/winston-log/child-process-log 全部断流。
+      // v2 后改成全程保持监听（FIFO buffer 已限 maxServiceLogEntries=6000，不会内存泄漏），
+      // 关闭逻辑改由用户在控制台 chip 上手动 stop。
     },
 
-    // 设置服务日志监听器
+    // 设置服务日志监听器：三路并联（service-log / winston-log / child-process-log）
     setupServiceLogListener() {
-      if (this.serviceLogListener) {
-        this.serviceLogListener() // 清理之前的监听器
-      }
+      // 清理之前注册过的（防止多次 setup 累积）
+      this._cleanupAllLogListeners()
+      if (!window.electron) return
 
-      this.serviceLogListener = window.electron.onServiceLog((logData) => {
-        this.addServiceLogEntry(logData)
-      })
+      if (window.electron.onServiceLog) {
+        this.serviceLogListener = window.electron.onServiceLog((logData) => {
+          this.addServiceLogEntry(logData)
+        })
+      }
+      if (window.electron.onWinstonLog) {
+        this.winstonLogListener = window.electron.onWinstonLog((logData) => {
+          this.addServiceLogEntry(logData)
+        })
+      }
+      if (window.electron.onChildProcessLog) {
+        this.childProcessLogListener = window.electron.onChildProcessLog((logData) => {
+          this.addServiceLogEntry(logData)
+        })
+      }
     },
 
-    // 停止服务日志监听
+    _cleanupAllLogListeners() {
+      if (this.serviceLogListener) {
+        try { this.serviceLogListener() } catch { /* ignore */ }
+        this.serviceLogListener = null
+      }
+      if (this.winstonLogListener) {
+        try { this.winstonLogListener() } catch { /* ignore */ }
+        this.winstonLogListener = null
+      }
+      if (this.childProcessLogListener) {
+        try { this.childProcessLogListener() } catch { /* ignore */ }
+        this.childProcessLogListener = null
+      }
+    },
+
+    // 兼容保留：旧调用点（beforeDestroy/restart 等）调的是 stopServiceLogListener
     async stopServiceLogListener() {
       try {
-        if (this.serviceLogListener) {
-          this.serviceLogListener()
-          this.serviceLogListener = null
-        }
-        await window.electron.stopServiceLog()
+        this._cleanupAllLogListeners()
+        if (window.electron?.stopServiceLog) await window.electron.stopServiceLog()
+        if (window.electron?.stopWinstonLog) await window.electron.stopWinstonLog()
+        if (window.electron?.stopChildProcessLog) await window.electron.stopChildProcessLog()
         console.log('服务日志监听已停止')
       } catch (error) {
         console.error('停止服务日志监听失败:', error)
@@ -2556,22 +2580,42 @@ export default {
     },
 
     // 添加服务日志条目
+    // 兼容三个通道的字段差异：service-log/winston-log/child-process-log 都用 serviceName 表达服务来源
     addServiceLogEntry(logData) {
+      const safe = logData && typeof logData === 'object' ? logData : {}
+      // 服务来源：优先 logData.service（旧字段）→ serviceName（主进程现在统一字段）→ 'system'
+      const rawService = safe.service || safe.serviceName || 'system'
+      // 主进程 normalizeServiceTag 已经做过映射；前端这里只做兜底
+      const service = this._mapServiceName(rawService)
+      const time = safe.timestamp ? new Date(safe.timestamp).getTime() : Date.now()
       const logEntry = {
-        id: Date.now() + Math.random(),
-        timestamp: Date.now(),
-        type: logData.type || 'info',
-        message: logData.message || '',
-        service: logData.service || 'system',
-        ...logData
+        id: `${time}-${Math.random().toString(36).slice(2, 9)}`,
+        timestamp: time,
+        time, // LogConsole.normalizeLog 期望的字段
+        level: safe.level || safe.type || 'info',
+        type: safe.type || safe.level || 'info',
+        message: safe.message || '',
+        service,
+        source: service,
+        detail: safe.detail || safe.stack || null
       }
 
       this.serviceLogs.push(logEntry)
 
-      // 限制日志条目数量
+      // 限制日志条目数量（FIFO）
       if (this.serviceLogs.length > this.maxServiceLogEntries) {
         this.serviceLogs = this.serviceLogs.slice(-this.maxServiceLogEntries)
       }
+    },
+
+    _mapServiceName(raw) {
+      if (!raw) return 'electron'
+      const t = String(raw).toLowerCase()
+      if (t.startsWith('fm')) return 'fm' // fm / fm_http
+      if (t.startsWith('bot')) return 'botgo' // bot / botgo
+      if (t === 'app' || t === 'electron-core') return 'electron'
+      if (t === 'system') return 'electron' // 兼容历史 winston serviceName='system'
+      return t
     },
 
     // spec-004 T10：超 maxServiceLogEntries 时由子组件触发 FIFO drop
@@ -2581,37 +2625,42 @@ export default {
       }
     },
 
-    // 启动服务日志监听
+    // 启动服务日志监听：三个通道并联开启
+    //   service-log       → spawnAndTrack 转发的子进程 stdio（fm / botgo / app）
+    //   winston-log       → electron 主进程 winston logger
+    //   child-process-log → 子进程的细粒度 stdio（覆盖 service-log 之外的进程）
     async startServiceLogListening() {
       try {
         this.serviceLogListening = true
         this.showServiceLogs = true
 
-        // 清空之前的日志
-        this.serviceLogs = []
+        // NOTE: 不再每次 start 都清空 serviceLogs。
+        // 用户场景：服务启动时日志早就推过来了，clear 反而让控制台一打开就是空的（用户报告的核心 bug）。
+        // 真正想清空请走"清空"按钮 → clearServiceLogs。
 
-        // 启动日志监听
-        await window.electron.startServiceLog()
+        if (window.electron?.startServiceLog) await window.electron.startServiceLog()
+        if (window.electron?.startWinstonLog) await window.electron.startWinstonLog()
+        if (window.electron?.startChildProcessLog) await window.electron.startChildProcessLog()
 
-        // 使用已有的监听器设置方法，避免重复注册
+        // 注册前端三路 IPC listener（内部会先清理，避免重复）
         this.setupServiceLogListener()
 
-        console.log('服务日志监听已启动')
+        console.log('服务日志监听已启动（service-log / winston-log / child-process-log）')
       } catch (error) {
         console.error('启动服务日志监听失败:', error)
         this.serviceLogListening = false
       }
     },
 
-    // 停止服务日志监听
+    // 停止服务日志监听：三个通道一起停
     async stopServiceLogListening() {
       try {
         this.serviceLogListening = false
 
-        // 停止日志监听
-        if (window.electron.stopServiceLog) {
-          await window.electron.stopServiceLog()
-        }
+        this._cleanupAllLogListeners()
+        if (window.electron?.stopServiceLog) await window.electron.stopServiceLog()
+        if (window.electron?.stopWinstonLog) await window.electron.stopWinstonLog()
+        if (window.electron?.stopChildProcessLog) await window.electron.stopChildProcessLog()
 
         console.log('服务日志监听已停止')
       } catch (error) {

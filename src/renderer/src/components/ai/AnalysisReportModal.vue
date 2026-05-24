@@ -359,7 +359,24 @@ function normalizeMermaidCode(raw: string): string {
   code = code.replace(/[—–]/g, '-')
   code = code.replace(/([A-Za-z0-9_:-]+)\s+\[/g, '$1[')
   code = code.replace(/\|\s+([A-Za-z0-9_:-]+)\s*\[/g, '|$1[')
-  code = code.replace(/\[(?!["`])([^\]\n]*[()]+[^\]\n]*)\]/g, '["$1"]')
+
+  // (1) 剥掉 LLM 在节点标签里塞的 HTML 标签（<b>...</b>、<i>...</i> 等）。
+  //     mermaid 默认 securityLevel='strict' 不渲染 HTML；即便切到 loose，
+  //     标签内含嵌套引号/方括号也极易解析失败。
+  code = code.replace(/<\/?[a-zA-Z][^>\n]*>/g, '')
+
+  // (2) 把节点标签内嵌套的 `[中文短词]` 换成 `(中文短词)`：mermaid 把 `]`
+  //     当作节点终结符，遇到 `node[<…>[复杂],[扇出5]…</…>]` 时整段乱套。
+  //     触发条件：
+  //       - `(?<![A-Za-z0-9_])` 前一个字符不是 ID 字符——避免把节点定义 `nodeId[label]` 的外层 `[]` 误伤
+  //       - 内容长度 ≤20、不含 `[ ] \n`、至少含一个中文
+  //     例：`[复杂] [扇出5] [被引用3次] [核心]` → `(复杂) (扇出5) (被引用3次) (核心)`
+  code = code.replace(/(?<![A-Za-z0-9_])\[([^\]\n[]{0,20}?[一-鿿][^\]\n[]{0,20}?)\]/g, '($1)')
+
+  // (3) 给含括号的简单节点标签自动加引号——必须排除嵌套 [、<、>，
+  //     否则会复现历史 bug：把 `node[xxx [yyy], [zzz]]` 错切成 `node["xxx [yyy"], [zzz]]`。
+  code = code.replace(/\[(?!["`])([^\]\n<>[]*[()][^\]\n<>[]*)\]/g, '["$1"]')
+
   return code
 }
 
