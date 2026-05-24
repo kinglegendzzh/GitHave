@@ -362,7 +362,7 @@
                     <v-chip v-if="isLoggedIn" color="success" class="ml-2" label>
                       <v-icon small class="mr-1">mdi-check-circle</v-icon>
                       访问
-                      <a :href="fmConfig.auth_base_url + '/dashboard'" target="_blank">
+                      <a :href="resolveGithaveBase() + '/dashboard'" target="_blank">
                         GitHave AI 控制台
                       </a>
                       查看账户信息
@@ -409,7 +409,7 @@
                           <span class="font-weight-bold">该账号未激活</span>
                           <span class="ml-2">请前往</span>
                           <a
-                            :href="fmConfig.auth_base_url + '/dashboard'"
+                            :href="resolveGithaveBase() + '/dashboard'"
                             target="_blank"
                             class="ml-1"
                           >
@@ -2546,7 +2546,8 @@ const fmConfig = reactive({
   api_base_url: '',
   completion_api: '',
   embedding_api: '',
-  auth_base_url: 'http://localhost:3000',
+  // v2 P3: 默认指向生产，避免开发环境没起 githave-light 时点登录跳到 localhost:3000
+  auth_base_url: 'https://githave.com',
   default_model: '',
   default_format: '',
   default_temp: 0.1,
@@ -2912,10 +2913,24 @@ const checkGithaveLoginStatus = async () => {
   }
 }
 
+// v2 P3: 统一登录/控制台的 base URL 推导
+//   1) 优先用 fmConfig.auth_base_url
+//   2) 若为空 或 解析出 localhost:3000（dev 缺省被写进 fm.yaml 的常见场景），
+//      则强制升级到生产 https://githave.com，确保用户无需自己起 githave-light
+//      也能完成 OAuth callback
+function resolveGithaveBase() {
+  const PROD = 'https://githave.com'
+  const raw = (fmConfig.auth_base_url || '').trim().replace(/\/$/, '')
+  if (!raw) return PROD
+  if (/^https?:\/\/localhost(:\d+)?$/i.test(raw) || /^https?:\/\/127\.0\.0\.1(:\d+)?$/.test(raw)) {
+    return PROD
+  }
+  return raw
+}
+
 const loginToGithave = async () => {
   try {
-    // 根据配置构造 GitHave 登录页面URL
-    const base = (fmConfig.auth_base_url || '').replace(/\/$/, '') || 'http://localhost:3000'
+    const base = resolveGithaveBase()
     const authUrl = `${base}/app/auth?callback=githave-desktop`
 
     // 通过外部浏览器打开GitHave登录页面
@@ -2938,7 +2953,7 @@ const loginToGithave = async () => {
     }
   } catch (error) {
     console.error('打开外部浏览器失败:', error)
-    const base = (fmConfig.auth_base_url || '').replace(/\/$/, '') || 'http://localhost:3000'
+    const base = resolveGithaveBase()
     store.dispatch('snackbar/showSnackbar', {
       message: `打开浏览器失败，请手动访问 ${base}/app/auth`,
       color: 'error'
