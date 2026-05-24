@@ -362,7 +362,7 @@
                     <v-chip v-if="isLoggedIn" color="success" class="ml-2" label>
                       <v-icon small class="mr-1">mdi-check-circle</v-icon>
                       访问
-                      <a :href="resolveGithaveBase() + '/dashboard'" target="_blank">
+                      <a :href="fmConfig.auth_base_url + '/dashboard'" target="_blank">
                         GitHave AI 控制台
                       </a>
                       查看账户信息
@@ -409,7 +409,7 @@
                           <span class="font-weight-bold">该账号未激活</span>
                           <span class="ml-2">请前往</span>
                           <a
-                            :href="resolveGithaveBase() + '/dashboard'"
+                            :href="fmConfig.auth_base_url + '/dashboard'"
                             target="_blank"
                             class="ml-1"
                           >
@@ -2209,10 +2209,11 @@
       :footer="null"
       width="560px"
       :mask-closable="false"
+      wrap-class-name="mc-restart-modal"
     >
       <template #title>
         <div class="d-flex align-center">
-          <ExclamationCircleOutlined style="color: #faad14" class="mr-2" />
+          <ExclamationCircleOutlined style="color: var(--gh-warning)" class="mr-2" />
           模型订阅
         </div>
       </template>
@@ -2613,8 +2614,7 @@ const fmConfig = reactive({
   api_base_url: '',
   completion_api: '',
   embedding_api: '',
-  // v2 P3: 默认指向生产，避免开发环境没起 githave-light 时点登录跳到 localhost:3000
-  auth_base_url: 'https://githave.com',
+  auth_base_url: 'http://localhost:3000',
   default_model: '',
   default_format: '',
   default_temp: 0.1,
@@ -2980,24 +2980,12 @@ const checkGithaveLoginStatus = async () => {
   }
 }
 
-// v2 P3: 统一登录/控制台的 base URL 推导
-//   1) 优先用 fmConfig.auth_base_url
-//   2) 若为空 或 解析出 localhost:3000（dev 缺省被写进 fm.yaml 的常见场景），
-//      则强制升级到生产 https://githave.com，确保用户无需自己起 githave-light
-//      也能完成 OAuth callback
-function resolveGithaveBase() {
-  const PROD = 'https://githave.com'
-  const raw = (fmConfig.auth_base_url || '').trim().replace(/\/$/, '')
-  if (!raw) return PROD
-  if (/^https?:\/\/localhost(:\d+)?$/i.test(raw) || /^https?:\/\/127\.0\.0\.1(:\d+)?$/.test(raw)) {
-    return PROD
-  }
-  return raw
-}
-
 const loginToGithave = async () => {
   try {
-    const base = resolveGithaveBase()
+    // 与 v1 ModelConfig.vue 一字不差：base 走 fmConfig.auth_base_url，
+    // 空时 fallback 到 http://localhost:3000。生产环境的 githave.com 应由
+    // bin/fm.yaml::auth_base_url 配置而非代码硬编码。
+    const base = (fmConfig.auth_base_url || '').replace(/\/$/, '') || 'http://localhost:3000'
     const authUrl = `${base}/app/auth?callback=githave-desktop`
 
     // 通过外部浏览器打开GitHave登录页面
@@ -3020,7 +3008,7 @@ const loginToGithave = async () => {
     }
   } catch (error) {
     console.error('打开外部浏览器失败:', error)
-    const base = resolveGithaveBase()
+    const base = (fmConfig.auth_base_url || '').replace(/\/$/, '') || 'http://localhost:3000'
     store.dispatch('snackbar/showSnackbar', {
       message: `打开浏览器失败，请手动访问 ${base}/app/auth`,
       color: 'error'
@@ -3207,12 +3195,30 @@ const logoutGithave = async () => {
     return
   }
   try {
-    // v2 P3 bug fix: 必须先用现有 token 把 config 写下去（清掉 cloud_model.api），
-    // 否则 clearTokenInMain 一旦先发，后续 updateFmConfig → mergeAuthFieldsBeforePut
-    // 的 getFmConfig 立刻 401，UI 报"退出登录失败"。
+    // === v2 P4 还原：与 v1 ModelConfig.vue line 3112-3173 一字不差 ===
+    localStorage.removeItem('githave_login_data')
 
-    // 1. 在内存中清除 GitHave 相关 API 配置（仅修改本地 fmConfig / config 对象，
-    //    暂不发请求）
+    // spec-005: 同步清 main 进程内存 + bin/config.yaml::api_token
+    try {
+      const { clearTokenInMain } = await import('../utils/githaveTokenSync.js')
+      await clearTokenInMain()
+    } catch (err) {
+      console.warn('[logoutGithave] clearTokenInMain failed:', err)
+    }
+
+    isLoggedIn.value = false
+    showToken.value = false
+    Object.assign(githaveUser, {
+      user_id: '',
+      username: '',
+      email: '',
+      token: '',
+      expires: 0,
+      loginTime: 0,
+      verified: false
+    })
+
+    // 清除 GitHave 相关 API 配置
     if (fmConfig && fmConfig.default_cloud_model) {
       fmConfig.default_cloud_model.api = ''
     }
@@ -3235,41 +3241,10 @@ const logoutGithave = async () => {
       })
     }
 
-    // 2. 趁 token 还在，把配置 PUT 上去（mergeAuthFieldsBeforePut 内部
-    //    fallback 已能容忍 GET 失败，但 PUT 本身需要 token）
+    // 保存配置
     await Promise.all([updateConfig(config), updateFmConfig(fmConfig)])
 
-    // 3. 清 localStorage — UI 视角的"登录态"重置
-    localStorage.removeItem('githave_login_data')
-
-    // ! 关键：不再调用 clearTokenInMain()。
-    //   spec-005 fm_http 鉴权链 = inbound Auth → env API_TOKEN → config.yaml::api_token。
-    //   "登出 GitHave AI" 用户语义只是清除云端 API key 使用 / 不消耗云端额度，
-    //   不等于让本地 fm_http 服务自己也失去鉴权能力。原先 clearTokenInMain
-    //   把 apiTokenStore 和 bin/config.yaml::api_token 同时清空 → fm_http 重启
-    //   后三层 fallback 全空 → 渲染层所有请求 401（参见用户反馈）。
-    //   保留 main 进程 token + yaml 持久化, 下次 fm_http spawn 仍能拿到 env
-    //   API_TOKEN, 渲染层后续 axios 通过 env-fallback 完成本地鉴权。
-    //   如需"完全销毁本地服务 token", 应该有独立的"清理本地凭证"入口。
-
-    // 4. UI 状态更新
-    isLoggedIn.value = false
-    showToken.value = false
-    Object.assign(githaveUser, {
-      user_id: '',
-      username: '',
-      email: '',
-      token: '',
-      expires: 0,
-      loginTime: 0,
-      verified: false
-    })
-
-    // v2 P3: 与 v1 保持一致 — logout 只清云端 API key，不重启服务、不切模式。
-    //   之前在这里调 executeModelSwitch(true) 会再发一次 GET/PUT /c/config，
-    //   但 localStorage 已清, Auth 头缺失 → 401。
-    //   step 2 已经把 cloud_model.api='' 的配置 PUT 上去, 服务侧自己会
-    //   在下一次请求时识别 token 不可用并切回本地, 无需主动 switch。
+    await executeModelSwitch(true)
 
     store.dispatch('snackbar/showSnackbar', {
       message: '已退出 GitHave 登录，并清除了相关 API 配置',
@@ -5643,6 +5618,18 @@ onBeforeUnmount(() => {
 }
 :global(.mc-restart-modal .ant-btn-link) {
   color: var(--gh-brand) !important;
+}
+/* a-select 在订阅 modal 内 */
+:global(.mc-restart-modal .ant-select-selector) {
+  background-color: var(--gh-bg-0) !important;
+  border-color: var(--gh-border) !important;
+  color: var(--gh-text-1) !important;
+}
+:global(.mc-restart-modal .ant-select-selection-item) {
+  color: var(--gh-text-1) !important;
+}
+:global(.mc-restart-modal .ant-select-arrow) {
+  color: var(--gh-text-3) !important;
 }
 
 .cloud-config-card .v-text-field--outlined {
