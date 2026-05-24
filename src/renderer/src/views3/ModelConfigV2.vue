@@ -573,182 +573,215 @@
                   <v-card-text class="dark-text-force">
                     <!-- <div class="mb-2 dark-text-force">无需联网，数据本地安全，适合隐私场景。</div> -->
                   </v-card-text>
-                  <v-tooltip location="top" :open-delay="200" :close-delay="100" max-width="600">
-                    <template #activator="{ props }">
-                      <v-alert
-                        type="info"
-                        variant="outlined"
-                        colored-border
-                        class="pa-2 mb-2 d-flex align-center"
-                        style="
-                          cursor: pointer;
-                          white-space: nowrap;
-                          overflow: hidden;
-                          text-overflow: ellipsis;
-                        "
-                        v-bind="props"
-                      >
-                        <template #prepend>
-                          <v-icon color="info">mdi-information-outline</v-icon>
-                        </template>
-                        <span class="dark-text-force">本地模型部署状态: </span>
-                        <v-icon v-if="ollamaInstalled && ollamaRunning" color="green" small
-                          >mdi-check-circle</v-icon
+                  <!-- v2 P3 redesign: 干掉 v-tooltip + v-card, 改成内联可展开
+                       状态面板 (always visible header pill bar + click 展开详情) -->
+                  <div class="mc-deploy-panel">
+                    <button
+                      type="button"
+                      class="mc-deploy-panel__header"
+                      :aria-expanded="deployPanelOpen"
+                      @click="deployPanelOpen = !deployPanelOpen"
+                    >
+                      <span class="mc-deploy-panel__title">
+                        <i class="mdi mdi-server-network" aria-hidden="true"></i>
+                        本地模型部署
+                      </span>
+                      <span class="mc-deploy-panel__pills">
+                        <span
+                          class="mc-deploy-pill"
+                          :class="`mc-deploy-pill--${deployStatusTone('ollama')}`"
                         >
-                        <template v-else-if="ollamaInstalled === null || ollamaRunning === null">
-                          <v-progress-circular
-                            size="20"
-                            indeterminate
-                            color="info"
-                          ></v-progress-circular>
-                        </template>
-                        <v-icon v-else color="red" small>mdi-close-circle</v-icon>
-                      </v-alert>
-                    </template>
+                          <i class="mdi mdi-server" aria-hidden="true"></i>
+                          Ollama
+                          <i
+                            class="mdi mc-deploy-pill__icon"
+                            :class="deployStatusIcon('ollama')"
+                            aria-hidden="true"
+                          ></i>
+                        </span>
+                        <span
+                          class="mc-deploy-pill"
+                          :class="`mc-deploy-pill--${deployStatusTone('nomic')}`"
+                        >
+                          <i class="mdi mdi-vector-circle" aria-hidden="true"></i>
+                          Embedding
+                          <i
+                            class="mdi mc-deploy-pill__icon"
+                            :class="deployStatusIcon('nomic')"
+                            aria-hidden="true"
+                          ></i>
+                        </span>
+                        <span
+                          class="mc-deploy-pill"
+                          :class="`mc-deploy-pill--${deployStatusTone('llm')}`"
+                        >
+                          <i class="mdi mdi-brain" aria-hidden="true"></i>
+                          LLM
+                          <i
+                            class="mdi mc-deploy-pill__icon"
+                            :class="deployStatusIcon('llm')"
+                            aria-hidden="true"
+                          ></i>
+                        </span>
+                      </span>
+                      <i
+                        class="mdi mc-deploy-panel__chevron"
+                        :class="deployPanelOpen ? 'mdi-chevron-up' : 'mdi-chevron-down'"
+                        aria-hidden="true"
+                      ></i>
+                    </button>
 
-                    <!-- 弹窗内容（v2 P3 美化 + 暗色适配） -->
-                    <v-card min-width="500" class="pa-3 mc-tooltip-card">
-                      <v-card-text class="pa-3">
-                        <v-row>
-                          <!-- Ollama 状态 -->
-                          <v-col cols="12" md="6" class="d-flex align-center">
-                            <span class="mr-2 dark-text-force">Ollama 环境状态：</span>
-
-                            <!-- 检测中 -->
-                            <template v-if="ollamaInstalled === null || ollamaRunning === null">
-                              <span class="dark-text-force">正在检测...</span>
-                            </template>
-
-                            <!-- 已安装且运行 -->
-                            <template v-else-if="ollamaInstalled && ollamaRunning">
-                              <v-icon color="green" small>mdi-check-circle</v-icon>
-                              <span class="ml-1 dark-text-force"
-                                >已安装且运行中 (pid: {{ ollamaPid }})</span
+                    <div v-if="deployPanelOpen" class="mc-deploy-panel__body">
+                      <!-- Ollama 行 -->
+                      <div class="mc-deploy-row">
+                        <div class="mc-deploy-row__label">
+                          <i class="mdi mdi-server mc-deploy-row__lead" aria-hidden="true"></i>
+                          <div>
+                            <div class="mc-deploy-row__name">Ollama 运行时</div>
+                            <div class="mc-deploy-row__hint">
+                              <template v-if="ollamaInstalled === null || ollamaRunning === null"
+                                >正在检测…</template
                               >
-                            </template>
-
-                            <!-- 已安装但未运行 -->
-                            <template v-else-if="ollamaInstalled && !ollamaRunning">
-                              <v-icon color="orange" small>mdi-alert-circle</v-icon>
-                              <span class="ml-1 dark-text-force">已安装但未运行</span>
-                              <v-btn text small variant="plain" color="primary" @click="retryOllama"
-                                >重新检测</v-btn
+                              <template v-else-if="ollamaInstalled && ollamaRunning"
+                                >运行中（pid {{ ollamaPid }}）</template
                               >
-                            </template>
-
-                            <!-- 未安装 -->
-                            <template v-else>
-                              <v-icon color="red" small>mdi-close-circle</v-icon>
-                              <span class="ml-1 dark-text-force">未安装 Ollama</span>
-                              <v-btn
-                                text
-                                small
-                                variant="plain"
-                                color="primary"
-                                @click="openOllamaWebsite"
-                                >前往官网自行安装</v-btn
-                              >
-                            </template>
-                          </v-col>
-                        </v-row>
-                        <v-row>
-                          <!-- nomic-embed-text -->
-                          <v-col cols="12" md="6" class="d-flex align-center">
-                            <div>
-                              <div class="font-weight-medium dark-text-force">
-                                bge-large-zh-v1.5
-                              </div>
-                              <div class="text--secondary text-caption dark-text-force">
-                                <span class="text-grey">(大约需要651MB)</span
-                                >构建代码知识库与智能AI索引
-                              </div>
+                              <template v-else-if="ollamaInstalled">已安装但未启动</template>
+                              <template v-else>未安装 — 前往官网下载</template>
                             </div>
-                            <template v-if="nomicInstalled === null">
-                              <span class="ml-2 dark-text-force">检测中...</span>
-                            </template>
-                            <template v-else-if="nomicInstalled">
-                              <v-icon color="green" small class="ml-2">mdi-check-circle</v-icon>
-                              <span class="ml-1 dark-text-force">已安装</span>
-                            </template>
-                            <template v-else>
-                              <v-icon color="red" small class="ml-2">mdi-close-circle</v-icon>
-                              <span class="ml-1 dark-text-force">未安装</span>
-                              <v-btn
-                                icon
-                                small
-                                variant="plain"
-                                color="primary"
-                                class="ml-2"
-                                @click="retryNomic"
-                              >
-                                <v-icon>mdi-refresh</v-icon>
-                              </v-btn>
-                            </template>
-                          </v-col>
-
-                          <!-- rwkv-7 -->
-                          <v-col cols="12" md="6" class="d-flex align-center">
-                            <div>
-                              <div class="font-weight-medium dark-text-force">
-                                qwen2.5-coder:1.5B,3B,7B
-                              </div>
-                              <div class="text--secondary text-caption dark-text-force">
-                                <span class="text-grey">(大约需要5.7GB)</span>意图识别与快速摘要
-                              </div>
-                            </div>
-                            <template v-if="llmInstalled === null">
-                              <span class="ml-2 dark-text-force">检测中...</span>
-                            </template>
-                            <template v-else-if="llmInstalled">
-                              <v-icon color="green" small class="ml-2">mdi-check-circle</v-icon>
-                              <span class="ml-1 dark-text-force">已安装</span>
-                            </template>
-                            <template v-else>
-                              <v-icon color="red" small class="ml-2">mdi-close-circle</v-icon>
-                              <span class="ml-1 dark-text-force">未安装</span>
-                              <v-btn
-                                icon
-                                small
-                                variant="plain"
-                                color="primary"
-                                class="ml-2"
-                                @click="retryRwkv"
-                              >
-                                <v-icon>mdi-refresh</v-icon>
-                              </v-btn>
-                            </template>
-                          </v-col>
-                        </v-row>
-                      </v-card-text>
-                      <v-card-text
-                        v-if="deploymentInProgressNec"
-                        class="py-1"
-                        style="background-color: white !important"
-                      >
-                        <v-progress-linear
-                          v-model="deploymentProgressNec"
-                          :value="deploymentProgressNec"
-                          color="success"
-                          height="8"
-                          striped
-                          class="mt-2"
-                          :indeterminate="false"
-                        />
-                        <div class="text-caption mt-1 dark-text-force">
-                          进度：{{ deploymentProgressNec }}%
+                          </div>
                         </div>
-                      </v-card-text>
-                      <v-card-actions
-                        v-if="!(nomicInstalled && llmInstalled)"
-                        style="background-color: white !important"
+                        <div class="mc-deploy-row__action">
+                          <span
+                            class="mc-deploy-badge"
+                            :class="`mc-deploy-badge--${deployStatusTone('ollama')}`"
+                          >
+                            <i
+                              class="mdi"
+                              :class="deployStatusIcon('ollama')"
+                              aria-hidden="true"
+                            ></i>
+                            {{ deployStatusLabel('ollama') }}
+                          </span>
+                          <button
+                            v-if="ollamaInstalled && !ollamaRunning"
+                            type="button"
+                            class="mc-deploy-btn"
+                            @click="retryOllama"
+                          >
+                            <i class="mdi mdi-refresh" aria-hidden="true"></i> 重检
+                          </button>
+                          <button
+                            v-else-if="ollamaInstalled === false"
+                            type="button"
+                            class="mc-deploy-btn mc-deploy-btn--primary"
+                            @click="openOllamaWebsite"
+                          >
+                            <i class="mdi mdi-open-in-new" aria-hidden="true"></i> 官网下载
+                          </button>
+                        </div>
+                      </div>
+
+                      <!-- Embedding 行 -->
+                      <div class="mc-deploy-row">
+                        <div class="mc-deploy-row__label">
+                          <i
+                            class="mdi mdi-vector-circle mc-deploy-row__lead"
+                            aria-hidden="true"
+                          ></i>
+                          <div>
+                            <div class="mc-deploy-row__name">bge-large-zh-v1.5</div>
+                            <div class="mc-deploy-row__hint">
+                              代码知识库 / AI 索引 · ~651 MB
+                            </div>
+                          </div>
+                        </div>
+                        <div class="mc-deploy-row__action">
+                          <span
+                            class="mc-deploy-badge"
+                            :class="`mc-deploy-badge--${deployStatusTone('nomic')}`"
+                          >
+                            <i
+                              class="mdi"
+                              :class="deployStatusIcon('nomic')"
+                              aria-hidden="true"
+                            ></i>
+                            {{ deployStatusLabel('nomic') }}
+                          </span>
+                          <button
+                            v-if="nomicInstalled === false"
+                            type="button"
+                            class="mc-deploy-btn"
+                            @click="retryNomic"
+                          >
+                            <i class="mdi mdi-refresh" aria-hidden="true"></i> 重检
+                          </button>
+                        </div>
+                      </div>
+
+                      <!-- LLM 行 -->
+                      <div class="mc-deploy-row">
+                        <div class="mc-deploy-row__label">
+                          <i class="mdi mdi-brain mc-deploy-row__lead" aria-hidden="true"></i>
+                          <div>
+                            <div class="mc-deploy-row__name">qwen2.5-coder · 1.5B / 3B / 7B</div>
+                            <div class="mc-deploy-row__hint">意图识别 / 快速摘要 · ~5.7 GB</div>
+                          </div>
+                        </div>
+                        <div class="mc-deploy-row__action">
+                          <span
+                            class="mc-deploy-badge"
+                            :class="`mc-deploy-badge--${deployStatusTone('llm')}`"
+                          >
+                            <i
+                              class="mdi"
+                              :class="deployStatusIcon('llm')"
+                              aria-hidden="true"
+                            ></i>
+                            {{ deployStatusLabel('llm') }}
+                          </span>
+                          <button
+                            v-if="llmInstalled === false"
+                            type="button"
+                            class="mc-deploy-btn"
+                            @click="retryRwkv"
+                          >
+                            <i class="mdi mdi-refresh" aria-hidden="true"></i> 重检
+                          </button>
+                        </div>
+                      </div>
+
+                      <!-- 进度条 + 一键安装 -->
+                      <div
+                        v-if="deploymentInProgressNec"
+                        class="mc-deploy-progress"
                       >
-                        <v-spacer />
-                        <v-btn color="primary" @click="installNecessaryModels"
-                          >一键安装缺失模型</v-btn
+                        <div class="mc-deploy-progress__bar">
+                          <div
+                            class="mc-deploy-progress__fill"
+                            :style="{ width: deploymentProgressNec + '%' }"
+                          ></div>
+                        </div>
+                        <div class="mc-deploy-progress__text">
+                          下载进度 {{ deploymentProgressNec }}%
+                        </div>
+                      </div>
+
+                      <div
+                        v-if="!(nomicInstalled && llmInstalled)"
+                        class="mc-deploy-panel__footer"
+                      >
+                        <button
+                          type="button"
+                          class="mc-deploy-btn mc-deploy-btn--primary mc-deploy-btn--lg"
+                          :disabled="deploymentInProgressNec"
+                          @click="installNecessaryModels"
                         >
-                      </v-card-actions>
-                    </v-card>
-                  </v-tooltip>
+                          <i class="mdi mdi-download-multiple" aria-hidden="true"></i>
+                          一键安装缺失模型
+                        </button>
+                      </div>
+                    </div>
+                  </div>
                   <v-btn text small variant="tonal" color="primary" @click="selectedTab = 'local'"
                     >前往配置详情</v-btn
                   >
@@ -2437,10 +2470,11 @@
       :mask-closable="false"
       :footer="null"
       width="560px"
+      wrap-class-name="mc-restart-modal"
     >
       <template #title>
         <div class="d-flex align-center">
-          <SyncOutlined style="color: #1677ff" class="mr-2" />
+          <SyncOutlined style="color: var(--gh-brand)" class="mr-2" />
           重启服务中
         </div>
       </template>
@@ -2504,6 +2538,39 @@ import EngineConfigSection from './sections/EngineConfigSection.vue'
 
 // spec-007 v2 标识：保留与 v1 完全相同的逻辑/接口/IPC，只重构 UI 外壳
 defineOptions({ name: 'ModelConfigV2' })
+
+// v2 P3: 本地模型部署状态面板（替代旧 v-tooltip 浮窗）
+const deployPanelOpen = ref(false)
+
+function deployStatusTone(kind) {
+  if (kind === 'ollama') {
+    if (ollamaInstalled.value === null || ollamaRunning.value === null) return 'pending'
+    if (ollamaInstalled.value && ollamaRunning.value) return 'ok'
+    if (ollamaInstalled.value && !ollamaRunning.value) return 'warn'
+    return 'err'
+  }
+  const installed = kind === 'nomic' ? nomicInstalled.value : llmInstalled.value
+  if (installed === null) return 'pending'
+  return installed ? 'ok' : 'err'
+}
+function deployStatusIcon(kind) {
+  const tone = deployStatusTone(kind)
+  return (
+    {
+      ok: 'mdi-check-circle',
+      warn: 'mdi-alert-circle',
+      err: 'mdi-close-circle',
+      pending: 'mdi-progress-clock'
+    }[tone] || 'mdi-help-circle'
+  )
+}
+function deployStatusLabel(kind) {
+  const tone = deployStatusTone(kind)
+  if (kind === 'ollama') {
+    return { ok: '运行中', warn: '未启动', err: '未安装', pending: '检测中' }[tone]
+  }
+  return { ok: '已安装', err: '未安装', pending: '检测中' }[tone]
+}
 
 // v2 P1: 顶部 step bar 元数据。后续 phase 会把 status 接到真实的环境检测/模型注册结果
 const v2Steps = [
@@ -3198,7 +3265,11 @@ const logoutGithave = async () => {
       verified: false
     })
 
-    await executeModelSwitch(true)
+    // v2 P3: 与 v1 保持一致 — logout 只清云端 API key，不重启服务、不切模式。
+    //   之前在这里调 executeModelSwitch(true) 会再发一次 GET/PUT /c/config，
+    //   但 localStorage 已清, Auth 头缺失 → 401。
+    //   step 2 已经把 cloud_model.api='' 的配置 PUT 上去, 服务侧自己会
+    //   在下一次请求时识别 token 不可用并切回本地, 无需主动 switch。
 
     store.dispatch('snackbar/showSnackbar', {
       message: '已退出 GitHave 登录，并清除了相关 API 配置',
@@ -5271,29 +5342,307 @@ onBeforeUnmount(() => {
   color: #ffffff !important;
 }
 
-/* v2 P3: 本地模型部署状态 tooltip 浮窗美化 + 暗色适配 */
-:deep(.mc-tooltip-card),
-.mc-tooltip-card {
+/* ===== v2 P3 redesign: 本地模型部署状态面板 (取代 v-tooltip + v-card) ===== */
+.mc-deploy-panel {
+  margin-bottom: 12px;
+  border: 1px solid var(--gh-border);
+  border-radius: var(--gh-radius-lg, 12px);
+  background-color: var(--gh-bg-1);
+  overflow: hidden;
+}
+
+.mc-deploy-panel__header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 14px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  color: var(--gh-text-1);
+  font-family: inherit;
+  text-align: left;
+  transition: background-color var(--gh-duration-fast, 120ms) var(--gh-ease, ease);
+}
+
+.mc-deploy-panel__header:hover {
+  background-color: var(--gh-bg-2);
+}
+
+.mc-deploy-panel__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: var(--gh-weight-semibold, 600);
+  font-size: var(--gh-text-sm, 13px);
+  flex-shrink: 0;
+}
+
+.mc-deploy-panel__title .mdi {
+  color: var(--gh-brand);
+  font-size: 18px;
+}
+
+.mc-deploy-panel__pills {
+  display: inline-flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: 8px;
+}
+
+.mc-deploy-panel__chevron {
+  margin-left: auto;
+  color: var(--gh-text-3);
+  font-size: 20px;
+  flex-shrink: 0;
+  transition: transform var(--gh-duration-fast, 120ms) var(--gh-ease, ease);
+}
+
+.mc-deploy-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  font-size: var(--gh-text-xs, 11px);
+  font-weight: var(--gh-weight-medium, 500);
+  border-radius: var(--gh-radius-full, 999px);
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.mc-deploy-pill .mdi {
+  font-size: 12px;
+}
+
+.mc-deploy-pill__icon {
+  margin-left: 2px;
+}
+
+.mc-deploy-pill--ok {
+  color: var(--gh-success);
+  background-color: var(--gh-success-subtle);
+  border-color: var(--gh-success);
+}
+
+.mc-deploy-pill--warn {
+  color: var(--gh-warning);
+  background-color: var(--gh-warning-subtle);
+  border-color: var(--gh-warning);
+}
+
+.mc-deploy-pill--err {
+  color: var(--gh-error);
+  background-color: var(--gh-error-subtle);
+  border-color: var(--gh-error);
+}
+
+.mc-deploy-pill--pending {
+  color: var(--gh-text-3);
+  background-color: var(--gh-bg-2);
+  border-color: var(--gh-border);
+}
+
+/* 展开区 */
+.mc-deploy-panel__body {
+  padding: 8px 14px 14px;
+  border-top: 1px solid var(--gh-border-subtle);
+  background-color: var(--gh-bg-0);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mc-deploy-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--gh-radius-md, 8px);
+  background-color: var(--gh-bg-1);
+  border: 1px solid var(--gh-border-subtle);
+}
+
+.mc-deploy-row__label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+.mc-deploy-row__lead {
+  color: var(--gh-brand);
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.mc-deploy-row__name {
+  font-weight: var(--gh-weight-medium, 500);
+  font-size: var(--gh-text-sm, 13px);
+  color: var(--gh-text-1);
+  font-family: var(--gh-font-mono, monospace);
+}
+
+.mc-deploy-row__hint {
+  font-size: var(--gh-text-xs, 11px);
+  color: var(--gh-text-3);
+  margin-top: 2px;
+}
+
+.mc-deploy-row__action {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.mc-deploy-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  font-size: var(--gh-text-xs, 11px);
+  font-weight: var(--gh-weight-medium, 500);
+  border-radius: var(--gh-radius-sm, 4px);
+  border: 1px solid transparent;
+}
+
+.mc-deploy-badge--ok {
+  color: var(--gh-success);
+  background-color: var(--gh-success-subtle);
+  border-color: var(--gh-success);
+}
+.mc-deploy-badge--warn {
+  color: var(--gh-warning);
+  background-color: var(--gh-warning-subtle);
+  border-color: var(--gh-warning);
+}
+.mc-deploy-badge--err {
+  color: var(--gh-error);
+  background-color: var(--gh-error-subtle);
+  border-color: var(--gh-error);
+}
+.mc-deploy-badge--pending {
+  color: var(--gh-text-3);
+  background-color: var(--gh-bg-2);
+  border-color: var(--gh-border);
+}
+
+.mc-deploy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 10px;
+  font-size: var(--gh-text-xs, 11px);
+  font-family: inherit;
+  background-color: transparent;
+  color: var(--gh-text-2);
+  border: 1px solid var(--gh-border);
+  border-radius: var(--gh-radius-sm, 4px);
+  cursor: pointer;
+  transition:
+    background-color var(--gh-duration-fast, 120ms) var(--gh-ease, ease),
+    border-color var(--gh-duration-fast, 120ms) var(--gh-ease, ease),
+    color var(--gh-duration-fast, 120ms) var(--gh-ease, ease);
+}
+
+.mc-deploy-btn:hover {
+  color: var(--gh-brand);
+  border-color: var(--gh-brand);
+  background-color: var(--gh-brand-subtle);
+}
+
+.mc-deploy-btn--primary {
+  background-color: var(--gh-brand);
+  color: #fff;
+  border-color: var(--gh-brand);
+}
+.mc-deploy-btn--primary:hover {
+  background-color: var(--gh-brand-hover);
+  color: #fff;
+  border-color: var(--gh-brand-hover);
+}
+
+.mc-deploy-btn--lg {
+  height: 36px;
+  padding: 0 18px;
+  font-size: var(--gh-text-sm, 13px);
+}
+
+.mc-deploy-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.mc-deploy-progress {
+  padding: 10px 12px;
+  border-radius: var(--gh-radius-md, 8px);
+  background-color: var(--gh-bg-1);
+  border: 1px solid var(--gh-border-subtle);
+}
+
+.mc-deploy-progress__bar {
+  height: 6px;
+  border-radius: 999px;
+  background-color: var(--gh-bg-3);
+  overflow: hidden;
+}
+
+.mc-deploy-progress__fill {
+  height: 100%;
+  background-color: var(--gh-success);
+  transition: width 200ms ease;
+}
+
+.mc-deploy-progress__text {
+  margin-top: 6px;
+  font-size: var(--gh-text-xs, 11px);
+  color: var(--gh-text-3);
+  font-family: var(--gh-font-mono, monospace);
+}
+
+.mc-deploy-panel__footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 4px;
+}
+
+/* ===== 重启服务弹窗 暗色适配 (a-modal 用 wrap-class-name="mc-restart-modal") ===== */
+:global(.mc-restart-modal .ant-modal-content),
+:global(.mc-restart-modal .ant-modal-header),
+:global(.mc-restart-modal .ant-modal-body),
+:global(.mc-restart-modal .ant-modal-footer) {
   background-color: var(--gh-bg-1) !important;
   color: var(--gh-text-1) !important;
-  border: 1px solid var(--gh-border) !important;
-  border-radius: var(--gh-radius-lg, 12px) !important;
-  box-shadow: var(--gh-shadow-lg, 0 8px 24px rgba(0, 0, 0, 0.18)) !important;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
 }
-
-:deep(.mc-tooltip-card) :deep(.v-card-text),
-.mc-tooltip-card :deep(.v-card-text),
-.mc-tooltip-card :deep(.dark-text-force) {
+:global(.mc-restart-modal .ant-modal-title) {
   color: var(--gh-text-1) !important;
-  background: transparent !important;
 }
-
-:deep(.mc-tooltip-card) :deep(.text-grey),
-.mc-tooltip-card :deep(.text-grey),
-.mc-tooltip-card :deep(.text--secondary) {
+:global(.mc-restart-modal .ant-modal-header) {
+  border-bottom: 1px solid var(--gh-border-subtle) !important;
+}
+:global(.mc-restart-modal .ant-steps-item-title) {
+  color: var(--gh-text-1) !important;
+}
+:global(.mc-restart-modal .ant-steps-item-description) {
   color: var(--gh-text-3) !important;
+}
+:global(.mc-restart-modal .ant-alert) {
+  background-color: var(--gh-info-subtle) !important;
+  border-color: var(--gh-info) !important;
+  color: var(--gh-text-1) !important;
+}
+:global(.mc-restart-modal .ant-alert-message) {
+  color: var(--gh-text-1) !important;
+}
+:global(.mc-restart-modal .ant-progress-text) {
+  color: var(--gh-text-1) !important;
+}
+:global(.mc-restart-modal .ant-btn-link) {
+  color: var(--gh-brand) !important;
 }
 
 .cloud-config-card .v-text-field--outlined {
