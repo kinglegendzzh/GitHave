@@ -3195,30 +3195,28 @@ const logoutGithave = async () => {
     return
   }
   try {
-    // === v2 P4 还原：与 v1 ModelConfig.vue line 3112-3173 一字不差 ===
-    localStorage.removeItem('githave_login_data')
+    // ============================================================================
+    //   spec-007 final fix: 按 fm_http Go 源码（cmd/app/fm_http.go line 190-238）
+    //   推出的正确顺序。bearerToken 由 fm_http 启动时一次性读 env API_TOKEN /
+    //   cfg.ApiToken 决定, 运行中不变 → 想要 fm_http 不再要求 Auth 必须重启。
+    //
+    //   原 v1 flow 的 bug:
+    //     1) localStorage 清 → axios 拦截器拿不到 token
+    //     2) clearTokenInMain → apiTokenStore 空 + bin/config.yaml::api_token=""
+    //     3) updateFmConfig → 此时 axios 没 Auth 头, fm_http 仍按旧 bearerToken
+    //        校验 → 401 退出登录失败
+    //     4) executeModelSwitch 内部又 updateFmConfig → 同样 401
+    //   修复后正确顺序:
+    //     A) 内存改 cloud_model.api='' （不发请求）
+    //     B) 趁 token 还在 PUT 持久化（succeed）
+    //     C) 清 localStorage + clearTokenInMain （API 鉴权源全空）
+    //     D) IPC 重启 fm_http → 新进程读 env API_TOKEN=""
+    //        → bearerToken == "" → 不强制 Auth → 后续请求无 Authorization
+    //        头也能通过
+    //     E) UI 状态重置
+    // ============================================================================
 
-    // spec-005: 同步清 main 进程内存 + bin/config.yaml::api_token
-    try {
-      const { clearTokenInMain } = await import('../utils/githaveTokenSync.js')
-      await clearTokenInMain()
-    } catch (err) {
-      console.warn('[logoutGithave] clearTokenInMain failed:', err)
-    }
-
-    isLoggedIn.value = false
-    showToken.value = false
-    Object.assign(githaveUser, {
-      user_id: '',
-      username: '',
-      email: '',
-      token: '',
-      expires: 0,
-      loginTime: 0,
-      verified: false
-    })
-
-    // 清除 GitHave 相关 API 配置
+    // A. 内存清除 GitHave 相关 API 配置
     if (fmConfig && fmConfig.default_cloud_model) {
       fmConfig.default_cloud_model.api = ''
     }
@@ -3241,13 +3239,62 @@ const logoutGithave = async () => {
       })
     }
 
-    // 保存配置
+    // B. PUT 配置 — 此时 token 还在 localStorage, axios 拦截器仍会带 Auth 头
     await Promise.all([updateConfig(config), updateFmConfig(fmConfig)])
 
-    await executeModelSwitch(true)
+    // C. 清 token 三源（localStorage + apiTokenStore + bin/config.yaml::api_token）
+    localStorage.removeItem('githave_login_data')
+    try {
+      const { clearTokenInMain } = await import('../utils/githaveTokenSync.js')
+      await clearTokenInMain()
+    } catch (err) {
+      console.warn('[logoutGithave] clearTokenInMain failed:', err)
+    }
+
+    // D. 重启 fm_http（核心服务 + 索引服务）让 bearerToken 重新加载为 ""
+    //    直接走 IPC, 不经过 executeModelSwitch（它内部又会 PUT, 而此时 token 已清）
+    showRestartDialog.value = true
+    isRestarting.value = true
+    restartProgress.value.forEach((step) => (step.status = 'pending'))
+    try {
+      restartProgress.value[0].status = 'completed' // 配置保存已完成
+      restartProgress.value[1].status = 'running'
+      try { await window.electron.stopApp() } catch (e) { console.warn('stopApp failed', e) }
+      restartProgress.value[1].status = 'completed'
+      restartProgress.value[2].status = 'running'
+      try { await window.electron.ipcRenderer.invoke('stop-fm-serve') } catch (e) { console.warn('stop-fm-serve failed', e) }
+      restartProgress.value[2].status = 'completed'
+      await new Promise((r) => setTimeout(r, 800))
+      restartProgress.value[3].status = 'running'
+      const sysConfigResp = await window.electron.sysConfig()
+      await window.electron.startApp(sysConfigResp.configPath)
+      restartProgress.value[3].status = 'completed'
+      await new Promise((r) => setTimeout(r, 1500))
+      restartProgress.value[4].status = 'running'
+      await window.electron.fmConfig()
+      await window.electron.ipcRenderer.invoke('start-fm-serve')
+      restartProgress.value[4].status = 'completed'
+      restartProgress.value[5].status = 'completed'
+    } finally {
+      isRestarting.value = false
+      setTimeout(() => { showRestartDialog.value = false }, 1500)
+    }
+
+    // E. UI 状态重置
+    isLoggedIn.value = false
+    showToken.value = false
+    Object.assign(githaveUser, {
+      user_id: '',
+      username: '',
+      email: '',
+      token: '',
+      expires: 0,
+      loginTime: 0,
+      verified: false
+    })
 
     store.dispatch('snackbar/showSnackbar', {
-      message: '已退出 GitHave 登录，并清除了相关 API 配置',
+      message: '已退出 GitHave 登录，配置已清除，服务已重启',
       color: 'success'
     })
   } catch (e) {
