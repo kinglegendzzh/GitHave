@@ -3172,14 +3172,18 @@ const logoutGithave = async () => {
     //    fallback 已能容忍 GET 失败，但 PUT 本身需要 token）
     await Promise.all([updateConfig(config), updateFmConfig(fmConfig)])
 
-    // 3. 才清 localStorage + main 进程 token
+    // 3. 清 localStorage — UI 视角的"登录态"重置
     localStorage.removeItem('githave_login_data')
-    try {
-      const { clearTokenInMain } = await import('../utils/githaveTokenSync.js')
-      await clearTokenInMain()
-    } catch (err) {
-      console.warn('[logoutGithave] clearTokenInMain failed:', err)
-    }
+
+    // ! 关键：不再调用 clearTokenInMain()。
+    //   spec-005 fm_http 鉴权链 = inbound Auth → env API_TOKEN → config.yaml::api_token。
+    //   "登出 GitHave AI" 用户语义只是清除云端 API key 使用 / 不消耗云端额度，
+    //   不等于让本地 fm_http 服务自己也失去鉴权能力。原先 clearTokenInMain
+    //   把 apiTokenStore 和 bin/config.yaml::api_token 同时清空 → fm_http 重启
+    //   后三层 fallback 全空 → 渲染层所有请求 401（参见用户反馈）。
+    //   保留 main 进程 token + yaml 持久化, 下次 fm_http spawn 仍能拿到 env
+    //   API_TOKEN, 渲染层后续 axios 通过 env-fallback 完成本地鉴权。
+    //   如需"完全销毁本地服务 token", 应该有独立的"清理本地凭证"入口。
 
     // 4. UI 状态更新
     isLoggedIn.value = false
