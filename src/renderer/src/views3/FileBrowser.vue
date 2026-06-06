@@ -640,22 +640,20 @@
                       'fb-fn-row--hover': hoveredFunction === functionItem.name,
                       'fb-fn-row--expanded': expandedFunctions.has(`${filePath}-${functionItem.name}`)
                     }"
+                    @click="handleFunctionSelect(functionItem)"
+                    @mouseenter="
+                      hoveredFunction = functionItem.name;
+                      hoveredFilePath = filePath;
+                      handleFunctionMouseEnter($event, functionItem, filePath)
+                    "
+                    @mouseleave="
+                      hoveredFunction = null;
+                      hoveredFilePath = null;
+                      handleFunctionMouseLeave()
+                    "
                   >
-                    <!-- Compact row: click to navigate, chevron to expand details -->
-                    <div
-                      class="fb-fn-row-main"
-                      @click="handleFunctionSelect(functionItem)"
-                      @mouseenter="
-                        hoveredFunction = functionItem.name;
-                        hoveredFilePath = filePath;
-                        handleFunctionMouseEnter($event, functionItem, filePath)
-                      "
-                      @mouseleave="
-                        hoveredFunction = null;
-                        hoveredFilePath = null;
-                        handleFunctionMouseLeave()
-                      "
-                    >
+                    <!-- Compact row: chevron to expand details; click on row navigates -->
+                    <div class="fb-fn-row-main">
                       <span class="fb-fn-expand-btn" @click.stop="toggleFunctionExpand(`${filePath}-${functionItem.name}`)">
                         {{ expandedFunctions.has(`${filePath}-${functionItem.name}`) ? '▾' : '▸' }}
                       </span>
@@ -1853,6 +1851,28 @@ function toggleFunctionExpand(fnKey) {
   // Force reactivity update
   expandedFunctions.value = new Set(expandedFunctions.value)
 }
+
+// 切换文件 / 索引刷新时默认展开所有函数行；用户后续手动收起仍生效，
+// 直到下次 codeIndex.functions 引用变化才再次重置。
+watch(
+  () => codeIndex.value && codeIndex.value.functions,
+  (functions) => {
+    if (!functions) {
+      expandedFunctions.value = new Set()
+      return
+    }
+    const keys = new Set()
+    for (const [filePath, fns] of Object.entries(functions)) {
+      if (!Array.isArray(fns)) continue
+      for (const fn of fns) {
+        const name = fn?.name
+        if (name) keys.add(`${filePath}-${name}`)
+      }
+    }
+    expandedFunctions.value = keys
+  },
+  { immediate: true }
+)
 
 // Complexity heatmap color mapping
 function getComplexityLevel(complexity) {
