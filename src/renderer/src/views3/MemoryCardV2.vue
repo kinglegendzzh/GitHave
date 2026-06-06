@@ -11,6 +11,7 @@ import { onMounted, onBeforeUnmount } from 'vue'
 import { useMemoryCard } from '../composables/useMemoryCard.js'
 import McAlphaBanner from '../components/MemoryCard/McAlphaBanner.vue'
 import McEmptyState from '../components/MemoryCard/McEmptyState.vue'
+import McRepoTable from '../components/MemoryCard/McRepoTable.vue'
 
 defineOptions({ name: 'MemoryCardV2' })
 
@@ -31,13 +32,14 @@ onBeforeUnmount(() => {
     <McAlphaBanner stage="dev" />
 
     <div class="mc-page__body">
-      <!-- C2: McToolbar / McLoginCard / McRepoTable 逐步接入；
-           当前仅骨架占位，提供逃生门，绝不出现假按钮 -->
+      <!-- C2: 仓库列表表格已接入；C3 工具条 / C4 登录卡 / C5-6 sheet / C7 toast 续接 -->
       <McEmptyState
-        title="上下文索引 v2 正在搭建中"
-        hint="骨架已就位，仓库列表 / 构建 / 登录 / 导入上传 将逐步接入。现在可切回 v1 使用全部功能。"
+        v-if="!store.loading.value && !store.repos.value.length"
+        title="还没有仓库"
+        hint="先在「仓库」页添加代码仓库，再回到这里构建上下文索引。"
         icon="mdi-database-cog-outline"
       />
+      <McRepoTable v-else />
     </div>
   </div>
 </template>

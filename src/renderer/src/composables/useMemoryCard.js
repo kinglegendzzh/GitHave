@@ -13,6 +13,19 @@
  */
 import { ref, reactive, computed } from 'vue'
 
+// 重依赖（service/api 链式引入 axios + 无扩展名 import；storage 为 .ts）走动态
+// import，保持本 composable 对 node:test 纯可加载（单测只验状态机/纯逻辑）。
+let _api = null
+async function api() {
+  if (!_api) _api = await import('../service/api.js')
+  return _api
+}
+let _storage = null
+async function storage() {
+  if (!_storage) _storage = await import('../storage/progress-storage')
+  return _storage
+}
+
 let _instance = null
 
 function createStore() {
@@ -105,9 +118,105 @@ function createStore() {
     }
   }
 
-  // ── 方法签名定型（实现逐 cut 接上）─────────────────────
-  async function fetchRepositories() {
-    /* C2 */
+  // ── C2: 拉取仓库列表 + 索引/模块分析状态 ─────────────
+  // 移植自 v1 fetchRepositories，行为等价；vuex snackbar → 本地 showToast
+  async function fetchRepositories(isRefresh = false) {
+    try {
+      if (isRefresh) refreshing.value = true
+      else loading.value = true
+
+      const { listRepos, getModuleGraphTaskStatus } = await api()
+      const { loadRepoProgress, saveRepoProgress } = await storage()
+
+      const response = await listRepos()
+      const list =
+        response.status === 200 && Array.isArray(response.data)
+          ? response.data.sort((a, b) => b.id - a.id)
+          : response.data
+
+      repos.value = await Promise.all(
+        (list || []).map(async (repo) => {
+          let exists = false
+          let indexing = false
+          let hasFullIndex = false
+          let moduleAnalyzing = false
+          try {
+            const st = await window.electron.checkMemoryFlashStatus(repo.local_path)
+            exists = st.exists
+            indexing = st.indexing
+            hasFullIndex = st.hasFullIndex
+            moduleAnalyzing = st.moduleAnalyzing
+          } catch (e) {
+            console.warn('[useMemoryCard] checkMemoryFlashStatus failed:', e?.message || e)
+          }
+
+          if (moduleAnalyzing) {
+            try {
+              const resp = await getModuleGraphTaskStatus('', repo.local_path)
+              if (resp.data && resp.data.code === 0 && resp.data.data) {
+                const taskData = resp.data.data
+                taskData.percent =
+                  taskData.total > 0 ? Math.round((taskData.completed / taskData.total) * 100) : 0
+                if (taskData.status === 'running') {
+                  repo.moduleAnalyzing = true
+                } else {
+                  repo.moduleAnalyzing = false
+                  if (
+                    taskData.status === 'completed' ||
+                    taskData.status === 'finished' ||
+                    taskData.status === 'success'
+                  ) {
+                    showToast(`${repo.name} 的模块分析已完成！`, 'success', 2500)
+                  } else if (taskData.status === 'failed' || taskData.status === 'error') {
+                    showToast(`${repo.name} 的模块分析失败`, 'error', 3000)
+                  }
+                }
+                repo.taskData = taskData
+                const old = loadRepoProgress(repo.id)
+                saveRepoProgress(repo.id, {
+                  functionsTotal: old?.functionsTotal || 0,
+                  scannedCount: old?.scannedCount || 0,
+                  indexProgress: old?.indexProgress || 0,
+                  totalFileCount: taskData.total
+                })
+              } else {
+                repo.taskData = null
+                repo.moduleAnalyzing = false
+              }
+            } catch (e) {
+              console.warn('[useMemoryCard] getModuleGraphTaskStatus failed:', e?.message || e)
+              repo.moduleAnalyzing = false
+            }
+          }
+
+          const saved = loadRepoProgress(repo.id)
+          const fb = { functionsTotal: 0, scannedCount: 0, indexProgress: 0, totalFileCount: 0 }
+          const { functionsTotal, scannedCount, indexProgress, totalFileCount } = saved || fb
+
+          return {
+            ...repo,
+            omitDesc: repo.desc,
+            hasMemoryFlash: exists,
+            indexing,
+            functionsTotal,
+            scannedCount,
+            indexProgress,
+            loading: indexing,
+            hasFullIndex,
+            estimating: false,
+            totalFileCount
+          }
+        })
+      )
+
+      if (isRefresh) showToast('仓库列表已刷新', 'success', 2000)
+    } catch (error) {
+      console.error('[useMemoryCard] fetchRepositories failed:', error)
+      showToast('刷新仓库列表失败', 'error', 3000)
+    } finally {
+      if (isRefresh) refreshing.value = false
+      else loading.value = false
+    }
   }
   async function buildIndex() {
     /* C5 */
