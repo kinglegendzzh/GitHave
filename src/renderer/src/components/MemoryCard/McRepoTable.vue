@@ -90,11 +90,20 @@ function openInLegacy() {
             <span v-else class="mc-table__muted">—</span>
           </td>
 
-          <!-- 操作（C2：仅 v1 逃生门；构建/导出/删除/重置 C5·C7 接入）-->
+          <!-- 操作（C5：构建走 sheet；导出/删除/重置 C7 接入，暂走 v1 逃生门）-->
           <td class="mc-table__td">
-            <button type="button" class="mc-table__action" @click="openInLegacy">
-              在 v1 操作 ›
-            </button>
+            <div class="mc-table__actions">
+              <button
+                type="button"
+                class="mc-table__btn mc-table__btn--primary"
+                @click="store.prepareBuild(repo)"
+              >
+                {{ repo.hasMemoryFlash ? '更新' : '构建' }}
+              </button>
+              <button type="button" class="mc-table__action" @click="openInLegacy">
+                更多（v1）›
+              </button>
+            </div>
           </td>
         </tr>
       </tbody>
@@ -154,17 +163,45 @@ function openInLegacy() {
 .mc-table__muted {
   color: var(--gh-text-4);
 }
+.mc-table__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--gh-space-2, 8px);
+}
+.mc-table__btn {
+  height: 28px;
+  padding: 0 var(--gh-space-3, 12px);
+  border: 1px solid var(--gh-border);
+  border-radius: var(--gh-radius-md, 6px);
+  background: transparent;
+  color: var(--gh-text-1);
+  font-family: inherit;
+  font-size: var(--gh-text-xs, 11px);
+  cursor: pointer;
+}
+.mc-table__btn:hover {
+  border-color: var(--gh-border-strong);
+}
+.mc-table__btn--primary {
+  background: var(--gh-brand);
+  border-color: var(--gh-brand);
+  color: var(--gh-on-brand, #fff);
+}
+.mc-table__btn--primary:hover {
+  background: var(--gh-brand-hover, var(--gh-brand));
+}
 .mc-table__action {
   background: transparent;
   border: none;
-  color: var(--gh-brand);
-  font-size: var(--gh-text-sm, 13px);
+  color: var(--gh-text-3);
+  font-size: var(--gh-text-xs, 11px);
   cursor: pointer;
   padding: 4px 6px;
   border-radius: var(--gh-radius-sm, 4px);
-  float: right;
 }
 .mc-table__action:hover {
+  color: var(--gh-brand);
   background: var(--gh-brand-subtle);
 }
 

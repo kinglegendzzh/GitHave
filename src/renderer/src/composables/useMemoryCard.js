@@ -230,8 +230,122 @@ function createStore() {
       else loading.value = false
     }
   }
+  // ── C5: 构建函数索引（确认 sheet → 执行）─────────────
+  // 扫描函数完整度（v1 viewProgress 端口）
+  async function scanProgress(repo) {
+    const { listFunctions } = await api()
+    const { saveRepoProgress } = await storage()
+    repo.estimating = true
+    repo.loading = true
+    try {
+      const fn = await listFunctions(repo.local_path)
+      const fnRes = fn.data
+      let list = []
+      if (Array.isArray(fnRes.data)) list = fnRes.data
+      else if (fnRes.data && Array.isArray(fnRes.data.functions)) list = fnRes.data.functions
+      const total = list.length
+      const scanned = list.filter((f) => f.scan).length
+      const progress = total > 0 ? Math.floor((scanned / total) * 100) : 0
+      saveRepoProgress(repo.id, {
+        functionsTotal: total,
+        scannedCount: scanned,
+        indexProgress: progress,
+        totalFileCount: repo.totalFileCount || 0
+      })
+      return { total, scanned, progress }
+    } finally {
+      repo.loading = false
+      repo.estimating = false
+    }
+  }
+
+  // 准备构建：算规模/估时/确认文案，打开 build sheet（v1 buildMemoryFlash 端口）
+  async function prepareBuild(repo) {
+    const {
+      classifyRepoSize,
+      buildConfirmMessage,
+      buildButtonLabel
+    } = await import('../utils/buildEstimate.js')
+    const { loadRepoProgress } = await storage()
+    try {
+      let exists = false
+      try {
+        const st = await window.electron.checkMemoryFlashStatus(repo.local_path)
+        exists = st.exists
+      } catch {
+        /* ignore */
+      }
+
+      let saved = loadRepoProgress(repo.id)
+      if (saved == null) {
+        showToast('构建前先扫描函数完整度（较大仓库可能花费几分钟）…', 'info', 3000)
+        saved = await scanProgress(repo)
+      }
+      const total = saved?.functionsTotal ?? saved?.total ?? 0
+      const scanned = saved?.scannedCount ?? saved?.scanned ?? 0
+      const progress = saved?.indexProgress ?? saved?.progress ?? 0
+
+      const { type: repoSizeType, canBuildFull } = classifyRepoSize(total)
+      const message = buildConfirmMessage({
+        exists,
+        total,
+        scanned,
+        progress,
+        repoSizeType,
+        canBuildFull
+      })
+      const buttonLabel = buildButtonLabel({ exists, progress })
+
+      openSheet('build', {
+        repo,
+        exists,
+        total,
+        scanned,
+        progress,
+        repoSizeType,
+        canBuildFull,
+        message,
+        buttonLabel
+      })
+    } catch (error) {
+      console.error('[useMemoryCard] prepareBuild failed:', error)
+      showToast('准备构建失败', 'error', 2500)
+    }
+  }
+
+  // 执行构建（v1 confirmBuildIndex 端口）
   async function buildIndex() {
-    /* C5 */
+    const data = sheetData.value
+    const repo = data?.repo
+    if (!repo) return
+    const { buildIndex: buildIndexApi, updateExcludeApi } = await api()
+    try {
+      closeSheet()
+      if (!Array.isArray(repo.excludeRule)) repo.excludeRule = []
+      await updateExcludeApi(repo.local_path, repo.excludeRule)
+      showToast(`正在构建 ${repo.name} 的函数索引…`, 'info', 2500)
+
+      repo.loading = true
+      repo.indexing = true
+      repo.hasFullIndex = false
+
+      const response = await buildIndexApi(repo.local_path, '')
+      if (response.status === 200 && response.data.code === 0) {
+        showToast(
+          `${repo.name} 的函数索引已构建完成，正在分析模块，前往「脉络感知」查看进度…`,
+          'success',
+          3500
+        )
+        repo.moduleAnalyzing = true
+      } else {
+        showToast(`${repo.name} 的函数索引构建失败：${response.data.message}`, 'error', 4000)
+      }
+      const idx = repos.value.findIndex((r) => r.id === repo.id)
+      if (idx !== -1) repos.value[idx].hasMemoryFlash = true
+    } catch (error) {
+      console.error('[useMemoryCard] buildIndex failed:', error)
+      showToast('构建函数索引失败', 'error', 3000)
+    }
   }
   async function importIndex() {
     /* C6 */
@@ -505,6 +619,8 @@ function createStore() {
     stopAutoRefresh,
     // 动作
     fetchRepositories,
+    prepareBuild,
+    scanProgress,
     buildIndex,
     importIndex,
     uploadIndex,

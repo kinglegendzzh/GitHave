@@ -14,6 +14,7 @@ import McToolbar from '../components/MemoryCard/McToolbar.vue'
 import McLoginCard from '../components/MemoryCard/McLoginCard.vue'
 import McEmptyState from '../components/MemoryCard/McEmptyState.vue'
 import McRepoTable from '../components/MemoryCard/McRepoTable.vue'
+import McActionSheet from '../components/MemoryCard/McActionSheet.vue'
 
 defineOptions({ name: 'MemoryCardV2' })
 
@@ -56,6 +57,9 @@ onBeforeUnmount(() => {
       />
       <McRepoTable v-else />
     </div>
+
+    <!-- C5: 统一右侧 sheet（build / C6 import·upload）-->
+    <McActionSheet />
   </div>
 </template>
 
