@@ -24,19 +24,33 @@ test('filteredRepos：空查询返回全部', () => {
   assert.equal(s.filteredRepos.value.length, 2)
 })
 
-test('filteredRepos：按 name / localPath 过滤（大小写不敏感）', () => {
+test('filteredRepos：按 name / desc 过滤（大小写不敏感，复刻 v1）', () => {
   const s = useMemoryCard()
   s.repos.value = [
-    { name: 'AlphaRepo', localPath: '/x/alpha' },
-    { name: 'beta', localPath: '/y/beta' }
+    { name: 'AlphaRepo', desc: '认证服务' },
+    { name: 'beta', desc: '订单模块' }
   ]
+  // 按 name
   s.searchQuery.value = 'ALPHA'
   assert.equal(s.filteredRepos.value.length, 1)
   assert.equal(s.filteredRepos.value[0].name, 'AlphaRepo')
-
-  s.searchQuery.value = '/y/'
+  // 按 desc
+  s.searchQuery.value = '订单'
   assert.equal(s.filteredRepos.value.length, 1)
   assert.equal(s.filteredRepos.value[0].name, 'beta')
+})
+
+test('pagedRepos：按页切片 + setPage/setItemsPerPage 边界', () => {
+  const s = useMemoryCard()
+  s.repos.value = Array.from({ length: 12 }, (_, i) => ({ id: i, name: `r${i}`, desc: '' }))
+  s.setItemsPerPage(5)
+  assert.equal(s.pagedRepos.value.length, 5)
+  assert.equal(s.totalPages.value, 3)
+  s.setPage(2)
+  assert.equal(s.pagedRepos.value[0].name, 'r5')
+  s.setPage(99) // 越界 clamp
+  assert.equal(s.currentPage.value, 3)
+  assert.equal(s.pagedRepos.value.length, 2) // 末页 2 条
 })
 
 test('sheet 状态机：openSheet/closeSheet', () => {

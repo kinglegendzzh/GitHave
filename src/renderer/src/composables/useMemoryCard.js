@@ -11,7 +11,7 @@
  *   C2 fetchRepositories / C3 autoRefresh / C4 login·logout（spec-005）/
  *   C5 buildIndex / C6 importIndex·uploadIndex / C7 export·delete·reset
  */
-import { ref, reactive, computed } from 'vue'
+import { ref, reactive, computed, watch } from 'vue'
 
 // 重依赖（service/api 链式引入 axios + 无扩展名 import；storage 为 .ts）走动态
 // import，保持本 composable 对 node:test 纯可加载（单测只验状态机/纯逻辑）。
@@ -36,15 +36,41 @@ function createStore() {
   const refreshing = ref(false)
   const searchQuery = ref('')
 
+  // 与 v1 一致：按 name + desc 过滤
   const filteredRepos = computed(() => {
     const q = searchQuery.value.trim().toLowerCase()
     if (!q) return repos.value
-    return repos.value.filter(
-      (r) =>
-        (r.name && r.name.toLowerCase().includes(q)) ||
-        (r.localPath && r.localPath.toLowerCase().includes(q))
-    )
+    return repos.value.filter((r) => {
+      const nameMatch = (r.name || '').toLowerCase().includes(q)
+      const descMatch = (r.desc || '').toLowerCase().includes(q)
+      return nameMatch || descMatch
+    })
   })
+
+  // ── 翻页（v1 itemsPerPage/currentPage + localStorage 持久化）─────
+  const ITEMS_KEY = 'memorycard_items_per_page'
+  const PAGE_KEY = 'memorycard_current_page'
+  const _ls = typeof localStorage !== 'undefined' ? localStorage : null
+  const itemsPerPage = ref(Number(_ls?.getItem(ITEMS_KEY)) || 5)
+  const currentPage = ref(Number(_ls?.getItem(PAGE_KEY)) || 1)
+  watch(itemsPerPage, (v) => _ls?.setItem(ITEMS_KEY, String(v)))
+  watch(currentPage, (v) => _ls?.setItem(PAGE_KEY, String(v)))
+
+  const totalPages = computed(() =>
+    Math.max(1, Math.ceil(filteredRepos.value.length / itemsPerPage.value))
+  )
+  // 仅渲染当前页（v1 v-data-table 行为）
+  const pagedRepos = computed(() => {
+    const start = (currentPage.value - 1) * itemsPerPage.value
+    return filteredRepos.value.slice(start, start + itemsPerPage.value)
+  })
+  function setPage(p) {
+    currentPage.value = Math.min(Math.max(1, p), totalPages.value)
+  }
+  function setItemsPerPage(n) {
+    itemsPerPage.value = n
+    currentPage.value = 1
+  }
 
   // ── 索引状态缓存（v1 hoverApiCache + 状态 map 合并）──
   // path → { hasIndex, functions[], progress, totalFiles, totalFunctions, loading }
@@ -260,11 +286,30 @@ function createStore() {
         indexProgress: progress,
         totalFileCount: repo.totalFileCount || 0
       })
+      // v1 viewProgress 同款：回写 repo 对象 + repos.value 中的对应项，让表格实时更新
+      repo.functionsTotal = total
+      repo.scannedCount = scanned
+      repo.indexProgress = progress
+      const idx = repos.value.findIndex((r) => r.id === repo.id)
+      if (idx !== -1) {
+        Object.assign(repos.value[idx], {
+          functionsTotal: total,
+          scannedCount: scanned,
+          indexProgress: progress
+        })
+      }
       return { total, scanned, progress }
     } finally {
       repo.loading = false
       repo.estimating = false
     }
+  }
+
+  // 单独"扫描预估"按钮（v1 clickProgress）：不进入构建，仅刷新进度
+  async function clickProgress(repo) {
+    if (!repo || repo.loading || repo.estimating) return
+    showToast('正在扫描函数索引量（较大的仓库可能会花费几分钟）…', 'info', 3000)
+    await scanProgress(repo)
   }
 
   // 准备构建：算规模/估时/确认文案，打开 build sheet（v1 buildMemoryFlash 端口）
@@ -903,6 +948,13 @@ function createStore() {
     searchQuery,
     filteredRepos,
     indexStatusCache,
+    // 翻页
+    itemsPerPage,
+    currentPage,
+    totalPages,
+    pagedRepos,
+    setPage,
+    setItemsPerPage,
     // 登录态
     isLoggedIn,
     loginExpired,
@@ -945,6 +997,7 @@ function createStore() {
     fetchRepositories,
     prepareBuild,
     scanProgress,
+    clickProgress,
     buildIndex,
     importIndex,
     uploadIndex,

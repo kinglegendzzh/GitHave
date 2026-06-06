@@ -2,10 +2,13 @@
 /**
  * McRepoTable — 仓库列表自写 token 表（替换 v1 v-data-table）
  *
- * spec-008 C2 ship（alpha gate）：表头 + 行 + 状态徽章 + 进度条 + 操作列。
+ * spec-008 C2 / 回归修复：忠实复刻 v1 v-data-table 的全部展示与操作逻辑：
+ * - 翻页（itemsPerPage / currentPage，localStorage 持久化）
+ * - 进度列三态：模块分析 / 已全量(函数数+文件数) / 扫描进度(scanned/total)
+ * - 行操作：构建·更新 / 扫描预估 / 重置·停止 / 删除 / 排除规则 / 导出
+ * - loading / disabled 态与 v1 一致
  *
- * 状态唯一来源 useMemoryCard()。行操作（C7 全接入）：构建/更新走 sheet，
- * 导出/排除规则/重置/删除走 store 方法 + 二次确认。模块分析徽章可点跳脉络感知。
+ * 状态唯一来源 useMemoryCard()。
  */
 import { useRouter } from 'vue-router'
 import { useMemoryCard } from '../../composables/useMemoryCard.js'
@@ -16,10 +19,10 @@ defineOptions({ name: 'McRepoTable' })
 const store = useMemoryCard()
 const router = useRouter()
 
+const PER_PAGE_OPTIONS = [5, 10, 20, 50, 100, 150, 200]
+
 function onStatusClick(repo) {
-  const st = repoStatus(repo)
-  if (st.clickable) {
-    // 正在模块分析 → 跳脉络感知
+  if (repoStatus(repo).clickable) {
     router.push({ name: 'moduleGraphs', query: { localPath: repo.local_path } }).catch(() => {})
   }
 }
@@ -33,91 +36,192 @@ function onStatusClick(repo) {
       暂无仓库（可在「仓库」页添加，或调整搜索条件）
     </div>
 
-    <table v-else class="mc-table__grid">
-      <thead>
-        <tr>
-          <th class="mc-table__th mc-table__th--name">仓库</th>
-          <th class="mc-table__th mc-table__th--status">索引状态</th>
-          <th class="mc-table__th mc-table__th--progress">进度</th>
-          <th class="mc-table__th mc-table__th--actions">操作</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="repo in store.filteredRepos.value" :key="repo.id" class="mc-table__row">
-          <!-- 仓库 -->
-          <td class="mc-table__td">
-            <div class="mc-table__name">{{ repo.name }}</div>
-            <div class="mc-table__path" :title="repo.local_path">{{ repo.local_path }}</div>
-          </td>
+    <template v-else>
+      <table class="mc-table__grid">
+        <thead>
+          <tr>
+            <th class="mc-table__th">仓库</th>
+            <th class="mc-table__th">索引状态</th>
+            <th class="mc-table__th">进度</th>
+            <th class="mc-table__th mc-table__th--actions">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="repo in store.pagedRepos.value" :key="repo.id" class="mc-table__row">
+            <!-- 仓库 -->
+            <td class="mc-table__td">
+              <div class="mc-table__name">{{ repo.name }}</div>
+              <div class="mc-table__path" :title="repo.local_path">{{ repo.local_path }}</div>
+            </td>
 
-          <!-- 状态徽章 -->
-          <td class="mc-table__td">
-            <button
-              type="button"
-              class="mc-badge"
-              :data-tone="repoStatus(repo).tone"
-              :class="{ 'is-clickable': repoStatus(repo).clickable }"
-              :title="repoStatus(repo).clickable ? '点我查看模块分析进度' : ''"
-              @click="onStatusClick(repo)"
-            >
-              {{ repoStatus(repo).label }}
-            </button>
-          </td>
+            <!-- 状态徽章 -->
+            <td class="mc-table__td">
+              <button
+                type="button"
+                class="mc-badge"
+                :data-tone="repoStatus(repo).tone"
+                :class="{ 'is-clickable': repoStatus(repo).clickable }"
+                :title="repoStatus(repo).clickable ? '点我查看模块分析进度' : ''"
+                @click="onStatusClick(repo)"
+              >
+                {{ repoStatus(repo).label }}
+              </button>
+            </td>
 
-          <!-- 进度 -->
-          <td class="mc-table__td">
-            <div
-              v-if="repo.indexing || (repo.moduleAnalyzing && repo.taskData)"
-              class="mc-progress"
-            >
-              <div class="mc-progress__bar">
-                <span
-                  class="mc-progress__fill"
-                  :style="{ width: repoProgressPercent(repo) + '%' }"
-                />
+            <!-- 进度（三态，复刻 v1）-->
+            <td class="mc-table__td">
+              <!-- a) 模块分析中 -->
+              <div
+                v-if="repo.moduleAnalyzing && repo.taskData && !repo.indexing"
+                class="mc-progress"
+              >
+                <div class="mc-progress__bar">
+                  <span class="mc-progress__fill" :style="{ width: repoProgressPercent(repo) + '%' }" />
+                </div>
+                <span class="mc-progress__text">{{ repo.taskData.completed }}/{{ repo.taskData.total }}</span>
               </div>
-              <span class="mc-progress__text">
-                <template v-if="repo.moduleAnalyzing && repo.taskData">
-                  {{ repo.taskData.completed }}/{{ repo.taskData.total }}
-                </template>
-                <template v-else>{{ repoProgressPercent(repo) }}%</template>
-              </span>
-            </div>
-            <span v-else class="mc-table__muted">—</span>
-          </td>
 
-          <!-- 操作（C7：全行操作接入）-->
-          <td class="mc-table__td">
-            <div class="mc-table__actions">
-              <button
-                type="button"
-                class="mc-table__btn mc-table__btn--primary"
-                @click="store.prepareBuild(repo)"
-              >
-                {{ repo.hasMemoryFlash ? '更新' : '构建' }}
-              </button>
-              <button type="button" class="mc-icon-btn" title="导出索引" @click="store.exportIndex(repo)">
-                <i class="mdi mdi-export-variant" aria-hidden="true"></i>
-              </button>
-              <button type="button" class="mc-icon-btn" title="排除规则" @click="store.openExclude(repo)">
-                <i class="mdi mdi-filter-cog-outline" aria-hidden="true"></i>
-              </button>
-              <button
-                type="button"
-                class="mc-icon-btn"
-                :title="repo.indexing ? '停止构建' : '重置索引'"
-                @click="store.resetIndex(repo)"
-              >
-                <i class="mdi mdi-backup-restore" aria-hidden="true"></i>
-              </button>
-              <button type="button" class="mc-icon-btn mc-icon-btn--danger" title="清除索引" @click="store.deleteIndex(repo)">
-                <i class="mdi mdi-trash-can-outline" aria-hidden="true"></i>
-              </button>
-            </div>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+              <!-- b) 已全量构建：函数数 + 文件数 -->
+              <div v-else-if="repo.hasFullIndex && !repo.indexing" class="mc-progress__counts">
+                <span class="mc-count" data-tone="success">
+                  <i class="mdi mdi-function" aria-hidden="true"></i>
+                  {{ repo.scannedCount }} 个函数
+                </span>
+                <span v-if="repo.totalFileCount > 0" class="mc-count" data-tone="brand">
+                  <i class="mdi mdi-file-code-outline" aria-hidden="true"></i>
+                  {{ repo.totalFileCount }} 个文件
+                </span>
+              </div>
+
+              <!-- c) 扫描进度：scanned/functionsTotal -->
+              <div v-else-if="repo.functionsTotal > 0 || repo.indexing" class="mc-progress">
+                <div class="mc-progress__bar">
+                  <span class="mc-progress__fill" :style="{ width: (repo.indexProgress || 0) + '%' }" />
+                </div>
+                <span class="mc-progress__text" title="预估函数量仅供参考，以实际完成量为准">
+                  {{ repo.scannedCount || 0 }}/{{ repo.functionsTotal || 0 }}
+                </span>
+              </div>
+
+              <span v-else class="mc-table__muted">—</span>
+            </td>
+
+            <!-- 操作（复刻 v1 全套 + loading/disabled）-->
+            <td class="mc-table__td">
+              <div class="mc-table__actions">
+                <button
+                  v-if="repo.functionsTotal > 0 || repo.hasFullIndex"
+                  type="button"
+                  class="mc-table__btn mc-table__btn--primary"
+                  :disabled="repo.loading || repo.moduleAnalyzing"
+                  @click="store.prepareBuild(repo)"
+                >
+                  <span
+                    v-if="repo.loading || repo.moduleAnalyzing"
+                    class="mc-spin"
+                    aria-hidden="true"
+                  />
+                  {{ repo.hasMemoryFlash ? '更新' : '开始构建' }}
+                </button>
+
+                <button
+                  type="button"
+                  class="mc-icon-btn"
+                  title="预估需要构建的函数量（扫描）"
+                  :disabled="repo.loading || repo.estimating"
+                  @click="store.clickProgress(repo)"
+                >
+                  <span v-if="repo.loading || repo.estimating" class="mc-spin" aria-hidden="true" />
+                  <i v-else class="mdi mdi-refresh" aria-hidden="true"></i>
+                </button>
+
+                <button
+                  type="button"
+                  class="mc-icon-btn"
+                  :title="repo.indexing ? '停止构建' : '重置索引'"
+                  @click="store.resetIndex(repo)"
+                >
+                  <i
+                    class="mdi"
+                    :class="repo.indexing ? 'mdi-stop-circle' : 'mdi-backspace-outline'"
+                    aria-hidden="true"
+                  ></i>
+                </button>
+
+                <button
+                  type="button"
+                  class="mc-icon-btn"
+                  title="自定义排除索引规则"
+                  :disabled="repo.indexing"
+                  @click="store.openExclude(repo)"
+                >
+                  <i class="mdi mdi-cog" aria-hidden="true"></i>
+                </button>
+
+                <button
+                  type="button"
+                  class="mc-icon-btn"
+                  title="导出索引"
+                  :disabled="!repo.hasMemoryFlash || repo.indexing"
+                  @click="store.exportIndex(repo)"
+                >
+                  <i class="mdi mdi-export-variant" aria-hidden="true"></i>
+                </button>
+
+                <button
+                  type="button"
+                  class="mc-icon-btn mc-icon-btn--danger"
+                  title="清除索引"
+                  :disabled="repo.indexing"
+                  @click="store.deleteIndex(repo)"
+                >
+                  <i class="mdi mdi-delete" aria-hidden="true"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- 翻页（复刻 v1 v-data-table footer）-->
+      <div class="mc-pager">
+        <div class="mc-pager__per">
+          <span>每页</span>
+          <select
+            class="mc-pager__select"
+            :value="store.itemsPerPage.value"
+            @change="store.setItemsPerPage(Number($event.target.value))"
+          >
+            <option v-for="n in PER_PAGE_OPTIONS" :key="n" :value="n">{{ n }}</option>
+          </select>
+          <span>行</span>
+        </div>
+        <span class="mc-pager__info">
+          第 {{ store.currentPage.value }} / {{ store.totalPages.value }} 页 ·
+          共 {{ store.filteredRepos.value.length }} 个
+        </span>
+        <div class="mc-pager__nav">
+          <button
+            type="button"
+            class="mc-icon-btn"
+            :disabled="store.currentPage.value <= 1"
+            title="上一页"
+            @click="store.setPage(store.currentPage.value - 1)"
+          >
+            <i class="mdi mdi-chevron-left" aria-hidden="true"></i>
+          </button>
+          <button
+            type="button"
+            class="mc-icon-btn"
+            :disabled="store.currentPage.value >= store.totalPages.value"
+            title="下一页"
+            @click="store.setPage(store.currentPage.value + 1)"
+          >
+            <i class="mdi mdi-chevron-right" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+    </template>
   </div>
 </template>
 
@@ -180,6 +284,9 @@ function onStatusClick(repo) {
   gap: var(--gh-space-2, 8px);
 }
 .mc-table__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   height: 28px;
   padding: 0 var(--gh-space-3, 12px);
   border: 1px solid var(--gh-border);
@@ -190,15 +297,19 @@ function onStatusClick(repo) {
   font-size: var(--gh-text-xs, 11px);
   cursor: pointer;
 }
-.mc-table__btn:hover {
+.mc-table__btn:hover:not(:disabled) {
   border-color: var(--gh-border-strong);
+}
+.mc-table__btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 .mc-table__btn--primary {
   background: var(--gh-brand);
   border-color: var(--gh-brand);
   color: var(--gh-on-brand, #fff);
 }
-.mc-table__btn--primary:hover {
+.mc-table__btn--primary:hover:not(:disabled) {
   background: var(--gh-brand-hover, var(--gh-brand));
 }
 .mc-icon-btn {
@@ -213,12 +324,16 @@ function onStatusClick(repo) {
   color: var(--gh-text-3);
   cursor: pointer;
 }
-.mc-icon-btn:hover {
+.mc-icon-btn:hover:not(:disabled) {
   color: var(--gh-text-1);
   border-color: var(--gh-border-strong);
   background: var(--gh-bg-2);
 }
-.mc-icon-btn--danger:hover {
+.mc-icon-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.mc-icon-btn--danger:hover:not(:disabled) {
   color: var(--gh-error);
   border-color: var(--gh-error);
   background: var(--gh-error-subtle);
@@ -227,7 +342,7 @@ function onStatusClick(repo) {
   font-size: 15px;
 }
 
-/* 状态徽章 — token tone 驱动（替换 v1 orange/purple/success/grey chip）*/
+/* 状态徽章 */
 .mc-badge {
   display: inline-flex;
   align-items: center;
@@ -265,16 +380,16 @@ function onStatusClick(repo) {
   color: var(--gh-text-3);
 }
 
-/* 进度条 */
+/* 进度 */
 .mc-progress {
   display: flex;
   align-items: center;
   gap: var(--gh-space-2, 8px);
-  min-width: 120px;
+  min-width: 140px;
 }
 .mc-progress__bar {
   flex: 1;
-  height: 6px;
+  height: 8px;
   background: var(--gh-bg-3);
   border-radius: var(--gh-radius-full, 999px);
   overflow: hidden;
@@ -282,7 +397,7 @@ function onStatusClick(repo) {
 .mc-progress__fill {
   display: block;
   height: 100%;
-  background: var(--gh-brand);
+  background: var(--gh-success);
   transition: width var(--gh-duration-slow, 320ms) var(--gh-ease, ease);
 }
 .mc-progress__text {
@@ -290,5 +405,89 @@ function onStatusClick(repo) {
   color: var(--gh-text-3);
   font-family: var(--gh-font-mono);
   white-space: nowrap;
+}
+.mc-progress__counts {
+  display: flex;
+  align-items: center;
+  gap: var(--gh-space-2, 8px);
+  flex-wrap: wrap;
+}
+.mc-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px var(--gh-space-2, 8px);
+  font-size: var(--gh-text-xs, 11px);
+  font-weight: var(--gh-weight-medium, 500);
+  border-radius: var(--gh-radius-full, 999px);
+  border: 1px solid;
+}
+.mc-count[data-tone='success'] {
+  color: var(--gh-success);
+  border-color: var(--gh-success);
+  background: var(--gh-success-subtle);
+}
+.mc-count[data-tone='brand'] {
+  color: var(--gh-brand);
+  border-color: var(--gh-brand);
+  background: var(--gh-brand-subtle);
+}
+.mc-count .mdi {
+  font-size: 13px;
+}
+
+/* 翻页 */
+.mc-pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--gh-space-4, 16px);
+  padding: var(--gh-space-3, 12px);
+  font-size: var(--gh-text-xs, 11px);
+  color: var(--gh-text-3);
+}
+.mc-pager__per {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mc-pager__select {
+  height: 26px;
+  padding: 0 6px;
+  background: var(--gh-bg-2);
+  border: 1px solid var(--gh-border-subtle);
+  border-radius: var(--gh-radius-sm, 4px);
+  color: var(--gh-text-1);
+  font-family: inherit;
+  font-size: var(--gh-text-xs, 11px);
+  cursor: pointer;
+}
+.mc-pager__nav {
+  display: flex;
+  gap: 4px;
+}
+
+/* loading spinner */
+.mc-spin {
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid var(--gh-border-strong);
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: mc-rt-spin 0.8s linear infinite;
+  flex-shrink: 0;
+}
+@keyframes mc-rt-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mc-spin {
+    animation: none;
+  }
+  .mc-progress__fill {
+    transition: none;
+  }
 }
 </style>
