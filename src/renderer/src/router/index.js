@@ -70,6 +70,13 @@ const router = createRouter({
       component: () => import('../views/MemoryCard.vue')
     },
     {
+      // spec-008 C1：v2 双轨开发路由；C8 cutover 后升 /scan、v1 退 /scan-legacy
+      path: '/scan-v2',
+      name: 'scanV2',
+      meta: { title: '上下文索引 v2' },
+      component: () => import('../views3/MemoryCardV2.vue')
+    },
+    {
       path: '/search',
       name: 'search',
       meta: { title: '深度搜索' },
