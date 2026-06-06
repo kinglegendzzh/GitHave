@@ -15,6 +15,8 @@ import McLoginCard from '../components/MemoryCard/McLoginCard.vue'
 import McEmptyState from '../components/MemoryCard/McEmptyState.vue'
 import McRepoTable from '../components/MemoryCard/McRepoTable.vue'
 import McActionSheet from '../components/MemoryCard/McActionSheet.vue'
+import McToast from '../components/MemoryCard/McToast.vue'
+import ExcludeFileModal from '../components/ExcludeFileModal.vue'
 
 defineOptions({ name: 'MemoryCardV2' })
 
@@ -60,6 +62,19 @@ onBeforeUnmount(() => {
 
     <!-- C5: 统一右侧 sheet（build / C6 import·upload）-->
     <McActionSheet />
+
+    <!-- C7: 排除规则（复用 v1 ExcludeFileModal）+ Toast 通知 -->
+    <ExcludeFileModal
+      v-model="store.excludeShow.value"
+      :excluded-files="store.currentExcludeRepo.value ? store.currentExcludeRepo.value.excludeRule : []"
+      :proj-dir="store.currentExcludeRepo.value ? store.currentExcludeRepo.value.local_path : ''"
+      @update:excludedFiles="
+        (files) => {
+          if (store.currentExcludeRepo.value) store.currentExcludeRepo.value.excludeRule = files
+        }
+      "
+    />
+    <McToast />
   </div>
 </template>
 

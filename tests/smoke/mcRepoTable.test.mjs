@@ -28,10 +28,14 @@ test('McRepoTable 含状态/进度/操作列 + token 徽章', async () => {
   assert.match(src, /data-tone/, 'tone 属性驱动')
 })
 
-test('McRepoTable 行操作为 v1 逃生门（C2 无假按钮）', async () => {
+test('McRepoTable 行操作全接入（C7：构建/导出/排除/重置/删除）', async () => {
   const src = await readFile(R('src/renderer/src/components/MemoryCard/McRepoTable.vue'), 'utf-8')
-  assert.match(src, /在 v1 操作/, '未接入的操作走 v1 逃生门')
-  assert.match(src, /openInLegacy/, '逃生门 handler')
+  assert.match(src, /prepareBuild\(repo\)/, '构建走 sheet')
+  assert.match(src, /exportIndex\(repo\)/, '导出')
+  assert.match(src, /resetIndex\(repo\)/, '重置')
+  assert.match(src, /deleteIndex\(repo\)/, '删除')
+  // C7 后不再有 v1 逃生门
+  assert.doesNotMatch(src, /openInLegacy|在 v1 操作/, 'C7 后无逃生门')
 })
 
 test('useMemoryCard.fetchRepositories 已实现（非空 stub）', async () => {

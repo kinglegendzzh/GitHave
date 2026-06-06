@@ -596,14 +596,82 @@ function createStore() {
 
   // 契约兼容：保留 uploadIndex 名（指向 proceedUpload）
   const uploadIndex = proceedUpload
-  async function exportIndex() {
-    /* C7 */
+  // ── C7: 行操作（导出/删除/重置/排除规则）─────────────
+  async function exportIndex(repo) {
+    if (!repo) return
+    const ok = window.confirm(`确定要导出"${repo.name}"的函数索引吗？`)
+    if (!ok) return
+    try {
+      const p = window.electron.path
+      repo.loading = true
+      const tarGzFile = p.join(repo.local_path, `${repo.name}.gitgo.tar.gz`)
+      const { success, message } = await window.electron.tarGzFiles(
+        p.join(repo.local_path, '.gitgo'),
+        tarGzFile
+      )
+      if (success) {
+        showToast(`导出函数索引成功：${tarGzFile}`, 'success', 3000)
+        window.electron.shell.openPath(p.dirname(tarGzFile))
+      } else {
+        showToast(`导出函数索引失败：${message}`, 'error', 3500)
+      }
+    } catch (error) {
+      console.error('[useMemoryCard] exportIndex failed:', error)
+      showToast('导出函数索引失败', 'error', 3000)
+    } finally {
+      repo.loading = false
+    }
   }
-  async function deleteIndex() {
-    /* C7 */
+
+  async function deleteIndex(repo) {
+    if (!repo) return
+    const ok = window.confirm(`确定清除"${repo.name}"构建的全部内容吗？`)
+    if (!ok) return
+    try {
+      const { deleteIndexApi } = await api()
+      const { removeRepoProgress } = await storage()
+      await deleteIndexApi(repo.local_path)
+      removeRepoProgress(repo.id)
+      showToast(`已清除 ${repo.name} 的索引`, 'success', 2500)
+      await fetchRepositories()
+    } catch (error) {
+      console.error('[useMemoryCard] deleteIndex failed:', error)
+      showToast('清除索引失败', 'error', 3000)
+    }
   }
-  async function resetIndex() {
-    /* C7 */
+
+  async function resetIndex(repo) {
+    if (!repo) return
+    const msg = repo.indexing ? '确定要停止构建吗？' : '确定要重置索引吗？（不会删除构建的函数）'
+    if (!window.confirm(msg)) return
+    try {
+      const { resetIndexApi } = await api()
+      await resetIndexApi(repo.local_path)
+      showToast(repo.indexing ? '已停止构建' : '已重置索引', 'success', 2500)
+      await fetchRepositories()
+    } catch (error) {
+      console.error('[useMemoryCard] resetIndex failed:', error)
+      showToast('操作失败', 'error', 3000)
+    }
+  }
+
+  // 排除规则（复用 ExcludeFileModal）
+  const excludeShow = ref(false)
+  const currentExcludeRepo = ref(null)
+  async function openExclude(repo) {
+    if (!repo) return
+    try {
+      if (!Array.isArray(repo.excludeRule)) repo.excludeRule = []
+      const { getExcludeApi } = await api()
+      const resp = await getExcludeApi(repo.local_path)
+      const newExcludes = Array.isArray(resp.data?.data) ? resp.data.data : []
+      repo.excludeRule = Array.from(new Set([...repo.excludeRule, ...newExcludes]))
+      currentExcludeRepo.value = repo
+      excludeShow.value = true
+    } catch (error) {
+      console.error('[useMemoryCard] openExclude failed:', error)
+      showToast('加载排除规则失败', 'error', 3000)
+    }
   }
 
   // ── C4: 登录态（spec-005 token 同步逐字搬运）──────────
@@ -883,6 +951,9 @@ function createStore() {
     exportIndex,
     deleteIndex,
     resetIndex,
+    excludeShow,
+    currentExcludeRepo,
+    openExclude,
     login,
     logout,
     handleProtocolCallback,

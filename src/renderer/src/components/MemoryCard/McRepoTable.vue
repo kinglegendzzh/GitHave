@@ -4,8 +4,8 @@
  *
  * spec-008 C2 ship（alpha gate）：表头 + 行 + 状态徽章 + 进度条 + 操作列。
  *
- * 状态唯一来源 useMemoryCard()。C2 行操作仅"模块分析跳转"（真）+ "在 v1 操作"
- * 逃生门；构建/导出/删除/重置在 C5/C7 接入（无假按钮铁律）。
+ * 状态唯一来源 useMemoryCard()。行操作（C7 全接入）：构建/更新走 sheet，
+ * 导出/排除规则/重置/删除走 store 方法 + 二次确认。模块分析徽章可点跳脉络感知。
  */
 import { useRouter } from 'vue-router'
 import { useMemoryCard } from '../../composables/useMemoryCard.js'
@@ -22,10 +22,6 @@ function onStatusClick(repo) {
     // 正在模块分析 → 跳脉络感知
     router.push({ name: 'moduleGraphs', query: { localPath: repo.local_path } }).catch(() => {})
   }
-}
-
-function openInLegacy() {
-  router.push({ name: 'scan' }).catch(() => {})
 }
 </script>
 
@@ -90,7 +86,7 @@ function openInLegacy() {
             <span v-else class="mc-table__muted">—</span>
           </td>
 
-          <!-- 操作（C5：构建走 sheet；导出/删除/重置 C7 接入，暂走 v1 逃生门）-->
+          <!-- 操作（C7：全行操作接入）-->
           <td class="mc-table__td">
             <div class="mc-table__actions">
               <button
@@ -100,8 +96,22 @@ function openInLegacy() {
               >
                 {{ repo.hasMemoryFlash ? '更新' : '构建' }}
               </button>
-              <button type="button" class="mc-table__action" @click="openInLegacy">
-                更多（v1）›
+              <button type="button" class="mc-icon-btn" title="导出索引" @click="store.exportIndex(repo)">
+                <i class="mdi mdi-export-variant" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="mc-icon-btn" title="排除规则" @click="store.openExclude(repo)">
+                <i class="mdi mdi-filter-cog-outline" aria-hidden="true"></i>
+              </button>
+              <button
+                type="button"
+                class="mc-icon-btn"
+                :title="repo.indexing ? '停止构建' : '重置索引'"
+                @click="store.resetIndex(repo)"
+              >
+                <i class="mdi mdi-backup-restore" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="mc-icon-btn mc-icon-btn--danger" title="清除索引" @click="store.deleteIndex(repo)">
+                <i class="mdi mdi-trash-can-outline" aria-hidden="true"></i>
               </button>
             </div>
           </td>
@@ -191,18 +201,30 @@ function openInLegacy() {
 .mc-table__btn--primary:hover {
   background: var(--gh-brand-hover, var(--gh-brand));
 }
-.mc-table__action {
+.mc-icon-btn {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: transparent;
-  border: none;
+  border: 1px solid var(--gh-border-subtle);
+  border-radius: var(--gh-radius-md, 6px);
   color: var(--gh-text-3);
-  font-size: var(--gh-text-xs, 11px);
   cursor: pointer;
-  padding: 4px 6px;
-  border-radius: var(--gh-radius-sm, 4px);
 }
-.mc-table__action:hover {
-  color: var(--gh-brand);
-  background: var(--gh-brand-subtle);
+.mc-icon-btn:hover {
+  color: var(--gh-text-1);
+  border-color: var(--gh-border-strong);
+  background: var(--gh-bg-2);
+}
+.mc-icon-btn--danger:hover {
+  color: var(--gh-error);
+  border-color: var(--gh-error);
+  background: var(--gh-error-subtle);
+}
+.mc-icon-btn .mdi {
+  font-size: 15px;
 }
 
 /* 状态徽章 — token tone 驱动（替换 v1 orange/purple/success/grey chip）*/
