@@ -24,6 +24,7 @@ import { RecycleScroller } from 'vue-virtual-scroller'
 import 'vue-virtual-scroller/dist/vue-virtual-scroller.css'
 import { useTheme } from 'vuetify'
 import { filterLogs, highlightQuery, formatLogTime } from '../utils/logFilter'
+import { mapServiceKey, normalizeLevel } from '../utils/logServiceMap'
 
 defineOptions({ name: 'LogConsole' })
 
@@ -290,25 +291,8 @@ function normalizeLog(logData, defaultService, seq) {
   })
 }
 
-// 把任意来源字符串归一化成 SERVICES 的 key（electron / fm / botgo），过滤 chip 才有意义
-function mapServiceKey(raw) {
-  if (!raw) return 'electron'
-  const t = String(raw).toLowerCase()
-  if (t.startsWith('fm')) return 'fm'
-  if (t.startsWith('bot')) return 'botgo'
-  if (t === 'app' || t === 'electron-core' || t === 'system' || t === 'electron') return 'electron'
-  return t
-}
-
-function normalizeLevel(raw) {
-  if (!raw) return 'info'
-  const s = String(raw).toLowerCase()
-  if (s.includes('err')) return 'error'
-  if (s.includes('warn')) return 'warn'
-  if (s.includes('debug')) return 'debug'
-  if (s.includes('success') || s === 'ok') return 'success'
-  return 'info'
-}
+// mapServiceKey / normalizeLevel 已下沉到 utils/logServiceMap
+// 测试见 tests/unit/logServiceMap.test.mjs
 
 function onToggleListening() {
   emit('toggle-listening')

@@ -21,6 +21,7 @@ const util = require('util')
 const execAsync = util.promisify(exec)
 const killPort = require('kill-port')
 const winston = require('winston')
+const { parseLogLevel, normalizeServiceTag } = require('./utils/logLevel')
 const { format, transports } = winston
 const fsPromises = fs.promises
 const { readdir, stat } = require('fs/promises')
@@ -1226,66 +1227,8 @@ let serviceLogEnabled = true
 let serviceLogListeners = new Set()
 let serviceLogTimer = null // 存储日志监听的计时器ID
 
-/**
- * 从日志正文解析等级。
- * 适配场景：
- *   - Go zap/logrus 风格：`level=error`、`"level":"error"`、`[ERROR]`
- *   - 行首关键字：`ERROR xxx`、`WARN xxx`、`DEBUG xxx`
- *   - 中文：`错误`、`警告`
- * 当无法判定时返回 defaultLevel（通常 stdout→info，stderr→info；
- * 注意 Go 程序经常把 INFO 也写 stderr，所以 stderr 不强行视为 error）。
- *
- * @param {string} message
- * @param {'info'|'warn'|'error'|'debug'|'success'} defaultLevel
- * @returns {'info'|'warn'|'error'|'debug'|'success'}
- */
-function parseLogLevel(message, defaultLevel = 'info') {
-  if (!message) return defaultLevel
-  const s = String(message)
-  // ERROR / FATAL / PANIC
-  if (
-    /\[(ERROR|ERR|FATAL|PANIC)\]/i.test(s) ||
-    /(?:^|[\s|"'])(?:level|lvl)[="':\s]+(?:error|err|fatal|panic)/i.test(s) ||
-    /(?:^|[\s|])(?:ERROR|ERR|FATAL|PANIC)\b/i.test(s) ||
-    /错误|致命|崩溃/.test(s)
-  ) return 'error'
-  // WARN
-  if (
-    /\[(WARN|WARNING)\]/i.test(s) ||
-    /(?:^|[\s|"'])(?:level|lvl)[="':\s]+(?:warn|warning)/i.test(s) ||
-    /(?:^|[\s|])(?:WARN|WARNING)\b/i.test(s) ||
-    /警告/.test(s)
-  ) return 'warn'
-  // DEBUG / TRACE
-  if (
-    /\[(DEBUG|TRACE)\]/i.test(s) ||
-    /(?:^|[\s|"'])(?:level|lvl)[="':\s]+(?:debug|trace)/i.test(s) ||
-    /(?:^|[\s|])(?:DEBUG|TRACE)\b/i.test(s)
-  ) return 'debug'
-  // INFO / SUCCESS
-  if (
-    /\[(INFO|INFORMATION|OK|SUCCESS)\]/i.test(s) ||
-    /(?:^|[\s|"'])(?:level|lvl)[="':\s]+(?:info|success)/i.test(s) ||
-    /(?:^|[\s|])(?:INFO|SUCCESS)\b/i.test(s)
-  ) return 'info'
-  return defaultLevel
-}
-
-/**
- * 把内部子进程 tag 归一化为前端友好的服务名。
- *   fm_http → fm
- *   bot     → botgo
- *   app     → electron-core（Electron 内嵌的 app 二进制）
- * 主进程自身的 winston 日志由调用方直接传 'electron'。
- */
-function normalizeServiceTag(tag) {
-  if (!tag) return 'system'
-  const t = String(tag).toLowerCase()
-  if (t.startsWith('fm')) return 'fm'
-  if (t.startsWith('bot')) return 'botgo'
-  if (t === 'app') return 'electron-core'
-  return tag
-}
+// parseLogLevel / normalizeServiceTag 已下沉到 ./utils/logLevel，
+// 测试见 tests/unit/logLevel.test.mjs（覆盖中英文 / Go 风格 / 边界）
 
 // 清理已销毁的服务日志监听器
 function cleanupServiceLogListeners() {
