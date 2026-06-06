@@ -7,10 +7,11 @@
  *
  * 三铁律：状态唯一来源 useMemoryCard()；v1 整轮不动；无假按钮。
  */
-import { onMounted, onBeforeUnmount } from 'vue'
+import { onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useMemoryCard } from '../composables/useMemoryCard.js'
 import McAlphaBanner from '../components/MemoryCard/McAlphaBanner.vue'
 import McToolbar from '../components/MemoryCard/McToolbar.vue'
+import McLoginCard from '../components/MemoryCard/McLoginCard.vue'
 import McEmptyState from '../components/MemoryCard/McEmptyState.vue'
 import McRepoTable from '../components/MemoryCard/McRepoTable.vue'
 
@@ -18,24 +19,35 @@ defineOptions({ name: 'MemoryCardV2' })
 
 const store = useMemoryCard()
 
+// C4: 登录回调（spec-005 链路）— 注入 nextTick 供状态翻转
+function onLoginSuccess(event) {
+  store.handleProtocolCallback(event, { nextTick })
+}
+
 onMounted(async () => {
+  store.checkGithaveLoginStatus?.()
+  window.addEventListener('githave-login-success', onLoginSuccess)
   await store.fetchRepositories?.()
   // C3: 5s 自动刷新（单例保证只一份；仅在途仓库时静默重拉）
   store.startAutoRefresh?.()
 })
 
 onBeforeUnmount(() => {
+  window.removeEventListener('githave-login-success', onLoginSuccess)
   store.stopAutoRefresh?.()
 })
 </script>
 
 <template>
   <div class="mc-page">
-    <McAlphaBanner stage="alpha" />
+    <McAlphaBanner stage="beta" />
     <McToolbar />
 
     <div class="mc-page__body">
-      <!-- C2: 仓库列表表格已接入；C3 工具条 / C4 登录卡 / C5-6 sheet / C7 toast 续接 -->
+      <!-- C4: 登录卡（spec-005 token 同步）-->
+      <McLoginCard />
+
+      <!-- C5-6 sheet / C7 toast 续接 -->
       <McEmptyState
         v-if="!store.loading.value && !store.repos.value.length"
         title="还没有仓库"

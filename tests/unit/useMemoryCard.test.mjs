@@ -97,6 +97,43 @@ test('startAutoRefresh：单例只起一个定时器，stop 后可重启', () =>
   assert.ok(true)
 })
 
+test('checkGithaveLoginStatus：有效 token → isLoggedIn', () => {
+  const s = useMemoryCard()
+  const store = {}
+  globalThis.localStorage = {
+    getItem: (k) => store[k] ?? null,
+    setItem: (k, v) => (store[k] = v),
+    removeItem: (k) => delete store[k]
+  }
+  const future = Date.now() + 3600_000
+  store['githave_login_data'] = JSON.stringify({
+    token: 'tok',
+    expires: future,
+    username: 'u',
+    email: 'e@x.com',
+    verified: true
+  })
+  assert.equal(s.checkGithaveLoginStatus(), true)
+  assert.equal(s.isLoggedIn.value, true)
+  assert.equal(s.loginExpired.value, false)
+  assert.equal(s.githaveUser.username, 'u')
+})
+
+test('checkGithaveLoginStatus：过期 token → loginExpired + 清 localStorage', () => {
+  const s = useMemoryCard()
+  const store = {}
+  globalThis.localStorage = {
+    getItem: (k) => store[k] ?? null,
+    setItem: (k, v) => (store[k] = v),
+    removeItem: (k) => delete store[k]
+  }
+  store['githave_login_data'] = JSON.stringify({ token: 'tok', expires: Date.now() - 1000 })
+  assert.equal(s.checkGithaveLoginStatus(), false)
+  assert.equal(s.isLoggedIn.value, false)
+  assert.equal(s.loginExpired.value, true)
+  assert.equal(store['githave_login_data'], undefined, '过期应清除')
+})
+
 test('契约完整性：所有约定字段/方法存在', () => {
   const s = useMemoryCard()
   for (const k of [
@@ -139,7 +176,8 @@ test('契约完整性：所有约定字段/方法存在', () => {
     'resetIndex',
     'login',
     'logout',
-    'handleProtocolCallback'
+    'handleProtocolCallback',
+    'checkGithaveLoginStatus'
   ]) {
     assert.equal(typeof s[fn], 'function', `missing method: ${fn}`)
   }

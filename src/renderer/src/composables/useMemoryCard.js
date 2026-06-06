@@ -63,6 +63,7 @@ function createStore() {
     verified: false
   })
   const showToken = ref(false)
+  const isProcessingLogin = ref(false)
 
   // ── sheet 控制 ───────────────────────────────────────
   const activeSheet = ref(null) // 'build' | 'import' | 'upload' | null
@@ -248,15 +249,224 @@ function createStore() {
     /* C7 */
   }
 
-  // 登录态（C4，调 spec-005 githaveTokenSync）：
+  // ── C4: 登录态（spec-005 token 同步逐字搬运）──────────
+  function _clearUser() {
+    Object.assign(githaveUser, {
+      user_id: '',
+      username: '',
+      email: '',
+      token: '',
+      expires: 0,
+      loginTime: 0,
+      verified: false
+    })
+  }
+
+  function checkGithaveLoginStatus() {
+    try {
+      const loginData = localStorage.getItem('githave_login_data')
+      if (loginData) {
+        const userData = JSON.parse(loginData)
+        if (userData.token && userData.expires > Date.now()) {
+          isLoggedIn.value = true
+          loginExpired.value = false
+          Object.assign(githaveUser, {
+            user_id: userData.user_id || '',
+            username: userData.username || '',
+            email: userData.email || '',
+            token: userData.token || '',
+            expires: userData.expires || 0,
+            loginTime: userData.loginTime || 0,
+            verified: userData.verified || false
+          })
+          return true
+        } else if (userData.expires <= Date.now()) {
+          localStorage.removeItem('githave_login_data')
+          loginExpired.value = true
+          isLoggedIn.value = false
+          Object.assign(githaveUser, {
+            user_id: userData.user_id || '',
+            username: userData.username || '',
+            email: userData.email || '',
+            token: userData.token || '',
+            expires: userData.expires || 0,
+            loginTime: userData.loginTime || 0,
+            verified: userData.verified || false
+          })
+        }
+      }
+      if (!isLoggedIn.value && !loginExpired.value) _clearUser()
+      return false
+    } catch (error) {
+      console.error('[useMemoryCard] 检查登录状态失败:', error)
+      localStorage.removeItem('githave_login_data')
+      isLoggedIn.value = false
+      loginExpired.value = false
+      _clearUser()
+      return false
+    }
+  }
+
   async function login() {
-    /* C4 */
+    try {
+      const { getFmConfig } = await api()
+      const fmConfigResponse = await getFmConfig()
+      const authBaseUrl = fmConfigResponse.data?.auth_base_url || 'http://localhost:3000'
+      const authUrl = `${authBaseUrl}/app/auth?callback=githave-desktop`
+      if (window.electron?.shell?.openExternal) {
+        await window.electron.shell.openExternal(authUrl)
+      } else {
+        window.open(authUrl, '_blank')
+      }
+      showToast('正在打开浏览器登录页面，请完成登录后返回...', 'info', 2500)
+    } catch (error) {
+      console.error('[useMemoryCard] 打开登录页失败:', error)
+      showToast('打开登录页面失败，请重试', 'error', 3000)
+    }
   }
+
+  // spec-005 耦合：clearTokenInMain + 清 config api + 重启服务（逐字搬运 v1）
   async function logout() {
-    /* C4 — 调 clearTokenInMain */
+    const confirmed = window.confirm(
+      '确认退出 GitHave 登录？\n操作将：\n1) 清除本地缓存中的 GitHave 登录凭证\n2) 更新本地配置，清除 GitHave API Key\n3) 重启服务以应用更改'
+    )
+    if (!confirmed) return
+    try {
+      showToast('正在退出登录并清理配置...', 'info', 2000)
+      localStorage.removeItem('githave_login_data')
+
+      // spec-005: 同步清 main 进程内存 + bin/config.yaml::api_token
+      try {
+        const { clearTokenInMain } = await import('../utils/githaveTokenSync.js')
+        await clearTokenInMain()
+      } catch (err) {
+        console.warn('[useMemoryCard.logout] clearTokenInMain failed:', err)
+      }
+
+      isLoggedIn.value = false
+      showToken.value = false
+      _clearUser()
+
+      const { getFmConfig, getConfig, updateConfig, updateFmConfig } = await api()
+      const [fmConfigResp, configResp] = await Promise.all([getFmConfig(), getConfig()])
+      const fmConfig = fmConfigResp.data
+      const config = configResp.data
+      if (fmConfig && fmConfig.default_cloud_model) fmConfig.default_cloud_model.api = ''
+      if (fmConfig && fmConfig.embedding_cloud_model) fmConfig.embedding_cloud_model.api = ''
+      if (Array.isArray(fmConfig?.model_configs)) {
+        fmConfig.model_configs.forEach((mc) => {
+          if (mc && mc.cloud_model) mc.cloud_model.api = ''
+        })
+      }
+      if (config && config.custom) {
+        ;['coder', 'chatter', 'officer'].forEach((role) => {
+          if (config.custom[role]) config.custom[role].api = ''
+        })
+      }
+      await Promise.all([updateConfig(config), updateFmConfig(fmConfig)])
+
+      showToast('正在重启服务以应用更改...', 'info', 2000)
+      if (window.electron) {
+        try {
+          await window.electron.stopApp()
+        } catch (e) {
+          console.warn('[useMemoryCard.logout] stopApp 失败:', e)
+        }
+        try {
+          if (typeof window.electron.stopFmHttp === 'function') await window.electron.stopFmHttp()
+          else if (typeof window.electron.invoke === 'function')
+            await window.electron.invoke('stop-fm_http')
+        } catch (e) {
+          console.warn('[useMemoryCard.logout] stopFmHttp 失败:', e)
+        }
+        await new Promise((resolve) => setTimeout(resolve, 2000))
+        try {
+          const sysConfigResp = await window.electron.sysConfig()
+          await window.electron.startApp(sysConfigResp.configPath)
+        } catch (e) {
+          console.error('[useMemoryCard.logout] startApp 失败:', e)
+        }
+        try {
+          const fmConfigResp2 = await window.electron.fmConfig()
+          if (typeof window.electron.startFmHttp === 'function')
+            await window.electron.startFmHttp(fmConfigResp2.configPath)
+          else if (typeof window.electron.invoke === 'function')
+            await window.electron.invoke('start-fm_http', fmConfigResp2.configPath)
+        } catch (e) {
+          console.error('[useMemoryCard.logout] startFmHttp 失败:', e)
+        }
+      }
+
+      window.dispatchEvent(
+        new CustomEvent('addNewTab', { detail: { route: '/model', title: '模型配置' } })
+      )
+      showToast('已退出 GitHave 登录，并清除了相关 API 配置', 'success', 2500)
+    } catch (error) {
+      console.error('[useMemoryCard.logout] 失败:', error)
+      showToast('退出登录失败，请重试', 'error', 3000)
+    }
   }
-  async function handleProtocolCallback() {
-    /* C4 — 调 syncTokenToMain */
+
+  // spec-005 耦合：syncTokenToMain（逐字搬运 v1 handleProtocolCallback）
+  async function handleProtocolCallback(event, { nextTick } = {}) {
+    if (isProcessingLogin.value) return
+    isProcessingLogin.value = true
+    try {
+      const data = event?.detail || event
+      if (data && data.type === 'githave-auth' && data.success) {
+        const userData = {
+          user_id: data.user_id || '',
+          username: data.username || '',
+          email: data.email || '',
+          token: data.token || '',
+          expires: data.expires || 0,
+          loginTime: Date.now(),
+          verified: data.verified || false
+        }
+        localStorage.setItem('githave_login_data', JSON.stringify(userData))
+
+        // spec-005: token → main 进程
+        try {
+          const { syncTokenToMain } = await import('../utils/githaveTokenSync.js')
+          await syncTokenToMain(userData.token)
+        } catch (err) {
+          console.warn('[useMemoryCard login callback] syncTokenToMain failed:', err)
+        }
+
+        isLoggedIn.value = false
+        loginExpired.value = false
+        showToken.value = false
+        if (nextTick) await nextTick()
+        isLoggedIn.value = true
+        _clearUser()
+        if (nextTick) await nextTick()
+        Object.assign(githaveUser, userData)
+
+        checkGithaveLoginStatus()
+        showToast('GitHave 登录成功，已为你打开「模型配置」页面，请点击订阅模型后生效', 'success', 3500)
+        await fetchRepositories()
+
+        window.dispatchEvent(
+          new CustomEvent('addNewTab', { detail: { route: '/model', title: '模型配置' } })
+        )
+        try {
+          localStorage.setItem('githave_subscribe_required', '1')
+          window.dispatchEvent(
+            new CustomEvent('githave-subscribe-required', {
+              detail: { source: 'memory-card-v2', user_id: userData.user_id, username: userData.username }
+            })
+          )
+        } catch {
+          /* ignore */
+        }
+      } else if (data && data.type === 'githave-auth' && !data.success) {
+        showToast(data.message || '登录失败，请重试', 'error', 3000)
+      }
+    } finally {
+      setTimeout(() => {
+        isProcessingLogin.value = false
+      }, 2000)
+    }
   }
 
   return {
@@ -273,6 +483,7 @@ function createStore() {
     loginExpired,
     githaveUser,
     showToken,
+    isProcessingLogin,
     // sheet
     activeSheet,
     sheetData,
@@ -302,7 +513,8 @@ function createStore() {
     resetIndex,
     login,
     logout,
-    handleProtocolCallback
+    handleProtocolCallback,
+    checkGithaveLoginStatus
   }
 }
 
