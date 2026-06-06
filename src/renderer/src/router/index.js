@@ -64,17 +64,25 @@ const router = createRouter({
       component: () => import('../views/MsgSender.vue')
     },
     {
+      // spec-008 C8 cutover：/scan 默认 v2
       path: '/scan',
       name: 'scan',
       meta: { title: '上下文索引' },
-      component: () => import('../views/MemoryCard.vue')
+      component: () => import('../views3/MemoryCardV2.vue')
     },
     {
-      // spec-008 C1：v2 双轨开发路由；C8 cutover 后升 /scan、v1 退 /scan-legacy
+      // /scan-v2 alias：直接进 v2 时显示 banner（提示这是 v2）
       path: '/scan-v2',
       name: 'scanV2',
       meta: { title: '上下文索引 v2' },
       component: () => import('../views3/MemoryCardV2.vue')
+    },
+    {
+      // v1 回退（保留一个版本周期）
+      path: '/scan-legacy',
+      name: 'scanLegacy',
+      meta: { title: '上下文索引（旧版）' },
+      component: () => import('../views/MemoryCard.vue')
     },
     {
       path: '/search',

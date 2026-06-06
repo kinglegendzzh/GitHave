@@ -7,7 +7,8 @@
  *
  * 三铁律：状态唯一来源 useMemoryCard()；v1 整轮不动；无假按钮。
  */
-import { onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { onMounted, onBeforeUnmount, nextTick, computed } from 'vue'
+import { useRoute } from 'vue-router'
 import { useMemoryCard } from '../composables/useMemoryCard.js'
 import McAlphaBanner from '../components/MemoryCard/McAlphaBanner.vue'
 import McToolbar from '../components/MemoryCard/McToolbar.vue'
@@ -21,6 +22,10 @@ import ExcludeFileModal from '../components/ExcludeFileModal.vue'
 defineOptions({ name: 'MemoryCardV2' })
 
 const store = useMemoryCard()
+const route = useRoute()
+
+// C8 cutover：/scan 默认即 v2（GA，无 banner）；仅 /scan-v2 alias 显示 banner
+const showBanner = computed(() => route.name === 'scanV2')
 
 // C4: 登录回调（spec-005 链路）— 注入 nextTick 供状态翻转
 function onLoginSuccess(event) {
@@ -43,7 +48,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="mc-page">
-    <McAlphaBanner stage="rc" />
+    <McAlphaBanner v-if="showBanner" stage="ga" />
     <McToolbar />
 
     <div class="mc-page__body">
