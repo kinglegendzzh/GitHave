@@ -57,6 +57,15 @@ function clearSearch() {
       找到 {{ store.filteredRepos.value.length }} 个
     </span>
 
+    <button type="button" class="mc-toolbar__btn" @click="store.openImportSheet()">
+      <i class="mdi mdi-download-circle-outline" aria-hidden="true"></i>
+      导入索引
+    </button>
+    <button type="button" class="mc-toolbar__btn" @click="store.openUploadSheet()">
+      <i class="mdi mdi-upload-circle-outline" aria-hidden="true"></i>
+      上传索引
+    </button>
+
     <button
       type="button"
       class="mc-toolbar__btn"

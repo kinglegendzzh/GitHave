@@ -41,7 +41,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="mc-page">
-    <McAlphaBanner stage="beta" />
+    <McAlphaBanner stage="rc" />
     <McToolbar />
 
     <div class="mc-page__body">

@@ -78,15 +78,23 @@ function createStore() {
     sheetData.value = null
   }
 
+  // ── 导入索引（C6）─────────────────────────────────────
+  const githubRepos = ref([]) // 可导入的仓库列表
+  const publicIndexStatus = ref({}) // { [repoId]: true|false|null }
+  const selectedImportRepo = ref(null)
+
   // ── 上传向导 ─────────────────────────────────────────
   const uploadStep = ref(1) // 1 选仓库 / 2 导出 / 3 确认上传
   const selectedUploadRepo = ref(null)
   const uploadingIndex = ref(false)
+  const exportedIndexPath = ref('')
+  const customUpdateDescription = ref('')
 
   function resetUploadWizard() {
     uploadStep.value = 1
     selectedUploadRepo.value = null
     uploadingIndex.value = false
+    exportedIndexPath.value = ''
   }
   function nextUploadStep() {
     if (uploadStep.value < 3) uploadStep.value += 1
@@ -347,12 +355,247 @@ function createStore() {
       showToast('构建函数索引失败', 'error', 3000)
     }
   }
+  // ── C6: 导入索引（v1 importIndexFromGithave / confirmImportIndex 端口）──
+  function normalizeApiUrl(url) {
+    if (!url) return url
+    const normalized = url.replace(/^http:\/\/(api\.githave\.com)/i, 'https://$1')
+    if (import.meta.env?.DEV) {
+      return normalized.replace(/^https?:\/\/api\.githave\.com/i, '/githave-api')
+    }
+    return normalized
+  }
+
+  async function checkPublicIndexStatus(repo) {
+    try {
+      const { getFmConfig } = await api()
+      const resp = await getFmConfig()
+      const apiUrlSimple = normalizeApiUrl(
+        resp.data?.api_url_simple || 'http://localhost:5202'
+      )
+      const q = repo.repo_url || repo.name
+      const url = `${apiUrlSimple}/api/v1/search?q=${encodeURIComponent(q)}&page=1&limit=1000`
+      const r = await fetch(url)
+      const data = await r.json()
+      const norm = (u) => u.replace(/\.git$/, '').replace(/\/$/, '')
+      const has =
+        Array.isArray(data?.data?.list) &&
+        data.data.list.some((item) => {
+          if (repo.repo_url) {
+            if (!item.url) return false
+            const a = norm(repo.repo_url.toLowerCase().trim())
+            const b = norm(item.url.toLowerCase().trim())
+            return a.includes(b) || b.includes(a) || a === b
+          }
+          return item.name && repo.name && item.name.toLowerCase() === repo.name.toLowerCase()
+        })
+      publicIndexStatus.value = { ...publicIndexStatus.value, [repo.id]: has }
+    } catch (e) {
+      console.warn('[useMemoryCard] checkPublicIndexStatus failed:', e?.message || e)
+      publicIndexStatus.value = { ...publicIndexStatus.value, [repo.id]: false }
+    }
+  }
+
+  function openImportSheet() {
+    if (!isLoggedIn.value) {
+      showToast('请先登录 GitHave AI 账户', 'warning', 2500)
+      return
+    }
+    if (!repos.value.length) {
+      showToast('当前没有仓库，无法导入索引', 'warning', 2500)
+      return
+    }
+    githubRepos.value = repos.value
+    selectedImportRepo.value = null
+    publicIndexStatus.value = {}
+    openSheet('import')
+    repos.value.forEach((repo) => {
+      publicIndexStatus.value = { ...publicIndexStatus.value, [repo.id]: null }
+      checkPublicIndexStatus(repo)
+    })
+  }
+
+  // 确认导入：解析 GitHub URL → 打开浏览器导入页（v1 confirmImportIndex）
   async function importIndex() {
-    /* C6 */
+    const repo = selectedImportRepo.value
+    if (!repo) {
+      showToast('请选择要导入索引的仓库', 'warning', 2500)
+      return
+    }
+    try {
+      let username, repoName
+      if (repo.repo_url) {
+        const m = repo.repo_url.match(/github\.com[/:]([^/]+)\/([^/.]+)/)
+        if (!m) {
+          showToast('GitHub URL 格式不正确', 'error', 3000)
+          return
+        }
+        username = m[1]
+        repoName = m[2]
+      } else {
+        const loginData = JSON.parse(localStorage.getItem('githave_login_data') || '{}')
+        username = loginData.username
+        if (!username) {
+          showToast('未找到用户名信息，请先登录', 'error', 3000)
+          return
+        }
+        repoName = repo.name
+      }
+      const { getFmConfig } = await api()
+      const resp = await getFmConfig()
+      const authBaseUrl = resp.data?.auth_base_url || 'http://localhost:3000'
+      const importUrl = `${authBaseUrl}/${username}/${repoName}`
+      if (window.electron?.shell?.openExternal) await window.electron.shell.openExternal(importUrl)
+      else window.open(importUrl, '_blank')
+      showToast(`正在打开 GitHave 导入页面：${username}/${repoName}`, 'info', 2500)
+      closeSheet()
+      selectedImportRepo.value = null
+    } catch (error) {
+      console.error('[useMemoryCard] importIndex failed:', error)
+      showToast('打开导入页面失败，请重试', 'error', 3000)
+    }
   }
-  async function uploadIndex() {
-    /* C6 */
+
+  // ── C6: 上传索引 3 步向导（v1 端口）──────────────────
+  function openUploadSheet() {
+    if (!isLoggedIn.value) {
+      showToast('请先登录 GitHave AI 账户', 'warning', 2500)
+      return
+    }
+    resetUploadWizard()
+    openSheet('upload')
   }
+  function selectUploadRepo(repo) {
+    selectedUploadRepo.value = repo
+  }
+
+  async function exportIndexForUpload() {
+    const repo = selectedUploadRepo.value
+    if (!repo) return
+    try {
+      const p = window.electron.path
+      const gitgoPath = p.join(repo.local_path, '.gitgo')
+      const tarGzFile = p.join(repo.local_path, `${repo.name}.gitgo.tar.gz`)
+      showToast('正在导出索引文件…', 'info', 2000)
+      try {
+        if (window.electron.fs && !window.electron.fs.existsSync(gitgoPath)) {
+          showToast('未找到索引目录，请先构建索引', 'error', 3000)
+          uploadStep.value = 1
+          return
+        }
+      } catch {
+        /* fs 不可用则直接打包 */
+      }
+      const result = await window.electron.tarGzFiles(gitgoPath, tarGzFile)
+      if (result && result.success) {
+        exportedIndexPath.value = tarGzFile
+        uploadStep.value = 3
+        showToast('索引导出成功，请确认信息后上传', 'success', 2500)
+      } else {
+        showToast(`导出失败：${result?.message || '未知错误'}`, 'error', 3000)
+        uploadStep.value = 1
+      }
+    } catch (error) {
+      console.error('[useMemoryCard] exportIndexForUpload failed:', error)
+      showToast(`导出索引失败：${error?.message || '未知错误'}`, 'error', 3000)
+      uploadStep.value = 1
+    }
+  }
+
+  async function uploadIndexToServer() {
+    const repo = selectedUploadRepo.value
+    if (!repo || !exportedIndexPath.value) return
+    uploadingIndex.value = true
+    try {
+      const { getFmConfig } = await api()
+      const resp = await getFmConfig()
+      const apiUrlSimple = normalizeApiUrl(resp.data?.api_url_simple || 'http://localhost:5202')
+      const authBaseUrl = resp.data?.auth_base_url || 'http://localhost:3000'
+      const fileBuffer = await window.electron.readFile(exportedIndexPath.value, { encoding: null })
+      const file = new File([fileBuffer], `${repo.name}.gitgo.tar.gz`, { type: 'application/gzip' })
+      const description =
+        customUpdateDescription.value && customUpdateDescription.value.trim() !== ''
+          ? customUpdateDescription.value.trim()
+          : repo.desc || ''
+      const loginData = JSON.parse(localStorage.getItem('githave_login_data') || '{}')
+      const token = loginData.token
+      const headers = token ? { Authorization: `Bearer ${token}` } : {}
+
+      const buildForm = () => {
+        const fd = new FormData()
+        fd.append('file', file)
+        fd.append('url', repo.repo_url || '')
+        fd.append('name', repo.name)
+        fd.append('description', description)
+        return fd
+      }
+      const openDash = () =>
+        setTimeout(() => {
+          const u = `${authBaseUrl}/repository-manager`
+          if (window.electron?.shell?.openExternal) window.electron.shell.openExternal(u)
+          else window.open(u, '_blank')
+        }, 1500)
+
+      const response = await fetch(`${apiUrlSimple}/api/v1/repositories/upload`, {
+        method: 'POST',
+        headers,
+        body: buildForm()
+      })
+      if (response.ok) {
+        showToast('索引上传成功！正在跳转到控制台…', 'success', 3000)
+        closeSheet()
+        openDash()
+      } else {
+        const errorData = await response.json().catch(() => ({}))
+        if (errorData.code === 'EXIST') {
+          const updateResponse = await fetch(`${apiUrlSimple}/api/v1/repositories/index/update`, {
+            method: 'POST',
+            headers,
+            body: buildForm()
+          })
+          if (updateResponse.ok) {
+            showToast('仓库已存在，已自动更新索引！正在跳转控制台…', 'success', 3000)
+            closeSheet()
+            openDash()
+          } else {
+            const ue = await updateResponse.json().catch(() => ({}))
+            showToast(ue.error || '更新索引失败，请重试', 'error', 4000)
+          }
+        } else {
+          showToast(errorData.error || '上传失败，请重试', 'error', 4000)
+        }
+      }
+    } catch (error) {
+      console.error('[useMemoryCard] uploadIndexToServer failed:', error)
+      showToast('上传失败，请重试', 'error', 3000)
+    } finally {
+      uploadingIndex.value = false
+    }
+  }
+
+  // 上传向导推进（v1 nextUploadStep 端口）
+  async function proceedUpload() {
+    if (uploadStep.value === 1) {
+      if (!selectedUploadRepo.value) {
+        showToast('请选择要上传的仓库', 'warning', 2500)
+        return
+      }
+      if (!selectedUploadRepo.value.hasFullIndex) {
+        const ok = window.confirm(
+          `仓库"${selectedUploadRepo.value.name}"尚未完成全量构建，可能影响索引质量。\n\n是否继续上传？`
+        )
+        if (!ok) return
+      }
+      uploadStep.value = 2
+      await exportIndexForUpload()
+    } else if (uploadStep.value === 2) {
+      await exportIndexForUpload()
+    } else if (uploadStep.value === 3) {
+      await uploadIndexToServer()
+    }
+  }
+
+  // 契约兼容：保留 uploadIndex 名（指向 proceedUpload）
+  const uploadIndex = proceedUpload
   async function exportIndex() {
     /* C7 */
   }
@@ -603,13 +846,26 @@ function createStore() {
     sheetData,
     openSheet,
     closeSheet,
+    // 导入索引（C6）
+    githubRepos,
+    publicIndexStatus,
+    selectedImportRepo,
+    openImportSheet,
+    checkPublicIndexStatus,
     // 上传向导
     uploadStep,
     selectedUploadRepo,
     uploadingIndex,
+    exportedIndexPath,
+    customUpdateDescription,
     resetUploadWizard,
     nextUploadStep,
     prevUploadStep,
+    selectUploadRepo,
+    proceedUpload,
+    exportIndexForUpload,
+    uploadIndexToServer,
+    openUploadSheet,
     // toast
     toasts,
     showToast,

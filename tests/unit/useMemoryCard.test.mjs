@@ -134,6 +134,38 @@ test('checkGithaveLoginStatus：过期 token → loginExpired + 清 localStorage
   assert.equal(store['githave_login_data'], undefined, '过期应清除')
 })
 
+test('C6 契约：导入/上传方法与状态存在', () => {
+  const s = useMemoryCard()
+  for (const k of [
+    'githubRepos',
+    'publicIndexStatus',
+    'selectedImportRepo',
+    'exportedIndexPath',
+    'customUpdateDescription'
+  ]) {
+    assert.ok(k in s, `missing state: ${k}`)
+  }
+  for (const fn of [
+    'openImportSheet',
+    'checkPublicIndexStatus',
+    'openUploadSheet',
+    'selectUploadRepo',
+    'proceedUpload',
+    'exportIndexForUpload',
+    'uploadIndexToServer'
+  ]) {
+    assert.equal(typeof s[fn], 'function', `missing method: ${fn}`)
+  }
+})
+
+test('selectUploadRepo 设置选中仓库', () => {
+  const s = useMemoryCard()
+  s.selectUploadRepo({ id: 9, name: 'r9' })
+  // ref 包装对象读回为 reactive proxy，按字段断言
+  assert.equal(s.selectedUploadRepo.value?.id, 9)
+  assert.equal(s.selectedUploadRepo.value?.name, 'r9')
+})
+
 test('契约完整性：所有约定字段/方法存在', () => {
   const s = useMemoryCard()
   for (const k of [
