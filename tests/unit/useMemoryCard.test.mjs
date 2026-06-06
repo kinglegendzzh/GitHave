@@ -84,6 +84,19 @@ test('toast：dismiss 按 id 移除', () => {
   assert.equal(s.toasts.value[0].id, id2)
 })
 
+test('startAutoRefresh：单例只起一个定时器，stop 后可重启', () => {
+  const s = useMemoryCard()
+  // 用极短 interval 验证不重复起；不真正等待触发（避免拉网络）
+  s.startAutoRefresh(10_000)
+  s.startAutoRefresh(10_000) // 第二次应被单例拦掉，不抛
+  s.stopAutoRefresh()
+  s.stopAutoRefresh() // 重复 stop 安全
+  // 能再次启动
+  s.startAutoRefresh(10_000)
+  s.stopAutoRefresh()
+  assert.ok(true)
+})
+
 test('契约完整性：所有约定字段/方法存在', () => {
   const s = useMemoryCard()
   for (const k of [

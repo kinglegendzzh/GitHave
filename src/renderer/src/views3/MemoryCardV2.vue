@@ -10,6 +10,7 @@
 import { onMounted, onBeforeUnmount } from 'vue'
 import { useMemoryCard } from '../composables/useMemoryCard.js'
 import McAlphaBanner from '../components/MemoryCard/McAlphaBanner.vue'
+import McToolbar from '../components/MemoryCard/McToolbar.vue'
 import McEmptyState from '../components/MemoryCard/McEmptyState.vue'
 import McRepoTable from '../components/MemoryCard/McRepoTable.vue'
 
@@ -17,9 +18,10 @@ defineOptions({ name: 'MemoryCardV2' })
 
 const store = useMemoryCard()
 
-onMounted(() => {
-  // C2 起接 fetchRepositories；C3 起接 startAutoRefresh
-  store.fetchRepositories?.()
+onMounted(async () => {
+  await store.fetchRepositories?.()
+  // C3: 5s 自动刷新（单例保证只一份；仅在途仓库时静默重拉）
+  store.startAutoRefresh?.()
 })
 
 onBeforeUnmount(() => {
@@ -29,7 +31,8 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="mc-page">
-    <McAlphaBanner stage="dev" />
+    <McAlphaBanner stage="alpha" />
+    <McToolbar />
 
     <div class="mc-page__body">
       <!-- C2: 仓库列表表格已接入；C3 工具条 / C4 登录卡 / C5-6 sheet / C7 toast 续接 -->

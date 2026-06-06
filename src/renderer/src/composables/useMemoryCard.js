@@ -107,9 +107,20 @@ function createStore() {
   }
 
   // ── 自动刷新轮询（5s，单例保证只一份）────────────────
+  // 精简自 v1 startAutoRefresh：仅当有在途仓库（indexing / moduleAnalyzing）时
+  // 静默重拉，避免空转与全量 flicker。
   let _refreshTimer = null
-  function startAutoRefresh() {
-    /* C3 接实现 */
+  function hasInFlightRepo() {
+    return repos.value.some((r) => r.indexing || r.moduleAnalyzing)
+  }
+  function startAutoRefresh(intervalMs = 5000) {
+    if (_refreshTimer) return // 单例：已在运行
+    _refreshTimer = setInterval(() => {
+      if (hasInFlightRepo()) {
+        // 静默刷新（不弹"已刷新" toast）
+        fetchRepositories(false).catch(() => {})
+      }
+    }, intervalMs)
   }
   function stopAutoRefresh() {
     if (_refreshTimer) {
