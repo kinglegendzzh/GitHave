@@ -7,14 +7,12 @@
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createRequire } from 'node:module'
-import { resolve, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
-
-const __dirname = dirname(fileURLToPath(import.meta.url))
-const require = createRequire(import.meta.url)
-const modulePath = resolve(__dirname, '../../src/main/utils/logLevel.js')
-const { parseLogLevel, normalizeServiceTag, toWinstonLevel } = require(modulePath)
+// logLevel.js 现为 ESM（src/main/utils/package.json type:module），直接 import
+import {
+  parseLogLevel,
+  normalizeServiceTag,
+  toWinstonLevel
+} from '../../src/main/utils/logLevel.js'
 
 // ── parseLogLevel: ERROR 形态 ──────────────────────────
 test('parseLogLevel: [ERROR] 大括号标签', () => {

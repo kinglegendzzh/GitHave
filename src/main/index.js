@@ -21,7 +21,6 @@ const util = require('util')
 const execAsync = util.promisify(exec)
 const killPort = require('kill-port')
 const winston = require('winston')
-const { parseLogLevel, normalizeServiceTag } = require('./utils/logLevel')
 const { format, transports } = winston
 const fsPromises = fs.promises
 const { readdir, stat } = require('fs/promises')
@@ -31,6 +30,9 @@ const tar = require('tar')
 const si = require('systeminformation')
 import { fileTypeFromFile } from 'file-type'
 import { lookup } from 'mime-types'
+// 静态 ESM import 让 electron-vite/rollup 在构建期内联本地模块（运行时 require
+// 在 ESM 主进程里不会被打进 bundle → out/main 找不到，故统一用 import）。
+import { parseLogLevel, normalizeServiceTag } from './utils/logLevel.js'
 import {
   createTokenStore,
   patchYamlApiToken,

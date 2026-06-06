@@ -18,11 +18,14 @@ function read(rel) {
 }
 
 // ── src/main/index.js → utils/logLevel ────────────────
-test('main/index.js: require ./utils/logLevel', () => {
+test('main/index.js: import ./utils/logLevel.js（ESM，构建可内联）', () => {
   const src = read('src/main/index.js')
-  assert.match(src, /require\(['"]\.\/utils\/logLevel['"]\)/)
+  // 改用静态 ESM import（运行时 require 在 ESM 主进程不会被 rollup 打进 bundle）
+  assert.match(src, /import\s*\{[^}]*parseLogLevel[^}]*\}\s*from\s*['"]\.\/utils\/logLevel\.js['"]/)
   assert.match(src, /\bparseLogLevel\b/)
   assert.match(src, /\bnormalizeServiceTag\b/)
+  // 不应再有运行时相对 require
+  assert.doesNotMatch(src, /require\(['"]\.\/utils\/logLevel['"]\)/)
 })
 
 test('main/index.js: 不再 inline 定义 parseLogLevel / normalizeServiceTag', () => {
@@ -102,10 +105,8 @@ test('utils/mermaidNormalizer: 公共导出齐全', async () => {
   assert.equal(typeof mod.normalizeMermaidCode, 'function')
 })
 
-test('main/utils/logLevel: 三个函数齐全（CJS）', async () => {
-  const { createRequire } = await import('node:module')
-  const require = createRequire(import.meta.url)
-  const mod = require(resolve(ROOT, 'src/main/utils/logLevel.js'))
+test('main/utils/logLevel: 三个函数齐全（ESM）', async () => {
+  const mod = await import(resolve(ROOT, 'src/main/utils/logLevel.js'))
   assert.equal(typeof mod.parseLogLevel, 'function')
   assert.equal(typeof mod.normalizeServiceTag, 'function')
   assert.equal(typeof mod.toWinstonLevel, 'function')

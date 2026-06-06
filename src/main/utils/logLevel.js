@@ -101,4 +101,4 @@ function toWinstonLevel(level) {
   return level === 'debug' || level === 'warn' || level === 'error' ? level : 'info'
 }
 
-module.exports = { parseLogLevel, normalizeServiceTag, toWinstonLevel }
+export { parseLogLevel, normalizeServiceTag, toWinstonLevel }
