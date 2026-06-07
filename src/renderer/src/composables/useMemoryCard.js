@@ -152,8 +152,8 @@ function createStore() {
     if (_refreshTimer) return // 单例：已在运行
     _refreshTimer = setInterval(() => {
       if (hasInFlightRepo()) {
-        // 静默刷新（不弹"已刷新" toast）
-        fetchRepositories(false).catch(() => {})
+        // 静默刷新：不切 loading/refreshing、不弹 toast，避免每 5s 闪烁
+        fetchRepositories(false, true).catch(() => {})
       }
     }, intervalMs)
   }
@@ -166,9 +166,12 @@ function createStore() {
 
   // ── C2: 拉取仓库列表 + 索引/模块分析状态 ─────────────
   // 移植自 v1 fetchRepositories，行为等价；vuex snackbar → 本地 showToast
-  async function fetchRepositories(isRefresh = false) {
+  // silent=true：自动刷新轮询用，不切 loading/refreshing（避免每 5s "加载中" 闪烁）
+  async function fetchRepositories(isRefresh = false, silent = false) {
     try {
-      if (isRefresh) refreshing.value = true
+      if (silent) {
+        /* 静默：不切 loading 态 */
+      } else if (isRefresh) refreshing.value = true
       else loading.value = true
 
       const { listRepos, getModuleGraphTaskStatus } = await api()
@@ -255,13 +258,15 @@ function createStore() {
         })
       )
 
-      if (isRefresh) showToast('仓库列表已刷新', 'success', 2000)
+      if (isRefresh && !silent) showToast('仓库列表已刷新', 'success', 2000)
     } catch (error) {
       console.error('[useMemoryCard] fetchRepositories failed:', error)
-      showToast('刷新仓库列表失败', 'error', 3000)
+      if (!silent) showToast('刷新仓库列表失败', 'error', 3000)
     } finally {
-      if (isRefresh) refreshing.value = false
-      else loading.value = false
+      if (!silent) {
+        if (isRefresh) refreshing.value = false
+        else loading.value = false
+      }
     }
   }
   // ── C5: 构建函数索引（确认 sheet → 执行）─────────────

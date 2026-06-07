@@ -87,13 +87,14 @@ onBeforeUnmount(() => {
 .mc-page {
   display: flex;
   flex-direction: column;
-  height: 100%;
-  min-height: 0;
+  /* 匹配 app 给 v-main 内 .v-container 的高度（v1 根是 v-container 才能滚动）；
+     .mc-page 是普通 div 命不中那条规则，必须显式给视口高度，否则塌成 0 不可滚 */
+  height: calc(100vh - 60px);
   background: var(--gh-bg-0);
   color: var(--gh-text-1);
 }
 .mc-page__body {
-  flex: 1;
+  flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
   padding: var(--gh-space-4, 16px);
