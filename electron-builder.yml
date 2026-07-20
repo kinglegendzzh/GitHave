@@ -54,14 +54,16 @@ win:
   files:
     - 'bin/app.exe'
     - 'bin/bot.exe'
-    - 'bin/config.yaml'
-    - 'bin/fm.yaml'
+    - 'bin/fm.exe'
+    - 'bin/config.example.yaml'
+    - 'bin/fm.example.yaml'
     - 'bin/fm_http.exe'
   asarUnpack:
     - 'bin/app.exe'
     - 'bin/bot.exe'
-    - 'bin/config.yaml'
-    - 'bin/fm.yaml'
+    - 'bin/fm.exe'
+    - 'bin/config.example.yaml'
+    - 'bin/fm.example.yaml'
     - 'bin/fm_http.exe'
 
 nsis:
@@ -88,16 +90,16 @@ mac:
   files:
     - 'bin/app'
     - 'bin/bot'
-    - 'bin/config.yaml'
     - 'bin/fm'
-    - 'bin/fm.yaml'
+    - 'bin/config.example.yaml'
+    - 'bin/fm.example.yaml'
     - 'bin/fm_http'
   asarUnpack:
     - 'bin/app'
     - 'bin/bot'
-    - 'bin/config.yaml'
     - 'bin/fm'
-    - 'bin/fm.yaml'
+    - 'bin/config.example.yaml'
+    - 'bin/fm.example.yaml'
     - 'bin/fm_http'
   # ✅ 修正：extendInfo 必须是字典（不是数组），否则可能导致 Info.plist 写入异常，从而影响 URL 处理
   extendInfo:
@@ -136,13 +138,13 @@ publish:
 
 releaseInfo:
   releaseNotes: |
-    ## GitHave-v1.0.0 更新日志
+    ## GitHave v2.0.0 更新日志
 
-    1. 修复Windows下Pandoc无法一键安装、强制homebrew问题、托盘退出回显等问题；
-    2. 修复ollama本地模型构建索引失败的问题；
-    3. 新增支持推理最大并发数、嵌入最大并发数、数据库写入重试策略、LLM响应超时时间的配置；
-    4. 支持自动更新/发布流水线；
-    5. 修复Windows系统下无法一键导入GitHub仓库的问题。
+    1. 全面升级 GitHave v2 界面、国际化与核心功能；
+    2. 更新 app、bot、fm、fm_http 全套二进制程序；
+    3. 使用无敏感数据的 v2 配置模板完整替换旧版配置；
+    4. 修复升级迁移流程，确保版本更新时完整覆盖受管 bin 资源；
+    5. 保留 GitHub Release 自动检查、下载与安装能力。
 
 
 
