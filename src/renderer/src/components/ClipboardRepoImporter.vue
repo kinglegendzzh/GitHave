@@ -4,11 +4,11 @@
     <v-card>
       <v-card-title class="text-h6">
         <v-icon left color="primary">mdi-clipboard-text</v-icon>
-        检测到 GitHub 仓库链接
+        {{ $t('pages.clipboard.title') }}
       </v-card-title>
       <v-card-text>
         <div class="mb-4">
-          <p class="text-body-1 mb-2">检测到您复制了以下 GitHub 仓库链接：</p>
+          <p class="text-body-1 mb-2">{{ $t('pages.clipboard.detected') }}</p>
           <v-chip
             color="primary"
             variant="outlined"
@@ -27,7 +27,7 @@
             prepend-icon="mdi-information"
           >
             <div class="text-body-2">
-              <strong>网络检查：</strong>请确保VPN或网络代理设置正常，能够访问GitHub
+              <strong>{{ $t('pages.clipboard.networkLabel') }}</strong>{{ $t('pages.clipboard.networkBody') }}
               <div class="mt-1">
                 <v-btn
                   size="x-small"
@@ -37,27 +37,27 @@
                   :loading="isCheckingConnection"
                   @click="checkGitHubConnection"
                 >
-                  检查GitHub连接
+                  {{ $t('pages.clipboard.checkGithubBtn') }}
                 </v-btn>
               </div>
             </div>
           </v-alert>
         </div>
         <div class="mb-3">
-          <p class="text-body-1 mb-2"><strong>仓库名称：</strong>{{ clipboardRepoName }}</p>
+          <p class="text-body-1 mb-2"><strong>{{ $t('pages.clipboard.repoName') }}</strong>{{ clipboardRepoName }}</p>
 
           <!-- 目录选择选项 -->
           <div class="mb-3">
             <v-radio-group v-model="importMode" inline>
-              <v-radio label="快速导入（默认目录）" value="quick"></v-radio>
-              <v-radio label="自定义目录" value="custom"></v-radio>
+              <v-radio :label="$t('pages.clipboard.modeQuick')" value="quick"></v-radio>
+              <v-radio :label="$t('pages.clipboard.modeCustom')" value="custom"></v-radio>
             </v-radio-group>
           </div>
 
           <!-- 默认路径显示 -->
           <div v-if="importMode === 'quick'" class="mb-2">
             <p class="text-body-2 text-grey-600">
-              <strong>本地路径：</strong> {{ getDefaultPathDisplay() }}/githave/{{
+              <strong>{{ $t('pages.clipboard.localPath') }}</strong> {{ getDefaultPathDisplay() }}/githave/{{
                 clipboardRepoName
               }}
             </p>
@@ -67,23 +67,23 @@
           <div v-if="importMode === 'custom'" class="mb-2">
             <v-text-field
               v-model="customPath"
-              label="选择保存目录"
+              :label="$t('pages.clipboard.chooseDir')"
               readonly
               variant="outlined"
               density="compact"
               append-inner-icon="mdi-folder-open"
-              placeholder="点击选择目录"
+              :placeholder="$t('pages.clipboard.clickToChoose')"
               @click:append-inner="selectDirectory"
               @click="selectDirectory"
             ></v-text-field>
             <p v-if="customPath" class="text-body-2 text-grey-600 mt-1">
-              <strong>完整路径：</strong> {{ getCustomFullPathDisplay() }}
+              <strong>{{ $t('pages.clipboard.fullPath') }}</strong> {{ getCustomFullPathDisplay() }}
             </p>
           </div>
         </div>
 
         <v-alert type="info" variant="tonal" density="compact" class="mb-3">
-          是否要导入此仓库？导入后将自动克隆到{{ importMode === 'quick' ? '默认' : '指定' }}路径。
+          {{ $t('pages.clipboard.confirmImport', { mode: importMode === 'quick' ? $t('pages.clipboard.modeQuickLabel') : $t('pages.clipboard.modeCustomLabel') }) }}
         </v-alert>
       </v-card-text>
       <v-card-actions>
@@ -95,7 +95,7 @@
           class="text-caption"
           @click="cancelClipboardImport"
         >
-          取消
+          {{ $t('pages.clipboard.cancel') }}
         </v-btn>
         <v-btn
           color="primary"
@@ -104,7 +104,7 @@
           class="text-caption"
           @click="confirmClipboardImport"
         >
-          确认导入
+          {{ $t('pages.clipboard.confirm') }}
         </v-btn>
       </v-card-actions>
     </v-card>
@@ -115,7 +115,7 @@
     <v-card>
       <v-card-title class="text-h6">
         <v-icon left color="primary">mdi-download</v-icon>
-        正在导入仓库
+        {{ $t('pages.clipboard.progressTitle') }}
       </v-card-title>
       <v-card-text>
         <div class="text-center mb-3">
@@ -133,7 +133,7 @@
             <div class="d-flex justify-space-between align-center mb-1">
               <span class="text-caption text-grey-darken-1">
                 <v-icon size="small" class="mr-1">mdi-download</v-icon>
-                下载速度
+                {{ $t('pages.clipboard.downloadSpeed') }}
               </span>
               <span class="text-caption font-weight-bold text-primary">
                 {{ networkSpeed.downloadSpeedFormatted }}
@@ -141,7 +141,7 @@
             </div>
             <div class="text-center mt-1">
               <span class="text-caption text-grey-darken-2">
-                网络接口: {{ networkSpeed.interface }}
+                {{ $t('pages.clipboard.networkInterface', { name: networkSpeed.interface }) }}
               </span>
             </div>
           </div>
@@ -157,7 +157,7 @@
           @click="hideProgressDialog"
         >
           <v-icon left size="small">mdi-eye-off</v-icon>
-          隐藏并后台运行
+          {{ $t('pages.clipboard.hideBackground') }}
         </v-btn>
       </v-card-actions>
     </v-card>
@@ -167,7 +167,7 @@
   <v-snackbar v-model="snackbar.show" :color="snackbar.color" :timeout="3000" top>
     {{ snackbar.text }}
     <template #action="{ attrs }">
-      <v-btn color="white" text v-bind="attrs" @click="snackbar.show = false"> 关闭 </v-btn>
+      <v-btn color="white" text v-bind="attrs" @click="snackbar.show = false">{{ $t('pages.clipboard.snackClose') }}</v-btn>
     </template>
   </v-snackbar>
 </template>
@@ -175,7 +175,10 @@
 <script setup>
 import { ref, reactive, onMounted, onUnmounted, onActivated } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { createRepo } from '../service/api'
+
+const { t } = useI18n()
 
 /* ───── 路由 ───── */
 const router = useRouter()
@@ -201,7 +204,7 @@ const CANCELLED_URLS_KEY = 'githave_cancelled_clipboard_urls'
 /* ───── 进度条 ───── */
 const progressDialog = ref(false)
 const progressValue = ref(0)
-const progressText = ref('准备开始...')
+const progressText = ref(t('pages.clipboard.progReady'))
 const progressInterval = ref(null)
 
 /* ───── Snackbar ───── */
@@ -227,9 +230,9 @@ const isCheckingConnection = ref(false)
 // 获取默认路径显示文本
 const getDefaultPathDisplay = () => {
   if (window.electron.platform === 'win32') {
-    return '你的文档目录'
+    return t('pages.clipboard.defaultPathWindows')
   } else {
-    return '你的用户根目录'
+    return t('pages.clipboard.defaultPathUnix')
   }
 }
 
@@ -423,19 +426,19 @@ const checkGitHubConnection = async () => {
     const proxyResult = await window.electron.getProxyConfig()
     if (proxyResult.success && proxyResult.test) {
       if (proxyResult.test.success) {
-        snackbar.text = '✅ GitHub连接正常，可以开始导入'
+        snackbar.text = t('pages.clipboard.snackGithubOk')
         snackbar.color = 'success'
       } else {
-        snackbar.text = '⚠️ GitHub连接异常，请检查VPN或网络代理设置'
+        snackbar.text = t('pages.clipboard.snackGithubFail')
         snackbar.color = 'warning'
       }
     } else {
-      snackbar.text = '⚠️ 无法检测GitHub连接状态，请确保网络正常'
+      snackbar.text = t('pages.clipboard.snackCheckFail')
       snackbar.color = 'warning'
     }
   } catch (error) {
     console.warn('检查GitHub连接状态失败:', error)
-    snackbar.text = '⚠️ 检查GitHub连接失败，请确保网络正常'
+    snackbar.text = t('pages.clipboard.snackCheckGithubError')
     snackbar.color = 'error'
   } finally {
     isCheckingConnection.value = false
@@ -486,7 +489,7 @@ const stopNetworkMonitoring = async () => {
 const startProgressSimulation = async () => {
   progressDialog.value = true
   progressValue.value = 0
-  progressText.value = '正在克隆仓库...'
+  progressText.value = t('pages.clipboard.progCloning')
 
   // 启动网络监控
   await startNetworkMonitoring()
@@ -500,9 +503,9 @@ const startProgressSimulation = async () => {
     if (progressValue.value < 90) {
       progressValue.value += Math.random() * 10
       if (progressValue.value > 30 && progressValue.value < 60) {
-        progressText.value = '正在下载文件...'
+        progressText.value = t('pages.clipboard.progDownloading')
       } else if (progressValue.value >= 60) {
-        progressText.value = '正在处理文件...'
+        progressText.value = t('pages.clipboard.progProcessing')
       }
     }
   }, 500)
@@ -519,19 +522,19 @@ const completeProgress = async (success = true) => {
   await stopNetworkMonitoring()
 
   progressValue.value = 100
-  progressText.value = success ? '导入完成！' : '导入失败'
+  progressText.value = success ? t('pages.clipboard.progDone') : t('pages.clipboard.progFailed')
 
   setTimeout(() => {
     progressDialog.value = false
     progressValue.value = 0
-    progressText.value = '准备开始...'
+    progressText.value = t('pages.clipboard.progReady')
   }, 1000)
 }
 
 // 隐藏进度对话框（后台继续运行）
 const hideProgressDialog = () => {
   progressDialog.value = false
-  showSnackbar('导入任务已转入后台运行', 'info')
+  showSnackbar(t('pages.clipboard.snackBackground'), 'info')
 }
 
 // 显示提示信息
@@ -586,7 +589,7 @@ const selectDirectory = async () => {
 
       if (selectedBaseName === repoFolderName) {
         customPath.value = selectedPath
-        showSnackbar('选中的目录已是仓库目录，将直接使用该目录。', 'info')
+        showSnackbar(t('pages.clipboard.snackUsingRepoDir'), 'info')
         return
       }
 
@@ -594,22 +597,22 @@ const selectDirectory = async () => {
       const folderContent = fs.readdirSync(selectedPath)
       if (folderContent.length === 0) {
         customPath.value = selectedPath
-        showSnackbar('选中的文件夹为空，直接使用该目录。', 'info')
+        showSnackbar(t('pages.clipboard.snackEmptyFolder'), 'info')
       } else {
         // 文件夹不为空，自动创建子文件夹，去掉名称里的所有点和.git后缀
         const newFolderPath = path.join(selectedPath, repoFolderName)
         if (!fs.existsSync(newFolderPath)) {
           fs.mkdirSync(newFolderPath)
-          showSnackbar(`已自动创建 ${newFolderPath} 文件夹`, 'info')
+          showSnackbar(t('pages.clipboard.snackCreatedFolder', { path: newFolderPath }), 'info')
         } else {
-          showSnackbar(`目录非空，将使用已存在的 ${newFolderPath} 文件夹`, 'info')
+          showSnackbar(t('pages.clipboard.snackUsingExisting', { path: newFolderPath }), 'info')
         }
         customPath.value = newFolderPath
       }
     }
   } catch (error) {
     console.error('选择目录失败:', error)
-    showSnackbar('选择目录失败', 'error')
+    showSnackbar(t('pages.clipboard.snackChooseDirFail'), 'error')
   }
 }
 
@@ -619,7 +622,7 @@ const confirmClipboardImport = async () => {
 
   // 检查自定义模式下是否选择了目录
   if (importMode.value === 'custom' && !customPath.value) {
-    showSnackbar('请先选择保存目录', 'warning')
+    showSnackbar(t('pages.clipboard.snackPickDirFirst'), 'warning')
     return
   }
 
@@ -651,7 +654,7 @@ const confirmClipboardImport = async () => {
         (f) => f !== '.DS_Store' && f !== 'Thumbs.db' && f !== '.git' && f !== '.vscode'
       )
       if (validFiles.length > 0) {
-        showSnackbar('目标目录不为空，请清空该文件夹或选择其他目录', 'error')
+        showSnackbar(t('pages.clipboard.snackTargetNotEmpty'), 'error')
         await window.electron.shell.openPath(checkPath)
         return
       }
@@ -704,12 +707,12 @@ const confirmClipboardImport = async () => {
       local_path: localPath,
       username: '',
       password: '',
-      desc: `从剪切板自动导入的仓库: ${clipboardRepoName.value}`,
+      desc: t('pages.clipboard.autoImportDesc', { name: clipboardRepoName.value }),
       pull: true // 克隆后立即拉取
     })
 
     await completeProgress(true)
-    showSnackbar(`仓库 ${clipboardRepoName.value} 导入成功`, 'success')
+    showSnackbar(t('pages.clipboard.snackImportOk', { name: clipboardRepoName.value }), 'success')
 
     // 发出导入成功事件，通知其他组件刷新
     window.dispatchEvent(
@@ -725,7 +728,7 @@ const confirmClipboardImport = async () => {
   } catch (err) {
     console.error('从剪切板导入仓库失败:', err)
     await completeProgress(false)
-    const errorMsg = err.response?.data || err.message || '导入仓库失败'
+    const errorMsg = err.response?.data || err.message || t('pages.clipboard.snackImportFail')
     showSnackbar(errorMsg, 'error')
   }
 }

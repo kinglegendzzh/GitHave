@@ -2,7 +2,7 @@
 <template>
   <div class="analysis-agent">
     <!-- 全尺寸流程图 -->
-    <img :src="agent2Diagram" alt="提交分析智能体工作原理流程图" class="diagram-full" />
+    <img :src="agent2Diagram" :alt="$t('subviews.flow.submitAnalysis')" class="diagram-full" />
     <!-- 原有内容 -->
     <slot />
   </div>

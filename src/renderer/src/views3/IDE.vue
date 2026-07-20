@@ -6,27 +6,27 @@
     <!-- 工具栏 -->
     <v-toolbar density="compact" height="48">
       <!-- 侧边栏切换按钮 -->
-      <v-btn variant="plain" size="small" title="切换侧边栏 (Ctrl+B)" @click="toggleSidebar">
+      <v-btn variant="plain" size="small" :title="$t('ide.toolbar.toggleSidebar')" @click="toggleSidebar">
         <v-icon>{{ sidebarVisible ? 'mdi-file-tree' : 'mdi-file-tree' }}</v-icon>
       </v-btn>
       <!-- 标题banner -->
       <div class="toolbar-title">
-        <span class="text-caption">GitHave IDE (Beta测试)</span>
+        <span class="text-caption">{{ $t('ide.toolbar.title') }}</span>
       </div>
       <!-- 左侧操作区 -->
       <div class="toolbar-left ml-4">
-        <v-btn v-if="isMacOS" text size="small" title="终端" @click="showTerminal = !showTerminal">
+        <v-btn v-if="isMacOS" text size="small" :title="$t('ide.toolbar.terminal')" @click="showTerminal = !showTerminal">
           <v-icon>mdi-console</v-icon>
-          <span class="text-caption">终端</span>
+          <span class="text-caption">{{ $t('ide.toolbar.terminal') }}</span>
         </v-btn>
 
         <v-btn text size="small" title="Git" :disabled="true" @click="openGitModal">
           <v-icon>mdi-git</v-icon>
-          <span class="text-caption">版本管理</span>
+          <span class="text-caption">{{ $t('ide.toolbar.git') }}</span>
         </v-btn>
 
         <!-- 帮助按钮 -->
-        <v-btn icon size="small" title="显示命令面板 (F1)" @click="shortcutHelpDialog = true">
+        <v-btn icon size="small" :title="$t('ide.toolbar.commandPalette')" @click="shortcutHelpDialog = true">
           <v-icon>mdi-help-circle-outline</v-icon>
         </v-btn>
       </div>
@@ -35,13 +35,13 @@
 
       <!-- 中间路径选择 -->
       <div class="toolbar-center">
-        <span class="text-caption mr-2">选择项目路径: </span>
+        <span class="text-caption mr-2">{{ $t('ide.toolbar.selectProjectPath') }}</span>
         <v-autocomplete
           v-model="newRootPath"
           :items="pathSuggestions"
           item-title="title"
           item-value="value"
-          placeholder="选择项目路径"
+          :placeholder="$t('ide.toolbar.selectProjectPlaceholder')"
           density="compact"
           variant="outlined"
           hide-details
@@ -56,12 +56,12 @@
       <!-- 右侧操作区 -->
       <div class="toolbar-right">
         <!-- 格式化按钮 -->
-        <v-btn icon size="small" title="格式化" @click="formatDocument">
+        <v-btn icon size="small" :title="$t('ide.toolbar.format')" @click="formatDocument">
           <v-icon>mdi-code-braces</v-icon>
         </v-btn>
 
         <!-- 保存按钮 -->
-        <v-btn icon size="small" title="保存" @click="saveDocument">
+        <v-btn icon size="small" :title="$t('ide.toolbar.save')" @click="saveDocument">
           <v-icon>mdi-content-save</v-icon>
         </v-btn>
 
@@ -69,7 +69,7 @@
         <v-btn
           icon
           size="small"
-          :title="isDark ? '切换到亮色主题' : '切换到暗色主题'"
+          :title="isDark ? $t('ide.toolbar.toLight') : $t('ide.toolbar.toDark')"
           @click="toggleTheme"
         >
           <v-icon>{{ isDark ? 'mdi-weather-sunny' : 'mdi-weather-night' }}</v-icon>
@@ -90,13 +90,13 @@
           v-if="newRootPath !== null && newRootPath !== ''"
           class="file-actions d-flex pa-2 gap-1"
         >
-          <v-btn size="small" title="新建文件 (Ctrl+N)" @click="createNewFile">
+          <v-btn size="small" :title="$t('ide.fileTree.newFile')" @click="createNewFile">
             <v-icon size="16">mdi-file-plus</v-icon>
           </v-btn>
-          <v-btn size="small" title="新建文件夹" @click="createNewFolder">
+          <v-btn size="small" :title="$t('ide.fileTree.newFolder')" @click="createNewFolder">
             <v-icon size="16">mdi-folder-plus</v-icon>
           </v-btn>
-          <v-btn size="small" title="刷新 (F5)" @click="refreshFileTree">
+          <v-btn size="small" :title="$t('ide.fileTree.refresh')" @click="refreshFileTree">
             <v-icon size="16">mdi-refresh</v-icon>
           </v-btn>
         </div>
@@ -125,9 +125,9 @@
             :default-expand-level="1"
             :always-open="true"
             :hide-root="false"
-            placeholder="搜索..."
-            no-options-text="暂无文件"
-            no-results-text="未找到匹配项"
+            :placeholder="$t('ide.fileTree.searchPlaceholder')"
+            :no-options-text="$t('ide.fileTree.noFiles')"
+            :no-results-text="$t('ide.fileTree.noMatches')"
             @select="handleNodeSelection"
             @open="handleOptionClick"
           />
@@ -139,7 +139,7 @@
 
       <!-- 侧边栏切换按钮（当侧边栏隐藏时显示） -->
       <div v-if="!sidebarVisible" class="sidebar-toggle-btn">
-        <v-btn size="small" variant="plain" title="显示侧边栏 (Ctrl+B)" @click="toggleSidebar">
+        <v-btn size="small" variant="plain" :title="$t('ide.toolbar.showSidebar')" @click="toggleSidebar">
           <v-icon>mdi-file-tree</v-icon>
         </v-btn>
       </div>
@@ -171,7 +171,7 @@
                 size="x-small"
                 variant="text"
                 class="tab-close-btn"
-                :title="`关闭 ${tab.name} (Ctrl+W)`"
+                :title="$t('ide.tab.closeTitle', { name: tab.name })"
                 @click.stop="removeTab(index)"
               >
                 <v-icon size="12">mdi-close</v-icon>
@@ -239,7 +239,7 @@
               style="flex-direction: column"
             >
               <v-icon size="64" class="mb-4">mdi-file-outline</v-icon>
-              <p class="text-h6">选择一个文件开始预览</p>
+              <p class="text-h6">{{ $t('ide.editor.emptyHint') }}</p>
             </div>
           </div>
 
@@ -277,7 +277,7 @@
       <v-card>
         <v-card-title class="d-flex align-center">
           <v-icon class="mr-2">mdi-git</v-icon>
-          Git 操作
+          {{ $t('ide.git.title') }}
           <v-spacer></v-spacer>
           <v-btn icon size="small" @click="gitModal = false">
             <v-icon>mdi-close</v-icon>
@@ -286,9 +286,9 @@
 
         <v-card-text>
           <v-tabs v-model="gitTab" density="compact">
-            <v-tab value="status">状态</v-tab>
-            <v-tab value="commit">提交</v-tab>
-            <v-tab value="branch">分支</v-tab>
+            <v-tab value="status">{{ $t('ide.git.tabStatus') }}</v-tab>
+            <v-tab value="commit">{{ $t('ide.git.tabCommit') }}</v-tab>
+            <v-tab value="branch">{{ $t('ide.git.tabBranch') }}</v-tab>
           </v-tabs>
 
           <v-tabs-window v-model="gitTab" class="mt-4">
@@ -306,11 +306,11 @@
                   "
                   >{{ gitOutput }}</pre
                 >
-                <p v-else class="text-grey">点击刷新查看 Git 状态</p>
+                <p v-else class="text-grey">{{ $t('ide.git.clickToRefresh') }}</p>
               </div>
               <v-btn color="primary" class="mt-2" @click="runGitCommand('status')">
                 <v-icon class="mr-1">mdi-refresh</v-icon>
-                刷新状态
+                {{ $t('ide.git.refreshStatus') }}
               </v-btn>
             </v-tabs-window-item>
 
@@ -318,8 +318,8 @@
             <v-tabs-window-item value="commit">
               <v-textarea
                 v-model="commitMessage"
-                label="提交信息"
-                placeholder="输入提交信息..."
+                :label="$t('ide.git.commitMsgLabel')"
+                :placeholder="$t('ide.git.commitMsgPlaceholder')"
                 rows="3"
                 variant="outlined"
                 class="mb-3"
@@ -327,7 +327,7 @@
               <div class="d-flex gap-2">
                 <v-btn color="orange" @click="runGitCommand('add .')">
                   <v-icon class="mr-1">mdi-plus</v-icon>
-                  添加所有文件
+                  {{ $t('ide.git.addAll') }}
                 </v-btn>
                 <v-btn color="primary" :disabled="!commitMessage.trim()" @click="commitChanges">
                   <v-icon class="mr-1">mdi-source-commit</v-icon>

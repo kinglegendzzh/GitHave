@@ -18,7 +18,9 @@
           class="no-drag-region"
           @click="showUpdateDialog = true"
         >
-          <v-tooltip activator="parent" location="end"> 新版本可用: {{ updateInfo?.version }} </v-tooltip>
+          <v-tooltip activator="parent" location="end">
+            {{ $t('layout.sideButtons.newVersion', { version: updateInfo?.version }) }}
+          </v-tooltip>
           <template #prepend>
              <v-icon color="error" size="large">mdi-cloud-download</v-icon>
           </template>
@@ -40,7 +42,7 @@
             @click="handleNav(item)"
           >
             <v-tooltip activator="parent" location="end">
-              {{ item.title }}
+              {{ getNavTitle(item) }}
             </v-tooltip>
           </v-list-item>
 
@@ -65,7 +67,7 @@
                 :disabled="item.disabled"
               >
                 <v-tooltip activator="parent" location="end">
-                  {{ item.title }}
+                  {{ getNavTitle(item) }}
                 </v-tooltip>
               </v-list-item>
             </template>
@@ -78,7 +80,7 @@
                 v-for="(child, i) in item.children"
                 :key="`${item.title}-${i}`"
                 :prepend-icon="child.icon"
-                :title="child.title"
+                :title="getNavTitle(child)"
                 :class="{ 'text-white': isDark, 'text-black': !isDark }"
                 size="small"
                 active-class="active-link"
@@ -103,7 +105,7 @@
 
         <!-- 核心服务 -->
         <v-list-item class="no-drag-region" :disabled="isTogglingApp" @click="coreDialog = true">
-          <v-tooltip activator="parent" location="end"> 核心服务管理 </v-tooltip>
+          <v-tooltip activator="parent" location="end">{{ $t('layout.sideButtons.coreService') }}</v-tooltip>
           <template #prepend>
             <v-icon :color="chipColor" size="small">{{ chipIcon }}</v-icon>
           </template>
@@ -111,7 +113,7 @@
 
         <!-- 索引服务 -->
         <v-list-item class="no-drag-region" :disabled="isTogglingFm" @click="fmDialog = true">
-          <v-tooltip activator="parent" location="end"> 索引服务管理 </v-tooltip>
+          <v-tooltip activator="parent" location="end">{{ $t('layout.sideButtons.indexService') }}</v-tooltip>
           <template #prepend>
             <v-icon :color="fmHttpChipColor" size="small">{{ fmHttpChipIcon }}</v-icon>
           </template>
@@ -119,7 +121,7 @@
 
         <!-- 重新加载 -->
         <v-list-item class="no-drag-region" @click="reloadPage">
-          <v-tooltip activator="parent" location="end"> 重新加载 </v-tooltip>
+          <v-tooltip activator="parent" location="end">{{ $t('layout.sideButtons.reload') }}</v-tooltip>
           <template #prepend>
             <v-icon size="small">mdi-refresh</v-icon>
           </template>
@@ -131,7 +133,7 @@
           :disabled="isRestarting"
           @click="handleRestartService('both')"
         >
-          <v-tooltip activator="parent" location="end"> 重启所有服务 </v-tooltip>
+          <v-tooltip activator="parent" location="end">{{ $t('layout.sideButtons.restartAll') }}</v-tooltip>
           <template #prepend>
             <v-icon size="small">mdi-laptop</v-icon>
           </template>
@@ -140,7 +142,7 @@
         <!-- 切换显示模式 -->
         <v-list-item class="no-drag-region" @click="toggleCompactMode">
           <v-tooltip activator="parent" location="end">
-            {{ isCompactMode ? '切换到标准显示' : '切换到紧凑显示' }}
+            {{ isCompactMode ? $t('layout.sideButtons.toggleStandard') : $t('layout.sideButtons.toggleCompact') }}
           </v-tooltip>
           <template #prepend>
             <v-icon size="small">{{
@@ -152,7 +154,7 @@
 
         <!-- GitHub连接状态 -->
         <v-list-item class="no-drag-region">
-          <v-tooltip activator="parent" location="end"> GitHub连接状态 </v-tooltip>
+          <v-tooltip activator="parent" location="end">{{ $t('layout.sideButtons.github') }}</v-tooltip>
           <template #prepend>
             <ProxyStatus />
           </template>
@@ -160,7 +162,7 @@
 
         <!-- 控制台 -->
         <v-list-item class="no-drag-region" @click="toggleLogConsole">
-          <v-tooltip activator="parent" location="end"> 打开控制台 </v-tooltip>
+          <v-tooltip activator="parent" location="end">{{ $t('layout.sideButtons.console') }}</v-tooltip>
           <template #prepend>
             <v-icon size="small">mdi-console</v-icon>
           </template>
@@ -206,7 +208,7 @@
                 @click="switchToTab(tab)"
               >
                 <v-icon v-if="tab.icon" size="small" class="mr-2">{{ tab.icon }}</v-icon>
-                <span class="tab-text">{{ tab.title }}</span>
+                <span class="tab-text">{{ getTabTitle(tab) }}</span>
                 <v-btn
                   v-if="tab.closable"
                   size="x-small"
@@ -221,7 +223,7 @@
           </div>
         </div>
         <div v-if="openTabs.length === 0" class="empty-tabs">
-          <span class="text-caption text-medium-emphasis">暂无打开的页面</span>
+          <span class="text-caption text-medium-emphasis">{{ $t('layout.topbar.noTabs') }}</span>
         </div>
       </div>
 
@@ -242,8 +244,8 @@
             color="primary"
             class="mb-4"
           ></v-progress-circular>
-          <h3 class="text-h6 mb-2">正在等待服务启动...</h3>
-          <p class="text-body-2 text-medium-emphasis mb-4">请等待核心服务和索引服务启动完成</p>
+          <h3 class="text-h6 mb-2">{{ $t('layout.bootstrap.waiting') }}</h3>
+          <p class="text-body-2 text-medium-emphasis mb-4">{{ $t('layout.bootstrap.hint') }}</p>
 
           <!-- 服务状态显示 -->
           <div class="service-status">
@@ -256,31 +258,31 @@
               class="ml-4"
               @click="handleRestartService('both')"
             >
-              <span>有异常？点我一键重启所有服务</span>
+              <span>{{ $t('layout.bootstrap.restartHint') }}</span>
             </v-btn>
             <div class="status-item">
               <v-icon :color="appHealthState === '已启动' ? 'success' : 'warning'" class="mr-2">
                 {{ appHealthState === '已启动' ? 'mdi-check-circle' : 'mdi-progress-clock' }}
               </v-icon>
-              <span>核心服务: {{ appHealthState }}</span>
+              <span>{{ $t('layout.bootstrap.coreService') }}: {{ appHealthState }}</span>
             </div>
             <div class="status-item">
               <v-icon :color="fmHttpHealthState === '已启动' ? 'success' : 'warning'" class="mr-2">
                 {{ fmHttpHealthState === '已启动' ? 'mdi-check-circle' : 'mdi-progress-clock' }}
               </v-icon>
-              <span>索引服务: {{ fmHttpHealthState }}</span>
+              <span>{{ $t('layout.bootstrap.indexService') }}: {{ fmHttpHealthState }}</span>
             </div>
             <div class="status-item">
               <v-icon :color="healthState === 'yes' ? 'success' : 'warning'" class="mr-2">
                 {{ healthState === 'yes' ? 'mdi-check-circle' : 'mdi-progress-clock' }}
               </v-icon>
-              <span>环境检测: {{ healthState === 'yes' ? '通过' : '检测中' }}</span>
+              <span>{{ $t('layout.bootstrap.envCheck') }}: {{ healthState === 'yes' ? $t('layout.bootstrap.envPassed') : $t('layout.bootstrap.envChecking') }}</span>
             </div>
           </div>
 
           <!-- 实时日志显示 -->
           <div v-if="serviceLogs.length > 0" class="service-logs mt-4">
-            <h4 class="text-subtitle-2 mb-2">启动日志</h4>
+            <h4 class="text-subtitle-2 mb-2">{{ $t('layout.bootstrap.logsTitle') }}</h4>
             <div class="log-container">
               <div
                 v-for="(log, index) in serviceLogs.slice(-10).reverse()"
@@ -307,7 +309,7 @@
                         : 'mdi-information'
                   }}
                 </v-icon>
-                <span class="log-service">[{{ log.serviceName === 'app' ? '核心' : '索引' }}]</span>
+                <span class="log-service">[{{ log.serviceName === 'app' ? $t('layout.bootstrap.logCoreTag') : $t('layout.bootstrap.logIndexTag') }}]</span>
                 <span class="log-message">{{ log.message }}</span>
                 <span class="log-time">{{ formatLogTime(log.timestamp) }}</span>
               </div>
@@ -358,7 +360,7 @@
         elevation="2"
         @click="goToConfig"
       >
-        环境状态不可用，需要进行初始化安装，点我跳转到配置中心了解详情
+        {{ $t('layout.envBanner.needInit') }}
       </v-snackbar>
     </v-main>
     <!-- 核心服务操作对话框 -->
@@ -366,7 +368,7 @@
       <v-card class="elevation-8">
         <v-card-title class="d-flex align-center pa-4">
           <v-icon class="mr-2" size="small">mdi-laptop</v-icon>
-          <span class="text-subtitle-1 font-weight-medium">核心服务管理</span>
+          <span class="text-subtitle-1 font-weight-medium">{{ $t('layout.dialogs.coreService.title') }}</span>
         </v-card-title>
 
         <v-card-text class="pa-4">
@@ -383,7 +385,7 @@
           </div>
 
           <v-alert type="info" variant="tonal" class="mb-3 text-caption" density="compact">
-            核心服务负责处理主要的业务逻辑和API请求。
+            {{ $t('layout.dialogs.coreService.desc') }}
           </v-alert>
 
           <div class="d-flex flex-column gap-2">
@@ -398,7 +400,7 @@
               class="text-caption"
               @click="handleAppService('start')"
             >
-              启动核心服务
+              {{ $t('layout.dialogs.coreService.start') }}
             </v-btn>
 
             <v-btn
@@ -412,7 +414,7 @@
               class="text-caption"
               @click="handleAppService('stop')"
             >
-              停止核心服务
+              {{ $t('layout.dialogs.coreService.stop') }}
             </v-btn>
 
             <v-btn
@@ -425,7 +427,7 @@
               class="text-caption"
               @click="handleRestartService('core')"
             >
-              重启核心服务
+              {{ $t('layout.dialogs.coreService.restart') }}
             </v-btn>
           </div>
         </v-card-text>
@@ -440,7 +442,7 @@
             :disabled="isTogglingApp"
             @click="coreDialog = false"
           >
-            关闭
+            {{ $t('layout.dialogs.common.close') }}
           </v-btn>
         </v-card-actions>
       </v-card>
@@ -451,7 +453,7 @@
       <v-card class="elevation-8">
         <v-card-title class="d-flex align-center pa-4">
           <v-icon class="mr-2" size="small">mdi-flash</v-icon>
-          <span class="text-subtitle-1 font-weight-medium">索引服务管理</span>
+          <span class="text-subtitle-1 font-weight-medium">{{ $t('layout.dialogs.indexService.title') }}</span>
         </v-card-title>
 
         <v-card-text class="pa-4">
@@ -468,7 +470,7 @@
           </div>
 
           <v-alert type="info" variant="tonal" class="mb-3 text-caption" density="compact">
-            索引服务负责AI智能搜索和代码分析功能。
+            {{ $t('layout.dialogs.indexService.desc') }}
           </v-alert>
 
           <div class="d-flex flex-column gap-2">
@@ -483,7 +485,7 @@
               class="text-caption"
               @click="handleFmService('start')"
             >
-              启动索引服务
+              {{ $t('layout.dialogs.indexService.start') }}
             </v-btn>
 
             <v-btn
@@ -497,7 +499,7 @@
               class="text-caption"
               @click="handleFmService('stop')"
             >
-              停止索引服务
+              {{ $t('layout.dialogs.indexService.stop') }}
             </v-btn>
 
             <v-btn
@@ -510,7 +512,7 @@
               class="text-caption"
               @click="handleRestartService('fm')"
             >
-              重启索引服务
+              {{ $t('layout.dialogs.indexService.restart') }}
             </v-btn>
           </div>
         </v-card-text>
@@ -525,7 +527,7 @@
             :disabled="isTogglingFm"
             @click="fmDialog = false"
           >
-            关闭
+            {{ $t('layout.dialogs.common.close') }}
           </v-btn>
         </v-card-actions>
       </v-card>
@@ -578,13 +580,13 @@
       <!-- 服务日志显示区域 -->
       <div v-if="showServiceLogs && serviceLogs.length > 0" class="service-logs-container mt-3">
         <div class="service-logs-header">
-          <span class="service-logs-title">服务日志</span>
+          <span class="service-logs-title">{{ $t('layout.dialogs.restart.serviceLogs') }}</span>
           <a-tag
             :color="serviceLogListening ? 'success' : 'default'"
             class="ml-2"
             style="height: 18px; line-height: 18px"
           >
-            {{ serviceLogListening ? '监听中' : '已停止' }}
+            {{ serviceLogListening ? $t('layout.dialogs.restart.listening') : $t('layout.dialogs.restart.stopped') }}
           </a-tag>
         </div>
         <div class="service-logs-content">
@@ -616,7 +618,7 @@
       </div>
 
       <div v-if="!isRestarting" style="text-align: right; margin-top: 8px">
-        <a-button type="link" @click="showRestartDialog = false">关闭</a-button>
+        <a-button type="link" @click="showRestartDialog = false">{{ $t('layout.dialogs.common.close') }}</a-button>
       </div>
     </a-modal>
     <!-- 日志控制台（spec-004 T10：底部 panel + 三维过滤 + 虚拟滚动） -->
@@ -636,31 +638,31 @@
       <v-card>
         <v-card-title class="d-flex align-center pa-4">
           <v-icon class="mr-2" color="primary">mdi-download</v-icon>
-          <span class="text-h6">导入索引文件</span>
+          <span class="text-h6">{{ $t('layout.dialogs.import.title') }}</span>
         </v-card-title>
 
         <v-card-text v-if="operationData" class="pa-4">
           <div class="mb-4">
             <v-alert type="info" variant="tonal" density="compact" class="mb-3">
-              检测到索引文件导入请求
+              {{ $t('layout.dialogs.import.detected') }}
             </v-alert>
 
             <div class="mb-3">
-              <strong>仓库地址：</strong>
+              <strong>{{ $t('layout.dialogs.import.repoUrl') }}：</strong>
               <v-chip color="primary" variant="outlined" size="small" class="ml-2">
                 {{ operationData.github }}
               </v-chip>
             </div>
 
             <div class="mb-3">
-              <strong>索引文件：</strong>
+              <strong>{{ $t('layout.dialogs.import.file') }}：</strong>
               <v-chip color="secondary" variant="outlined" size="small" class="ml-2">
                 {{ operationData.filename }}
               </v-chip>
             </div>
 
             <v-alert type="warning" variant="tonal" density="compact" class="mb-3">
-              <strong>注意：</strong>此操作将覆盖目标仓库的现有索引内容！
+              <strong>{{ $t('layout.dialogs.import.warningLabel') }}</strong>{{ $t('layout.dialogs.import.warningBody') }}
             </v-alert>
           </div>
         </v-card-text>
@@ -668,10 +670,10 @@
         <v-card-actions class="pa-4 pt-0">
           <v-spacer></v-spacer>
           <v-btn color="grey" variant="text" size="small" @click="cancelImportOperation">
-            取消
+            {{ $t('layout.dialogs.common.cancel') }}
           </v-btn>
           <v-btn color="primary" variant="elevated" size="small" @click="confirmImportOperation">
-            确认导入
+            {{ $t('layout.dialogs.import.confirm') }}
           </v-btn>
         </v-card-actions>
       </v-card>
@@ -682,53 +684,53 @@
       <v-card>
         <v-card-title class="d-flex align-center pa-4">
           <v-icon class="mr-2" color="success">mdi-git</v-icon>
-          <span class="text-h6">克隆仓库</span>
+          <span class="text-h6">{{ $t('layout.dialogs.clone.title') }}</span>
         </v-card-title>
 
         <v-card-text v-if="operationData" class="pa-4">
           <div class="mb-4">
             <v-alert type="info" variant="tonal" density="compact" class="mb-3">
-              检测到仓库克隆请求
+              {{ $t('layout.dialogs.clone.detected') }}
             </v-alert>
 
             <div class="mb-3">
-              <strong>仓库地址：</strong>
+              <strong>{{ $t('layout.dialogs.clone.repoUrl') }}：</strong>
               <v-chip color="primary" variant="outlined" size="small" class="ml-2">
                 {{ operationData.github }}
               </v-chip>
             </div>
 
             <div class="mb-3">
-              <strong>仓库名称：</strong>
+              <strong>{{ $t('layout.dialogs.clone.repoName') }}：</strong>
               <v-chip color="secondary" variant="outlined" size="small" class="ml-2">
                 {{ operationData.owner }}/{{ operationData.repo }}
               </v-chip>
             </div>
 
             <div class="mb-3">
-              <strong>分支：</strong>
+              <strong>{{ $t('layout.dialogs.clone.branch') }}：</strong>
               <v-chip color="info" variant="outlined" size="small" class="ml-2">
                 {{ operationData.branch || 'main' }}
               </v-chip>
             </div>
 
             <div v-if="operationData.description" class="mb-3">
-              <strong>描述：</strong>
+              <strong>{{ $t('layout.dialogs.clone.description') }}：</strong>
               <p class="text-body-2 mt-1">{{ operationData.description }}</p>
             </div>
 
             <!-- 路径选择选项 -->
             <div class="mb-3">
               <v-radio-group v-model="cloneMode" inline>
-                <v-radio label="快速克隆（默认目录）" value="quick"></v-radio>
-                <v-radio label="自定义目录" value="custom"></v-radio>
+                <v-radio :label="$t('layout.dialogs.clone.modeQuick')" value="quick"></v-radio>
+                <v-radio :label="$t('layout.dialogs.clone.modeCustom')" value="custom"></v-radio>
               </v-radio-group>
             </div>
 
             <!-- 默认路径显示 -->
             <div v-if="cloneMode === 'quick'" class="mb-2">
               <p class="text-body-2 text-grey-600">
-                <strong>本地路径：</strong> {{ getDefaultClonePathDisplay() }}/githave/{{
+                <strong>{{ $t('layout.dialogs.clone.localPath') }}：</strong> {{ getDefaultClonePathDisplay() }}/githave/{{
                   operationData.repo
                 }}
               </p>
@@ -738,17 +740,17 @@
             <div v-if="cloneMode === 'custom'" class="mb-2">
               <v-text-field
                 v-model="customClonePath"
-                label="选择保存目录"
+                :label="$t('layout.dialogs.clone.chooseDir')"
                 readonly
                 variant="outlined"
                 density="compact"
                 append-inner-icon="mdi-folder-open"
-                placeholder="点击选择目录"
+                :placeholder="$t('layout.dialogs.clone.clickToChoose')"
                 @click:append-inner="selectCloneDirectory"
                 @click="selectCloneDirectory"
               ></v-text-field>
               <p v-if="customClonePath" class="text-body-2 text-grey-600 mt-1">
-                <strong>完整路径：</strong> {{ customClonePath }}/{{ operationData.repo }}
+                <strong>{{ $t('layout.dialogs.clone.fullPath') }}：</strong> {{ customClonePath }}/{{ operationData.repo }}
               </p>
             </div>
           </div>
@@ -757,10 +759,10 @@
         <v-card-actions class="pa-4 pt-0">
           <v-spacer></v-spacer>
           <v-btn color="grey" variant="text" size="small" @click="cancelCloneOperation">
-            取消
+            {{ $t('layout.dialogs.common.cancel') }}
           </v-btn>
           <v-btn color="success" variant="elevated" size="small" @click="confirmCloneOperation">
-            确认克隆
+            {{ $t('layout.dialogs.clone.confirm') }}
           </v-btn>
         </v-card-actions>
       </v-card>
@@ -771,7 +773,7 @@
       <v-card>
         <v-card-title class="d-flex align-center pa-4">
           <v-icon class="mr-2" color="primary">mdi-progress-clock</v-icon>
-          <span class="text-h6">操作进行中</span>
+          <span class="text-h6">{{ $t('layout.dialogs.progress.title') }}</span>
         </v-card-title>
 
         <v-card-text class="pa-4">
@@ -798,7 +800,7 @@
               <div class="d-flex justify-space-between align-center mb-1">
                 <span class="text-caption text-grey-darken-1">
                   <v-icon size="small" class="mr-1">mdi-download</v-icon>
-                  下载速度
+                  {{ $t('layout.dialogs.progress.downloadSpeed') }}
                 </span>
                 <span class="text-caption font-weight-bold text-primary">
                   {{ networkSpeed.downloadSpeedFormatted }}
@@ -806,7 +808,7 @@
               </div>
               <div class="text-center mt-1">
                 <span class="text-caption text-grey-darken-2">
-                  网络接口: {{ networkSpeed.interface }}
+                  {{ $t('layout.dialogs.progress.networkInterface') }}: {{ networkSpeed.interface }}
                 </span>
               </div>
             </div>
@@ -817,7 +819,7 @@
           <v-spacer></v-spacer>
           <v-btn color="grey" variant="text" size="small" @click="hideProgressDialog">
             <v-icon left size="small">mdi-eye-off</v-icon>
-            隐藏并后台运行
+            {{ $t('layout.dialogs.progress.hideBackground') }}
           </v-btn>
         </v-card-actions>
       </v-card>
@@ -828,23 +830,23 @@
       <v-card>
         <v-card-title class="d-flex align-center pa-4">
           <v-icon class="mr-2" color="warning">mdi-alert</v-icon>
-          <span class="text-h6">重复仓库提醒</span>
+          <span class="text-h6">{{ $t('layout.dialogs.duplicate.title') }}</span>
         </v-card-title>
 
         <v-card-text v-if="operationData" class="pa-4">
           <v-alert type="warning" variant="tonal" density="compact" class="mb-3">
-            你已经克隆过 <strong>{{ operationData.github }}</strong> 了
+            {{ $t('layout.dialogs.duplicate.alreadyCloned', { url: operationData.github }) }}
           </v-alert>
-          <p class="text-body-1">是否还要新增一个？</p>
+          <p class="text-body-1">{{ $t('layout.dialogs.duplicate.addOne') }}</p>
         </v-card-text>
 
         <v-card-actions class="pa-4 pt-0">
           <v-spacer></v-spacer>
           <v-btn color="grey" variant="text" size="small" @click="cancelDuplicateClone">
-            取消
+            {{ $t('layout.dialogs.common.cancel') }}
           </v-btn>
           <v-btn color="warning" variant="elevated" size="small" @click="confirmDuplicateClone">
-            仍要新增
+            {{ $t('layout.dialogs.duplicate.confirm') }}
           </v-btn>
         </v-card-actions>
       </v-card>
@@ -860,12 +862,12 @@
       <v-card>
         <v-card-title class="d-flex align-center pa-4">
           <v-icon class="mr-2" color="primary">mdi-source-repository</v-icon>
-          <span class="text-h6">选择目标仓库</span>
+          <span class="text-h6">{{ $t('layout.dialogs.repoSelect.title') }}</span>
         </v-card-title>
 
         <v-card-text class="pa-4">
           <v-alert type="info" variant="tonal" density="compact" class="mb-3">
-            发现多个相同URL的仓库，请选择要导入索引的目标仓库
+            {{ $t('layout.dialogs.repoSelect.alert') }}
           </v-alert>
 
           <v-radio-group v-model="selectedRepo">
@@ -874,10 +876,10 @@
                 <div class="d-flex flex-column">
                   <span class="font-weight-medium">{{ repo.name }}</span>
                   <span class="text-caption text-grey"
-                    >ID: {{ repo.id }} | 路径: {{ repo.local_path }}</span
+                    >{{ $t('layout.dialogs.repoSelect.id') }}: {{ repo.id }} | {{ $t('layout.dialogs.repoSelect.path') }}: {{ repo.local_path }}</span
                   >
                   <span class="text-caption text-grey"
-                    >创建时间: {{ new Date(repo.created_at).toLocaleString() }} | 描述：{{
+                    >{{ $t('layout.dialogs.repoSelect.createdAt') }}: {{ new Date(repo.created_at).toLocaleString() }} | {{ $t('layout.dialogs.repoSelect.description') }}：{{
                       omitDesc(repo.desc, 20)
                     }}</span
                   >
@@ -890,7 +892,7 @@
         <v-card-actions class="pa-4 pt-0">
           <v-spacer></v-spacer>
           <v-btn color="grey" variant="text" size="small" @click="cancelRepoSelection">
-            取消
+            {{ $t('layout.dialogs.common.cancel') }}
           </v-btn>
           <v-btn
             color="primary"
@@ -899,7 +901,7 @@
             :disabled="!selectedRepo"
             @click="confirmRepoSelection"
           >
-            确认选择
+            {{ $t('layout.dialogs.repoSelect.confirm') }}
           </v-btn>
         </v-card-actions>
       </v-card>
@@ -1058,29 +1060,26 @@ export default {
       showServiceLogs: false,
       serviceLogListening: false,
       navItems: [
-        { title: '快速开始', to: '/start', icon: 'mdi-home' },
-        { title: '代码视窗', to: '/finder', icon: 'mdi-code-block-tags' },
-        { title: '脉络感知', to: '/module-graphs', icon: 'mdi-chart-bar-stacked' },
-        { title: '空间透镜', to: '/space', icon: 'mdi-telescope' },
-        { title: '深度搜索', to: '/search', icon: 'mdi-book-search' },
-        { title: '文件枢纽', to: '/report', icon: 'mdi-microsoft-word' },
-        { title: '提交审查', to: '/commits/history', icon: 'mdi-github' },
-        // { title: '代码记忆', to: '/memory', icon: 'mdi-brain' },
-        // { title: "Ant Design 演示", to: "/ant-design-demo", icon: "mdi-palette" },
-        // { title: 'Monaco测试', to: '/monaco-demo', icon: 'mdi-code-braces' },
+        { title: '快速开始', titleKey: 'layout.menu.start', to: '/start', icon: 'mdi-home' },
+        { title: '代码视窗', titleKey: 'layout.menu.finder', to: '/finder', icon: 'mdi-code-block-tags' },
+        { title: '脉络感知', titleKey: 'layout.menu.moduleGraphs', to: '/module-graphs', icon: 'mdi-chart-bar-stacked' },
+        { title: '空间透镜', titleKey: 'layout.menu.space', to: '/space', icon: 'mdi-telescope' },
+        { title: '深度搜索', titleKey: 'layout.menu.search', to: '/search', icon: 'mdi-book-search' },
+        { title: '文件枢纽', titleKey: 'layout.menu.report', to: '/report', icon: 'mdi-microsoft-word' },
+        { title: '提交审查', titleKey: 'layout.menu.commitsHistory', to: '/commits/history', icon: 'mdi-github' },
         {
           title: '配置管理',
+          titleKey: 'layout.menu.configGroup',
           icon: 'mdi-cogs',
           expanded: false,
           children: [
-            { title: '仓库', to: '/repo', icon: 'mdi-github' },
-            { title: '上下文索引', to: '/scan', icon: 'mdi-credit-card-scan' },
-            { title: '模型与环境', to: '/model', icon: 'mdi-cards-playing-club-multiple-outline' },
-            { title: '智能体', to: '/agent', icon: 'mdi-robot-happy-outline' },
-            { title: '消息推送', to: '/sender', icon: 'mdi-robot' }
+            { title: '仓库', titleKey: 'layout.menu.repo', to: '/repo', icon: 'mdi-github' },
+            { title: '上下文索引', titleKey: 'layout.menu.scan', to: '/scan', icon: 'mdi-credit-card-scan' },
+            { title: '模型与环境', titleKey: 'layout.menu.model', to: '/model', icon: 'mdi-cards-playing-club-multiple-outline' },
+            { title: '智能体', titleKey: 'layout.menu.agent', to: '/agent', icon: 'mdi-robot-happy-outline' },
+            { title: '消息推送', titleKey: 'layout.menu.sender', to: '/sender', icon: 'mdi-robot' }
           ]
         }
-        // { title: 'IDE (研究预览版)', to: '/ide', icon: 'mdi-code-greater-than', standalone: true }
       ],
       isDark: false,
       healthInterval: null,
@@ -1467,9 +1466,11 @@ export default {
         console.log('新增标签页 - 显示loading状态')
 
         // 创建新标签页
+        const resolved = this.$router.resolve(route)
         const newTab = {
           id: ++this.tabIdCounter,
           title: title || route,
+          titleKey: this.buildTabTitleKeyFromRoute(resolved),
           to: route,
           icon: this.getRouteIcon(route),
           closable: true,
@@ -1524,6 +1525,14 @@ export default {
       }
       return routeIconMap[route] || 'mdi-file-document-outline'
     },
+    // 提取路由对应的 i18n key（用于 tab 标题随语言切换）
+    buildTabTitleKeyFromRoute(route) {
+      try {
+        return route?.meta?.titleKey || null
+      } catch {
+        return null
+      }
+    },
     // 根据当前路由动态生成标签标题
     buildTabTitleFromRoute(route) {
       try {
@@ -1566,11 +1575,8 @@ export default {
     },
     // 获取默认克隆路径显示文本
     getDefaultClonePathDisplay() {
-      if (window.electron.platform === 'win32') {
-        return '你的文档目录'
-      } else {
-        return '你的用户根目录'
-      }
+      const key = window.electron.platform === 'win32' ? 'windows' : 'unix'
+      return this.$t(`layout.dialogs.defaultClonePath.${key}`)
     },
     // 初始化默认标签页
     initializeDefaultTab() {
@@ -1580,6 +1586,7 @@ export default {
         const defaultTab = {
           id: ++this.tabIdCounter,
           title: '快速开始',
+          titleKey: this.buildTabTitleKeyFromRoute(this.$route) || 'layout.menu.start',
           to: currentPath,
           icon: 'mdi-home',
           closable: true, // 默认标签页可关闭
@@ -2014,11 +2021,34 @@ export default {
       const navState = this.navItems
         .filter((item) => item.children)
         .reduce((acc, item) => {
-          acc[item.title] = item.expanded
+          acc[item.titleKey || item.title] = item.expanded
           return acc
         }, {})
       localStorage.setItem('navState', JSON.stringify(navState))
     }, 300),
+    getNavTitle(item) {
+      if (!item) return ''
+      if (item.titleKey) {
+        try {
+          return this.$t(item.titleKey)
+        } catch {
+          // 字典缺失则回退
+        }
+      }
+      return item.title || ''
+    },
+    getTabTitle(tab) {
+      if (!tab) return ''
+      if (tab.titleKey) {
+        try {
+          const translated = this.$t(tab.titleKey)
+          return tab.titleSuffix ? `${translated}${tab.titleSuffix}` : translated
+        } catch {
+          // 字典缺失则回退
+        }
+      }
+      return tab.title || ''
+    },
     async handleAppService(action) {
       if (this.isTogglingApp) return
       this.isTogglingApp = true
@@ -2064,30 +2094,14 @@ export default {
 
     // 获取重启对话框标题
     getRestartTitle() {
-      switch (this.restartType) {
-        case 'core':
-          return '重启核心服务中'
-        case 'fm':
-          return '重启索引服务中'
-        case 'both':
-          return '重启所有服务中'
-        default:
-          return '重启服务中'
-      }
+      const map = { core: 'core', fm: 'fm', both: 'both' }
+      return this.$t(`layout.dialogs.restart.${map[this.restartType] || 'default'}`)
     },
 
     // 获取重启对话框描述
     getRestartDescription() {
-      switch (this.restartType) {
-        case 'core':
-          return '正在重启核心服务，这将停止当前服务并重新启动，请稍候...'
-        case 'fm':
-          return '正在重启索引服务，这将停止当前索引服务并重新启动，请稍候...'
-        case 'both':
-          return '正在重启所有服务，这将停止核心服务和索引服务并重新启动，请稍候...'
-        default:
-          return '正在重启服务，请稍候...'
-      }
+      const map = { core: 'descCore', fm: 'descFm', both: 'descBoth' }
+      return this.$t(`layout.dialogs.restart.${map[this.restartType] || 'descDefault'}`)
     },
 
     // 处理重启服务
@@ -3868,6 +3882,7 @@ export default {
         } else {
           // 动态更新当前标签的标题（统一按路由规则）
           activeTab.title = this.buildTabTitleFromRoute(to)
+          activeTab.titleKey = this.buildTabTitleKeyFromRoute(to)
         }
         if (!activeTab.history) {
           activeTab.history = { stack: [], index: -1 }

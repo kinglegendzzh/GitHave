@@ -11,8 +11,11 @@
  */
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 
 defineOptions({ name: 'SlEmptyState' })
+
+const { t } = useI18n()
 
 const props = defineProps({
   // 预设变体
@@ -40,33 +43,33 @@ const emit = defineEmits(['action', 'deep-link'])
 
 const router = useRouter()
 
-const presetMap = {
+const presetMap = computed(() => ({
   'no-repo': {
-    title: '选择一个仓库开始空间透镜',
-    hint: '从顶部下拉选择项目目录，或前往「仓库」页面添加新仓库',
-    action: '前往仓库管理'
+    title: t('subviews.sl.emptyState.preset.noRepoTitle'),
+    hint: t('subviews.sl.emptyState.preset.noRepoHint'),
+    action: t('subviews.sl.emptyState.preset.noRepoAction')
   },
   'no-index': {
-    title: '当前仓库尚未构建索引',
-    hint: '建议先为项目构建索引，以解锁完整的空间分布可视化',
-    action: '前往构建索引'
+    title: t('subviews.sl.emptyState.preset.noIndexTitle'),
+    hint: t('subviews.sl.emptyState.preset.noIndexHint'),
+    action: t('subviews.sl.emptyState.preset.noIndexAction')
   },
   'no-data': {
-    title: '暂无空间分布数据',
-    hint: '请尝试重新深度扫描，或选择其他仓库',
-    action: '重新扫描'
+    title: t('subviews.sl.emptyState.preset.noDataTitle'),
+    hint: t('subviews.sl.emptyState.preset.noDataHint'),
+    action: t('subviews.sl.emptyState.preset.noDataAction')
   },
   'dev-preview': {
-    title: '🔧 SpaceLens V2 Dev Preview',
-    hint: '功能仍在开发中，路线图按 C1→C8 切片逐步上线。当前阶段仅可用骨架。',
+    title: t('subviews.sl.emptyState.preset.devTitle'),
+    hint: t('subviews.sl.emptyState.preset.devHint'),
     action: ''
   }
-}
+}))
 
-const effectiveTitle = computed(() => props.title || presetMap[props.variant]?.title || '尚未就绪')
-const effectiveHint = computed(() => props.hint || presetMap[props.variant]?.hint || '')
+const effectiveTitle = computed(() => props.title || presetMap.value[props.variant]?.title || t('subviews.sl.emptyState.fallbackTitle'))
+const effectiveHint = computed(() => props.hint || presetMap.value[props.variant]?.hint || '')
 const effectiveActionLabel = computed(
-  () => props.deepLinkLabel || presetMap[props.variant]?.action || ''
+  () => props.deepLinkLabel || presetMap.value[props.variant]?.action || ''
 )
 const showAction = computed(() => !!(props.deepLink || effectiveActionLabel.value))
 
@@ -105,7 +108,7 @@ function onAction() {
     <p v-if="effectiveHint" class="sl-empty__desc">{{ effectiveHint }}</p>
     <button v-if="showAction" type="button" class="sl-empty__action" @click="onAction">
       <i v-if="deepLink" class="mdi mdi-arrow-right-circle-outline" aria-hidden="true"></i>
-      <span>{{ effectiveActionLabel || '在 v1 中打开此功能' }}</span>
+      <span>{{ effectiveActionLabel || $t('subviews.sl.emptyState.fallbackAction') }}</span>
     </button>
     <slot />
   </div>

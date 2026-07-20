@@ -7,9 +7,12 @@
  * 由 SlSunburst emit 'hover' 触发，父组件透传给本组件。
  */
 import { computed, ref, watch, onBeforeUnmount, getCurrentInstance } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useSpaceLens } from '../../composables/useSpaceLens.js'
 
 defineOptions({ name: 'SlHoverBubble' })
+
+const { t } = useI18n()
 
 const store = useSpaceLens()
 
@@ -102,7 +105,7 @@ const topFunctions = computed(() => {
   if (!fns) return []
   // 支持 v1 字典格式 + 数组格式
   if (Array.isArray(fns)) {
-    return fns.slice(0, 3).map((f) => f.function_name || f.name || '未知函数')
+    return fns.slice(0, 3).map((f) => f.function_name || f.name || t('subviews.sl.hoverBubble.unknownFn'))
   }
   if (typeof fns === 'object') {
     const flat = []
@@ -110,7 +113,7 @@ const topFunctions = computed(() => {
       if (Array.isArray(list)) flat.push(...list)
       if (flat.length >= 3) break
     }
-    return flat.slice(0, 3).map((f) => f.name || f.function_name || '未知函数')
+    return flat.slice(0, 3).map((f) => f.name || f.function_name || t('subviews.sl.hoverBubble.unknownFn'))
   }
   return []
 })
@@ -132,7 +135,7 @@ const topFunctions = computed(() => {
       <div class="sl-hb__row sl-hb__row--meta">
         <span v-if="node.isDirectory" class="sl-hb__chip">
           <i class="mdi mdi-file-tree" aria-hidden="true"></i>
-          {{ node.count }} 文件
+          {{ node.count }} {{ $t('subviews.sl.hoverBubble.filesSuffix') }}
         </span>
         <span class="sl-hb__chip">
           <i class="mdi mdi-database-outline" aria-hidden="true"></i>
@@ -147,7 +150,7 @@ const topFunctions = computed(() => {
       <div v-if="aiDescription" class="sl-hb__ai-desc">
         <div class="sl-hb__ai-desc-head">
           <i class="mdi mdi-creation" aria-hidden="true"></i>
-          <span>AI 模块描述</span>
+          <span>{{ $t('subviews.sl.hoverBubble.aiDesc') }}</span>
         </div>
         <p class="sl-hb__ai-desc-body">{{ aiDescription }}</p>
       </div>
@@ -156,25 +159,25 @@ const topFunctions = computed(() => {
       <div v-if="indexStatus" class="sl-hb__row sl-hb__index">
         <div v-if="indexStatus.loading" class="sl-hb__index-loading">
           <i class="mdi mdi-loading mdi-spin" aria-hidden="true"></i>
-          <span>读取索引状态…</span>
+          <span>{{ $t('subviews.sl.hoverBubble.readingIndex') }}</span>
         </div>
         <template v-else-if="indexStatus.hasIndex">
           <div class="sl-hb__index-head">
             <i class="mdi mdi-database-check" aria-hidden="true"></i>
-            <span>已索引</span>
+            <span>{{ $t('subviews.sl.hoverBubble.indexed') }}</span>
           </div>
           <div class="sl-hb__index-stats">
-            <span>📄 {{ indexStatus.totalFiles }} / {{ indexStatus.realFiles }} 文件</span>
-            <span>⚡ {{ indexStatus.totalFunctions }} 函数</span>
+            <span>{{ $t('subviews.sl.hoverBubble.filesStats', { total: indexStatus.totalFiles, real: indexStatus.realFiles }) }}</span>
+            <span>{{ $t('subviews.sl.hoverBubble.fnStats', { count: indexStatus.totalFunctions }) }}</span>
           </div>
           <div v-if="topFunctions.length" class="sl-hb__index-fns">
-            <span class="sl-hb__index-fns-label">主要函数</span>
+            <span class="sl-hb__index-fns-label">{{ $t('subviews.sl.hoverBubble.mainFns') }}</span>
             <span v-for="(fn, i) in topFunctions" :key="i" class="sl-hb__index-fn">{{ fn }}</span>
           </div>
         </template>
         <div v-else class="sl-hb__index-head sl-hb__index-head--none">
           <i class="mdi mdi-database-off-outline" aria-hidden="true"></i>
-          <span>未索引</span>
+          <span>{{ $t('subviews.sl.hoverBubble.notIndexed') }}</span>
         </div>
       </div>
     </div>

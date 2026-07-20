@@ -7,7 +7,10 @@
  * 本组件仅 UI 重塑：自写 token，0 Vuetify，0 Material/Ant 色名。
  */
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useMemoryCard } from '../../composables/useMemoryCard.js'
+
+const { t } = useI18n()
 
 defineOptions({ name: 'McLoginCard' })
 
@@ -37,9 +40,9 @@ async function copyToken() {
   if (!t) return
   try {
     await navigator.clipboard.writeText(t)
-    store.showToast('已复制到剪贴板', 'success', 1500)
+    store.showToast(t('subviews.mc.login.copied'), 'success', 1500)
   } catch {
-    store.showToast('复制失败，请重试', 'error', 1500)
+    store.showToast(t('subviews.mc.login.copyFailed'), 'error', 1500)
   }
 }
 async function jumpToDash() {
@@ -73,22 +76,22 @@ function openWebsite() {
         aria-hidden="true"
       ></i>
       <span class="mc-login__title">
-        {{ store.isLoggedIn.value ? 'GitHave AI 已登录' : 'GitHave AI 登录已过期' }}
+        {{ store.isLoggedIn.value ? $t('subviews.mc.login.headerLoggedIn') : $t('subviews.mc.login.headerExpired') }}
       </span>
       <span class="mc-login__spacer" />
 
       <!-- 已登录：用户信息 + 操作 -->
       <div v-if="store.isLoggedIn.value" class="mc-login__meta">
-        <span class="mc-tag" data-tone="brand">{{ store.githaveUser.username || '用户' }}</span>
+        <span class="mc-tag" data-tone="brand">{{ store.githaveUser.username || $t('subviews.mc.login.userFallback') }}</span>
         <span class="mc-tag">{{ store.githaveUser.email || '—' }}</span>
         <span class="mc-tag" data-tone="muted">{{ formattedLoginTime }}</span>
         <button type="button" class="mc-login__link" @click="toggleToken">
-          {{ store.showToken.value ? '隐藏' : '显示' }}Token
+          {{ store.showToken.value ? $t('subviews.mc.login.hide') : $t('subviews.mc.login.show') }}{{ $t('subviews.mc.login.tokenSuffix') }}
         </button>
-        <button type="button" class="mc-login__link" @click="copyToken">复制Token</button>
-        <button type="button" class="mc-login__link" @click="jumpToDash">控制台</button>
+        <button type="button" class="mc-login__link" @click="copyToken">{{ $t('subviews.mc.login.copyTokenBtn') }}</button>
+        <button type="button" class="mc-login__link" @click="jumpToDash">{{ $t('subviews.mc.login.consoleBtn') }}</button>
         <button type="button" class="mc-login__btn mc-login__btn--danger" @click="store.logout()">
-          退出登录
+          {{ $t('subviews.mc.login.logoutBtn') }}
         </button>
       </div>
 
@@ -96,19 +99,19 @@ function openWebsite() {
       <div v-else>
         <button type="button" class="mc-login__btn" @click="store.login()">
           <i class="mdi mdi-login" aria-hidden="true"></i>
-          重新登录
+          {{ $t('subviews.mc.login.loginAgainBtn') }}
         </button>
       </div>
     </div>
 
     <div v-if="store.isLoggedIn.value && store.showToken.value" class="mc-login__token">
       <span class="mc-tag" data-tone="warning">APIKey: {{ maskedToken }}</span>
-      <span class="mc-tag" data-tone="danger">过期: {{ formattedExpireTime }}</span>
+      <span class="mc-tag" data-tone="danger">{{ $t('subviews.mc.login.expiresAt', { time: formattedExpireTime }) }}</span>
     </div>
 
     <div v-if="needsActivation" class="mc-login__alert">
       <i class="mdi mdi-email-alert" aria-hidden="true"></i>
-      该账号未激活，请前往 GitHave AI 控制台激活邮箱后重新登录
+      {{ $t('subviews.mc.login.notActivated') }}
     </div>
   </div>
 
@@ -116,21 +119,21 @@ function openWebsite() {
   <div v-else class="mc-login mc-login--promo">
     <div class="mc-login__promo-title">
       <i class="mdi mdi-star-circle" aria-hidden="true"></i>
-      从 GitHave AI 一键导入索引，或向社区共享你的索引，赚取 tokens！
+      {{ $t('subviews.mc.login.promoLead') }}
     </div>
     <ul class="mc-login__promo-list">
-      <li><i class="mdi mdi-database-import" aria-hidden="true"></i> 免费开放的 AI 索引库</li>
-      <li><i class="mdi mdi-git" aria-hidden="true"></i> 完善的版本管理机制</li>
-      <li><i class="mdi mdi-currency-usd" aria-hidden="true"></i> 丰厚的激励机制</li>
+      <li><i class="mdi mdi-database-import" aria-hidden="true"></i> {{ $t('subviews.mc.login.promoB1') }}</li>
+      <li><i class="mdi mdi-git" aria-hidden="true"></i> {{ $t('subviews.mc.login.promoB2') }}</li>
+      <li><i class="mdi mdi-currency-usd" aria-hidden="true"></i> {{ $t('subviews.mc.login.promoB3') }}</li>
     </ul>
     <div class="mc-login__promo-actions">
       <button type="button" class="mc-login__btn mc-login__btn--primary" @click="store.login()">
         <i class="mdi mdi-login" aria-hidden="true"></i>
-        立即登录 GitHave AI
+        {{ $t('subviews.mc.login.promoLogin') }}
       </button>
       <button type="button" class="mc-login__btn" @click="openWebsite">
         <i class="mdi mdi-web" aria-hidden="true"></i>
-        了解更多
+        {{ $t('subviews.mc.login.promoLearnMore') }}
       </button>
     </div>
   </div>

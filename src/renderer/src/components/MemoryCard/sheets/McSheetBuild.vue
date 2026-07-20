@@ -20,7 +20,7 @@ const data = computed(() => store.sheetData.value || {})
 
     <!-- 函数索引进度 -->
     <section v-if="data.progress > 0" class="mc-build__section">
-      <h4 class="mc-build__label">函数索引状态</h4>
+      <h4 class="mc-build__label">{{ $t('subviews.mcSheet.build.indexState') }}</h4>
       <div class="mc-build__progress">
         <div class="mc-build__bar">
           <span class="mc-build__fill" :style="{ width: data.progress + '%' }" />
@@ -33,27 +33,27 @@ const data = computed(() => store.sheetData.value || {})
 
     <!-- 仓库信息 -->
     <section class="mc-build__section">
-      <h4 class="mc-build__label">仓库信息</h4>
+      <h4 class="mc-build__label">{{ $t('subviews.mcSheet.build.repoInfo') }}</h4>
       <dl class="mc-build__info">
-        <dt>仓库大小</dt>
+        <dt>{{ $t('subviews.mcSheet.build.repoSize') }}</dt>
         <dd>
           <span class="mc-badge" :data-tone="data.canBuildFull ? 'success' : 'warning'">
             {{ data.repoSizeType }}
           </span>
         </dd>
-        <dt>函数总数</dt>
+        <dt>{{ $t('subviews.mcSheet.build.fnTotal') }}</dt>
         <dd>{{ data.total }}</dd>
       </dl>
       <p v-if="!data.canBuildFull" class="mc-build__warn">
         <i class="mdi mdi-alert" aria-hidden="true"></i>
-        注意：大型仓库可能需要较长时间构建函数索引
+        {{ $t('subviews.mcSheet.build.warnLargeRepo') }}
       </p>
     </section>
 
     <div class="mc-build__actions">
-      <button type="button" class="mc-build__btn" @click="store.closeSheet()">取消</button>
+      <button type="button" class="mc-build__btn" @click="store.closeSheet()">{{ $t('subviews.mcSheet.build.cancel') }}</button>
       <button type="button" class="mc-build__btn mc-build__btn--primary" @click="store.buildIndex()">
-        {{ data.buttonLabel || '确认构建' }}
+        {{ data.buttonLabel || $t('subviews.mcSheet.build.confirmDefault') }}
       </button>
     </div>
   </div>

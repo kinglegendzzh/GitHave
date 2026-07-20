@@ -41,6 +41,9 @@ git_chart/
 reports/
 logs/
 bin/reports/
+.gitgo/
+bin/static/repo/
+bin/*.db
 
 # ── 临时 / 备份 / 草稿文件 ──
 *.tar.gz
@@ -71,6 +74,8 @@ secrets/
 bin/.env
 bin/config_dev.yaml
 bin/fm_dev.yaml
+bin/config.yaml
+bin/fm.yaml
 bin/config_prod*.yaml
 bin/fm_prod*.yaml
 bin/config_bak*.yaml

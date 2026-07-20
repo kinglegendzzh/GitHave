@@ -1,0 +1,41 @@
+{
+  "toolbar": {
+    "toggleSidebar": "Toggle sidebar (Ctrl+B)",
+    "showSidebar": "Show sidebar (Ctrl+B)",
+    "title": "GitHave IDE (Beta)",
+    "terminal": "Terminal",
+    "git": "Source control",
+    "commandPalette": "Command palette (F1)",
+    "selectProjectPath": "Project path: ",
+    "selectProjectPlaceholder": "Choose project path",
+    "format": "Format",
+    "save": "Save",
+    "toLight": "Switch to light theme",
+    "toDark": "Switch to dark theme"
+  },
+  "fileTree": {
+    "newFile": "New file (Ctrl+N)",
+    "newFolder": "New folder",
+    "refresh": "Refresh (F5)",
+    "searchPlaceholder": "Search…",
+    "noFiles": "No files",
+    "noMatches": "No matches"
+  },
+  "tab": {
+    "closeTitle": "Close {name} (Ctrl+W)"
+  },
+  "editor": {
+    "emptyHint": "Pick a file to start previewing"
+  },
+  "git": {
+    "title": "Git",
+    "tabStatus": "Status",
+    "tabCommit": "Commit",
+    "tabBranch": "Branch",
+    "clickToRefresh": "Click refresh to view Git status",
+    "refreshStatus": "Refresh status",
+    "commitMsgLabel": "Commit message",
+    "commitMsgPlaceholder": "Enter commit message…",
+    "addAll": "Add all files"
+  }
+}

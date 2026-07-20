@@ -3,6 +3,7 @@
  *
  * spec-008 C2。把 v1 的多 Material 色 chip 收敛为 token 驱动的 tone。
  */
+import { translate as t } from '../i18n/runtime.js'
 
 /**
  * @param {object} repo  { moduleAnalyzing, indexing, hasFullIndex, hasMemoryFlash }
@@ -11,21 +12,21 @@
  */
 export function repoStatus(repo) {
   if (!repo || typeof repo !== 'object') {
-    return { key: 'none', label: '未构建', tone: 'muted', clickable: false }
+    return { key: 'none', label: t('subviews.memoryCardStatus.none'), tone: 'muted', clickable: false }
   }
   if (repo.moduleAnalyzing) {
-    return { key: 'analyzing', label: '正在模块分析', tone: 'info', clickable: true }
+    return { key: 'analyzing', label: t('subviews.memoryCardStatus.analyzing'), tone: 'info', clickable: true }
   }
   if (repo.indexing) {
-    return { key: 'indexing', label: '正在构建', tone: 'warning', clickable: false }
+    return { key: 'indexing', label: t('subviews.memoryCardStatus.indexing'), tone: 'warning', clickable: false }
   }
   if (repo.hasFullIndex) {
-    return { key: 'full', label: '已全量构建', tone: 'brand', clickable: false }
+    return { key: 'full', label: t('subviews.memoryCardStatus.full'), tone: 'brand', clickable: false }
   }
   if (repo.hasMemoryFlash) {
-    return { key: 'built', label: '已构建', tone: 'success', clickable: false }
+    return { key: 'built', label: t('subviews.memoryCardStatus.built'), tone: 'success', clickable: false }
   }
-  return { key: 'none', label: '未构建', tone: 'muted', clickable: false }
+  return { key: 'none', label: t('subviews.memoryCardStatus.none'), tone: 'muted', clickable: false }
 }
 
 /**

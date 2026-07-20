@@ -35,17 +35,13 @@ defineEmits(['action'])
       </svg>
     </div>
     <h3 class="mg-empty__title">
-      {{ variant === 'no-repo' ? '选择一个仓库开始分析' : '当前仓库尚未构建索引' }}
+      {{ variant === 'no-repo' ? $t('subviews.mg.empty.titleNoRepo') : $t('subviews.mg.empty.titleNoIndex') }}
     </h3>
     <p class="mg-empty__desc">
-      {{
-        variant === 'no-repo'
-          ? '从顶部下拉选择项目目录，或前往「仓库」页面添加新仓库'
-          : '建议先为项目构建索引以提升 AI 模块分析的准确性'
-      }}
+      {{ variant === 'no-repo' ? $t('subviews.mg.empty.hintNoRepo') : $t('subviews.mg.empty.hintNoIndex') }}
     </p>
     <button class="mg-empty__action" @click="$emit('action')">
-      {{ variant === 'no-repo' ? '前往仓库管理' : '前往构建索引' }}
+      {{ variant === 'no-repo' ? $t('subviews.mg.empty.actionNoRepo') : $t('subviews.mg.empty.actionNoIndex') }}
     </button>
   </div>
 </template>

@@ -1,0 +1,8 @@
+# Safe, version-controlled contract fixture. Runtime credentials belong in ignored bin/fm.yaml.
+zvec_config:
+  engine: faiss
+  dimension: 1024
+  metric_type: cosine
+  python_path: ""
+  query_threads: 4
+  optimize_on_build: true

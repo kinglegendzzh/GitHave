@@ -13,7 +13,10 @@
  */
 import { computed, ref, watch, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { useSpaceLens } from '../../composables/useSpaceLens.js'
+
+const { t } = useI18n()
 
 defineOptions({ name: 'SlToolbar' })
 
@@ -146,7 +149,7 @@ function openKind(kind) {
 function openFinder() {
   const targetPath = store.activeNode?.path || store.repoPath
   if (!targetPath) {
-    store.showToast?.('请先选择仓库', 'warning', 1500)
+    store.showToast?.(t('subviews.sl.toolbar.needRepo'), 'warning', 1500)
     return
   }
   router.push({ name: 'finder', params: { localPath: targetPath } }).catch(() => {})
@@ -164,8 +167,8 @@ function openFinder() {
           :value="inputValue"
           type="text"
           class="sl-toolbar__autocomplete-input"
-          placeholder="输入路径或搜索仓库..."
-          aria-label="选择或输入代码仓库路径"
+          :placeholder="$t('subviews.sl.toolbar.searchPlaceholder')"
+          :aria-label="$t('subviews.sl.toolbar.ariaPick')"
           autocomplete="off"
           spellcheck="false"
           @focus="onInputFocus"
@@ -178,7 +181,7 @@ function openFinder() {
           type="button"
           class="sl-toolbar__autocomplete-clear"
           tabindex="-1"
-          aria-label="清除"
+          :aria-label="$t('subviews.sl.toolbar.clearAria')"
           @mousedown.prevent="clearInput"
         >
           <i class="mdi mdi-close-circle" aria-hidden="true"></i>
@@ -231,12 +234,12 @@ function openFinder() {
           v-show="dropdownOpen && inputValue && filteredRepos.length === 0"
           class="sl-toolbar__autocomplete-empty"
         >
-          无匹配仓库，按 Enter 使用当前路径
+          {{ $t('subviews.sl.toolbar.noMatchRepo') }}
         </div>
       </div>
 
       <!-- 全量扫描 toggle -->
-      <label class="sl-toolbar__toggle" :title="'勾选获取全量文件类型分布（耗时较长）'">
+      <label class="sl-toolbar__toggle" :title="$t('subviews.sl.toolbar.fullScanTip')">
         <input
           type="checkbox"
           :checked="store.fullScan"
@@ -246,7 +249,7 @@ function openFinder() {
         <span class="sl-toolbar__toggle-track">
           <span class="sl-toolbar__toggle-thumb"></span>
         </span>
-        <span class="sl-toolbar__toggle-label">全量扫描</span>
+        <span class="sl-toolbar__toggle-label">{{ $t('subviews.sl.toolbar.fullScanLabel') }}</span>
       </label>
 
       <!-- 主操作：扫描按钮文案保持原样不切 loading，扫描进度通过下方进度条体现 -->
@@ -258,7 +261,7 @@ function openFinder() {
         @click="onScan"
       >
         <i class="mdi mdi-line-scan" aria-hidden="true"></i>
-        <span>深度扫描</span>
+        <span>{{ $t('subviews.sl.toolbar.deepScan') }}</span>
       </button>
 
       <!-- 扫描完成后切换为 icon 按钮（强调 "再来一次" 的轻动作） -->
@@ -267,8 +270,8 @@ function openFinder() {
         type="button"
         class="sl-toolbar__rescan"
         :disabled="store.isScanning"
-        :title="store.isScanning ? '扫描中…' : '使用当前设置重新扫描'"
-        aria-label="重新扫描"
+        :title="store.isScanning ? $t('subviews.sl.toolbar.scanning') : $t('subviews.sl.toolbar.rescanTitle')"
+        :aria-label="$t('subviews.sl.toolbar.rescanAria')"
         @click="onScan"
       >
         <i
@@ -280,16 +283,16 @@ function openFinder() {
       <!-- 次操作组 -->
       <div class="sl-toolbar__secondary">
         <button type="button" class="sl-btn sl-btn--ghost" @click="openKind('index')">
-          <i class="mdi mdi-database-plus" aria-hidden="true"></i><span>构建索引</span>
+          <i class="mdi mdi-database-plus" aria-hidden="true"></i><span>{{ $t('subviews.sl.toolbar.buildIndex') }}</span>
         </button>
         <button type="button" class="sl-btn sl-btn--ghost" @click="openFinder">
-          <i class="mdi mdi-code-braces" aria-hidden="true"></i><span>从代码视窗打开</span>
+          <i class="mdi mdi-code-braces" aria-hidden="true"></i><span>{{ $t('subviews.sl.toolbar.openFinder') }}</span>
         </button>
         <button type="button" class="sl-btn sl-btn--ghost" @click="openKind('architecture')">
-          <i class="mdi mdi-sitemap" aria-hidden="true"></i><span>流程图</span>
+          <i class="mdi mdi-sitemap" aria-hidden="true"></i><span>{{ $t('subviews.sl.toolbar.flowChart') }}</span>
         </button>
         <button type="button" class="sl-btn sl-btn--ghost" @click="openKind('report')">
-          <i class="mdi mdi-file-document-outline" aria-hidden="true"></i><span>分析报告</span>
+          <i class="mdi mdi-file-document-outline" aria-hidden="true"></i><span>{{ $t('subviews.sl.toolbar.report') }}</span>
         </button>
       </div>
     </div>
@@ -315,10 +318,10 @@ function openFinder() {
           class="sl-toolbar__progress-cancel"
           @click="onCancel"
         >
-          取消
+          {{ $t('subviews.sl.toolbar.cancel') }}
         </button>
         <span v-else-if="store.progress?.cancelling" class="sl-toolbar__progress-cancelling">
-          <i class="mdi mdi-stop-circle" aria-hidden="true"></i> 取消中…
+          <i class="mdi mdi-stop-circle" aria-hidden="true"></i> {{ $t('subviews.sl.toolbar.cancelling') }}
         </span>
       </div>
     </div>

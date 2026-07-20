@@ -3,6 +3,7 @@
  *
  * spec-008 C5。抽自 v1 buildMemoryFlash 内联逻辑，行为等价。
  */
+import { translate as t } from '../i18n/runtime.js'
 
 const MIN_N = 0.5
 const MAX_N = 2
@@ -13,16 +14,18 @@ const MAX_N = 2
  */
 export function classifyRepoSize(total) {
   const n = Number(total) || 0
-  if (n < 100) return { type: '超小型仓库', canBuildFull: true }
-  if (n < 500) return { type: '小型仓库', canBuildFull: true }
-  if (n < 1000) return { type: '中型仓库', canBuildFull: true }
-  if (n < 10000) return { type: '大型仓库', canBuildFull: false }
-  return { type: '超大型仓库', canBuildFull: false }
+  if (n < 100) return { type: t('subviews.buildEstimate.sizeXxs'), canBuildFull: true }
+  if (n < 500) return { type: t('subviews.buildEstimate.sizeXs'), canBuildFull: true }
+  if (n < 1000) return { type: t('subviews.buildEstimate.sizeS'), canBuildFull: true }
+  if (n < 10000) return { type: t('subviews.buildEstimate.sizeL'), canBuildFull: false }
+  return { type: t('subviews.buildEstimate.sizeXl'), canBuildFull: false }
 }
 
 /** 秒数 → '秒' / '分钟' 文案（v1 同款，>=60s 转分钟取整）。 */
 function fmtTime(sec) {
-  return sec < 60 ? `${sec}秒` : `${(sec / 60).toFixed(0)}分钟`
+  return sec < 60
+    ? t('subviews.buildEstimate.seconds', { n: sec })
+    : t('subviews.buildEstimate.minutes', { n: (sec / 60).toFixed(0) })
 }
 
 /**
@@ -50,22 +53,28 @@ export function buildConfirmMessage({
   if (exists) {
     const left = total - scanned
     const { min, max } = estimateBuildTime(left)
-    return `该仓库(${repoSizeType})已构建${scanned}个函数，还剩${left}，完整度为${progress}%。是否重新构建函数索引？预计需要花费${min}~${max}。`
+    return t('subviews.buildEstimate.msgPartial', {
+      size: repoSizeType,
+      scanned,
+      left,
+      progress,
+      min,
+      max
+    })
   }
   const { min, max } = estimateBuildTime(total)
-  let msg = `该仓库为${repoSizeType}，包含${total}个函数，预计需要花费${min}~${max}。`
+  let msg = t('subviews.buildEstimate.msgBase', { size: repoSizeType, total, min, max })
   if (canBuildFull) {
-    msg += '是否构建函数索引？'
+    msg += t('subviews.buildEstimate.msgBaseAsk')
   } else {
-    msg +=
-      '为了节省电脑性能，对于大于1000个函数的仓库，建议你 1. 使用云端模型构建函数索引，2. 从社区一键导入索引，3. 从「空间透镜」自行批量构建索引。是否继续构建？'
+    msg += t('subviews.buildEstimate.msgLargeWarn')
   }
   return msg
 }
 
 /** 构建按钮文案（v1 同款）。 */
 export function buildButtonLabel({ exists, progress }) {
-  if (!exists && progress > 0 && progress < 100) return '继续构建'
-  if (exists && progress >= 100) return '更新'
-  return '确认构建'
+  if (!exists && progress > 0 && progress < 100) return t('subviews.buildEstimate.btnContinue')
+  if (exists && progress >= 100) return t('subviews.buildEstimate.btnUpdate')
+  return t('subviews.buildEstimate.btnConfirm')
 }

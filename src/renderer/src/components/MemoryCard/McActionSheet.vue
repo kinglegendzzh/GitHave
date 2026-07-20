@@ -9,12 +9,14 @@
  */
 import { computed, onMounted, onBeforeUnmount, watch, defineAsyncComponent } from 'vue'
 import { useTheme } from 'vuetify'
+import { useI18n } from 'vue-i18n'
 import { useMemoryCard } from '../../composables/useMemoryCard.js'
 
 defineOptions({ name: 'McActionSheet' })
 
 const store = useMemoryCard()
 const vTheme = useTheme()
+const { t } = useI18n()
 const themeClass = computed(() =>
   vTheme.global.current.value.dark ? 'v-theme--dark' : 'v-theme--light'
 )
@@ -22,12 +24,11 @@ const themeClass = computed(() =>
 const open = computed(() => !!store.activeSheet.value)
 const kind = computed(() => store.activeSheet.value)
 
-const TITLE = {
-  build: '构建函数索引',
-  import: '从 GitHave 导入索引',
-  upload: '上传索引到 GitHave'
-}
-const title = computed(() => TITLE[kind.value] || '')
+const title = computed(() => {
+  const k = kind.value
+  if (!k) return ''
+  return t(`subviews.mc.actionSheet.${k}`)
+})
 
 // 已迁入的 section（懒加载）
 const SECTIONS = {
@@ -71,13 +72,13 @@ watch(open, (v) => {
       >
         <header class="mc-as__head">
           <h3 class="mc-as__title">{{ title }}</h3>
-          <button type="button" class="mc-as__close" aria-label="关闭" @click="close">
+          <button type="button" class="mc-as__close" :aria-label="$t('subviews.mc.actionSheet.close')" @click="close">
             <i class="mdi mdi-close" aria-hidden="true"></i>
           </button>
         </header>
         <div class="mc-as__body">
           <component :is="section" v-if="section" />
-          <div v-else class="mc-as__fallback">该入口尚未接入。</div>
+          <div v-else class="mc-as__fallback">{{ $t('subviews.mc.actionSheet.fallback') }}</div>
         </div>
       </aside>
     </Transition>

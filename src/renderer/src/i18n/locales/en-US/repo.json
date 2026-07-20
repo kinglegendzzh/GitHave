@@ -1,0 +1,84 @@
+{
+  "toolbar": {
+    "jumpToFm": "Go to index builder",
+    "searchPlaceholder": "Quick search across {count} repos",
+    "searchTip": "Search by: name, URL, local path, branch, description",
+    "importGithubBtn": "Quick import from GitHub",
+    "importGithubTooltip": "Quick import from GitHub",
+    "localImportBtn": "Import from local",
+    "localImportTooltip": "Import a repository from an existing local folder",
+    "refresh": "Refresh list",
+    "addRepo": "Add repository"
+  },
+  "clipboardBanner": {
+    "head": "Copy any GitHub repository URL",
+    "body": "GitHave will detect and import it with one click!"
+  },
+  "card": {
+    "title": "Repository ID card",
+    "subtitle": "CODE REPOSITORY ID CARD",
+    "url": "Repository URL",
+    "localPath": "Local path",
+    "desc": "Description",
+    "repoId": "Repo ID:{id}",
+    "preview": "Preview",
+    "edit": "Edit card",
+    "del": "Delete repository"
+  },
+  "editDialog": {
+    "titleEdit": "Edit repository",
+    "titleNew": "New repository",
+    "newRepoFallback": "New repository",
+    "name": "Name",
+    "url": "Repository URL",
+    "branch": "Branch",
+    "localPath": "Local path",
+    "username": "Username (required for private repos)",
+    "password": "Password (required for private repos)",
+    "description": "Description",
+    "descPlaceholder": "A thoughtful description helps the AI understand the project",
+    "modeEdit": "Edit",
+    "modeNew": "New",
+    "openLocalPath": "Open local path",
+    "repoLink": "Repository link",
+    "save": "Save",
+    "create": "Create",
+    "cancel": "Cancel"
+  },
+  "localImport": {
+    "title": "Import an existing local repository",
+    "rootLabel": "Local repository root",
+    "rootPlaceholder": "Choose a local repository path",
+    "name": "Repository name",
+    "branch": "Default branch",
+    "description": "Description",
+    "cancel": "Cancel",
+    "import": "Import"
+  },
+  "quickImport": {
+    "title": "Quick import from GitHub",
+    "networkLabel": "Network check:",
+    "networkBody": "Please make sure your VPN or proxy can reach GitHub",
+    "checkGithubBtn": "Check GitHub connectivity",
+    "gitLinkLabel": "Git URL (HTTP/HTTPS)",
+    "localPathLabel": "Local path",
+    "localPathPlaceholder": "Choose or enter a local folder",
+    "cancel": "Cancel",
+    "import": "Import"
+  },
+  "progressDialog": {
+    "downloadLabel": "Down:",
+    "uploadLabel": "Up:",
+    "networkInterface": "Network interface: {name}",
+    "hideBackground": "Hide and run in background"
+  },
+  "deleteDialog": {
+    "title": "Confirm delete",
+    "confirmText": "Are you sure you want to delete repository \"{name}\"?",
+    "alsoDeleteLocal": "Also delete the local repository folder? (this cannot be undone)",
+    "localDirShow": "Local folder: {path}",
+    "missingLocal": "Warning: no local path on record — the local folder can't be removed.",
+    "cancel": "Cancel",
+    "confirm": "Confirm delete"
+  }
+}

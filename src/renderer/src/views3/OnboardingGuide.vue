@@ -12,7 +12,7 @@
       <div class="skip-button no-drag">
         <a-button type="text" size="small"  @click="skipOnboarding">
           <template #icon><FastForwardOutlined /></template>
-          跳过
+          {{ $t('onboarding.progress.skip') }}
         </a-button>
       </div>
     </div>
@@ -24,17 +24,17 @@
         <div class="welcome-icon">
           <img :src="bannerSvg" alt="GitHave Logo" class="logo-banner" />
         </div>
-        <h1 class="welcome-title">欢迎使用 GitHave</h1>
-        <p class="welcome-subtitle">让我们花几分钟时间来设置您的环境</p>
+        <h1 class="welcome-title">{{ $t('onboarding.welcome.title') }}</h1>
+        <p class="welcome-subtitle">{{ $t('onboarding.welcome.subtitle') }}</p>
       </div>
 
       <!-- 步骤2: 环境检测 -->
       <div v-if="currentStep === 2" class="step-content env-check-step">
         <h2 class="step-title">
           <SafetyCertificateOutlined class="mr-2" style="color: #1890ff" />
-          环境检测
+          {{ $t('onboarding.envCheck.title') }}
         </h2>
-        <p class="step-description">检查您的系统是否具备运行 GitHave 所需的基础环境</p>
+        <p class="step-description">{{ $t('onboarding.envCheck.description') }}</p>
 
         <!-- 环境检测卡片 -->
         <div class="env-cards">
@@ -52,16 +52,16 @@
             <div class="env-card-status">
               <template v-if="pythonInstalled === null">
                 <a-spin size="small" />
-                <span>检测中...</span>
+                <span>{{ $t('onboarding.envCheck.detecting') }}</span>
               </template>
               <template v-else-if="pythonInstalled">
                 <CheckCircleOutlined style="color: #52c41a" />
-                <span>已安装</span>
+                <span>{{ $t('onboarding.envCheck.installed') }}</span>
               </template>
               <template v-else-if="pythonInstalling">
                 <a-spin size="small" />
                 <div class="installing-info">
-                  <span>安装中 ({{ pythonProgress }}%)</span>
+                  <span>{{ $t('onboarding.envCheck.installing', { percent: pythonProgress }) }}</span>
                   <div v-if="networkSpeed.downloadSpeedFormatted !== '0 B/s'" class="network-speed">
                     <div class="speed-item">
                       <DownloadOutlined style="font-size: 14px; color: #1890ff" />
@@ -75,12 +75,12 @@
               </template>
               <template v-else>
                 <CloseCircleOutlined style="color: #ff4d4f" />
-                <span>未安装</span>
+                <span>{{ $t('onboarding.envCheck.notInstalled') }}</span>
                 <a-button size="small" type="default"  @click="openPythonWebsite"
-                  >前往官网安装</a-button
+                  >{{ $t('onboarding.envCheck.visitWebsite') }}</a-button
                 >
                 <a-button size="small" type="primary" @click="installSinglePackage('python')">{{
-                  isWindows ? '打开微软商店' : '一键安装'
+                  isWindows ? $t('onboarding.envCheck.winStore') : $t('onboarding.envCheck.oneClick')
                 }}</a-button>
               </template>
             </div>
@@ -97,16 +97,16 @@
             <div class="env-card-status">
               <template v-if="gitInstalled === null">
                 <a-spin size="small" />
-                <span>检测中...</span>
+                <span>{{ $t('onboarding.envCheck.detecting') }}</span>
               </template>
               <template v-else-if="gitInstalled">
                 <CheckCircleOutlined style="color: #52c41a" />
-                <span>已安装</span>
+                <span>{{ $t('onboarding.envCheck.installed') }}</span>
               </template>
               <template v-else-if="gitInstalling">
                 <a-spin size="small" />
                 <div class="installing-info">
-                  <span>安装中 ({{ gitProgress }}%)</span>
+                  <span>{{ $t('onboarding.envCheck.installing', { percent: gitProgress }) }}</span>
                   <div v-if="networkSpeed.downloadSpeedFormatted !== '0 B/s'" class="network-speed">
                     <div class="speed-item">
                       <DownloadOutlined style="font-size: 14px; color: #1890ff" />
@@ -120,12 +120,12 @@
               </template>
               <template v-else>
                 <CloseCircleOutlined style="color: #ff4d4f" />
-                <span>未安装</span>
+                <span>{{ $t('onboarding.envCheck.notInstalled') }}</span>
                 <a-button size="small" type="default"  @click="openGitWebsite"
-                  >前往官网安装</a-button
+                  >{{ $t('onboarding.envCheck.visitWebsite') }}</a-button
                 >
                 <a-button size="small" type="primary" @click="installSinglePackage('git')"
-                  >一键安装</a-button
+                  >{{ $t('onboarding.envCheck.oneClick') }}</a-button
                 >
               </template>
             </div>
@@ -145,16 +145,16 @@
             <div class="env-card-status">
               <template v-if="pandocInstalled === null">
                 <a-spin size="small" />
-                <span>检测中...</span>
+                <span>{{ $t('onboarding.envCheck.detecting') }}</span>
               </template>
               <template v-else-if="pandocInstalled">
                 <CheckCircleOutlined style="color: #52c41a" />
-                <span>已安装</span>
+                <span>{{ $t('onboarding.envCheck.installed') }}</span>
               </template>
               <template v-else-if="pandocInstalling">
                 <a-spin size="small" />
                 <div class="installing-info">
-                  <span>安装中 ({{ pandocProgress }}%)</span>
+                  <span>{{ $t('onboarding.envCheck.installing', { percent: pandocProgress }) }}</span>
                   <div v-if="networkSpeed.downloadSpeedFormatted !== '0 B/s'" class="network-speed">
                     <div class="speed-item">
                       <DownloadOutlined style="font-size: 14px; color: #1890ff" />
@@ -168,12 +168,12 @@
               </template>
               <template v-else>
                 <CloseCircleOutlined style="color: #ff4d4f" />
-                <span>未安装</span>
+                <span>{{ $t('onboarding.envCheck.notInstalled') }}</span>
                 <a-button size="small" type="default"  @click="openPandocWebsite"
-                  >前往官网安装</a-button
+                  >{{ $t('onboarding.envCheck.visitWebsite') }}</a-button
                 >
                 <a-button size="small" type="primary" @click="installSinglePackage('pandoc')"
-                  >一键安装</a-button
+                  >{{ $t('onboarding.envCheck.oneClick') }}</a-button
                 >
               </template>
             </div>
@@ -195,17 +195,17 @@
             <div class="env-card-status">
               <template v-if="brewInstalled === null">
                 <a-spin size="small" />
-                <span>检测中...</span>
+                <span>{{ $t('onboarding.envCheck.detecting') }}</span>
               </template>
               <template v-else-if="brewInstalled">
                 <CheckCircleOutlined style="color: #52c41a" />
-                <span>已安装</span>
+                <span>{{ $t('onboarding.envCheck.installed') }}</span>
               </template>
               <template v-else>
                 <CloseCircleOutlined style="color: #ff4d4f" />
-                <span>未安装</span>
+                <span>{{ $t('onboarding.envCheck.notInstalled') }}</span>
                 <a-button size="small" type="primary"  @click="openHomeBrewWebsite"
-                  >前往官网安装</a-button
+                  >{{ $t('onboarding.envCheck.visitWebsite') }}</a-button
                 >
               </template>
             </div>
@@ -217,7 +217,7 @@
           <a-alert type="warning" show-icon class="mb-4">
             <div class="d-flex align-center">
               <div class="install-info">
-                <span>检测到 {{ needsInstallCount }} 个依赖未安装</span>
+                <span>{{ $t('onboarding.envCheck.needsInstall', { count: needsInstallCount }) }}</span>
                 <div
                   v-if="isInstallingDeps && networkSpeed.downloadSpeedFormatted !== '0 B/s'"
                   class="network-speed mt-2"
@@ -238,7 +238,7 @@
                 :disabled="isInstallingDeps || (!isMacOS && !brewInstalled)"
                 @click="installRequiredPackages"
               >
-                一键安装所有依赖
+                {{ $t('onboarding.envCheck.oneClickAll') }}
               </a-button>
             </div>
           </a-alert>
@@ -250,11 +250,11 @@
             <template #title>
               <div class="d-flex align-center">
                 <FileTextOutlined class="mr-2" style="color: #1890ff" />
-                安装日志
+                {{ $t('onboarding.envCheck.installLogs') }}
                 <div style="flex: 1"></div>
                 <a-button size="small" type="text" @click="installLogs = []">
                   <template #icon><DeleteOutlined /></template>
-                  清空
+                  {{ $t('onboarding.envCheck.clearLogs') }}
                 </a-button>
               </div>
             </template>
@@ -293,7 +293,7 @@
       <!-- 步骤3: 核心服务检查 -->
       <div v-if="currentStep === 3" class="step-content">
         <div class="step-header">
-          <h2>核心服务检查</h2>
+          <h2>{{ $t('onboarding.coreService.title') }}</h2>
         </div>
 
         <div class="service-check-container">
@@ -301,28 +301,28 @@
             <div class="service-info">
               <div class="service-icon">🔧</div>
               <div class="service-details">
-                <div class="service-name">核心服务</div>
-                <div class="service-description">GitHave主要功能服务</div>
+                <div class="service-name">{{ $t('onboarding.coreService.name') }}</div>
+                <div class="service-description">{{ $t('onboarding.coreService.desc') }}</div>
               </div>
             </div>
 
             <div class="service-status">
               <div v-if="coreServiceStatus === null" class="status-checking">
                 <a-spin size="small" />
-                <span class="status-text">检测中...</span>
+                <span class="status-text">{{ $t('onboarding.coreService.detecting') }}</span>
               </div>
               <div v-else-if="coreServiceStatus === true" class="status-success">
                 <CheckCircleOutlined style="color: #52c41a" />
-                <span class="status-text">已启动</span>
+                <span class="status-text">{{ $t('onboarding.coreService.started') }}</span>
               </div>
               <div v-else-if="coreServiceStarting" class="status-checking">
                 <a-spin size="small" />
-                <span class="status-text">启动中...</span>
+                <span class="status-text">{{ $t('onboarding.coreService.starting') }}</span>
               </div>
               <div v-else class="status-error">
                 <a-button type="primary" size="small" class="start-btn" @click="startCoreService">
                   <template #icon><PlayCircleOutlined /></template>
-                  启动
+                  {{ $t('onboarding.coreService.startBtn') }}
                 </a-button>
               </div>
             </div>
@@ -341,7 +341,7 @@
               <span class="dot dot-yellow"></span>
               <span class="dot dot-green"></span>
             </div>
-            <span class="terminal-label">服务启动日志</span>
+            <span class="terminal-label">{{ $t('onboarding.coreService.logsTitle') }}</span>
             <div class="terminal-status">
               <span class="terminal-badge" :class="serviceLogListening ? 'badge-live' : 'badge-idle'">
                 <span class="badge-pulse" v-if="serviceLogListening"></span>
@@ -355,7 +355,7 @@
             class="terminal-body"
             role="log"
             aria-live="polite"
-            aria-label="核心服务启动日志"
+            :aria-label="$t('onboarding.coreService.logsAria')"
           >
             <div
               v-for="log in serviceLogs"
@@ -375,13 +375,12 @@
       <!-- 步骤4: 索引服务检查 -->
       <div v-if="currentStep === 4" class="step-content">
         <div class="step-header">
-          <h2>索引服务检查</h2>
+          <h2>{{ $t('onboarding.indexService.title') }}</h2>
           <div v-if="indexServiceFirstTime" class="first-time-notice">
             <div class="notice-icon"><WarningOutlined style="font-size:14px; color: var(--gh-warning)" /></div>
             <div class="notice-text">
-              <strong>首次启动提示：</strong>
-              索引服务首次启动需要下载基础包，请确保网络连接正常。
-              此过程可能需要几分钟时间，请耐心等待。
+              <strong>{{ $t('onboarding.indexService.firstTimeLabel') }}</strong>
+              {{ $t('onboarding.indexService.firstTimeHint') }}
             </div>
           </div>
         </div>
@@ -391,8 +390,8 @@
             <div class="service-info">
               <DatabaseOutlined class="service-icon" />
               <div class="service-details">
-                <div class="service-name">索引服务</div>
-                <div class="service-description">负责代码索引和向量搜索功能</div>
+                <div class="service-name">{{ $t('onboarding.indexService.name') }}</div>
+                <div class="service-description">{{ $t('onboarding.indexService.desc') }}</div>
               </div>
             </div>
             <div class="service-status">
@@ -401,14 +400,14 @@
                 class="status-checking"
               >
                 <a-spin size="small" />
-                <span class="status-text">检测中...</span>
+                <span class="status-text">{{ $t('onboarding.indexService.detecting') }}</span>
               </div>
               <div
                 v-else-if="indexServiceStatus === true && faissServiceStatus === true"
                 class="status-success"
               >
                 <CheckCircleOutlined style="color: var(--gh-success)" />
-                <span class="status-text">已启动</span>
+                <span class="status-text">{{ $t('onboarding.indexService.started') }}</span>
               </div>
               <div v-else-if="indexServiceStarting || faissServiceStarting" class="status-starting">
                 <div class="starting-animation">
@@ -418,7 +417,7 @@
                   <DownloadOutlined class="starting-icon" />
                 </div>
                 <div class="starting-content">
-                  <div class="starting-text">正在安装基础包...</div>
+                  <div class="starting-text">{{ $t('onboarding.indexService.installingBase') }}</div>
                   <div class="progress-container">
                     <!-- 网络速度显示 -->
                     <div
@@ -437,7 +436,7 @@
               <div v-else class="status-error">
                 <a-button type="primary" size="small" class="start-btn" @click="startIndexService">
                   <template #icon><PlayCircleOutlined /></template>
-                  启动
+                  {{ $t('onboarding.indexService.startBtn') }}
                 </a-button>
               </div>
             </div>
@@ -455,7 +454,7 @@
               <span class="dot dot-yellow"></span>
               <span class="dot dot-green"></span>
             </div>
-            <span class="terminal-label">索引服务启动日志</span>
+            <span class="terminal-label">{{ $t('onboarding.indexService.logsTitle') }}</span>
             <div class="terminal-status">
               <span class="terminal-badge" :class="serviceLogListening ? 'badge-live' : 'badge-idle'">
                 <span class="badge-pulse" v-if="serviceLogListening"></span>
@@ -468,7 +467,7 @@
             class="terminal-body"
             role="log"
             aria-live="polite"
-            aria-label="索引服务启动日志"
+            :aria-label="$t('onboarding.indexService.logsAria')"
           >
             <div
               v-for="log in serviceLogs"
@@ -488,8 +487,8 @@
           <div class="progress-header">
             <div class="progress-icon"><InboxOutlined style="font-size:20px; color: var(--gh-brand)" /></div>
             <div class="progress-text">
-              <h4>正在安装基础包...</h4>
-              <p>首次启动需要下载必要的依赖包，请保持网络连接</p>
+              <h4>{{ $t('onboarding.indexService.installingTitle') }}</h4>
+              <p>{{ $t('onboarding.indexService.installingDesc') }}</p>
             </div>
             <div class="progress-2-text">{{ faissServiceProgressText }}</div>
             <div class="progress-2-percentage">{{ Math.round(faissServiceProgress) }}%</div>
@@ -520,9 +519,9 @@
       <div v-if="currentStep === 5" class="step-content model-select-step">
         <h2 class="step-title">
           <BulbOutlined class="mr-2" style="color: #1890ff" />
-          选择 AI 模型
+          {{ $t('onboarding.modelSelect.title') }}
         </h2>
-        <p class="step-description">选择您偏好的 AI 模型类型，稍后可以在设置中更改</p>
+        <p class="step-description">{{ $t('onboarding.modelSelect.description') }}</p>
 
         <div class="model-options">
           <!-- GitHave AI 订阅选项 -->
@@ -536,21 +535,21 @@
                 <img :src="bannerSvg" alt="GitHave" style="width: 40px; height: 40px" />
               </div>
               <h3>GitHave AI</h3>
-              <a-tag color="gold" size="small" class="ml-2">推荐</a-tag>
+              <a-tag color="gold" size="small" class="ml-2">{{ $t('onboarding.modelSelect.recommend') }}</a-tag>
             </div>
             <div class="model-option-content">
-              <p>GitHave 官方 AI 服务，专为代码分析优化</p>
+              <p>{{ $t('onboarding.modelSelect.official.desc') }}</p>
               <ul>
-                <li>登录即赠送十万tokens</li>
-                <li>专业代码分析能力</li>
-                <li>无需配置，一键使用</li>
+                <li>{{ $t('onboarding.modelSelect.official.b1') }}</li>
+                <li>{{ $t('onboarding.modelSelect.official.b2') }}</li>
+                <li>{{ $t('onboarding.modelSelect.official.b3') }}</li>
               </ul>
               <div class="githave-status">
                 <template v-if="!isLoggedIn">
                   <div class="login-section">
                     <a-button type="primary" @click="loginToGithave">
                       <template #icon><LoginOutlined /></template>
-                      登录GitHave
+                      {{ $t('onboarding.modelSelect.official.login') }}
                     </a-button>
                   </div>
                 </template>
@@ -558,7 +557,7 @@
                   <div class="logged-in-section">
                     <div class="user-info">
                       <CheckCircleOutlined style="color: #52c41a" />
-                      <span>{{ githaveUser.username || '已登录' }}</span>
+                      <span>{{ githaveUser.username || $t('onboarding.modelSelect.official.loggedInFallback') }}</span>
                       <v-btn
                         color="success"
                         variant="outlined"
@@ -567,7 +566,7 @@
                         @click="openGithaveConsole"
                       >
                         <v-icon small class="mr-1">mdi-console-line</v-icon>
-                        访问控制台
+                        {{ $t('onboarding.modelSelect.official.console') }}
                       </v-btn>
                       <v-btn
                         color="error"
@@ -575,11 +574,11 @@
                         size="small"
                         class="ml-2"
                         @click.stop="logoutGithave"
-                        >退出登录</v-btn
+                        >{{ $t('onboarding.modelSelect.official.logout') }}</v-btn
                       >
                     </div>
                     <div class="model-selection">
-                      <span class="selection-label">选择模型：</span>
+                      <span class="selection-label">{{ $t('onboarding.modelSelect.official.selectModel') }}</span>
                       <a-select
                         v-model:value="selectedGithaveModel"
                         size="small"
@@ -603,18 +602,18 @@
           >
             <div class="model-option-header">
               <CloudOutlined style="font-size: 40px; color: #1890ff" />
-              <h3>其他云端模型</h3>
+              <h3>{{ $t('onboarding.modelSelect.cloud.title') }}</h3>
             </div>
             <div class="model-option-content">
-              <p>使用第三方 AI 服务，需要自行配置</p>
+              <p>{{ $t('onboarding.modelSelect.cloud.desc') }}</p>
               <ul>
-                <li>支持多种AI供应商</li>
-                <li>需要API密钥配置</li>
-                <li>灵活性更高</li>
+                <li>{{ $t('onboarding.modelSelect.cloud.b1') }}</li>
+                <li>{{ $t('onboarding.modelSelect.cloud.b2') }}</li>
+                <li>{{ $t('onboarding.modelSelect.cloud.b3') }}</li>
               </ul>
               <div class="model-status">
                 <InfoCircleOutlined style="color: #1890ff" />
-                <span>已配置的云端模型API：{{ cloudApiCount }}</span>
+                <span>{{ $t('onboarding.modelSelect.cloud.configured', { count: cloudApiCount }) }}</span>
               </div>
             </div>
           </div>
@@ -626,34 +625,34 @@
           >
             <div class="model-option-header">
               <HddOutlined style="font-size: 40px; color: #1890ff" />
-              <h3>本地模型</h3>
+              <h3>{{ $t('onboarding.modelSelect.local.title') }}</h3>
             </div>
             <div class="model-option-content">
-              <p>在本地运行 AI 模型，数据更安全</p>
+              <p>{{ $t('onboarding.modelSelect.local.desc') }}</p>
               <ul>
-                <li>数据完全本地化</li>
-                <li>无需网络连接</li>
-                <li>需要下载模型文件</li>
+                <li>{{ $t('onboarding.modelSelect.local.b1') }}</li>
+                <li>{{ $t('onboarding.modelSelect.local.b2') }}</li>
+                <li>{{ $t('onboarding.modelSelect.local.b3') }}</li>
               </ul>
               <div class="model-status">
                 <template v-if="ollamaInstalled === null || ollamaRunning === null">
                   <a-spin size="small" />
-                  <span>检测中...</span>
+                  <span>{{ $t('onboarding.modelSelect.local.checking') }}</span>
                 </template>
                 <template v-else-if="ollamaInstalled && ollamaRunning">
                   <CheckCircleOutlined style="color: #52c41a" />
-                  <span>Ollama 运行中</span>
+                  <span>{{ $t('onboarding.modelSelect.local.running') }}</span>
                 </template>
                 <template v-else-if="ollamaInstalled && !ollamaRunning">
                   <ExclamationCircleOutlined style="color: #faad14" />
-                  <span>Ollama 已安装但未运行</span>
-                  <a-button type="primary" size="small" @click="retryOllama">启动</a-button>
+                  <span>{{ $t('onboarding.modelSelect.local.installedNotRunning') }}</span>
+                  <a-button type="primary" size="small" @click="retryOllama">{{ $t('onboarding.modelSelect.local.startBtn') }}</a-button>
                 </template>
                 <template v-else>
                   <CloseCircleOutlined style="color: #ff4d4f" />
-                  <span>Ollama 未安装</span>
+                  <span>{{ $t('onboarding.modelSelect.local.notInstalled') }}</span>
                   <a-button type="primary" size="small"  @click="openOllamaWebsite"
-                    >前往官网安装</a-button
+                    >{{ $t('onboarding.modelSelect.local.visitWebsite') }}</a-button
                   >
                 </template>
               </div>
@@ -667,15 +666,15 @@
         <div class="complete-icon">
           <CheckCircleOutlined style="font-size: 80px; color: #52c41a" />
         </div>
-        <h2 class="complete-title">设置完成！</h2>
-        <p class="complete-description">您的 GitHave 基础环境已经准备就绪</p>
+        <h2 class="complete-title">{{ $t('onboarding.complete.title') }}</h2>
+        <p class="complete-description">{{ $t('onboarding.complete.description') }}</p>
       </div>
     </div>
 
     <!-- 底部导航 -->
     <div class="navigation-footer">
       <a-button v-if="currentStep > 1" type="default" @click="previousStep">
-        上一步
+        {{ $t('onboarding.nav.previous') }}
       </a-button>
       <div style="flex: 1"></div>
       <a-button
@@ -685,56 +684,56 @@
         :loading="currentStep === 5 && isApplyingModelConfig"
         @click="nextStep"
       >
-        {{ currentStep === 5 && isApplyingModelConfig ? '应用配置中...' : '下一步' }}
+        {{ currentStep === 5 && isApplyingModelConfig ? $t('onboarding.nav.applying') : $t('onboarding.nav.next') }}
       </a-button>
-      <a-button v-else type="primary" @click="completeOnboarding"> 开始使用 </a-button>
+      <a-button v-else type="primary" @click="completeOnboarding">{{ $t('onboarding.nav.start') }}</a-button>
     </div>
 
     <!-- 模型切换确认对话框 -->
     <a-modal
       v-model:open="showSwitchConfirmDialog"
-      title="切换模型使用模式确认"
+      :title="$t('onboarding.switchDialog.title')"
       :closable="false"
       width="600px"
     >
       <template #title>
         <div class="d-flex align-center">
           <ExclamationCircleOutlined style="color: #faad14" class="mr-2" />
-          切换模型使用模式确认
+          {{ $t('onboarding.switchDialog.title') }}
         </div>
       </template>
 
       <a-alert type="warning" show-icon class="mb-4">
         <template #message>
-          <div class="font-weight-bold mb-2">⚠️ 重要提醒</div>
+          <div class="font-weight-bold mb-2">{{ $t('onboarding.switchDialog.alertHead') }}</div>
           <div class="mb-2">
-            切换模型使用模式将会重启所有核心服务，这可能会影响以下正在运行的功能：
+            {{ $t('onboarding.switchDialog.alertBody') }}
           </div>
           <ul class="ml-4">
-            <li>代码分析和搜索任务</li>
-            <li>AI对话和问答服务</li>
-            <li>文档生成和处理</li>
-            <li>其他依赖AI模型的功能</li>
+            <li>{{ $t('onboarding.switchDialog.li1') }}</li>
+            <li>{{ $t('onboarding.switchDialog.li2') }}</li>
+            <li>{{ $t('onboarding.switchDialog.li3') }}</li>
+            <li>{{ $t('onboarding.switchDialog.li4') }}</li>
           </ul>
         </template>
       </a-alert>
 
       <div class="mb-3">
-        <span class="font-weight-bold">即将切换到：</span>
+        <span class="font-weight-bold">{{ $t('onboarding.switchDialog.aboutTo') }}</span>
         <a-tag :color="pendingSwitchValue ? 'blue' : 'green'" class="ml-2">
-          {{ pendingSwitchValue ? '云端模型' : '本地模型' }}
+          {{ pendingSwitchValue ? $t('onboarding.switchDialog.cloud') : $t('onboarding.switchDialog.local') }}
         </a-tag>
       </div>
 
       <div class="text-body-2 text-grey-darken-1">
-        请确保当前没有重要任务正在进行，然后点击确认继续。
+        {{ $t('onboarding.switchDialog.ensure') }}
       </div>
 
       <template #footer>
         <div style="text-align: right">
-          <a-button variant="outlined" style="color: #000" @click="cancelSwitch"> 取消 </a-button>
+          <a-button variant="outlined" style="color: #000" @click="cancelSwitch">{{ $t('onboarding.switchDialog.cancel') }}</a-button>
           <a-button type="primary" style="margin-left: 8px" @click="confirmSwitch">
-            确认切换
+            {{ $t('onboarding.switchDialog.confirm') }}
           </a-button>
         </div>
       </template>
@@ -751,17 +750,17 @@
       <template #title>
         <div class="d-flex align-center">
           <SyncOutlined style="color: #1677ff" class="mr-2" />
-          重启服务中
+          {{ $t('onboarding.restartDialog.title') }}
         </div>
       </template>
 
-      <a-alert type="info" show-icon class="mb-3" message="正在重启核心服务和索引服务，请稍候..." />
+      <a-alert type="info" show-icon class="mb-3" :message="$t('onboarding.restartDialog.info')" />
 
       <a-steps direction="vertical" size="small">
         <a-step
           v-for="step in restartProgress"
           :key="step.step"
-          :title="`${step.step}. ${step.text}`"
+          :title="`${step.step}. ${$t('onboarding.restartDialog.steps.' + step.key)}`"
           :status="antStepStatusMap[step.status]"
         >
           <template #icon>
@@ -790,29 +789,29 @@
       </div>
 
       <div v-if="!isRestarting" style="text-align: right; margin-top: 8px">
-        <a-button type="link" @click="showRestartDialog = false">关闭</a-button>
+        <a-button type="link" @click="showRestartDialog = false">{{ $t('onboarding.restartDialog.close') }}</a-button>
       </div>
   </a-modal>
   <!-- 登录信息弹窗：展示账户信息（Ant Design） -->
   <a-modal v-model:open="showLoginInfoModal" :footer="null" width="520px">
     <template #title>
       <div class="d-flex align-center">
-        <CheckCircleOutlined style="color:#52c41a" class="mr-2" /> 登录成功
+        <CheckCircleOutlined style="color:#52c41a" class="mr-2" /> {{ $t('onboarding.loginInfoModal.title') }}
       </div>
     </template>
     <a-descriptions size="small" :column="1">
-      <a-descriptions-item label="用户名">{{ githaveUser.username || '—' }}</a-descriptions-item>
-      <a-descriptions-item label="邮箱">{{ githaveUser.email || '—' }}</a-descriptions-item>
-      <a-descriptions-item label="登录时间">{{ formattedLoginTime }}</a-descriptions-item>
-      <a-descriptions-item label="过期时间">{{ formattedExpireTime }}</a-descriptions-item>
-      <a-descriptions-item label="API Key">
+      <a-descriptions-item :label="$t('onboarding.loginInfoModal.username')">{{ githaveUser.username || '—' }}</a-descriptions-item>
+      <a-descriptions-item :label="$t('onboarding.loginInfoModal.email')">{{ githaveUser.email || '—' }}</a-descriptions-item>
+      <a-descriptions-item :label="$t('onboarding.loginInfoModal.loginTime')">{{ formattedLoginTime }}</a-descriptions-item>
+      <a-descriptions-item :label="$t('onboarding.loginInfoModal.expireTime')">{{ formattedExpireTime }}</a-descriptions-item>
+      <a-descriptions-item :label="$t('onboarding.loginInfoModal.apiKey')">
         <span style="word-break: break-all">{{ maskedToken }}</span>
-        <a-button size="small" type="link" @click="modalShowToken = !modalShowToken">{{ modalShowToken ? '隐藏' : '显示' }}</a-button>
-        <a-button size="small" type="link" @click="copyToClipboard(githaveUser.token)">复制</a-button>
+        <a-button size="small" type="link" @click="modalShowToken = !modalShowToken">{{ modalShowToken ? $t('onboarding.loginInfoModal.hide') : $t('onboarding.loginInfoModal.show') }}</a-button>
+        <a-button size="small" type="link" @click="copyToClipboard(githaveUser.token)">{{ $t('onboarding.loginInfoModal.copy') }}</a-button>
       </a-descriptions-item>
     </a-descriptions>
     <div style="text-align:right; margin-top: 8px">
-      <a-button type="primary" @click="showLoginInfoModal = false">知道了</a-button>
+      <a-button type="primary" @click="showLoginInfoModal = false">{{ $t('onboarding.loginInfoModal.got') }}</a-button>
     </div>
   </a-modal>
 </div>
@@ -822,6 +821,7 @@
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { useStore } from 'vuex'
+import { useI18n } from 'vue-i18n'
 import {
   CheckCircleOutlined,
   CloseCircleOutlined,
@@ -889,11 +889,19 @@ export default {
   setup() {
     const router = useRouter()
     const store = useStore()
+    const { t } = useI18n()
 
     // 步骤管理
     const currentStep = ref(1)
     const totalSteps = 6
-    const stepTitles = ['欢迎', '环境检测', '核心服务', '索引服务', '模型选择', '完成设置']
+    const stepTitles = computed(() => [
+      t('onboarding.stepTitles.welcome'),
+      t('onboarding.stepTitles.envCheck'),
+      t('onboarding.stepTitles.coreService'),
+      t('onboarding.stepTitles.indexService'),
+      t('onboarding.stepTitles.modelSelect'),
+      t('onboarding.stepTitles.complete')
+    ])
 
     // 环境检测状态
     const pythonInstalled = ref(null)
@@ -955,12 +963,12 @@ export default {
     const showRestartDialog = ref(false)
     const isRestarting = ref(false)
     const restartProgress = ref([
-      { step: 1, text: '保存配置', status: 'pending' },
-      { step: 2, text: '停止核心服务', status: 'pending' },
-      { step: 3, text: '停止索引服务', status: 'pending' },
-      { step: 4, text: '启动核心服务', status: 'pending' },
-      { step: 5, text: '启动索引服务', status: 'pending' },
-      { step: 6, text: '完成', status: 'pending' }
+      { step: 1, key: 'saveConfig', status: 'pending' },
+      { step: 2, key: 'stopCore',   status: 'pending' },
+      { step: 3, key: 'stopIndex',  status: 'pending' },
+      { step: 4, key: 'startCore',  status: 'pending' },
+      { step: 5, key: 'startIndex', status: 'pending' },
+      { step: 6, key: 'done',       status: 'pending' }
     ])
 
     // Ant Design Steps 状态映射与进度条
@@ -1003,10 +1011,10 @@ export default {
     if (!text) return
     try {
       await navigator.clipboard.writeText(text)
-      store.dispatch('snackbar/showSnackbar', { message: '已复制到剪贴板', color: 'success' })
+      store.dispatch('snackbar/showSnackbar', { message: t('onboarding.snackbar.copied'), color: 'success' })
     } catch (e) {
       console.error('复制失败:', e)
-      store.dispatch('snackbar/showSnackbar', { message: '复制失败，请重试', color: 'error' })
+      store.dispatch('snackbar/showSnackbar', { message: t('onboarding.snackbar.copyFailed'), color: 'error' })
     }
   }
 
@@ -1341,7 +1349,7 @@ export default {
       if (isMacOS.value) {
         const hasHomebrew = await checkBrewInstalled()
         if (!hasHomebrew) {
-          alert('请先安装 Homebrew，然后再尝试一键安装。\n可访问 https://brew.sh 获取安装指南。')
+          alert(t('onboarding.alerts.needBrew'))
           return
         }
       }
@@ -1359,13 +1367,13 @@ export default {
 
         // 显示安装结果
         if (result.success) {
-          alert('所有依赖安装完成！请重启应用以使更改生效。')
+          alert(t('onboarding.alerts.installAllDone'))
         } else {
-          alert(`安装过程中出现问题: ${result.message}`)
+          alert(t('onboarding.alerts.installAllError', { message: result.message }))
         }
       } catch (error) {
         console.error('安装依赖失败:', error)
-        alert(`安装失败: ${error.message || '未知错误'}`)
+        alert(t('onboarding.alerts.installFailed', { message: error.message || t('onboarding.alerts.unknownError') }))
       } finally {
         isInstallingDeps.value = false
         // 停止网络监控
@@ -1378,7 +1386,7 @@ export default {
       if (isMacOS.value) {
         const hasHomebrew = await checkBrewInstalled()
         if (!hasHomebrew) {
-          alert('请先安装 Homebrew，然后再尝试安装。\n可访问 https://brew.sh 获取安装指南。')
+          alert(t('onboarding.alerts.needBrewPkg'))
           return
         }
       }
@@ -1400,13 +1408,13 @@ export default {
 
         // 显示安装结果
         if (result.success) {
-          alert(`${packageName} 安装完成！请重启应用以使更改生效。`)
+          alert(t('onboarding.alerts.pkgDone', { name: packageName }))
         } else {
-          alert(`${packageName} 安装过程中出现问题: ${result.message}， 请前往官网尝试手动安装。`)
+          alert(t('onboarding.alerts.pkgError', { name: packageName, message: result.message }))
         }
       } catch (error) {
         console.error(`安装 ${packageName} 失败:`, error)
-        alert(`安装失败: ${error.message || '未知错误'}`)
+        alert(t('onboarding.alerts.installFailed', { message: error.message || t('onboarding.alerts.unknownError') }))
       } finally {
         // 重置安装状态
         if (packageName === 'python') pythonInstalling.value = false
@@ -1724,11 +1732,11 @@ export default {
           await new Promise((resolve) => setTimeout(resolve, 3000))
           await checkCoreService()
         } else {
-          alert('核心服务启动失败，请检查系统配置')
+          alert(t('onboarding.alerts.coreStartFail'))
         }
       } catch (error) {
         console.error('启动核心服务失败:', error)
-        alert(`启动核心服务失败: ${error.message || '未知错误'}`)
+        alert(t('onboarding.alerts.coreStartFailWithErr', { message: error.message || t('onboarding.alerts.unknownError') }))
       } finally {
         coreServiceStarting.value = false
         // 延迟停止日志监听，让用户看到完整的启动过程
@@ -1778,7 +1786,7 @@ export default {
               indexServiceFirstTime.value = false
               // 完成进度
               faissServiceProgress.value = 100
-              faissServiceProgressText.value = '安装完成'
+              faissServiceProgressText.value = t('onboarding.virtualProgress.installComplete')
               clearInterval(progressInterval)
               break
             }
@@ -1788,16 +1796,16 @@ export default {
 
           if (retryCount >= maxRetries) {
             clearInterval(progressInterval)
-            alert('服务启动超时，请检查网络连接或稍后重试')
+            alert(t('onboarding.alerts.serviceStartTimeout'))
           }
         } else {
           clearInterval(progressInterval)
-          alert('服务启动失败，请检查系统配置')
+          alert(t('onboarding.alerts.serviceStartFail'))
         }
       } catch (error) {
         clearInterval(progressInterval)
         console.error('启动服务失败:', error)
-        alert(`启动服务失败: ${error.message || '未知错误'}`)
+        alert(t('onboarding.alerts.serviceStartFailWithErr', { message: error.message || t('onboarding.alerts.unknownError') }))
       } finally {
         indexServiceStarting.value = false
         faissServiceStarting.value = false
@@ -1815,13 +1823,13 @@ export default {
     // 虚拟进度条逻辑
     const startVirtualProgress = () => {
       const progressSteps = [
-        { progress: 15, text: '正在下载基础依赖包...', duration: 5000 },
-        { progress: 30, text: '正在安装向量计算库...', duration: 8000 },
-        { progress: 45, text: '正在配置索引引擎...', duration: 12000 },
-        { progress: 60, text: '正在初始化向量空间...', duration: 18000 },
-        { progress: 75, text: '正在加载预训练模型...', duration: 25000 },
-        { progress: 90, text: '正在优化搜索参数...', duration: 35000 },
-        { progress: 95, text: '正在完成最后配置...', duration: 38000 }
+        { progress: 15, text: t('onboarding.virtualProgress.step1'), duration: 5000 },
+        { progress: 30, text: t('onboarding.virtualProgress.step2'), duration: 8000 },
+        { progress: 45, text: t('onboarding.virtualProgress.step3'), duration: 12000 },
+        { progress: 60, text: t('onboarding.virtualProgress.step4'), duration: 18000 },
+        { progress: 75, text: t('onboarding.virtualProgress.step5'), duration: 25000 },
+        { progress: 90, text: t('onboarding.virtualProgress.step6'), duration: 35000 },
+        { progress: 95, text: t('onboarding.virtualProgress.step7'), duration: 38000 }
       ]
 
       let currentStepIndex = 0

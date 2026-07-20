@@ -12,6 +12,7 @@
  *   C5 buildIndex / C6 importIndex·uploadIndex / C7 export·delete·reset
  */
 import { ref, reactive, computed, watch } from 'vue'
+import { translate as tt } from '../i18n/runtime.js'
 
 // 重依赖（service/api 链式引入 axios + 无扩展名 import；storage 为 .ts）走动态
 // import，保持本 composable 对 node:test 纯可加载（单测只验状态机/纯逻辑）。
@@ -215,9 +216,9 @@ function createStore() {
                     taskData.status === 'finished' ||
                     taskData.status === 'success'
                   ) {
-                    showToast(`${repo.name} 的模块分析已完成！`, 'success', 2500)
+                    showToast(tt('subviews.useMemoryCard.moduleAnalysisDone', { name: repo.name }), 'success', 2500)
                   } else if (taskData.status === 'failed' || taskData.status === 'error') {
-                    showToast(`${repo.name} 的模块分析失败`, 'error', 3000)
+                    showToast(tt('subviews.useMemoryCard.moduleAnalysisFail', { name: repo.name }), 'error', 3000)
                   }
                 }
                 repo.taskData = taskData
@@ -258,10 +259,10 @@ function createStore() {
         })
       )
 
-      if (isRefresh && !silent) showToast('仓库列表已刷新', 'success', 2000)
+      if (isRefresh && !silent) showToast(tt('subviews.useMemoryCard.repoListRefreshed'), 'success', 2000)
     } catch (error) {
       console.error('[useMemoryCard] fetchRepositories failed:', error)
-      if (!silent) showToast('刷新仓库列表失败', 'error', 3000)
+      if (!silent) showToast(tt('subviews.useMemoryCard.repoListRefreshFail'), 'error', 3000)
     } finally {
       if (!silent) {
         if (isRefresh) refreshing.value = false
@@ -313,7 +314,7 @@ function createStore() {
   // 单独"扫描预估"按钮（v1 clickProgress）：不进入构建，仅刷新进度
   async function clickProgress(repo) {
     if (!repo || repo.loading || repo.estimating) return
-    showToast('正在扫描函数索引量（较大的仓库可能会花费几分钟）…', 'info', 3000)
+    showToast(tt('subviews.useMemoryCard.scanningFnCount'), 'info', 3000)
     await scanProgress(repo)
   }
 
@@ -336,7 +337,7 @@ function createStore() {
 
       let saved = loadRepoProgress(repo.id)
       if (saved == null) {
-        showToast('构建前先扫描函数完整度（较大仓库可能花费几分钟）…', 'info', 3000)
+        showToast(tt('subviews.useMemoryCard.scanBeforeBuild'), 'info', 3000)
         saved = await scanProgress(repo)
       }
       const total = saved?.functionsTotal ?? saved?.total ?? 0
@@ -367,7 +368,7 @@ function createStore() {
       })
     } catch (error) {
       console.error('[useMemoryCard] prepareBuild failed:', error)
-      showToast('准备构建失败', 'error', 2500)
+      showToast(tt('subviews.useMemoryCard.prepareBuildFail'), 'error', 2500)
     }
   }
 
@@ -381,7 +382,7 @@ function createStore() {
       closeSheet()
       if (!Array.isArray(repo.excludeRule)) repo.excludeRule = []
       await updateExcludeApi(repo.local_path, repo.excludeRule)
-      showToast(`正在构建 ${repo.name} 的函数索引…`, 'info', 2500)
+      showToast(tt('subviews.useMemoryCard.buildingIndex', { name: repo.name }), 'info', 2500)
 
       repo.loading = true
       repo.indexing = true
@@ -396,13 +397,13 @@ function createStore() {
         )
         repo.moduleAnalyzing = true
       } else {
-        showToast(`${repo.name} 的函数索引构建失败：${response.data.message}`, 'error', 4000)
+        showToast(tt('subviews.useMemoryCard.buildFailWithMsg', { name: repo.name, message: response.data.message }), 'error', 4000)
       }
       const idx = repos.value.findIndex((r) => r.id === repo.id)
       if (idx !== -1) repos.value[idx].hasMemoryFlash = true
     } catch (error) {
       console.error('[useMemoryCard] buildIndex failed:', error)
-      showToast('构建函数索引失败', 'error', 3000)
+      showToast(tt('subviews.useMemoryCard.buildFail'), 'error', 3000)
     }
   }
   // ── C6: 导入索引（v1 importIndexFromGithave / confirmImportIndex 端口）──
@@ -447,11 +448,11 @@ function createStore() {
 
   function openImportSheet() {
     if (!isLoggedIn.value) {
-      showToast('请先登录 GitHave AI 账户', 'warning', 2500)
+      showToast(tt('subviews.useMemoryCard.needLogin'), 'warning', 2500)
       return
     }
     if (!repos.value.length) {
-      showToast('当前没有仓库，无法导入索引', 'warning', 2500)
+      showToast(tt('subviews.useMemoryCard.noRepoToImport'), 'warning', 2500)
       return
     }
     githubRepos.value = repos.value
@@ -468,7 +469,7 @@ function createStore() {
   async function importIndex() {
     const repo = selectedImportRepo.value
     if (!repo) {
-      showToast('请选择要导入索引的仓库', 'warning', 2500)
+      showToast(tt('subviews.useMemoryCard.pickRepoToImport'), 'warning', 2500)
       return
     }
     try {
@@ -476,7 +477,7 @@ function createStore() {
       if (repo.repo_url) {
         const m = repo.repo_url.match(/github\.com[/:]([^/]+)\/([^/.]+)/)
         if (!m) {
-          showToast('GitHub URL 格式不正确', 'error', 3000)
+          showToast(tt('subviews.useMemoryCard.badGithubUrl'), 'error', 3000)
           return
         }
         username = m[1]
@@ -485,7 +486,7 @@ function createStore() {
         const loginData = JSON.parse(localStorage.getItem('githave_login_data') || '{}')
         username = loginData.username
         if (!username) {
-          showToast('未找到用户名信息，请先登录', 'error', 3000)
+          showToast(tt('subviews.useMemoryCard.missingUsername'), 'error', 3000)
           return
         }
         repoName = repo.name
@@ -496,19 +497,19 @@ function createStore() {
       const importUrl = `${authBaseUrl}/${username}/${repoName}`
       if (window.electron?.shell?.openExternal) await window.electron.shell.openExternal(importUrl)
       else window.open(importUrl, '_blank')
-      showToast(`正在打开 GitHave 导入页面：${username}/${repoName}`, 'info', 2500)
+      showToast(tt('subviews.useMemoryCard.openingImportPage', { user: username, repo: repoName }), 'info', 2500)
       closeSheet()
       selectedImportRepo.value = null
     } catch (error) {
       console.error('[useMemoryCard] importIndex failed:', error)
-      showToast('打开导入页面失败，请重试', 'error', 3000)
+      showToast(tt('subviews.useMemoryCard.openImportPageFail'), 'error', 3000)
     }
   }
 
   // ── C6: 上传索引 3 步向导（v1 端口）──────────────────
   function openUploadSheet() {
     if (!isLoggedIn.value) {
-      showToast('请先登录 GitHave AI 账户', 'warning', 2500)
+      showToast(tt('subviews.useMemoryCard.needLogin'), 'warning', 2500)
       return
     }
     resetUploadWizard()
@@ -525,10 +526,10 @@ function createStore() {
       const p = window.electron.path
       const gitgoPath = p.join(repo.local_path, '.gitgo')
       const tarGzFile = p.join(repo.local_path, `${repo.name}.gitgo.tar.gz`)
-      showToast('正在导出索引文件…', 'info', 2000)
+      showToast(tt('subviews.useMemoryCard.exportingIndex'), 'info', 2000)
       try {
         if (window.electron.fs && !window.electron.fs.existsSync(gitgoPath)) {
-          showToast('未找到索引目录，请先构建索引', 'error', 3000)
+          showToast(tt('subviews.useMemoryCard.indexDirNotFound'), 'error', 3000)
           uploadStep.value = 1
           return
         }
@@ -539,14 +540,14 @@ function createStore() {
       if (result && result.success) {
         exportedIndexPath.value = tarGzFile
         uploadStep.value = 3
-        showToast('索引导出成功，请确认信息后上传', 'success', 2500)
+        showToast(tt('subviews.useMemoryCard.exportOkUploadNext'), 'success', 2500)
       } else {
-        showToast(`导出失败：${result?.message || '未知错误'}`, 'error', 3000)
+        showToast(tt('subviews.useMemoryCard.exportFail', { message: result?.message || tt('subviews.useMemoryCard.unknownError') }), 'error', 3000)
         uploadStep.value = 1
       }
     } catch (error) {
       console.error('[useMemoryCard] exportIndexForUpload failed:', error)
-      showToast(`导出索引失败：${error?.message || '未知错误'}`, 'error', 3000)
+      showToast(tt('subviews.useMemoryCard.exportIndexError', { message: error?.message || tt('subviews.useMemoryCard.unknownError') }), 'error', 3000)
       uploadStep.value = 1
     }
   }
@@ -591,7 +592,7 @@ function createStore() {
         body: buildForm()
       })
       if (response.ok) {
-        showToast('索引上传成功！正在跳转到控制台…', 'success', 3000)
+        showToast(tt('subviews.useMemoryCard.uploadOkJumping'), 'success', 3000)
         closeSheet()
         openDash()
       } else {
@@ -603,20 +604,20 @@ function createStore() {
             body: buildForm()
           })
           if (updateResponse.ok) {
-            showToast('仓库已存在，已自动更新索引！正在跳转控制台…', 'success', 3000)
+            showToast(tt('subviews.useMemoryCard.uploadOkRepoExistedJumping'), 'success', 3000)
             closeSheet()
             openDash()
           } else {
             const ue = await updateResponse.json().catch(() => ({}))
-            showToast(ue.error || '更新索引失败，请重试', 'error', 4000)
+            showToast(ue.error || tt('subviews.useMemoryCard.uploadUpdateFail'), 'error', 4000)
           }
         } else {
-          showToast(errorData.error || '上传失败，请重试', 'error', 4000)
+          showToast(errorData.error || tt('subviews.useMemoryCard.uploadFail'), 'error', 4000)
         }
       }
     } catch (error) {
       console.error('[useMemoryCard] uploadIndexToServer failed:', error)
-      showToast('上传失败，请重试', 'error', 3000)
+      showToast(tt('subviews.useMemoryCard.uploadFail'), 'error', 3000)
     } finally {
       uploadingIndex.value = false
     }
@@ -626,7 +627,7 @@ function createStore() {
   async function proceedUpload() {
     if (uploadStep.value === 1) {
       if (!selectedUploadRepo.value) {
-        showToast('请选择要上传的仓库', 'warning', 2500)
+        showToast(tt('subviews.useMemoryCard.pickRepoToUpload'), 'warning', 2500)
         return
       }
       if (!selectedUploadRepo.value.hasFullIndex) {
@@ -649,7 +650,7 @@ function createStore() {
   // ── C7: 行操作（导出/删除/重置/排除规则）─────────────
   async function exportIndex(repo) {
     if (!repo) return
-    const ok = window.confirm(`确定要导出"${repo.name}"的函数索引吗？`)
+    const ok = window.confirm(tt('subviews.useMemoryCard.confirmExport', { name: repo.name }))
     if (!ok) return
     try {
       const p = window.electron.path
@@ -660,14 +661,14 @@ function createStore() {
         tarGzFile
       )
       if (success) {
-        showToast(`导出函数索引成功：${tarGzFile}`, 'success', 3000)
+        showToast(tt('subviews.useMemoryCard.exportFnIndexOk', { file: tarGzFile }), 'success', 3000)
         window.electron.shell.openPath(p.dirname(tarGzFile))
       } else {
-        showToast(`导出函数索引失败：${message}`, 'error', 3500)
+        showToast(tt('subviews.useMemoryCard.exportFnIndexFail', { message }), 'error', 3500)
       }
     } catch (error) {
       console.error('[useMemoryCard] exportIndex failed:', error)
-      showToast('导出函数索引失败', 'error', 3000)
+      showToast(tt('subviews.useMemoryCard.exportFnIndexFailGeneric'), 'error', 3000)
     } finally {
       repo.loading = false
     }
@@ -675,18 +676,18 @@ function createStore() {
 
   async function deleteIndex(repo) {
     if (!repo) return
-    const ok = window.confirm(`确定清除"${repo.name}"构建的全部内容吗？`)
+    const ok = window.confirm(tt('subviews.useMemoryCard.confirmClear', { name: repo.name }))
     if (!ok) return
     try {
       const { deleteIndexApi } = await api()
       const { removeRepoProgress } = await storage()
       await deleteIndexApi(repo.local_path)
       removeRepoProgress(repo.id)
-      showToast(`已清除 ${repo.name} 的索引`, 'success', 2500)
+      showToast(tt('subviews.useMemoryCard.clearedRepo', { name: repo.name }), 'success', 2500)
       await fetchRepositories()
     } catch (error) {
       console.error('[useMemoryCard] deleteIndex failed:', error)
-      showToast('清除索引失败', 'error', 3000)
+      showToast(tt('subviews.useMemoryCard.clearIndexFail'), 'error', 3000)
     }
   }
 
@@ -697,11 +698,11 @@ function createStore() {
     try {
       const { resetIndexApi } = await api()
       await resetIndexApi(repo.local_path)
-      showToast(repo.indexing ? '已停止构建' : '已重置索引', 'success', 2500)
+      showToast(repo.indexing ? tt('subviews.useMemoryCard.stoppedBuild') : tt('subviews.useMemoryCard.resetIndexOk'), 'success', 2500)
       await fetchRepositories()
     } catch (error) {
       console.error('[useMemoryCard] resetIndex failed:', error)
-      showToast('操作失败', 'error', 3000)
+      showToast(tt('subviews.useMemoryCard.opFail'), 'error', 3000)
     }
   }
 
@@ -720,7 +721,7 @@ function createStore() {
       excludeShow.value = true
     } catch (error) {
       console.error('[useMemoryCard] openExclude failed:', error)
-      showToast('加载排除规则失败', 'error', 3000)
+      showToast(tt('subviews.useMemoryCard.loadExcludeRulesFail'), 'error', 3000)
     }
   }
 
@@ -793,7 +794,7 @@ function createStore() {
       } else {
         window.open(authUrl, '_blank')
       }
-      showToast('正在打开浏览器登录页面，请完成登录后返回...', 'info', 2500)
+      showToast(tt('subviews.useMemoryCard.openingLoginPage'), 'info', 2500)
     } catch (error) {
       console.error('[useMemoryCard] 打开登录页失败:', error)
       showToast('打开登录页面失败，请重试', 'error', 3000)

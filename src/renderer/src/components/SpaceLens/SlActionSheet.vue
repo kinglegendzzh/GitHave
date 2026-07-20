@@ -16,7 +16,10 @@
  */
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { useSpaceLens } from '../../composables/useSpaceLens.js'
+
+const { t } = useI18n()
 import { listGraph, checkIndexApi, deleteIndexSomeApi } from '../../service/api.js'
 import {
   PRESET_PALETTES,
@@ -33,25 +36,16 @@ const router = useRouter()
 const open = computed(() => !!store.activeSheet)
 const kind = computed(() => store.activeSheet)
 
-const TITLE_MAP = {
-  palette: '配色方案',
-  weight: 'AI 权重配置',
-  report: '生成代码分析报告',
-  architecture: '解释并生成流程图',
-  finder: '跳转代码视窗',
-  index: '构建索引'
-}
-const SUBTITLE_MAP = {
-  palette: '即点即用 — 旭日图实时换色',
-  weight: '调整不同维度的权重',
-  report: '配置参数后由 AI 生成报告',
-  architecture: '基于当前焦点目录生成架构图',
-  finder: '在浏览器层查看代码',
-  index: '为当前仓库构建全量索引'
-}
-
-const title = computed(() => TITLE_MAP[kind.value] || 'Sheet')
-const subtitle = computed(() => SUBTITLE_MAP[kind.value] || '')
+const title = computed(() => {
+  const k = kind.value
+  if (!k) return 'Sheet'
+  try { return t(`subviews.sl.actionSheet.title.${k}`) } catch { return 'Sheet' }
+})
+const subtitle = computed(() => {
+  const k = kind.value
+  if (!k) return ''
+  try { return t(`subviews.sl.actionSheet.subtitle.${k}`) } catch { return '' }
+})
 
 function close() {
   store.closeSheet()
@@ -75,16 +69,16 @@ function applyPaletteById(id) {
   const p = findPaletteById(id)
   store.applyPalette(p.colors)
   setStoredPaletteId(id)
-  store.showToast(`已应用色卡：${p.name}`, 'success', 1500)
+  store.showToast(t('subviews.sl.actionSheet.paletteApplied', { name: p.name }), 'success', 1500)
 }
 
 // —— weight ——
-const WEIGHT_PRESETS = [
-  { id: 'balanced', name: '均衡', desc: '结构 / 数据 / 业务 各占 33%' },
-  { id: 'structure-heavy', name: '偏架构', desc: '结构 60% · 业务 30% · 数据 10%' },
-  { id: 'business-heavy', name: '偏业务', desc: '业务 60% · 结构 25% · 数据 15%' },
-  { id: 'data-heavy', name: '偏数据', desc: '数据 55% · 业务 30% · 结构 15%' }
-]
+const WEIGHT_PRESETS = computed(() => [
+  { id: 'balanced',        name: t('subviews.sl.actionSheet.presetBalanced'),  desc: t('subviews.sl.actionSheet.presetBalancedDesc') },
+  { id: 'structure-heavy', name: t('subviews.sl.actionSheet.presetStructure'), desc: t('subviews.sl.actionSheet.presetStructureDesc') },
+  { id: 'business-heavy',  name: t('subviews.sl.actionSheet.presetBusiness'),  desc: t('subviews.sl.actionSheet.presetBusinessDesc') },
+  { id: 'data-heavy',      name: t('subviews.sl.actionSheet.presetData'),      desc: t('subviews.sl.actionSheet.presetDataDesc') }
+])
 const selectedWeightPreset = ref('balanced')
 
 function applyWeight(id) {
@@ -127,11 +121,11 @@ async function startAnalysis(apiType, scope) {
     return
   }
   if (!repoMeta.id) {
-    store.showToast?.('当前仓库缺少 ID，无法生成（请刷新仓库列表）', 'error', 3000)
+    store.showToast?.(t('subviews.sl.actionSheet.missingRepoId'), 'error', 3000)
     return
   }
   const targetPath = scope === 'current' ? store.currentFocusPath : store.repoPath
-  const scopeText = scope === 'current' ? '当前层级' : '整个仓库'
+  const scopeText = scope === 'current' ? t('subviews.sl.actionSheet.scopeCurrent') : t('subviews.sl.actionSheet.scopeWhole')
   const isFile = scope === 'current' && store.activeNode && !store.activeNode.isDirectory
   // v1 同款：检查 fm_http 索引状态（如有 IPC）
   try {

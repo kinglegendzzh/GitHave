@@ -68,7 +68,10 @@
 // spec-001 T17 清理：移除 Document/Folder/InfoFilled（element-plus 图标已迁至 MgViewTabs 内）
 // 移除 nextTick（重构后未使用）
 import { ref, onMounted, onBeforeUnmount, onActivated, watch, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import * as d3 from 'd3'
+
+const { t } = useI18n()
 import {
   getModuleGraphs,
   updateModuleGraphs,
@@ -201,7 +204,7 @@ const showDirectoryDetail = async (nodeData) => {
       selectedDirectory.value = {
         ...nodeData,
         id: nodeData.path || nodeData.name || `node-${Date.now()}`,
-        description: nodeData.description || '无描述',
+        description: nodeData.description || t('pages.moduleGraphs.noDesc'),
         functionCount: data.total_function_count,
         fileCount: data.total_file_count,
         functions: data.functions,
@@ -246,11 +249,11 @@ const showDirectoryDetail = async (nodeData) => {
       }
 
       selectedDirectory.value.description =
-        selectedModules.value.find((module) => module.path === nodePath)?.description || '待分析'
+        selectedModules.value.find((module) => module.path === nodePath)?.description || t('pages.moduleGraphs.pendingAnalyze')
       renderedDescription.value = selectedDirectory.value.description
       directoryDialogVisible.value = true
     } else {
-      showMessage(`获取模块详情失败: ${response.data.message || '未知错误'}`)
+      showMessage(t('pages.moduleGraphs.msgFetchModuleFail', { message: response.data.message || t('pages.moduleGraphs.msgUnknownError') }))
       // 如果API调用失败，仍然显示基本信息
       selectedDirectory.value = {
         ...nodeData,
@@ -270,7 +273,7 @@ const showDirectoryDetail = async (nodeData) => {
     }
   } catch (error) {
     console.error('显示目录详情时出错:', error)
-    showMessage(`显示目录详情时出错: ${error.message}`)
+    showMessage(t('pages.moduleGraphs.msgShowDirFail', { message: error.message }))
     // 出错时仍然显示基本信息
     selectedDirectory.value = {
       ...nodeData,
@@ -357,7 +360,7 @@ const fetchModuleDescription = async (nodePath) => {
       const data = response.data.data
 
       let description =
-        selectedModules.value.find((module) => module.path === nodePath)?.description || '待分析'
+        selectedModules.value.find((module) => module.path === nodePath)?.description || t('pages.moduleGraphs.pendingAnalyze')
 
       renderedDescription.value = description
       return {
@@ -399,7 +402,7 @@ const enrichNodesWithDescription = async (node) => {
 // 获取模块图谱数据
 const fetchModuleGraphs = async () => {
   if (!projectDir.value) {
-    showMessage('请先选择项目目录')
+    showMessage(t('pages.moduleGraphs.msgPickRepoFirst'))
     return
   }
 
@@ -433,12 +436,12 @@ const fetchModuleGraphs = async () => {
       // 根据当前激活的标签页渲染对应图表
       renderActiveGraph()
 
-      showMessage('模块图谱数据获取成功')
+      showMessage(t('pages.moduleGraphs.msgFetchOk'))
     } else {
-      showMessage(response.data?.message || '获取模块图谱失败')
+      showMessage(response.data?.message || t('pages.moduleGraphs.msgFetchFail'))
     }
   } catch (error) {
-    showMessage('操作较为频繁，请再点击重试～')
+    showMessage(t('pages.moduleGraphs.msgRateLimited'))
   } finally {
     loading.value = false
   }
@@ -446,7 +449,7 @@ const fetchModuleGraphs = async () => {
 
 const refreshModuleGraphs = async () => {
   if (!projectDir.value) {
-    showMessage('请先选择项目目录')
+    showMessage(t('pages.moduleGraphs.msgPickRepoFirst'))
     return
   }
   const response = await getModuleGraphs(projectDir.value)
@@ -469,7 +472,7 @@ const refreshModuleGraphs = async () => {
     // 根据当前激活的标签页渲染对应图表
     renderActiveGraph()
   } else if (response.data.code === 3) {
-    const res = await confirm(`项目${projectDir.value}模块图谱暂未初始化，是否进行初始化？`)
+    const res = await confirm(t('pages.moduleGraphs.confirmInit', { dir: projectDir.value }))
     if (!res) return
     loading.value = true
     const updateResponse = await updateModuleGraphs(projectDir.value, true)
@@ -486,7 +489,7 @@ const refreshModuleGraphs = async () => {
 // 生成AI模块分析
 const updateModule = async () => {
   if (!projectDir.value) {
-    showMessage('请先选择项目目录')
+    showMessage(t('pages.moduleGraphs.msgPickRepoFirst'))
     return
   }
   try {
@@ -500,12 +503,12 @@ const updateModule = async () => {
       taskTotal.value = taskInfo.total
       try {
         await showConfirmDialog(
-          `项目${projectDir.value}正在进行AI模块分析，当前进度: ${taskCompleted.value}/${taskTotal.value}。是否强制重新分析？`,
-          '任务进行中',
+          t('pages.moduleGraphs.confirmTaskRunning', { dir: projectDir.value, completed: taskCompleted.value, total: taskTotal.value }),
+          t('pages.moduleGraphs.taskRunningTitle'),
           {
-            confirmButtonText: '强制重新分析',
-            stopButtonText: '停止',
-            cancelButtonText: '取消',
+            confirmButtonText: t('pages.moduleGraphs.btnForceReanalyze'),
+            stopButtonText: t('pages.moduleGraphs.btnStop'),
+            cancelButtonText: t('pages.moduleGraphs.btnCancel'),
             type: 'info'
           }
         )
@@ -519,9 +522,7 @@ const updateModule = async () => {
       await new Promise((resolve) => setTimeout(resolve, 5000))
     } else {
       // 二次确认
-      const res = await confirm(
-        `确定准备为项目${projectDir.value}生成AI模块分析吗？可能需要一些时间`
-      )
+      const res = await confirm(t('pages.moduleGraphs.confirmStartAnalyze', { dir: projectDir.value }))
       if (!res) return
     }
     if (hasDb && !indexing) {
@@ -530,9 +531,7 @@ const updateModule = async () => {
       console.log('正在构建索引')
       // 二次确认并跳转到构建索引页面
       try {
-        const res = await confirm(
-          `项目${projectDir.value}正在构建索引，需要等待索引构建完成后才能生成AI模块分析，是否跳转到构建索引页面查看索引构建状态？`
-        )
+        const res = await confirm(t('pages.moduleGraphs.confirmJumpToScan', { dir: projectDir.value }))
         if (res) {
           router.push('/scan')
         }
@@ -545,13 +544,13 @@ const updateModule = async () => {
 
     const response = await updateModuleGraphs(projectDir.value)
     if (response.data && response.data.code === 0) {
-      showMessage(`项目${projectDir.value}AI模块分析任务已启动`)
+      showMessage(t('pages.moduleGraphs.msgAnalysisStarted', { dir: projectDir.value }))
       startAnalysisMonitoring()
     } else {
-      showMessage(response.data?.message || `项目${projectDir.value}AI模块分析失败`)
+      showMessage(response.data?.message || t('pages.moduleGraphs.msgAnalysisFail', { dir: projectDir.value }))
     }
   } catch (error) {
-    showMessage(`项目${projectDir.value}AI模块分析失败: ` + error.message)
+    showMessage(t('pages.moduleGraphs.msgAnalysisFailWithErr', { dir: projectDir.value, message: error.message }))
   } finally {
     updating.value = false
   }
@@ -559,26 +558,26 @@ const updateModule = async () => {
 
 const deleteModule = async () => {
   if (!projectDir.value) {
-    showMessage('请先选择项目目录')
+    showMessage(t('pages.moduleGraphs.msgPickRepoFirst'))
     return
   }
   try {
     // 二次确认
-    const res = await confirm(`确定要清除项目${projectDir.value}的所有AI模块分析记录吗？`)
+    const res = await confirm(t('pages.moduleGraphs.confirmClearAll', { dir: projectDir.value }))
     if (!res) return
     updating.value = true
     await resetModuleGraphs(projectDir.value)
     const response = await deleteModuleGraphs(projectDir.value)
     if (response.data && response.data.code === 0) {
-      showMessage(`项目${projectDir.value}AI模块分析记录删除成功`)
+      showMessage(t('pages.moduleGraphs.msgClearOk', { dir: projectDir.value }))
       // 冷却1秒
       await new Promise((resolve) => setTimeout(resolve, 1000))
       fetchModuleGraphs()
     } else {
-      showMessage(response.data?.message || `项目${projectDir.value}AI模块分析记录删除失败`)
+      showMessage(response.data?.message || t('pages.moduleGraphs.msgClearFail', { dir: projectDir.value }))
     }
   } catch (error) {
-    showMessage(`项目${projectDir.value}AI模块分析记录删除失败: ` + error.message)
+    showMessage(t('pages.moduleGraphs.msgClearFailWithErr', { dir: projectDir.value, message: error.message }))
   } finally {
     updating.value = false
   }
@@ -586,7 +585,7 @@ const deleteModule = async () => {
 
 const jumpToScan = () => {
   // 二次确认
-  const res = confirm(`确定要跳转到构建索引页面吗？`)
+  const res = confirm(t('pages.moduleGraphs.confirmJumpToScanBuild'))
   if (!res) return
   router.push('/scan')
 }
@@ -617,7 +616,7 @@ const processFlatData = () => {
         id: item.id,
         name: item.name || '',
         path: item.path || '',
-        type: item.type || '未知',
+        type: item.type || t('pages.moduleGraphs.unknownType'),
         size: item.size || 0,
         depth: item.depth || 0,
         parent: item.parent || null,
@@ -774,7 +773,7 @@ const showDirectoryDetails = async (row) => {
       console.log('selectedFunctions.value', selectedFunctions.value)
       console.log('selectedModules.value', selectedModules.value)
     } else {
-      showMessage(`获取模块详情失败: ${response.data.message || '未知错误'}`)
+      showMessage(t('pages.moduleGraphs.msgFetchModuleFail', { message: response.data.message || t('pages.moduleGraphs.msgUnknownError') }))
       // 如果API调用失败，仍然显示基本信息
       selectedDirectory.value = {
         ...row,
@@ -786,7 +785,7 @@ const showDirectoryDetails = async (row) => {
     }
   } catch (error) {
     console.error('显示目录详情时出错:', error)
-    showMessage(`显示目录详情时出错: ${error.message}`)
+    showMessage(t('pages.moduleGraphs.msgShowDirFail', { message: error.message }))
     // 出错时仍然显示基本信息
     selectedDirectory.value = {
       ...row,

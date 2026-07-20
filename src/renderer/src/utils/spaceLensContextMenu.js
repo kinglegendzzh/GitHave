@@ -12,6 +12,8 @@
  * - "复制路径" → navigator.clipboard
  */
 
+import { translate as t } from '../i18n/runtime.js'
+
 export function buildNodeContextMenuItems(node, { store, router }) {
   if (!node) return []
 
@@ -19,18 +21,21 @@ export function buildNodeContextMenuItems(node, { store, router }) {
 
   // 索引状态项（v1 同款动态 title）
   const status = store?.indexStatusCache?.get?.(path)
-  let indexTitle = '检查索引状态'
+  let indexTitle = t('subviews.sl.contextMenu.checkIndex')
   let indexIcon = 'mdi-database-search'
   let indexTone = ''
   if (status?.loading) {
-    indexTitle = '检查索引状态 (检查中…)'
+    indexTitle = t('subviews.sl.contextMenu.checkIndexLoading')
     indexIcon = 'mdi-loading mdi-spin'
   } else if (status?._fetched) {
     if (status.hasIndex) {
-      indexTitle = `已索引 · ${status.totalFunctions} 函数 / ${status.totalFiles} 文件`
+      indexTitle = t('subviews.sl.contextMenu.indexedTitle', {
+        fn: status.totalFunctions,
+        file: status.totalFiles
+      })
       indexIcon = 'mdi-database-check'
     } else {
-      indexTitle = '未索引 (点击检查)'
+      indexTitle = t('subviews.sl.contextMenu.notIndexedClick')
       indexIcon = 'mdi-database-remove-outline'
       indexTone = 'warning'
     }
@@ -49,18 +54,18 @@ export function buildNodeContextMenuItems(node, { store, router }) {
         const s = await store.loadIndexStatus(path)
         if (s?.hasIndex) {
           store.showToast?.(
-            `已索引 · ${s.totalFunctions} 函数 / ${s.totalFiles} 文件`,
+            t('subviews.sl.contextMenu.indexedToast', { fn: s.totalFunctions, file: s.totalFiles }),
             'success',
             2500
           )
         } else {
-          store.showToast?.('当前路径未索引', 'warning', 2500)
+          store.showToast?.(t('subviews.sl.contextMenu.notIndexedToast'), 'warning', 2500)
         }
       }
     },
     { divider: true },
     {
-      title: '从代码视窗打开',
+      title: t('subviews.sl.contextMenu.fromFinder'),
       icon: 'mdi-folder-multiple-outline',
       action: () => {
         if (!path) return
@@ -70,7 +75,7 @@ export function buildNodeContextMenuItems(node, { store, router }) {
       }
     },
     {
-      title: '在 IDE 中打开',
+      title: t('subviews.sl.contextMenu.openInIde'),
       icon: 'mdi-code-braces',
       action: () => {
         if (!path) return
@@ -79,7 +84,7 @@ export function buildNodeContextMenuItems(node, { store, router }) {
     },
     { divider: true },
     {
-      title: '生成代码分析报告',
+      title: t('subviews.sl.contextMenu.genReport'),
       icon: 'mdi-file-document-outline',
       action: () => {
         // v1 同款：直接对当前 path 触发，不弹 scope picker
@@ -87,14 +92,14 @@ export function buildNodeContextMenuItems(node, { store, router }) {
       }
     },
     {
-      title: '解释并生成流程图',
+      title: t('subviews.sl.contextMenu.genFlow'),
       icon: 'mdi-sitemap',
       action: () => {
         store.startAnalysisAtPath('flowChart', node)
       }
     },
     {
-      title: '构建索引',
+      title: t('subviews.sl.contextMenu.buildIndex'),
       icon: 'mdi-database-plus',
       action: () => {
         // 构建索引保留 scope picker，因为 v1 这里也是弹 drawer 让用户选
@@ -103,22 +108,22 @@ export function buildNodeContextMenuItems(node, { store, router }) {
     },
     { divider: true },
     {
-      title: '查看详情',
+      title: t('subviews.sl.contextMenu.viewDetail'),
       icon: 'mdi-information-outline',
       action: () => {
         store.openNodeSheet(node)
       }
     },
     {
-      title: '复制路径',
+      title: t('subviews.sl.contextMenu.copyPath'),
       icon: 'mdi-content-copy',
       action: () => {
         if (!path) return
         if (navigator?.clipboard?.writeText) {
           navigator.clipboard
             .writeText(path)
-            .then(() => store.showToast?.('已复制路径', 'success', 1500))
-            .catch(() => store.showToast?.('复制失败', 'error', 1500))
+            .then(() => store.showToast?.(t('subviews.sl.contextMenu.copiedToast'), 'success', 1500))
+            .catch(() => store.showToast?.(t('subviews.sl.contextMenu.copyFailToast'), 'error', 1500))
         }
       }
     }

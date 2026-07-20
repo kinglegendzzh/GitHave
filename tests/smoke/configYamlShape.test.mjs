@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const CONFIG_PATH = path.resolve(__dirname, '../../bin/config.yaml')
+const CONFIG_PATH = path.resolve(__dirname, '../../bin/config.example.yaml')
 
 /**
  * 极简的 YAML 顶层键提取器：只识别 "key: value" 或 "key:" 形式
@@ -23,7 +23,7 @@ async function readTopLevelKeys() {
   return keys
 }
 
-test('bin/config.yaml 顶层包含 fm_http 新版鉴权 4 个字段', async () => {
+test('bin/config.example.yaml 顶层包含 fm_http 新版鉴权 4 个字段', async () => {
   const keys = await readTopLevelKeys()
   // 对齐 flashmemory config/config.go:188-192
   // ApiToken / ApiUrl / ApiModel / ApiUrlSimple

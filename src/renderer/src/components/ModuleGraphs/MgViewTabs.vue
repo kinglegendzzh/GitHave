@@ -15,9 +15,13 @@
  *  - 节点阈值滑块仅 network tab 浮在右下角
  *  - el-tree / el-tag / el-icon / el-tooltip 标 TODO 留到下一轮 spec
  */
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Document, Folder } from '@element-plus/icons-vue'
 
 defineOptions({ name: 'MgViewTabs' })
+
+const { t } = useI18n()
 
 // props 在 template 中直接引用，script 无需保留 const props
 defineProps({
@@ -40,12 +44,12 @@ const emit = defineEmits([
   'open-quick-nav'
 ])
 
-const TABS = [
-  { key: 'network', label: '网络结构', icon: 'graph' },
-  { key: 'flat', label: '目录树', icon: 'tree' },
-  { key: 'hierarchical', label: '树状图', icon: 'branches' },
-  { key: 'sunburst', label: '旭日图', icon: 'sun' }
-]
+const TABS = computed(() => [
+  { key: 'network',      label: t('subviews.mg.viewTabs.tabNetwork'),      icon: 'graph' },
+  { key: 'flat',         label: t('subviews.mg.viewTabs.tabFlatTree'),     icon: 'tree' },
+  { key: 'hierarchical', label: t('subviews.mg.viewTabs.tabHierarchical'), icon: 'branches' },
+  { key: 'sunburst',     label: t('subviews.mg.viewTabs.tabSunburst'),     icon: 'sun' }
+])
 
 function onSliderInput(e) {
   emit('update:nodeThreshold', Number(e.target.value))
@@ -90,18 +94,18 @@ function onSliderChange(e) {
               :step="1"
               :value="nodeThreshold"
               class="mg-threshold__slider"
-              :aria-label="`节点阈值，当前 ${nodeThreshold} 上限 ${maxNodes}`"
+              :aria-label="$t('subviews.mg.viewTabs.thresholdAria', { current: nodeThreshold, max: maxNodes })"
               @input="onSliderInput"
               @change="onSliderChange"
             />
             <span class="mg-threshold__label">
-              可见节点 <strong>{{ nodeThreshold }}</strong> / {{ maxNodes }}
+              {{ $t('subviews.mg.viewTabs.visibleNodes') }} <strong>{{ nodeThreshold }}</strong> / {{ maxNodes }}
             </span>
           </div>
           <button
             type="button"
             class="mg-quick-nav-btn"
-            title="快速导航"
+            :title="$t('subviews.mg.viewTabs.quickNavTitle')"
             @click="emit('open-quick-nav')"
           >
             <svg
@@ -117,14 +121,14 @@ function onSliderChange(e) {
               <circle cx="11" cy="11" r="8" />
               <path d="M21 21l-4.35-4.35" />
             </svg>
-            快速导航
+            {{ $t('subviews.mg.viewTabs.quickNav') }}
           </button>
         </div>
       </section>
 
       <!-- flat (目录树) — 决策 1：保留 el-tree 簇至下一轮 spec -->
       <section v-show="active === 'flat'" class="mg-tab-pane mg-tab-pane--flat" role="tabpanel">
-        <div v-if="loading" class="mg-flat__loading">加载中…</div>
+        <div v-if="loading" class="mg-flat__loading">{{ $t('subviews.mg.viewTabs.loading') }}</div>
         <div v-else-if="flatData.length > 0" class="mg-flat__tree">
           <!-- TODO(spec-001 next): replace el-tree with virtual list (see plan.md 决策 1) -->
           <el-tree
@@ -145,17 +149,17 @@ function onSliderChange(e) {
                 >
                   <el-icon v-if="data.type === 'directory'"><Folder /></el-icon>
                   <el-icon v-else><Document /></el-icon>
-                  {{ data.name || '根目录' }}
+                  {{ data.name || $t('subviews.mg.viewTabs.rootFallback') }}
                   <span
                     class="mg-flat__chip"
                     :class="data.hasDesc ? 'mg-flat__chip--ok' : 'mg-flat__chip--muted'"
                   >
-                    {{ data.hasDesc ? '已分析' : '未分析' }}
+                    {{ data.hasDesc ? $t('subviews.mg.viewTabs.analyzed') : $t('subviews.mg.viewTabs.notAnalyzed') }}
                   </span>
                   <span
                     v-if="data.hasIndex && data.type === 'file'"
                     class="mg-flat__chip mg-flat__chip--accent"
-                    >已索引</span
+                    >{{ $t('subviews.mg.viewTabs.indexed') }}</span
                   >
                 </span>
 
@@ -163,10 +167,10 @@ function onSliderChange(e) {
 
                 <span class="mg-flat__meta">
                   <span v-if="data.size" class="mg-flat__chip mg-flat__chip--muted">
-                    {{ data.size }} 函数
+                    {{ $t('subviews.mg.viewTabs.functions', { count: data.size }) }}
                   </span>
                   <span v-if="data.childrenCount" class="mg-flat__chip mg-flat__chip--ok">
-                    {{ data.childrenCount }} 子项
+                    {{ $t('subviews.mg.viewTabs.children', { count: data.childrenCount }) }}
                   </span>
                   <button
                     type="button"
@@ -174,7 +178,7 @@ function onSliderChange(e) {
                     :disabled="!data.hasDesc"
                     @click.stop="emit('select-node', data)"
                   >
-                    详情
+                    {{ $t('subviews.mg.viewTabs.detail') }}
                   </button>
                 </span>
               </div>
@@ -182,7 +186,7 @@ function onSliderChange(e) {
           </el-tree>
         </div>
         <div v-else class="mg-flat__empty">
-          <p>选择代码仓库后，点击刷新</p>
+          <p>{{ $t('subviews.mg.viewTabs.pickRepoHint') }}</p>
         </div>
       </section>
 

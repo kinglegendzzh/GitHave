@@ -1,9 +1,13 @@
 <template>
-  <div id="app" class="app-container">
-    <component :is="layoutComponent" />
-    <!-- 全局剪切板仓库导入组件 -->
-    <ClipboardRepoImporter />
-  </div>
+  <a-config-provider :locale="antLocale">
+    <el-config-provider :locale="elLocale">
+      <div id="app" class="app-container">
+        <component :is="layoutComponent" />
+        <!-- 全局剪切板仓库导入组件 -->
+        <ClipboardRepoImporter />
+      </div>
+    </el-config-provider>
+  </a-config-provider>
 </template>
 
 <script>
@@ -11,9 +15,12 @@ import MainLayout from './components/MainLayout.vue'
 import BlankLayout from './views/BlankLayout.vue'
 import IDE from './views3/IDE.vue'
 import ClipboardRepoImporter from './components/ClipboardRepoImporter.vue'
+import { ConfigProvider as AConfigProvider } from 'ant-design-vue'
+import { ElConfigProvider } from 'element-plus'
 import { initializeApp } from './utils/app-initializer.js'
 import { restoreTokenAtStartup } from './utils/githaveTokenSync.js'
 import { useEngineConfig } from './composables/useEngineConfig.js'
+import { getAntLocale, getElementLocale } from './i18n/ui-locale'
 
 export default {
   name: 'App',
@@ -21,13 +28,33 @@ export default {
     MainLayout,
     BlankLayout,
     IDE,
-    ClipboardRepoImporter
+    ClipboardRepoImporter,
+    AConfigProvider,
+    ElConfigProvider
   },
   computed: {
+    currentLocale() {
+      return this.$store.state.language?.locale || 'zh-CN'
+    },
+    antLocale() {
+      return getAntLocale(this.currentLocale)
+    },
+    elLocale() {
+      return getElementLocale(this.currentLocale)
+    },
     layoutComponent() {
-      console.log('this.$route.meta.standalone', this.$route.path)
       // 如果路由 meta.standalone 为 true，则使用 BlankLayout
       return this.$route.meta.standalone ? BlankLayout : MainLayout
+    }
+  },
+  watch: {
+    currentLocale: {
+      immediate: false,
+      handler(next) {
+        if (this.$vuetify?.locale) {
+          this.$vuetify.locale.current = next
+        }
+      }
     }
   },
   mounted() {

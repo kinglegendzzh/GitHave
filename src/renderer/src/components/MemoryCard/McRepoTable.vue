@@ -30,20 +30,20 @@ function onStatusClick(repo) {
 
 <template>
   <div class="mc-table">
-    <div v-if="store.loading.value" class="mc-table__loading">加载仓库中…</div>
+    <div v-if="store.loading.value" class="mc-table__loading">{{ $t('subviews.mc.table.loading') }}</div>
 
     <div v-else-if="!store.filteredRepos.value.length" class="mc-table__empty">
-      暂无仓库（可在「仓库」页添加，或调整搜索条件）
+      {{ $t('subviews.mc.table.empty') }}
     </div>
 
     <template v-else>
       <table class="mc-table__grid">
         <thead>
           <tr>
-            <th class="mc-table__th">仓库</th>
-            <th class="mc-table__th">索引状态</th>
-            <th class="mc-table__th">进度</th>
-            <th class="mc-table__th mc-table__th--actions">操作</th>
+            <th class="mc-table__th">{{ $t('subviews.mc.table.colRepo') }}</th>
+            <th class="mc-table__th">{{ $t('subviews.mc.table.colStatus') }}</th>
+            <th class="mc-table__th">{{ $t('subviews.mc.table.colProgress') }}</th>
+            <th class="mc-table__th mc-table__th--actions">{{ $t('subviews.mc.table.colActions') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -61,7 +61,7 @@ function onStatusClick(repo) {
                 class="mc-badge"
                 :data-tone="repoStatus(repo).tone"
                 :class="{ 'is-clickable': repoStatus(repo).clickable }"
-                :title="repoStatus(repo).clickable ? '点我查看模块分析进度' : ''"
+                :title="repoStatus(repo).clickable ? $t('subviews.mc.table.clickViewProgress') : ''"
                 @click="onStatusClick(repo)"
               >
                 {{ repoStatus(repo).label }}
@@ -85,11 +85,11 @@ function onStatusClick(repo) {
               <div v-else-if="repo.hasFullIndex && !repo.indexing" class="mc-progress__counts">
                 <span class="mc-count" data-tone="success">
                   <i class="mdi mdi-function" aria-hidden="true"></i>
-                  {{ repo.scannedCount }} 个函数
+                  {{ $t('subviews.mc.table.functionsCount', { count: repo.scannedCount }) }}
                 </span>
                 <span v-if="repo.totalFileCount > 0" class="mc-count" data-tone="brand">
                   <i class="mdi mdi-file-code-outline" aria-hidden="true"></i>
-                  {{ repo.totalFileCount }} 个文件
+                  {{ $t('subviews.mc.table.filesCount', { count: repo.totalFileCount }) }}
                 </span>
               </div>
 
@@ -98,7 +98,7 @@ function onStatusClick(repo) {
                 <div class="mc-progress__bar">
                   <span class="mc-progress__fill" :style="{ width: (repo.indexProgress || 0) + '%' }" />
                 </div>
-                <span class="mc-progress__text" title="预估函数量仅供参考，以实际完成量为准">
+                <span class="mc-progress__text" :title="$t('subviews.mc.table.estimateTip')">
                   {{ repo.scannedCount || 0 }}/{{ repo.functionsTotal || 0 }}
                 </span>
               </div>
@@ -121,13 +121,13 @@ function onStatusClick(repo) {
                     class="mc-spin"
                     aria-hidden="true"
                   />
-                  {{ repo.hasMemoryFlash ? '更新' : '开始构建' }}
+                  {{ repo.hasMemoryFlash ? $t('subviews.mc.table.update') : $t('subviews.mc.table.startBuild') }}
                 </button>
 
                 <button
                   type="button"
                   class="mc-icon-btn"
-                  title="预估需要构建的函数量（扫描）"
+                  :title="$t('subviews.mc.table.scanEstimateTitle')"
                   :disabled="repo.loading || repo.estimating"
                   @click="store.clickProgress(repo)"
                 >
@@ -138,7 +138,7 @@ function onStatusClick(repo) {
                 <button
                   type="button"
                   class="mc-icon-btn"
-                  :title="repo.indexing ? '停止构建' : '重置索引'"
+                  :title="repo.indexing ? $t('subviews.mc.table.stopBuild') : $t('subviews.mc.table.resetIndex')"
                   @click="store.resetIndex(repo)"
                 >
                   <i
@@ -151,7 +151,7 @@ function onStatusClick(repo) {
                 <button
                   type="button"
                   class="mc-icon-btn"
-                  title="自定义排除索引规则"
+                  :title="$t('subviews.mc.table.excludeRulesTitle')"
                   :disabled="repo.indexing"
                   @click="store.openExclude(repo)"
                 >
@@ -161,7 +161,7 @@ function onStatusClick(repo) {
                 <button
                   type="button"
                   class="mc-icon-btn"
-                  title="导出索引"
+                  :title="$t('subviews.mc.table.exportTitle')"
                   :disabled="!repo.hasMemoryFlash || repo.indexing"
                   @click="store.exportIndex(repo)"
                 >
@@ -171,7 +171,7 @@ function onStatusClick(repo) {
                 <button
                   type="button"
                   class="mc-icon-btn mc-icon-btn--danger"
-                  title="清除索引"
+                  :title="$t('subviews.mc.table.clearTitle')"
                   :disabled="repo.indexing"
                   @click="store.deleteIndex(repo)"
                 >
@@ -186,7 +186,7 @@ function onStatusClick(repo) {
       <!-- 翻页（复刻 v1 v-data-table footer）-->
       <div class="mc-pager">
         <div class="mc-pager__per">
-          <span>每页</span>
+          <span>{{ $t('subviews.mc.table.perPage') }}</span>
           <select
             class="mc-pager__select"
             :value="store.itemsPerPage.value"
@@ -194,18 +194,17 @@ function onStatusClick(repo) {
           >
             <option v-for="n in PER_PAGE_OPTIONS" :key="n" :value="n">{{ n }}</option>
           </select>
-          <span>行</span>
+          <span>{{ $t('subviews.mc.table.rowsSuffix') }}</span>
         </div>
         <span class="mc-pager__info">
-          第 {{ store.currentPage.value }} / {{ store.totalPages.value }} 页 ·
-          共 {{ store.filteredRepos.value.length }} 个
+          {{ $t('subviews.mc.table.pageInfo', { current: store.currentPage.value, total: store.totalPages.value, totalRows: store.filteredRepos.value.length }) }}
         </span>
         <div class="mc-pager__nav">
           <button
             type="button"
             class="mc-icon-btn"
             :disabled="store.currentPage.value <= 1"
-            title="上一页"
+            :title="$t('subviews.mc.table.prevPage')"
             @click="store.setPage(store.currentPage.value - 1)"
           >
             <i class="mdi mdi-chevron-left" aria-hidden="true"></i>
@@ -214,7 +213,7 @@ function onStatusClick(repo) {
             type="button"
             class="mc-icon-btn"
             :disabled="store.currentPage.value >= store.totalPages.value"
-            title="下一页"
+            :title="$t('subviews.mc.table.nextPage')"
             @click="store.setPage(store.currentPage.value + 1)"
           >
             <i class="mdi mdi-chevron-right" aria-hidden="true"></i>

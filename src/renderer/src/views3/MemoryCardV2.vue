@@ -58,8 +58,8 @@ onBeforeUnmount(() => {
       <!-- C5-6 sheet / C7 toast 续接 -->
       <McEmptyState
         v-if="!store.loading.value && !store.repos.value.length"
-        title="还没有仓库"
-        hint="先在「仓库」页添加代码仓库，再回到这里构建上下文索引。"
+        :title="$t('pages.memoryCard.noRepoTitle')"
+        :hint="$t('pages.memoryCard.noRepoHint')"
         icon="mdi-database-cog-outline"
       />
       <McRepoTable v-else />

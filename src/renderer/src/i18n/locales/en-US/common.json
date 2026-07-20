@@ -1,0 +1,35 @@
+{
+  "actions": {
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "ok": "OK",
+    "save": "Save",
+    "close": "Close",
+    "back": "Back",
+    "next": "Next",
+    "previous": "Previous",
+    "finish": "Finish",
+    "skip": "Skip",
+    "retry": "Retry",
+    "refresh": "Refresh",
+    "search": "Search",
+    "loading": "Loading…",
+    "open": "Open",
+    "delete": "Delete",
+    "edit": "Edit",
+    "copy": "Copy",
+    "more": "More"
+  },
+  "status": {
+    "success": "Success",
+    "fail": "Failed",
+    "pending": "Pending",
+    "running": "Running"
+  },
+  "language": {
+    "label": "Display language",
+    "zhCN": "简体中文",
+    "enUS": "English",
+    "system": "Follow system"
+  }
+}

@@ -40,7 +40,7 @@
                   >
                 </v-btn>
               </template>
-              <span>{{ showLeftPanel ? '隐藏目录树' : '显示目录树' }}</span>
+              <span>{{ showLeftPanel ? $t('fileBrowser.tooltips.hideTree') : $t('fileBrowser.tooltips.showTree') }}</span>
             </v-tooltip>
 
             <v-tooltip bottom>
@@ -57,7 +57,7 @@
                   >
                 </v-btn>
               </template>
-              <span>{{ showRightPanel ? '隐藏索引列表' : '显示索引列表' }}</span>
+              <span>{{ showRightPanel ? $t('fileBrowser.tooltips.hideIndex') : $t('fileBrowser.tooltips.showIndex') }}</span>
             </v-tooltip>
 
             <!-- v2.8: 移除手动主题切换按钮，编辑器主题由 OS prefers-color-scheme 自动驱动 -->
@@ -69,7 +69,7 @@
                   <v-icon size="small">mdi-git</v-icon>
                 </v-btn>
               </template>
-              <span>更新代码</span>
+              <span>{{ $t('fileBrowser.tooltips.updateCode') }}</span>
             </v-tooltip>
 
             <v-tooltip bottom>
@@ -84,7 +84,7 @@
                   <v-icon size="small">mdi-folder-eye</v-icon>
                 </v-btn>
               </template>
-              <span>从文件夹打开</span>
+              <span>{{ $t('fileBrowser.tooltips.openFromFolder') }}</span>
             </v-tooltip>
 
             <v-tooltip bottom>
@@ -99,7 +99,7 @@
                   <v-icon size="small">mdi-file-search-outline</v-icon>
                 </v-btn>
               </template>
-              <span>从应用程序打开</span>
+              <span>{{ $t('fileBrowser.tooltips.openFromApp') }}</span>
             </v-tooltip>
 
             <!-- 在右上角加一个重新打开一个新项目的按钮（要比其他按钮图标醒目一些） -->
@@ -114,10 +114,10 @@
                   @click="showWorkspaceDialog = true"
                 >
                   <v-icon start size="small">mdi-folder-sync</v-icon>
-                  打开新项目
+                  {{ $t('fileBrowser.tooltips.openNewProjectBtn') }}
                 </v-btn>
               </template>
-              <span>切换或打开新的代码仓库</span>
+              <span>{{ $t('fileBrowser.tooltips.openNewProjectTip') }}</span>
             </v-tooltip>
           </div>
         </v-toolbar>
@@ -135,12 +135,12 @@
             <div class="welcome-actions">
               <v-btn color="primary" block size="large" class="mb-3 empty-btn-primary" @click="showWorkspaceDialog = true">
                 <v-icon start>mdi-folder-outline</v-icon>
-                打开工作区
+                {{ $t('fileBrowser.welcome.openWorkspace') }}
               </v-btn>
             </div>
 
             <div class="welcome-workspaces mt-5" v-if="pathSuggestions.length > 0">
-              <h3 class="workspaces-title mb-3">最近工作区</h3>
+              <h3 class="workspaces-title mb-3">{{ $t('fileBrowser.welcome.recentWorkspaces') }}</h3>
               <div class="workspace-list">
                 <div
                   v-for="proj in pathSuggestions.slice(0, 5)"
@@ -153,7 +153,7 @@
                 </div>
               </div>
               <div v-if="pathSuggestions.length > 5" class="text-center mt-3">
-                <a href="#" class="show-more-link" @click.prevent="showWorkspaceDialog = true">更多...</a>
+                <a href="#" class="show-more-link" @click.prevent="showWorkspaceDialog = true">{{ $t('fileBrowser.welcome.more') }}</a>
               </div>
             </div>
           </div>
@@ -171,7 +171,7 @@
             <div class="file-tree-search-container pa-2">
               <el-input
                 v-model="searchQuery"
-                placeholder="搜索文件..."
+                :placeholder="$t('fileBrowser.tree.searchPlaceholder')"
                 clearable
                 :prefix-icon="Search"
                 class="mb-2"
@@ -186,7 +186,7 @@
                   ></div>
                 </div>
                 <span class="search-progress-text">
-                  搜索中... {{ Math.round(searchConfig.searchProgress) }}%
+                  {{ $t('fileBrowser.tree.searchProgress', { percent: Math.round(searchConfig.searchProgress) }) }}
                 </span>
               </div>
 
@@ -217,7 +217,7 @@
               :expand-on-click-node="false"
               :default-expanded-keys="openNodes"
               node-key="path"
-              :empty-text="searchQuery ? '未找到匹配项' : '暂无文件'"
+              :empty-text="searchQuery ? $t('fileBrowser.tree.noMatch') : $t('fileBrowser.tree.empty')"
               @node-click="handleNodeClick"
               @node-expand="handleNodeExpand"
               @node-collapse="handleNodeCollapse"

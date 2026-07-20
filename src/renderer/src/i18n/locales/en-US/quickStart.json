@@ -1,0 +1,62 @@
+{
+  "hero": {
+    "back": "Environment Setup",
+    "title": "Drop in any Git repo",
+    "emphasis": "See it whole at a glance",
+    "bullets": {
+      "structure": "Visual structure",
+      "search": "Natural-language code search",
+      "report": "AI-written architecture reports"
+    },
+    "primary": "Get started",
+    "scrollHint": "Learn more"
+  },
+  "stepsTitle": "Four steps to start",
+  "featuresTitle": "Core features",
+  "optional": "Optional",
+  "defaultCta": "Get started",
+  "experience": "Try it now",
+  "steps": {
+    "model": {
+      "title": "Choose an AI model",
+      "button": "Configure model",
+      "sub": {
+        "local": { "title": "Local models", "description": "Use local models such as Ollama — your data stays private" },
+        "cloud": { "title": "Cloud models", "description": "Mix and match top-tier models from OpenAI, Qwen and other providers" },
+        "githave": { "title": "GitHave AI", "description": "Official GitHave model — 10,000 free tokens on sign-up, try every AI feature" }
+      }
+    },
+    "repo": {
+      "title": "Import a repository",
+      "button": "Import repository",
+      "sub": {
+        "local": { "title": "Import from local", "description": "Pick an existing Git repo from a local folder" },
+        "link": { "title": "Import by link", "description": "Paste a GitHub, GitLab, etc. repository URL" },
+        "clipboard": { "title": "Import from clipboard", "description": "Copy a GitHub/GitLab link and we'll detect and import it" }
+      }
+    },
+    "index": {
+      "title": "Build the code index",
+      "button": "Build index",
+      "sub": {
+        "ai": { "title": "AI index", "description": "Deeply understand code structure and semantics with AI" },
+        "function": { "title": "Function-level scan", "description": "Precise function-level code analysis and indexing" },
+        "community": { "title": "Community index", "description": "Import high-quality indexes shared by the community" }
+      }
+    },
+    "explore": {
+      "title": "Start exploring"
+    }
+  },
+  "features": {
+    "space": { "title": "Space lens", "description": "Visualize repository structure with multi-level pie charts and smart indexing for deep code insights" },
+    "search": { "title": "Deep search", "description": "AI-enhanced code search with natural-language queries and multi-mode retrieval" },
+    "graph": { "title": "Module graphs", "description": "Network graphs, directory trees, sunburst charts — multiple views of module relationships" },
+    "report": { "title": "File hub", "description": "Central place for every AI-generated analysis report, chart and research artifact" },
+    "commit": { "title": "Commit review", "description": "All-round Git commit analysis with smart code review and dev statistics" },
+    "finder": { "title": "Code finder", "description": "Powerful code browser that supports many file formats inline" },
+    "model": { "title": "Model management", "description": "One-stop deployment of local models and configuration of cloud APIs" },
+    "index": { "title": "Smart index", "description": "AI-driven code index that provides function-level smart retrieval" },
+    "agent": { "title": "Agent hub", "description": "Automated tasks, workflow management and WeCom push notifications" }
+  }
+}

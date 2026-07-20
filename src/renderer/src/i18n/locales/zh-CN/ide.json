@@ -1,0 +1,41 @@
+{
+  "toolbar": {
+    "toggleSidebar": "切换侧边栏 (Ctrl+B)",
+    "showSidebar": "显示侧边栏 (Ctrl+B)",
+    "title": "GitHave IDE (Beta 测试)",
+    "terminal": "终端",
+    "git": "版本管理",
+    "commandPalette": "显示命令面板 (F1)",
+    "selectProjectPath": "选择项目路径: ",
+    "selectProjectPlaceholder": "选择项目路径",
+    "format": "格式化",
+    "save": "保存",
+    "toLight": "切换到亮色主题",
+    "toDark": "切换到暗色主题"
+  },
+  "fileTree": {
+    "newFile": "新建文件 (Ctrl+N)",
+    "newFolder": "新建文件夹",
+    "refresh": "刷新 (F5)",
+    "searchPlaceholder": "搜索…",
+    "noFiles": "暂无文件",
+    "noMatches": "未找到匹配项"
+  },
+  "tab": {
+    "closeTitle": "关闭 {name} (Ctrl+W)"
+  },
+  "editor": {
+    "emptyHint": "选择一个文件开始预览"
+  },
+  "git": {
+    "title": "Git 操作",
+    "tabStatus": "状态",
+    "tabCommit": "提交",
+    "tabBranch": "分支",
+    "clickToRefresh": "点击刷新查看 Git 状态",
+    "refreshStatus": "刷新状态",
+    "commitMsgLabel": "提交信息",
+    "commitMsgPlaceholder": "输入提交信息…",
+    "addAll": "添加所有文件"
+  }
+}

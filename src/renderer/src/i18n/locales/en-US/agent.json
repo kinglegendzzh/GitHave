@@ -1,0 +1,120 @@
+{
+  "notice": "Announcement",
+  "sections": {
+    "builtin": "Built-in agents",
+    "community": "Community agents",
+    "comingSoon": "Coming soon"
+  },
+  "tags": {
+    "builtin": "[Built-in]"
+  },
+  "cards": {
+    "wecom": {
+      "title": "WeCom push",
+      "subtitle": "Push commit records to WeCom groups",
+      "labelWebhook": "Webhook URL:",
+      "labelRepoCount": "Repos:",
+      "labelHeartbeat": "Heartbeat:",
+      "valueConfigured": "Configured",
+      "valueNotConfigured": "Not configured",
+      "valueNotSet": "Not set"
+    },
+    "commitAnalysis": {
+      "title": "Commit analysis",
+      "subtitle": "Generate commit reports",
+      "labelReportPath": "Report path:",
+      "labelCsvTpl": "CSV template:",
+      "labelDocTpl": "Doc template:"
+    },
+    "repoDaily": {
+      "title": "Repository digest",
+      "subtitle": "Generate weekly repository digests",
+      "labelRepoCount": "Repos:",
+      "labelFreq": "Frequency:",
+      "labelPrompt": "Prompt:"
+    }
+  },
+  "dialog": {
+    "workflow": "Workflow",
+    "agentConfig": "Agent settings",
+    "basicSettings": "⚙️ Basic settings",
+    "webhookUrl": "WeCom bot WebhookUrl",
+    "webhookKey": "WeCom bot Key (the key=? part of the WebhookUrl)",
+    "msgHeader": "Message header (Header Template)",
+    "msgFooter": "Message footer (Footer Template)",
+    "ctxWindow": "Smart context window",
+    "gitHuntCron": "GitHunt heartbeat cron",
+    "gitSummaryCron": "GitSummary digest cron",
+    "fileMsgSettings": "📁 File-message settings",
+    "heatmapTitle": "🔥 Contribution heatmap",
+    "reportTitle": "📄 Analysis report",
+    "csvTitle": "📊 Change details",
+    "sendToWecom": "Send to WeCom",
+    "saveToHub": "Back up to \"File hub\"",
+    "repoMgmt": "⏰ Watched repositories",
+    "detailsBtn": "Details",
+    "importFromRepo": "💳 Quick import from repository",
+    "addRepo": "Add repository",
+    "toneSection": "🤖 AI review tone",
+    "toneEditor": "Tone editor",
+    "labelMin": "Min",
+    "labelToneDesc": "Tone description",
+    "addTone": "Add tone",
+    "deleteTone": "Delete tone",
+    "toneSummary": "👾 AI summary tone",
+    "commitPrompt": "Commit analysis report prompt",
+    "filePathBackup": "Backup file path",
+    "csvFilename": "Commit-changes CSV filename",
+    "docFilename": "Commit-analysis report filename",
+    "weeklyPrompt": "Weekly digest prompt",
+    "weeklySubscribe": "💳 Quick subscribe weekly digest from repository",
+    "manualSubscribe": "Manual subscribe",
+    "saveConfig": "Save settings",
+    "close": "Close"
+  },
+  "repoDialog": {
+    "title": "Repository details",
+    "name": "Name",
+    "repoUrl": "Repository URL",
+    "username": "Username",
+    "password": "Password",
+    "branch": "Branch",
+    "localPath": "Local path",
+    "desc": "Description",
+    "cancel": "Cancel",
+    "save": "Save"
+  },
+  "importDialog": {
+    "title": "Select repositories to import",
+    "noDesc": "No description",
+    "cancel": "Cancel",
+    "confirm": "Confirm import"
+  },
+  "agentTitles": {
+    "wecom": "WeCom commit-push agent",
+    "commitAnalysis": "Commit analysis agent",
+    "repoDaily": "Repository digest agent"
+  },
+  "notices": {
+    "weekly": "📰 The repository digest agent is here — handpicked weekly updates pushed automatically. Subscribe your repo now!",
+    "analysis": "📊 One-click analysis reports — spot commit trends fast!",
+    "wecom": "🚀 WeCom commit-push agent is here — boost team collaboration and stay on top of the latest code activity!"
+  },
+  "tones": {
+    "absurd": "Absurd",
+    "humor": "Humorous",
+    "mystery": "Mysterious",
+    "darkHumor": "Dark humor",
+    "exaggerated": "Exaggerated",
+    "serious": "Serious",
+    "newMode": "New mode"
+  },
+  "alerts": {
+    "saved": "Settings saved!",
+    "confirmDeleteRepo": "Delete this repository?",
+    "confirmDeleteWeekly": "Delete this weekly digest repository?",
+    "needNameAndUrl": "Please fill in name and repository URL first",
+    "emptyFolder": "The selected folder is empty — using it as-is.",
+    "createdFolder": "Created folder {path} automatically"
+  }
+}

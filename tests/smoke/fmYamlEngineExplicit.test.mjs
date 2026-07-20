@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const FM_YAML = path.resolve(__dirname, '../../bin/fm.yaml')
+const FM_YAML = path.resolve(__dirname, '../../bin/fm.example.yaml')
 
 /**
  * 极简 yaml 子树读取：定位 `zvec_config:` 行，收集后续缩进相同或更深的行
@@ -35,7 +35,7 @@ async function readZvecConfigBlock() {
   return { inline: '', body: body.join('\n') }
 }
 
-test('bin/fm.yaml::zvec_config 不再是空对象', async () => {
+test('bin/fm.example.yaml::zvec_config 不再是空对象', async () => {
   const block = await readZvecConfigBlock()
   assert.ok(block, 'zvec_config not found in fm.yaml')
   const isEmptyInline = block.inline === '{}' || block.inline === '~' || block.inline === 'null'
@@ -46,7 +46,7 @@ test('bin/fm.yaml::zvec_config 不再是空对象', async () => {
   )
 })
 
-test('bin/fm.yaml::zvec_config 6 字段齐全 + engine=faiss', async () => {
+test('bin/fm.example.yaml::zvec_config 6 字段齐全 + engine=faiss', async () => {
   const block = await readZvecConfigBlock()
   assert.ok(block, 'zvec_config not found')
   const body = block.body

@@ -87,7 +87,7 @@
         <v-card>
           <v-card-title class="d-flex align-center">
             <v-icon left>mdi-pencil</v-icon>
-            <span>重命名文件</span>
+            <span>{{ $t('pages.gitResearch.renameTitle') }}</span>
             <v-spacer></v-spacer>
             <a-button type="text" @click="renameDialog = false">
               <template #icon><CloseIcon /></template>
@@ -96,24 +96,24 @@
           <v-divider></v-divider>
           <v-card-text>
             <div class="mb-4">
-              <div class="text-body-2 text-grey-darken-1 mb-2">当前文件名：</div>
+              <div class="text-body-2 text-grey-darken-1 mb-2">{{ $t('pages.gitResearch.currentName') }}</div>
               <div class="text-body-1">{{ renameFile?.name }}</div>
             </div>
             <v-text-field
               v-model="newFileName"
-              label="新文件名"
+              :label="$t('pages.gitResearch.newName')"
               variant="outlined"
               density="comfortable"
               hide-details="auto"
-              :rules="[(v) => !!v || '文件名不能为空']"
+              :rules="[(v) => !!v || $t('pages.gitResearch.nameRequired')]"
               @keyup.enter="handleRename"
             ></v-text-field>
           </v-card-text>
           <v-card-actions>
             <v-spacer></v-spacer>
-            <a-button @click="renameDialog = false"> 取消 </a-button>
+            <a-button @click="renameDialog = false">{{ $t('pages.gitResearch.renameCancel') }}</a-button>
             <a-button type="primary" ghost :disabled="!newFileName" @click="handleRename">
-              确认重命名
+              {{ $t('pages.gitResearch.renameConfirm') }}
             </a-button>
           </v-card-actions>
         </v-card>

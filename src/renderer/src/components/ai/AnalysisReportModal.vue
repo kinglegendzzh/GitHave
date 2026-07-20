@@ -10,7 +10,7 @@
           <h3 class="amx__title">{{ headerTitle }}</h3>
           <span v-if="scopeText" class="amx__scope">{{ scopeText }}</span>
         </div>
-        <button class="amx__close" type="button" aria-label="关闭" @click="close">
+        <button class="amx__close" type="button" :aria-label="$t('subviews.analysis.close')" @click="close">
           <i class="mdi mdi-close" aria-hidden="true"></i>
         </button>
       </header>
@@ -20,33 +20,33 @@
         <template v-if="isProcessing">
           <span class="amx__status-spinner" aria-hidden="true"></span>
           <span class="amx__status-text">
-            <strong>生成中</strong>
-            <span class="amx__status-hint">第一次分析该路径会先建索引，请稍候…</span>
+            <strong>{{ $t('subviews.analysis.generating') }}</strong>
+            <span class="amx__status-hint">{{ $t('subviews.analysis.indexingHint') }}</span>
           </span>
         </template>
         <template v-else-if="success">
           <i class="mdi mdi-check-circle amx__status-icon amx__status-icon--ok" aria-hidden="true"></i>
-          <span class="amx__status-text"><strong>已完成</strong></span>
+          <span class="amx__status-text"><strong>{{ $t('subviews.analysis.done') }}</strong></span>
           <div class="amx__actions">
             <template v-if="props.api === 'deepResearch' || props.api === 'commitsResearch' || props.api === 'weeklyReport'">
-              <span class="amx__hint">已存档至文件枢纽</span>
+              <span class="amx__hint">{{ $t('subviews.analysis.archivedHint') }}</span>
               <router-link :to="{ name: 'report' }" class="amx__btn amx__btn--primary" @click="close">
                 <i class="mdi mdi-folder-open-outline" aria-hidden="true"></i>
-                <span>文件枢纽</span>
+                <span>{{ $t('subviews.analysis.fileHub') }}</span>
               </router-link>
               <button class="amx__btn amx__btn--danger" type="button" @click="deleteReport">
                 <i class="mdi mdi-trash-can-outline" aria-hidden="true"></i>
-                <span>删除报告</span>
+                <span>{{ $t('subviews.analysis.deleteReport') }}</span>
               </button>
             </template>
             <template v-else>
               <button class="amx__btn amx__btn--ghost" type="button" @click="restartStreaming">
                 <i class="mdi mdi-refresh" aria-hidden="true"></i>
-                <span>重新生成</span>
+                <span>{{ $t('subviews.analysis.regenerate') }}</span>
               </button>
               <button class="amx__btn amx__btn--ghost" type="button" @click="exportDiagram">
                 <i class="mdi mdi-download" aria-hidden="true"></i>
-                <span>导出 PNG</span>
+                <span>{{ $t('subviews.analysis.exportPng') }}</span>
               </button>
             </template>
           </div>
@@ -57,14 +57,14 @@
           <div class="amx__actions">
             <button class="amx__btn amx__btn--primary" type="button" @click="restartStreaming">
               <i class="mdi mdi-refresh" aria-hidden="true"></i>
-              <span>重试</span>
+              <span>{{ $t('subviews.analysis.retry') }}</span>
             </button>
-            <button class="amx__btn amx__btn--ghost" type="button" @click="close">关闭</button>
+            <button class="amx__btn amx__btn--ghost" type="button" @click="close">{{ $t('subviews.analysis.close') }}</button>
           </div>
         </template>
         <template v-else>
           <i class="mdi mdi-clock-outline amx__status-icon" aria-hidden="true"></i>
-          <span class="amx__status-text amx__status-text--muted">等待生成…</span>
+          <span class="amx__status-text amx__status-text--muted">{{ $t('subviews.analysis.waiting') }}</span>
         </template>
       </div>
 
@@ -77,13 +77,13 @@
         <div v-else class="amx__flow">
           <div class="amx__flow-toolbar">
             <button class="amx__btn amx__btn--ghost" type="button" @click="zoomIn">
-              <i class="mdi mdi-magnify-plus-outline" aria-hidden="true"></i><span>放大</span>
+              <i class="mdi mdi-magnify-plus-outline" aria-hidden="true"></i><span>{{ $t('subviews.analysis.zoomIn') }}</span>
             </button>
             <button class="amx__btn amx__btn--ghost" type="button" @click="zoomOut">
-              <i class="mdi mdi-magnify-minus-outline" aria-hidden="true"></i><span>缩小</span>
+              <i class="mdi mdi-magnify-minus-outline" aria-hidden="true"></i><span>{{ $t('subviews.analysis.zoomOut') }}</span>
             </button>
             <button class="amx__btn amx__btn--ghost" type="button" @click="resetZoom">
-              <i class="mdi mdi-restore" aria-hidden="true"></i><span>重置</span>
+              <i class="mdi mdi-restore" aria-hidden="true"></i><span>{{ $t('subviews.analysis.reset') }}</span>
             </button>
             <button
               class="amx__btn amx__btn--ghost"
@@ -91,7 +91,7 @@
               @click="showExplainPanel = !showExplainPanel"
             >
               <i :class="['mdi', showExplainPanel ? 'mdi-chevron-up' : 'mdi-format-list-bulleted']" aria-hidden="true"></i>
-              <span>{{ showExplainPanel ? '收起说明' : `流程图说明 (${explanationLines.length})` }}</span>
+              <span>{{ showExplainPanel ? $t('subviews.analysis.collapseExplain') : $t('subviews.analysis.flowChartLegend', { count: explanationLines.length }) }}</span>
             </button>
             <button
               v-if="pendingLarge"
@@ -100,7 +100,7 @@
               @click="confirmRenderLarge"
             >
               <i class="mdi mdi-graph-outline" aria-hidden="true"></i>
-              <span>渲染大型图表</span>
+              <span>{{ $t('subviews.analysis.renderingLarge') }}</span>
             </button>
             <span v-if="isRenderingChart" class="amx__flow-spinner" aria-hidden="true"></span>
           </div>
@@ -108,12 +108,12 @@
           <div v-if="showExplainPanel" class="amx__flow-explain">
             <header class="amx__flow-explain-head">
               <i class="mdi mdi-text-box-outline" aria-hidden="true"></i>
-              <span>流程图说明 · {{ explanationLines.length }} 条</span>
+              <span>{{ $t('subviews.analysis.flowChartLegendCount', { count: explanationLines.length }) }}</span>
             </header>
             <ul v-if="explanationLines.length" class="amx__flow-explain-list">
               <li v-for="(line, i) in explanationLines" :key="i">{{ line }}</li>
             </ul>
-            <div v-else class="amx__flow-explain-empty">暂无说明</div>
+            <div v-else class="amx__flow-explain-empty">{{ $t('subviews.analysis.noLegend') }}</div>
           </div>
 
           <div
@@ -142,7 +142,10 @@
 <script setup lang="ts">
 import { ref, watch, computed, nextTick, onUnmounted } from 'vue'
 import { CSSProperties } from 'vue'
+import { useI18n } from 'vue-i18n'
 import MarkdownIt from 'markdown-it'
+
+const { t } = useI18n()
 import { deepResearch, flowChart, deleteFile, commitsResearch, generateWeeklyReport } from '../../service/api.js'
 import { useStore } from 'vuex'
 import mermaid from 'mermaid'
@@ -303,10 +306,10 @@ const headerIcon = computed(() => {
 })
 const headerTitle = computed(() => {
   switch (props.api) {
-    case 'deepResearch': return '代码分析报告'
-    case 'commitsResearch': return '提交记录分析报告'
-    case 'weeklyReport': return '仓库报刊'
-    default: return '流程图'
+    case 'deepResearch': return t('subviews.analysis.titleDeepResearch')
+    case 'commitsResearch': return t('subviews.analysis.titleCommitsResearch')
+    case 'weeklyReport': return t('subviews.analysis.titleWeeklyReport')
+    default: return t('subviews.analysis.titleFlowChart')
   }
 })
 const statusState = computed(() => {
@@ -421,7 +424,7 @@ async function renderMermaidOnce() {
     console.error('Mermaid 解析失败:', e)
     console.error('Mermaid 代码片段:', code.split('\n').slice(0, 12).join('\n'))
     store.dispatch('snackbar/showSnackbar', {
-      message: '流程图解析失败，请检查 Mermaid 语法或重试',
+      message: t('subviews.analysis.mermaidParseFail'),
       color: 'error'
     })
     if (mermaidContainer.value) {
@@ -430,9 +433,9 @@ async function renderMermaidOnce() {
       // 用 CSS class 替代写死颜色，dark mode 由 scoped <style> 的 @media 接管
       mermaidContainer.value.innerHTML = `
         <div class="mermaid-error">
-          <div class="mermaid-error__title">流程图解析失败</div>
-          <div class="mermaid-error__reason">失败原因：${safeMessage}</div>
-          <div class="mermaid-error__title">Mermaid 源代码</div>
+          <div class="mermaid-error__title">${t('subviews.analysis.mermaidParseTitle')}</div>
+          <div class="mermaid-error__reason">${t('subviews.analysis.mermaidParseReason', { message: safeMessage })}</div>
+          <div class="mermaid-error__title">${t('subviews.analysis.mermaidSource')}</div>
           <pre class="mermaid-error__code">${safeCode}</pre>
         </div>
       `
@@ -637,17 +640,17 @@ async function restartStreaming() {
 }
 
 async function deleteReport() {
-  if (!confirm('确定要删除报告吗？')) return
+  if (!confirm(t('subviews.analysis.confirmDelete'))) return
   for (let fileIdsKey in fileIds) {
     console.log('delete ', fileIds[fileIdsKey])
     await deleteFile(fileIds[fileIdsKey]).then(
-      () => { store.dispatch('snackbar/showSnackbar', { message: '文件删除成功', color: 'success' }) },
-      () => { store.dispatch('snackbar/showSnackbar', { message: '文件删除失败', color: 'error' }) }
+      () => { store.dispatch('snackbar/showSnackbar', { message: t('subviews.analysis.deleteOk'), color: 'success' }) },
+      () => { store.dispatch('snackbar/showSnackbar', { message: t('subviews.analysis.deleteFail'), color: 'error' }) }
     )
   }
   close()
   reset()
-  store.dispatch('snackbar/showSnackbar', { message: '报告已删除', color: 'info' })
+  store.dispatch('snackbar/showSnackbar', { message: t('subviews.analysis.reportDeleted'), color: 'info' })
 }
 
 async function renderingMermaid() {
@@ -671,16 +674,16 @@ async function startStreaming() {
     const without_code = !props.wholeCode
     let response
     if (props.api  === 'deepResearch') {
-      store.dispatch('snackbar/showSnackbar', { message: `正在异步${scopeText.value}生成代码分析报告…`, color: 'info' })
+      store.dispatch('snackbar/showSnackbar', { message: t('subviews.analysis.asyncCodeReport', { scope: scopeText.value }), color: 'info' })
       response = await deepResearch(repoID, props.targetPath, without_code, true, props.config)
     } else if (props.api === 'commitsResearch') {
-      store.dispatch('snackbar/showSnackbar', { message: `正在异步${scopeText.value}生成提交记录分析报告…`, color: 'info' })
+      store.dispatch('snackbar/showSnackbar', { message: t('subviews.analysis.asyncCommitReport', { scope: scopeText.value }), color: 'info' })
       response = await commitsResearch(repoID, props.commitRecord, true)
     } else if (props.api === 'weeklyReport') {
-      store.dispatch('snackbar/showSnackbar', { message: `正在异步${scopeText.value}…`, color: 'info' })
+      store.dispatch('snackbar/showSnackbar', { message: t('subviews.analysis.asyncGeneric', { scope: scopeText.value }), color: 'info' })
       response = await generateWeeklyReport(repoID, props.startTime ?? '', props.endTime ?? '', true)
     } else {
-      store.dispatch('snackbar/showSnackbar', { message: `正在异步${scopeText.value}生成流程图…`, color: 'info' })
+      store.dispatch('snackbar/showSnackbar', { message: t('subviews.analysis.asyncFlowChart', { scope: scopeText.value }), color: 'info' })
       response = await flowChart(repoID, props.targetPath, without_code, true, props.config)
     }
     if (!response.body) throw new Error('Streaming not supported')
@@ -800,7 +803,7 @@ async function startStreaming() {
         // 从尾部抓取后端错误文本（关键标志：失败 / failed / error）
         const m = tail.match(/(流式生成失败[^\n]*|failed[^\n]*|error[^\n]*)/i)
         if (m && !errorMessage.value) {
-          errorMessage.value = `后端返回错误：${m[1]}`
+          errorMessage.value = t('subviews.analysis.backendErrorPrefix', { message: m[1] })
         }
       }
     }
@@ -808,24 +811,24 @@ async function startStreaming() {
     // 关键修复：流正常 done 但没收到 status=200 → 上游连接被掐
     //   这种情况下 catch 不会触发，errorMessage 不设置就会掉进 "等待生成…" 死分支
     if (!success.value && !aborted && !errorMessage.value) {
-      errorMessage.value = '上游连接中断（未收到完成信号）。可能原因：模型超时 / 网络抖动 / 上游限流。建议重试。'
+      errorMessage.value = t('subviews.analysis.upstreamCutoff')
     }
   } catch (error) {
     console.error('流式解析失败:', error)
     if (!errorMessage.value) {
       const msg = (error as Error)?.message || String(error)
-      errorMessage.value = `流式连接异常：${msg}`
+      errorMessage.value = t('subviews.analysis.streamException', { message: msg })
     }
   } finally {
     isProcessing.value = false
     store.dispatch('snackbar/showSnackbar', {
       message: success.value
-        ? (props.api === 'deepResearch' ? '代码分析报告生成成功' :
-           props.api === 'commitsResearch' ? '提交记录分析报告生成成功' :
-           props.api === 'weeklyReport' ? '仓库报刊生成成功' : '流程图生成成功')
-        : (props.api === 'deepResearch' ? '代码分析报告生成失败' :
-           props.api === 'commitsResearch' ? '提交记录分析报告生成失败' :
-           props.api === 'weeklyReport' ? '仓库报刊生成失败' : '流程图生成失败'),
+        ? (props.api === 'deepResearch' ? t('subviews.analysis.successDeepResearch') :
+           props.api === 'commitsResearch' ? t('subviews.analysis.successCommitsResearch') :
+           props.api === 'weeklyReport' ? t('subviews.analysis.successWeekly') : t('subviews.analysis.successFlow'))
+        : (props.api === 'deepResearch' ? t('subviews.analysis.failDeepResearch') :
+           props.api === 'commitsResearch' ? t('subviews.analysis.failCommitsResearch') :
+           props.api === 'weeklyReport' ? t('subviews.analysis.failWeekly') : t('subviews.analysis.failFlow')),
       color: success.value ? 'success' : 'error'
     })
   }
@@ -833,7 +836,7 @@ async function startStreaming() {
 
 function close() {
   if (isProcessing.value == true && props.api!== 'flowChart') {
-    store.dispatch('snackbar/showSnackbar', { message: '请等待当前任务完成', color: 'error' })
+    store.dispatch('snackbar/showSnackbar', { message: t('subviews.analysis.waitCurrent'), color: 'error' })
     return
   }
   visible.value = false

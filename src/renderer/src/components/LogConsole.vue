@@ -20,7 +20,10 @@
  *   @toggle-listening   开关监听
  */
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { RecycleScroller } from 'vue-virtual-scroller'
+
+useI18n() // ensures composition-API setup picks up locale; template uses $t
 import 'vue-virtual-scroller/dist/vue-virtual-scroller.css'
 import { useTheme } from 'vuetify'
 import { filterLogs, highlightQuery, formatLogTime } from '../utils/logFilter'
@@ -367,14 +370,14 @@ onBeforeUnmount(() => {
         <!-- 4px 拖拽分隔条 -->
         <div
           class="gh-console__resizer"
-          :title="'拖动调整高度（双击重置）'"
+          :title="$t('subviews.log.dragTip')"
           @mousedown="onResizeStart"
           @dblclick="onResetHeight"
         />
 
         <!-- Header -->
         <header class="gh-console__head">
-          <span class="gh-console__title">控制台</span>
+          <span class="gh-console__title">{{ $t('subviews.log.title') }}</span>
           <div class="gh-console__chips">
             <button
               v-for="svc in SERVICES"
@@ -391,7 +394,7 @@ onBeforeUnmount(() => {
           <button
             type="button"
             class="gh-console__icon-btn"
-            :title="isFullscreen ? '退出全屏 (Esc)' : '全屏'"
+            :title="isFullscreen ? $t('subviews.log.exitFullscreen') : $t('subviews.log.fullscreen')"
             @click="toggleFullscreen"
           >
             <svg
@@ -428,7 +431,7 @@ onBeforeUnmount(() => {
           <button
             type="button"
             class="gh-console__icon-btn"
-            title="关闭 (Cmd/Ctrl+`)"
+            :title="$t('subviews.log.close')"
             @click="show = false"
           >
             <svg
@@ -479,13 +482,13 @@ onBeforeUnmount(() => {
               v-model="searchQuery"
               type="text"
               class="gh-console__search-input"
-              placeholder="搜索日志…"
+              :placeholder="$t('subviews.log.searchPlaceholder')"
             />
             <button
               v-if="searchQuery"
               type="button"
               class="gh-console__search-clear"
-              aria-label="清除"
+              :aria-label="$t('subviews.log.filterClear')"
               @click="searchQuery = ''"
             >
               <svg
@@ -506,16 +509,16 @@ onBeforeUnmount(() => {
           <span
             class="gh-chip gh-chip--status"
             :class="{ 'is-active': isListening }"
-            :title="isListening ? '监听中（点击重启）' : '已停止（点击启动）'"
+            :title="isListening ? $t('subviews.log.listeningRunning') : $t('subviews.log.listeningStopped')"
             @click="onToggleListening"
           >
             <span class="gh-chip__dot" :class="{ 'is-live': isListening }" />
-            {{ isListening ? '监听中' : '已停止' }}
+            {{ isListening ? $t('subviews.log.listening') : $t('subviews.log.stopped') }}
           </span>
           <button
             type="button"
             class="gh-console__icon-btn"
-            title="清空"
+            :title="$t('subviews.log.clearTitle')"
             @click="emit('clear-logs')"
           >
             <svg
@@ -539,8 +542,8 @@ onBeforeUnmount(() => {
           <div v-if="!filteredLogs.length" class="gh-console__empty">
             {{
               searchQuery || selectedLevels.size || selectedServices.size
-                ? '无匹配日志（清空过滤可恢复）'
-                : '暂无日志'
+                ? $t('subviews.log.noMatch')
+                : $t('subviews.log.noLogs')
             }}
           </div>
           <RecycleScroller

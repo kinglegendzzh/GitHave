@@ -20,8 +20,8 @@ test('McRepoTable 0 个 Vuetify v-* / 0 Material 色', async () => {
 
 test('McRepoTable 含状态/进度/操作列 + token 徽章', async () => {
   const src = await readFile(R('src/renderer/src/components/MemoryCard/McRepoTable.vue'), 'utf-8')
-  assert.match(src, /索引状态/)
-  assert.match(src, /进度/)
+  assert.match(src, /subviews\.mc\.table\.colStatus/, '状态列表头走 i18n key')
+  assert.match(src, /subviews\.mc\.table\.colProgress/, '进度列表头走 i18n key')
   assert.match(src, /repoStatus/, '用 repoStatus 纯函数')
   assert.match(src, /repoProgressPercent/, '用 repoProgressPercent')
   assert.match(src, /mc-badge/, 'token 徽章')

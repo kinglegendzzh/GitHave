@@ -1,0 +1,120 @@
+{
+  "notice": "公告",
+  "sections": {
+    "builtin": "系统内置智能体",
+    "community": "来自社区的智能体",
+    "comingSoon": "敬请期待"
+  },
+  "tags": {
+    "builtin": "[内置]"
+  },
+  "cards": {
+    "wecom": {
+      "title": "企业微信推送",
+      "subtitle": "将代码提交记录推送到企业微信群",
+      "labelWebhook": "Webhook URL:",
+      "labelRepoCount": "仓库数量:",
+      "labelHeartbeat": "心跳频率:",
+      "valueConfigured": "已配置",
+      "valueNotConfigured": "未配置",
+      "valueNotSet": "未设置"
+    },
+    "commitAnalysis": {
+      "title": "提交记录分析",
+      "subtitle": "生成提交记录报告",
+      "labelReportPath": "报告路径:",
+      "labelCsvTpl": "CSV 模板:",
+      "labelDocTpl": "报告模板:"
+    },
+    "repoDaily": {
+      "title": "仓库报刊",
+      "subtitle": "生成仓库报刊",
+      "labelRepoCount": "仓库数量:",
+      "labelFreq": "报刊频率:",
+      "labelPrompt": "提示词:"
+    }
+  },
+  "dialog": {
+    "workflow": "工作流程",
+    "agentConfig": "智能体配置",
+    "basicSettings": "⚙️ 基本设置",
+    "webhookUrl": "企业微信机器人的 WebhookUrl",
+    "webhookKey": "企业微信机器人的 Key（WebhookUrl 后面的 key=?)",
+    "msgHeader": "消息头 (Header Template)",
+    "msgFooter": "消息脚 (Footer Template)",
+    "ctxWindow": "上下文智能截取 (Context Window)",
+    "gitHuntCron": "GitHunt 心跳频率",
+    "gitSummaryCron": "GitSummary 代码报刊定时任务",
+    "fileMsgSettings": "📁 文件消息发送设置",
+    "heatmapTitle": "🔥 贡献热力图",
+    "reportTitle": "📄 分析报告",
+    "csvTitle": "📊 修改明细",
+    "sendToWecom": "是否发送至企业微信",
+    "saveToHub": "保存备份到「文件枢纽」",
+    "repoMgmt": "⏰ 轮询监听代码仓库",
+    "detailsBtn": "详情",
+    "importFromRepo": "💳 从仓库一键导入",
+    "addRepo": "添加仓库",
+    "toneSection": "🤖 AI 评价语气风格",
+    "toneEditor": "编辑语气设置",
+    "labelMin": "最小值",
+    "labelToneDesc": "语气描述",
+    "addTone": "添加语气",
+    "deleteTone": "删除语气",
+    "toneSummary": "👾 AI 消息总结语气风格",
+    "commitPrompt": "提交记录分析报告提示词",
+    "filePathBackup": "文件备份路径",
+    "csvFilename": "提交记录修改明细文件名",
+    "docFilename": "提交记录分析报告文件名",
+    "weeklyPrompt": "周刊提示词 (Prompt)",
+    "weeklySubscribe": "💳 从仓库一键订阅周刊",
+    "manualSubscribe": "手动订阅",
+    "saveConfig": "保存配置",
+    "close": "关闭"
+  },
+  "repoDialog": {
+    "title": "仓库详情",
+    "name": "名称",
+    "repoUrl": "代码地址",
+    "username": "用户名",
+    "password": "密码",
+    "branch": "分支",
+    "localPath": "本地路径",
+    "desc": "描述",
+    "cancel": "取消",
+    "save": "保存"
+  },
+  "importDialog": {
+    "title": "选择要导入的仓库",
+    "noDesc": "暂无描述",
+    "cancel": "取消",
+    "confirm": "确定导入"
+  },
+  "agentTitles": {
+    "wecom": "企微提交记录推送智能体",
+    "commitAnalysis": "提交记录分析智能体",
+    "repoDaily": "仓库报刊智能体"
+  },
+  "notices": {
+    "weekly": "📰 仓库报刊智能体现已上线，每周精选动态自动推送，不错过任何亮点，快为你的代码仓库订阅一份吧！",
+    "analysis": "📊 一键生成分析报告，快速洞察提交趋势！",
+    "wecom": "🚀 企微提交记录推送智能体已上线，提升团队协作效率，随时掌握最新代码动态！"
+  },
+  "tones": {
+    "absurd": "无厘头",
+    "humor": "搞笑",
+    "mystery": "悬疑",
+    "darkHumor": "黑色幽默",
+    "exaggerated": "浮夸",
+    "serious": "严肃",
+    "newMode": "新模式"
+  },
+  "alerts": {
+    "saved": "配置已保存！",
+    "confirmDeleteRepo": "是否确认删除该仓库?",
+    "confirmDeleteWeekly": "是否确认删除该周刊仓库?",
+    "needNameAndUrl": "请先填写名称和仓库 URL",
+    "emptyFolder": "选中的文件夹为空，直接使用该目录。",
+    "createdFolder": "已自动创建 {path} 文件夹"
+  }
+}

@@ -9,7 +9,10 @@
  * 点击中间项 → drillUp(depth)；点击根 → drillUp(0)。
  */
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useSpaceLens } from '../../composables/useSpaceLens.js'
+
+const { t } = useI18n()
 
 defineOptions({ name: 'SlBreadcrumb' })
 
@@ -24,7 +27,7 @@ const displayItems = computed(() => {
   // 折叠：保留首 + ... + 最后 3 项
   const head = items[0]
   const tail = items.slice(-3)
-  return [head, { name: '…', depth: -1, isCollapsed: true }, ...tail]
+  return [head, { name: t('subviews.sl.breadcrumb.ellipsis'), depth: -1, isCollapsed: true }, ...tail]
 })
 
 function onClick(item) {
@@ -38,7 +41,7 @@ function onClick(item) {
 </script>
 
 <template>
-  <nav v-if="store.lensData" class="sl-bc" aria-label="路径面包屑">
+  <nav v-if="store.lensData" class="sl-bc" :aria-label="$t('subviews.sl.breadcrumb.ariaLabel')">
     <template v-for="(item, idx) in displayItems" :key="idx">
       <button
         type="button"

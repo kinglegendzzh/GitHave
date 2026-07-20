@@ -5,17 +5,22 @@
  * spec-008 C1 ship。三铁律之"无假按钮"：任何尚未实现的 kind 用此卡占位，
  * 始终提供"在 v1（旧版上下文索引）打开"逃生门，绝不出现死按钮。
  */
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 
 defineOptions({ name: 'McEmptyState' })
 
-defineProps({
-  title: { type: String, default: '暂无内容' },
+const props = defineProps({
+  title: { type: String, default: '' },
   hint: { type: String, default: '' },
   icon: { type: String, default: 'mdi-folder-search-outline' },
   /** 是否显示"在 v1 打开"逃生门 */
   showEscapeHatch: { type: Boolean, default: true }
 })
+
+const { t } = useI18n()
+const effectiveTitle = computed(() => props.title || t('subviews.mc.empty.defaultTitle'))
 
 const router = useRouter()
 
@@ -32,11 +37,11 @@ function openLegacy() {
     <div class="mc-empty__icon" aria-hidden="true">
       <i :class="['mdi', icon]"></i>
     </div>
-    <h3 class="mc-empty__title">{{ title }}</h3>
+    <h3 class="mc-empty__title">{{ effectiveTitle }}</h3>
     <p v-if="hint" class="mc-empty__hint">{{ hint }}</p>
     <button v-if="showEscapeHatch" type="button" class="mc-empty__escape" @click="openLegacy">
       <i class="mdi mdi-backup-restore" aria-hidden="true"></i>
-      在旧版（v1）上下文索引中打开
+      {{ $t('subviews.mc.empty.openInV1') }}
     </button>
   </div>
 </template>

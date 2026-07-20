@@ -12,7 +12,7 @@
         <v-switch
           v-model="isSwitched"
           class="mt-5"
-          label="企业微信推送"
+          :label="$t('pages.msgSender.switchLabel')"
           style="transform: scale(2);"
           @change="handleSwitchChange"
           :color="isSwitched ? 'green' : 'grey'"
@@ -27,13 +27,13 @@
       <v-row align="center" style="margin-top: 20px;">
         <!-- 状态描述 -->
         <p v-if="botHealthState" class="mb-0 mr-4">
-          当前状态：{{ botHealthState }}
+          {{ $t('pages.msgSender.currentState', { state: botHealthState }) }}
         </p>
       </v-row>
       <v-row align="center" style="margin-top: 20px;">
         <v-btn text variant="elevated" style="margin-left: -80px; width: 400px" @click="jump">
           <v-icon>mdi-send</v-icon>
-          请前往‘企业微信推送智能体’中进行配置
+          {{ $t('pages.msgSender.configureHint') }}
         </v-btn>
       </v-row>
     </div>
@@ -60,15 +60,15 @@ export default {
       const result = await window.electron.checkBotHealth();
       if (result.state === '已启动') {
         this.isSwitched = true;
-        this.botHealthState = '正在运行';
+        this.botHealthState = this.$t('pages.msgSender.states.running');
       } else if (result.state === '已关闭') {
         this.isSwitched = false;
-        this.botHealthState = '已停止';
+        this.botHealthState = this.$t('pages.msgSender.states.stopped');
       } else {
-        this.botHealthState = '正在检查状态...';
+        this.botHealthState = this.$t('pages.msgSender.states.checking');
       }
     } catch (error) {
-      this.botHealthState = '无法获取 Bot 状态';
+      this.botHealthState = this.$t('pages.msgSender.states.unavailable');
       console.error('检查 Bot 健康状态失败:', error);
     }
   },
@@ -80,22 +80,24 @@ export default {
     },
     async handleSwitchChange() {
       // 触发开关状态变化时，调用相应的 IPC 方法
+      const stopped = this.$t('pages.msgSender.states.stopped');
+      const running = this.$t('pages.msgSender.states.running');
       if (this.isSwitched) {
-        if (this.botHealthState === '已停止') {
+        if (this.botHealthState === stopped) {
           const sysConfigResp = await window.electron.sysConfig();
           console.log('configPath:', sysConfigResp.configPath);
           window.electron.startBot(sysConfigResp.configPath);  // 启动 Bot
-          this.botHealthState = '正在启动...';
+          this.botHealthState = this.$t('pages.msgSender.states.starting');
           setTimeout(() => {
-            this.botHealthState = '正在运行';
+            this.botHealthState = this.$t('pages.msgSender.states.running');
           }, 1000);
         }
       } else {
-        if (this.botHealthState === '正在运行') {
+        if (this.botHealthState === running) {
           window.electron.stopBot();  // 停止 Bot
-          this.botHealthState = '正在停止...';
+          this.botHealthState = this.$t('pages.msgSender.states.stoppingState');
           setTimeout(() => {
-            this.botHealthState = '已停止';
+            this.botHealthState = this.$t('pages.msgSender.states.stopped');
           }, 1000);
         }
       }

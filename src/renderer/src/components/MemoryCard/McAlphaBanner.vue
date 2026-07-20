@@ -6,6 +6,7 @@
  */
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 
 defineOptions({ name: 'McAlphaBanner' })
 
@@ -19,16 +20,17 @@ const props = defineProps({
 })
 
 const router = useRouter()
+const { t } = useI18n()
 
-const stageMeta = {
-  dev: { label: 'Dev', tone: 'warning', default: '骨架就绪，功能逐步接入' },
-  alpha: { label: 'Alpha', tone: 'warning', default: '仓库列表就绪' },
-  beta: { label: 'Beta', tone: 'info', default: '功能渐齐' },
-  rc: { label: 'RC', tone: 'success', default: 'Feature parity 达成' },
-  ga: { label: 'GA', tone: 'success', default: '正式版本' }
-}
+const stageMeta = computed(() => ({
+  dev:   { label: 'Dev',   tone: 'warning', default: t('subviews.mc.banner.stageDevDefault') },
+  alpha: { label: 'Alpha', tone: 'warning', default: t('subviews.mc.banner.stageAlphaDefault') },
+  beta:  { label: 'Beta',  tone: 'info',    default: t('subviews.mc.banner.stageBetaDefault') },
+  rc:    { label: 'RC',    tone: 'success', default: t('subviews.mc.banner.stageRcDefault') },
+  ga:    { label: 'GA',    tone: 'success', default: t('subviews.mc.banner.stageGaDefault') }
+}))
 
-const meta = computed(() => stageMeta[props.stage] || stageMeta.dev)
+const meta = computed(() => stageMeta.value[props.stage] || stageMeta.value.dev)
 const message = computed(() => props.message || meta.value.default)
 
 function switchToLegacy() {
@@ -42,14 +44,14 @@ function switchToLegacy() {
   <div class="mc-banner" :data-tone="meta.tone">
     <div class="mc-banner__main">
       <i class="mdi mdi-creation" aria-hidden="true"></i>
-      <span class="mc-banner__label">上下文索引 v2 {{ meta.label }}</span>
+      <span class="mc-banner__label">{{ $t('subviews.mc.banner.title', { label: meta.label }) }}</span>
       <span class="mc-banner__sep">·</span>
       <span class="mc-banner__message">{{ message }}</span>
     </div>
     <div class="mc-banner__actions">
       <button type="button" class="mc-banner__action mc-banner__action--exit" @click="switchToLegacy">
         <i class="mdi mdi-backup-restore" aria-hidden="true"></i>
-        切回 v1
+        {{ $t('subviews.mc.banner.backToV1') }}
       </button>
     </div>
   </div>

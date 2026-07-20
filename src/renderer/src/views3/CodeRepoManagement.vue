@@ -4,7 +4,7 @@
     <v-toolbar outlined class="pt-2">
       <v-toolbar-title>
         <!-- <v-icon>mdi-github</v-icon> -->
-        <v-btn class="ml-2" color="pink" variant="elevated" @click="jumpToFm">前往构建索引</v-btn>
+        <v-btn class="ml-2" color="pink" variant="elevated" @click="jumpToFm">{{ $t('repo.toolbar.jumpToFm') }}</v-btn>
       </v-toolbar-title>
 
       <!-- 左侧按钮组 -->
@@ -31,7 +31,7 @@
               <template #activator="{ props }">
                 <v-icon v-bind="props" size="small" class="ml-1">mdi-help-circle-outline</v-icon>
               </template>
-              <span>支持搜索：仓库名称、URL、本地路径、分支、描述</span>
+              <span>{{ $t('repo.toolbar.searchTip') }}</span>
             </v-tooltip>
           </template>
         </v-text-field>
@@ -52,10 +52,10 @@
               @click="openImportDialog"
             >
               <v-icon>mdi-download</v-icon>
-              <span>从<v-icon>mdi-github</v-icon>快速导入仓库</span>
+              <span>{{ $t('repo.toolbar.importGithubBtn') }}</span>
             </v-btn>
           </template>
-          <span>从<v-icon>mdi-github</v-icon>快速导入仓库</span>
+          <span>{{ $t('repo.toolbar.importGithubTooltip') }}</span>
         </v-tooltip>
         <!-- 本地导入 -->
         <v-tooltip bottom>
@@ -68,10 +68,10 @@
               @click="openLocalImportDialog"
             >
               <v-icon>mdi-folder-open</v-icon>
-              <span>本地导入</span>
+              <span>{{ $t('repo.toolbar.localImportBtn') }}</span>
             </v-btn>
           </template>
-          <span>从本地已有目录导入仓库</span>
+          <span>{{ $t('repo.toolbar.localImportTooltip') }}</span>
         </v-tooltip>
         <v-tooltip bottom>
           <template #activator="{ props }">
@@ -79,7 +79,7 @@
               <v-icon>mdi-refresh</v-icon>
             </v-btn>
           </template>
-          <span>刷新列表</span>
+          <span>{{ $t('repo.toolbar.refresh') }}</span>
         </v-tooltip>
         <v-tooltip bottom>
           <template #activator="{ props }">
@@ -93,7 +93,7 @@
               <v-icon>mdi-plus</v-icon>
             </v-btn>
           </template>
-          <span>新增仓库</span>
+          <span>{{ $t('repo.toolbar.addRepo') }}</span>
         </v-tooltip>
       </div>
     </v-toolbar>
@@ -107,10 +107,10 @@
         <div class="flex-grow-1">
           <div class="text-h6 mb-1">
             <v-icon class="mr-2">mdi-magic-staff</v-icon>
-            复制任意 GitHub 仓库链接
+            {{ $t('repo.clipboardBanner.head') }}
           </div>
           <div class="text-body-2">
-            系统自动检测并一键导入 GitHave！
+            {{ $t('repo.clipboardBanner.body') }}
           </div>
         </div>
         <!-- <v-btn
@@ -131,7 +131,7 @@
       <v-col v-for="repo in filteredRepos" :key="repo.id" cols="12" sm="6" md="6" lg="5">
         <v-card class="id-card" elevation="2" style="display: block">
           <div class="id-card-header">
-            <span class="id-card-title">代码仓库身份证</span>
+            <span class="id-card-title">{{ $t('repo.card.title') }}</span>
             <span class="id-card-subtitle">CODE REPOSITORY ID CARD</span>
           </div>
           <div class="id-card-content">
@@ -141,21 +141,21 @@
             </div>
             <div class="id-card-right">
               <div class="info-item">
-                <span class="label">仓库地址 / URL</span>
+                <span class="label">{{ $t('repo.card.url') }}</span>
                 <span class="value">{{ omit(repo.repo_url, 20) }}</span>
               </div>
               <div class="info-item">
-                <span class="label">本地路径 / Local Path</span>
+                <span class="label">{{ $t('repo.card.localPath') }}</span>
                 <span class="value">{{ omit(repo.local_path, 20) }}</span>
               </div>
               <div class="info-item">
-                <span class="label">描述 / Desc</span>
+                <span class="label">{{ $t('repo.card.desc') }}</span>
                 <span class="value ellipsis">{{ omit(repo.desc, 14) }}</span>
               </div>
             </div>
           </div>
           <div class="id-card-footer">
-            <div class="id-number">仓库ID:{{ repo.id }}</div>
+            <div class="id-number">{{ $t('repo.card.repoId', { id: repo.id }) }}</div>
             <div class="action-buttons">
               <v-btn
                 size="small"
@@ -165,9 +165,9 @@
                 @click="previewRepo(repo)"
               >
                 <v-icon start size="small">mdi-eye</v-icon>
-                预览
+                {{ $t('repo.card.preview') }}
               </v-btn>
-              <v-tooltip text="编辑卡片">
+              <v-tooltip :text="$t('repo.card.edit')">
                 <template #activator="{ props }">
                   <v-btn
                     v-bind="props"
@@ -181,7 +181,7 @@
                   </v-btn>
                 </template>
               </v-tooltip>
-              <v-tooltip text="删除仓库">
+              <v-tooltip :text="$t('repo.card.del')">
                 <template #activator="{ props }">
                   <v-btn
                     v-bind="props"
@@ -205,7 +205,7 @@
     <v-dialog v-model="dialog" max-width="550" scrollable persistent>
       <v-card class="id-card-edit" elevation="2">
         <div class="id-card-header">
-          <span class="id-card-title">{{ selectedRepo ? '编辑仓库' : '新增仓库' }}</span>
+          <span class="id-card-title">{{ selectedRepo ? $t('repo.editDialog.titleEdit') : $t('repo.editDialog.titleNew') }}</span>
           <span class="id-card-subtitle">CODE REPOSITORY ID CARD</span>
         </div>
         <div class="id-card-content">
@@ -214,12 +214,12 @@
               class="avatar-icon"
               v-html="getAvatarIcon(selectedRepo ? selectedRepo.id : 'new')"
             ></div>
-            <div class="repo-name">{{ repoForm.name || '新仓库' }}</div>
+            <div class="repo-name">{{ repoForm.name || $t('repo.editDialog.newRepoFallback') }}</div>
           </div>
           <div class="id-card-right edit-form-content">
             <v-form ref="form" v-model="formValid" class="edit-form">
               <div class="info-item">
-                <span class="label">名称 / Name</span>
+                <span class="label">{{ $t('repo.editDialog.name') }}</span>
                 <v-text-field
                   v-model="repoForm.name"
                   required
@@ -232,7 +232,7 @@
                 />
               </div>
               <div class="info-item">
-                <span class="label">仓库地址 / URL</span>
+                <span class="label">{{ $t('repo.editDialog.url') }}</span>
                 <v-text-field
                   v-model="repoForm.repo_url"
                   required
@@ -246,7 +246,7 @@
               </div>
               <div class="info-item">
                 <div v-if="selectedRepo === null">
-                  <span class="label">分支 / Branch</span>
+                  <span class="label">{{ $t('repo.editDialog.branch') }}</span>
                   <v-text-field
                     v-model="repoForm.branch"
                     required
@@ -261,7 +261,7 @@
                   <v-select
                     v-model="repoForm.branch"
                     :items="branchOptions"
-                    label="分支 / Branch"
+                    :label="$t('repo.editDialog.branch')"
                     density="compact"
                     variant="outlined"
                     bg-color="rgba(255,255,255,0.7)"
@@ -271,7 +271,7 @@
                 </div>
               </div>
               <div class="info-item">
-                <span class="label">本地路径 / Local Path</span>
+                <span class="label">{{ $t('repo.editDialog.localPath') }}</span>
                 <v-text-field
                   v-model="repoForm.local_path"
                   required
@@ -286,7 +286,7 @@
                 />
               </div>
               <div class="info-item">
-                <span class="label">用户名 / Username (私有仓库需要填写)</span>
+                <span class="label">{{ $t('repo.editDialog.username') }}</span>
                 <v-text-field
                   v-model="repoForm.username"
                   density="compact"
@@ -297,7 +297,7 @@
                 />
               </div>
               <div class="info-item">
-                <span class="label">密码 / Password (私有仓库需要填写)</span>
+                <span class="label">{{ $t('repo.editDialog.password') }}</span>
                 <v-text-field
                   v-model="repoForm.password"
                   type="password"
@@ -309,7 +309,7 @@
                 />
               </div>
               <div class="info-item">
-                <span class="label">描述 / Description</span>
+                <span class="label">{{ $t('repo.editDialog.description') }}</span>
                 <v-textarea
                   v-model="repoForm.desc"
                   density="compact"
@@ -317,7 +317,7 @@
                   bg-color="rgba(255,255,255,0.7)"
                   hide-details
                   rows="2"
-                  placeholder="认真填写描述信息，可以提升AI的理解能力哦"
+                  :placeholder="$t('repo.editDialog.descPlaceholder')"
                   class="custom-field"
                 />
               </div>
@@ -325,7 +325,7 @@
           </div>
         </div>
         <div class="id-card-footer">
-          <div class="id-number">{{ selectedRepo ? '编辑' : '新增' }}</div>
+          <div class="id-number">{{ selectedRepo ? $t('repo.editDialog.modeEdit') : $t('repo.editDialog.modeNew') }}</div>
           <div class="action-buttons">
             <v-btn
               size="small"
@@ -335,7 +335,7 @@
               @click="openLocalPath(repoForm)"
             >
               <v-icon start size="small">mdi-folder-open</v-icon>
-              打开本地路径
+              {{ $t('repo.editDialog.openLocalPath') }}
             </v-btn>
             <v-btn
               size="small"
@@ -345,7 +345,7 @@
               @click="openGitLink(repoForm)"
             >
               <v-icon start size="small">mdi-github</v-icon>
-              仓库链接
+              {{ $t('repo.editDialog.repoLink') }}
             </v-btn>
             <v-btn
               size="small"
@@ -355,7 +355,7 @@
               @click="saveRepo"
             >
               <v-icon start size="small">mdi-content-save</v-icon>
-              {{ selectedRepo ? '保存' : '创建' }}
+              {{ selectedRepo ? $t('repo.editDialog.save') : $t('repo.editDialog.create') }}
             </v-btn>
             <v-btn size="small" variant="text" color="grey-darken-1" @click="closeDialog">
               取消
@@ -368,41 +368,41 @@
     <!-- ========= 本地导入对话框 ========= -->
     <v-dialog v-model="localImportDialog" max-width="500" persistent>
       <v-card>
-        <v-card-title class="text-h6">从本地导入已有仓库</v-card-title>
+        <v-card-title class="text-h6">{{ $t('repo.localImport.title') }}</v-card-title>
         <v-card-text>
           <v-form ref="localImportRef" v-model="localImportValid">
             <v-text-field
               v-model="localImportForm.local_path"
-              label="本地仓库根目录"
+              :label="$t('repo.localImport.rootLabel')"
               prepend-inner-icon="mdi-folder"
-              placeholder="选择本地仓库路径"
+              :placeholder="$t('repo.localImport.rootPlaceholder')"
               required
               append-inner-icon="mdi-folder"
               @click:append-inner="selectLocalRepoPath"
             />
             <v-text-field
               v-model="localImportForm.name"
-              label="仓库名称"
+              :label="$t('repo.localImport.name')"
               prepend-inner-icon="mdi-tag"
               required
             />
             <v-text-field
               v-model="localImportForm.branch"
-              label="默认分支"
+              :label="$t('repo.localImport.branch')"
               prepend-inner-icon="mdi-source-branch"
               required
             />
             <v-textarea
               v-model="localImportForm.desc"
-              label="描述"
+              :label="$t('repo.localImport.description')"
               rows="2"
               prepend-inner-icon="mdi-text"
             />
           </v-form>
         </v-card-text>
         <v-card-actions class="justify-end">
-          <v-btn text @click="closeLocalImportDialog">取消</v-btn>
-          <v-btn color="primary" :disabled="!localImportValid" @click="importLocalRepo">导入</v-btn>
+          <v-btn text @click="closeLocalImportDialog">{{ $t('repo.localImport.cancel') }}</v-btn>
+          <v-btn color="primary" :disabled="!localImportValid" @click="importLocalRepo">{{ $t('repo.localImport.import') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -410,7 +410,7 @@
     <!-- ========= 快速导入对话框 ========= -->
     <v-dialog v-model="importDialog" max-width="500" persistent>
       <v-card>
-        <v-card-title class="text-h6">快速导入 GitHub 仓库</v-card-title>
+        <v-card-title class="text-h6">{{ $t('repo.quickImport.title') }}</v-card-title>
         <v-card-text>
           <!-- 网络连接检查提示 -->
           <v-alert
@@ -421,7 +421,7 @@
             prepend-icon="mdi-information"
           >
             <div class="text-body-2">
-              <strong>网络检查：</strong>请确保VPN或网络代理设置正常，能够访问GitHub
+              <strong>{{ $t('repo.quickImport.networkLabel') }}</strong>{{ $t('repo.quickImport.networkBody') }}
               <div class="mt-1">
                 <v-btn
                   size="x-small"
@@ -431,7 +431,7 @@
                   :loading="isCheckingConnection"
                   @click="checkGitHubConnection"
                 >
-                  检查GitHub连接
+                  {{ $t('repo.quickImport.checkGithubBtn') }}
                 </v-btn>
               </div>
             </div>
@@ -440,7 +440,7 @@
           <v-form ref="importFormRef" v-model="importFormValid">
             <v-text-field
               v-model="importForm.repo_url"
-              label="Git 链接 (HTTP/HTTPS)"
+              :label="$t('repo.quickImport.gitLinkLabel')"
               placeholder="https://github.com/username/project.git"
               prepend-inner-icon="mdi-link"
               required
@@ -448,8 +448,8 @@
             />
             <v-text-field
               v-model="importForm.local_path"
-              label="本地路径"
-              placeholder="选择或输入本地目录"
+              :label="$t('repo.quickImport.localPathLabel')"
+              :placeholder="$t('repo.quickImport.localPathPlaceholder')"
               prepend-inner-icon="mdi-folder"
               required
               append-inner-icon="mdi-folder"
@@ -458,8 +458,8 @@
           </v-form>
         </v-card-text>
         <v-card-actions class="justify-end">
-          <v-btn text @click="closeImportDialog">取消</v-btn>
-          <v-btn color="primary" :disabled="!importFormValid" @click="importRepo"> 导入 </v-btn>
+          <v-btn text @click="closeImportDialog">{{ $t('repo.quickImport.cancel') }}</v-btn>
+          <v-btn color="primary" :disabled="!importFormValid" @click="importRepo">{{ $t('repo.quickImport.import') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -487,20 +487,20 @@
               <v-col cols="6">
                 <div class="speed-item">
                   <v-icon color="success" class="mr-1">mdi-download</v-icon>
-                  <span class="speed-label">下载:</span>
+                  <span class="speed-label">{{ $t('repo.progressDialog.downloadLabel') }}</span>
                   <span class="speed-value">{{ networkSpeed.downloadSpeedFormatted }}</span>
                 </div>
               </v-col>
               <v-col cols="6">
                 <div class="speed-item">
                   <v-icon color="info" class="mr-1">mdi-upload</v-icon>
-                  <span class="speed-label">上传:</span>
+                  <span class="speed-label">{{ $t('repo.progressDialog.uploadLabel') }}</span>
                   <span class="speed-value">{{ networkSpeed.uploadSpeedFormatted }}</span>
                 </div>
               </v-col>
             </v-row>
             <div v-if="networkSpeed.interfaceName" class="text-center mt-2">
-              <span class="text-caption text-grey">网络接口: {{ networkSpeed.interfaceName }}</span>
+              <span class="text-caption text-grey">{{ $t('repo.progressDialog.networkInterface', { name: networkSpeed.interfaceName }) }}</span>
             </div>
           </div>
         </v-card-text>
@@ -514,7 +514,7 @@
             @click="hideProgressDialog"
           >
             <v-icon left size="small">mdi-eye-off</v-icon>
-            隐藏并后台运行
+            {{ $t('repo.progressDialog.hideBackground') }}
           </v-btn>
         </v-card-actions>
       </v-card>
@@ -523,12 +523,12 @@
     <!-- 删除确认对话框 -->
     <v-dialog v-model="deleteDialog" persistent max-width="450">
       <v-card>
-        <v-card-title class="text-h5">确认删除仓库</v-card-title>
+        <v-card-title class="text-h5">{{ $t('repo.deleteDialog.title') }}</v-card-title>
         <v-card-text>
-          您确定要删除仓库 "{{ repoToDelete?.name }}" 吗？
+          {{ $t('repo.deleteDialog.confirmText', { name: repoToDelete?.name }) }}
           <v-checkbox
             v-model="deleteLocalDirectory"
-            label="同时删除本地仓库目录？（此操作无法恢复）"
+            :label="$t('repo.deleteDialog.alsoDeleteLocal')"
             color="error"
             class="mt-2"
           ></v-checkbox>
@@ -536,19 +536,19 @@
             v-if="deleteLocalDirectory && repoToDelete?.local_path"
             class="text-caption text-error"
           >
-            本地目录: {{ repoToDelete.local_path }}
+            {{ $t('repo.deleteDialog.localDirShow', { path: repoToDelete.local_path }) }}
           </div>
           <div
             v-else-if="deleteLocalDirectory && !repoToDelete?.local_path"
             class="text-caption text-warning"
           >
-            警告：未找到本地路径信息，无法删除本地目录。
+            {{ $t('repo.deleteDialog.missingLocal') }}
           </div>
         </v-card-text>
         <v-card-actions>
           <v-spacer></v-spacer>
-          <v-btn color="blue darken-1" text @click="closeDeleteDialog">取消</v-btn>
-          <v-btn color="error darken-1" text @click="confirmDeleteRepo">确认删除</v-btn>
+          <v-btn color="blue darken-1" text @click="closeDeleteDialog">{{ $t('repo.deleteDialog.cancel') }}</v-btn>
+          <v-btn color="error darken-1" text @click="confirmDeleteRepo">{{ $t('repo.deleteDialog.confirm') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -572,6 +572,9 @@
 <script setup>
 import { ref, reactive, watch, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+
+const { t: $i18n } = useI18n()
 import {
   listRepos,
   getRepo,
@@ -698,7 +701,7 @@ const showLocalSnackbar = (message, color) => toast(message, color)
 
 const showErrorSnackbar = (message) => toastError(message)
 
-const placeholder = computed(() => `快速搜索${repos.value.length}个仓库`)
+const placeholder = computed(() => $i18n('repo.toolbar.searchPlaceholder', { count: repos.value.length }))
 
 /**
  * 拉取分支列表并写入 branchOptions。

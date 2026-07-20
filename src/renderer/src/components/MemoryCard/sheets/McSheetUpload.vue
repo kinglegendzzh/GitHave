@@ -6,14 +6,20 @@
  * 0 Vuetify / 0 Material 色（清 v1 上传流程的 Material 暖色按钮）。
  */
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useMemoryCard } from '../../../composables/useMemoryCard.js'
 
 defineOptions({ name: 'McSheetUpload' })
 
+const { t } = useI18n()
 const store = useMemoryCard()
 const step = computed(() => store.uploadStep.value)
 
-const STEPS = ['选择仓库', '导出索引', '确认上传']
+const STEPS = computed(() => [
+  t('subviews.mcSheet.upload.step1'),
+  t('subviews.mcSheet.upload.step2'),
+  t('subviews.mcSheet.upload.step3')
+])
 </script>
 
 <template>
@@ -33,7 +39,7 @@ const STEPS = ['选择仓库', '导出索引', '确认上传']
 
     <!-- 步骤 1：选仓库 -->
     <div v-if="step === 1" class="mc-upload__body">
-      <p class="mc-upload__hint">选择要上传并发布到 GitHave 的仓库索引。</p>
+      <p class="mc-upload__hint">{{ $t('subviews.mcSheet.upload.hintPick') }}</p>
       <ul class="mc-upload__list">
         <li
           v-for="repo in store.repos.value"
@@ -47,8 +53,8 @@ const STEPS = ['选择仓库', '导出索引', '确认上传']
             <div class="mc-upload__name">{{ repo.name }}</div>
             <div class="mc-upload__path" :title="repo.local_path">{{ repo.local_path }}</div>
           </div>
-          <span v-if="repo.hasFullIndex" class="mc-badge" data-tone="success">已全量</span>
-          <span v-else class="mc-badge" data-tone="warning">未全量</span>
+          <span v-if="repo.hasFullIndex" class="mc-badge" data-tone="success">{{ $t('subviews.mcSheet.upload.badgeFull') }}</span>
+          <span v-else class="mc-badge" data-tone="warning">{{ $t('subviews.mcSheet.upload.badgeNotFull') }}</span>
         </li>
       </ul>
     </div>
@@ -56,31 +62,31 @@ const STEPS = ['选择仓库', '导出索引', '确认上传']
     <!-- 步骤 2：导出中 -->
     <div v-else-if="step === 2" class="mc-upload__body mc-upload__center">
       <span class="mc-upload__spinner" aria-hidden="true" />
-      <p>正在导出索引文件，请稍候…</p>
+      <p>{{ $t('subviews.mcSheet.upload.exporting') }}</p>
     </div>
 
     <!-- 步骤 3：确认上传 -->
     <div v-else-if="step === 3" class="mc-upload__body">
       <dl class="mc-upload__info">
-        <dt>仓库</dt>
+        <dt>{{ $t('subviews.mcSheet.upload.labelRepo') }}</dt>
         <dd>{{ store.selectedUploadRepo.value?.name }}</dd>
-        <dt>导出文件</dt>
+        <dt>{{ $t('subviews.mcSheet.upload.labelExportFile') }}</dt>
         <dd class="mc-upload__mono">{{ store.exportedIndexPath.value }}</dd>
       </dl>
       <label class="mc-upload__field">
-        <span>更新说明（可选）</span>
+        <span>{{ $t('subviews.mcSheet.upload.labelUpdateDesc') }}</span>
         <textarea
           v-model="store.customUpdateDescription.value"
           rows="3"
           class="mc-upload__textarea"
-          placeholder="留空则使用仓库描述"
+          :placeholder="$t('subviews.mcSheet.upload.descPlaceholder')"
         />
       </label>
     </div>
 
     <!-- 操作 -->
     <div class="mc-upload__actions">
-      <button type="button" class="mc-upload__btn" @click="store.closeSheet()">取消</button>
+      <button type="button" class="mc-upload__btn" @click="store.closeSheet()">{{ $t('subviews.mcSheet.upload.cancel') }}</button>
       <button
         v-if="step === 1"
         type="button"
@@ -88,7 +94,7 @@ const STEPS = ['选择仓库', '导出索引', '确认上传']
         :disabled="!store.selectedUploadRepo.value"
         @click="store.proceedUpload()"
       >
-        下一步
+        {{ $t('subviews.mcSheet.upload.next') }}
       </button>
       <button
         v-else-if="step === 3"
@@ -97,7 +103,7 @@ const STEPS = ['选择仓库', '导出索引', '确认上传']
         :disabled="store.uploadingIndex.value"
         @click="store.proceedUpload()"
       >
-        {{ store.uploadingIndex.value ? '上传中…' : '确认上传' }}
+        {{ store.uploadingIndex.value ? $t('subviews.mcSheet.upload.uploading') : $t('subviews.mcSheet.upload.confirmUpload') }}
       </button>
     </div>
   </div>

@@ -1,0 +1,137 @@
+{
+  "menu": {
+    "start": "快速开始",
+    "finder": "代码视窗",
+    "moduleGraphs": "脉络感知",
+    "space": "空间透镜",
+    "search": "深度搜索",
+    "report": "文件枢纽",
+    "commitsHistory": "提交审查",
+    "configGroup": "配置管理",
+    "repo": "仓库",
+    "scan": "上下文索引",
+    "model": "模型与环境",
+    "agent": "智能体",
+    "sender": "消息推送",
+    "onboarding": "新手引导",
+    "ide": "IDE",
+    "diffViewer": "代码审查"
+  },
+  "sideButtons": {
+    "envConfig": "环境配置",
+    "coreService": "核心服务管理",
+    "indexService": "索引服务管理",
+    "reload": "重新加载",
+    "restartAll": "重启所有服务",
+    "toggleCompact": "切换到紧凑显示",
+    "toggleStandard": "切换到标准显示",
+    "github": "GitHub 连接状态",
+    "console": "打开控制台",
+    "newVersion": "新版本可用：{version}"
+  },
+  "topbar": {
+    "noTabs": "暂无打开的页面",
+    "unknownPage": "未知页面",
+    "back": "返回",
+    "forward": "前进"
+  },
+  "bootstrap": {
+    "waiting": "正在等待服务启动…",
+    "hint": "请等待核心服务和索引服务启动完成",
+    "restartHint": "有异常？点我一键重启所有服务",
+    "coreService": "核心服务",
+    "indexService": "索引服务",
+    "envCheck": "环境检测",
+    "envPassed": "通过",
+    "envChecking": "检测中",
+    "logsTitle": "启动日志",
+    "logCoreTag": "核心",
+    "logIndexTag": "索引"
+  },
+  "envBanner": {
+    "needInit": "环境状态不可用，需要进行初始化安装，点我跳转到配置中心了解详情"
+  },
+  "status": {
+    "started": "已启动",
+    "stopped": "已关闭"
+  },
+  "dialogs": {
+    "common": { "close": "关闭", "cancel": "取消" },
+    "coreService": {
+      "title": "核心服务管理",
+      "desc": "核心服务负责处理主要的业务逻辑和 API 请求。",
+      "start": "启动核心服务",
+      "stop": "停止核心服务",
+      "restart": "重启核心服务"
+    },
+    "indexService": {
+      "title": "索引服务管理",
+      "desc": "索引服务负责 AI 智能搜索和代码分析功能。",
+      "start": "启动索引服务",
+      "stop": "停止索引服务",
+      "restart": "重启索引服务"
+    },
+    "restart": {
+      "core": "重启核心服务中",
+      "fm": "重启索引服务中",
+      "both": "重启所有服务中",
+      "default": "重启服务中",
+      "descCore": "正在重启核心服务，这将停止当前服务并重新启动，请稍候…",
+      "descFm": "正在重启索引服务，这将停止当前索引服务并重新启动，请稍候…",
+      "descBoth": "正在重启所有服务，这将停止核心服务和索引服务并重新启动，请稍候…",
+      "descDefault": "正在重启服务，请稍候…",
+      "serviceLogs": "服务日志",
+      "listening": "监听中",
+      "stopped": "已停止"
+    },
+    "import": {
+      "title": "导入索引文件",
+      "detected": "检测到索引文件导入请求",
+      "repoUrl": "仓库地址",
+      "file": "索引文件",
+      "warningLabel": "注意：",
+      "warningBody": "此操作将覆盖目标仓库的现有索引内容！",
+      "confirm": "确认导入"
+    },
+    "clone": {
+      "title": "克隆仓库",
+      "detected": "检测到仓库克隆请求",
+      "repoUrl": "仓库地址",
+      "repoName": "仓库名称",
+      "branch": "分支",
+      "description": "描述",
+      "modeQuick": "快速克隆（默认目录）",
+      "modeCustom": "自定义目录",
+      "localPath": "本地路径",
+      "chooseDir": "选择保存目录",
+      "clickToChoose": "点击选择目录",
+      "fullPath": "完整路径",
+      "confirm": "确认克隆"
+    },
+    "progress": {
+      "title": "操作进行中",
+      "downloadSpeed": "下载速度",
+      "networkInterface": "网络接口",
+      "hideBackground": "隐藏并后台运行"
+    },
+    "duplicate": {
+      "title": "重复仓库提醒",
+      "alreadyCloned": "你已经克隆过 {url} 了",
+      "addOne": "是否还要新增一个？",
+      "confirm": "仍要新增"
+    },
+    "repoSelect": {
+      "title": "选择目标仓库",
+      "alert": "发现多个相同 URL 的仓库，请选择要导入索引的目标仓库",
+      "id": "ID",
+      "path": "路径",
+      "createdAt": "创建时间",
+      "description": "描述",
+      "confirm": "确认选择"
+    },
+    "defaultClonePath": {
+      "windows": "你的文档目录",
+      "unix": "你的用户根目录"
+    }
+  }
+}

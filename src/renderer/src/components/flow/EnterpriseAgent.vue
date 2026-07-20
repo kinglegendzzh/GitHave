@@ -2,7 +2,7 @@
 <template>
   <div class="enterprise-agent">
     <!-- 全尺寸流程图 -->
-    <img :src="agent1Diagram" alt="企业微信智能体工作原理流程图" class="diagram-full" />
+    <img :src="agent1Diagram" :alt="$t('subviews.flow.enterprise')" class="diagram-full" />
     <!-- 原有内容 -->
     <slot />
   </div>

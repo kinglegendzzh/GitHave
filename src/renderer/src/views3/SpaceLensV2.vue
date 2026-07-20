@@ -15,6 +15,9 @@
  */
 import { onMounted, onBeforeUnmount, ref, computed } from 'vue'
 import { useRoute } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import { useSpaceLens } from '../composables/useSpaceLens.js'
 import SlAlphaBanner from '../components/SpaceLens/SlAlphaBanner.vue'
 import SlToolbar from '../components/SpaceLens/SlToolbar.vue'
@@ -76,21 +79,21 @@ function onSunburstLeave() {
 const emptyConfig = computed(() => {
   if (store.isScanning) {
     return {
-      title: '正在扫描',
-      hint: store.progress?.message || '请稍候…',
+      title: t('pages.spaceLens.scanningTitle'),
+      hint: store.progress?.message || t('pages.spaceLens.scanningHintFallback'),
       icon: 'mdi-radar'
     }
   }
   if (store.repoPath) {
     return {
-      title: '点击「深度扫描」开始',
-      hint: '选定仓库已就位，点工具栏的「深度扫描」按钮开始扫描',
+      title: t('pages.spaceLens.clickToScanTitle'),
+      hint: t('pages.spaceLens.clickToScanHint'),
       icon: 'mdi-cursor-default-click-outline'
     }
   }
   return {
-    title: '先选一个仓库',
-    hint: '从顶部下拉选仓库；扫描完成后此处将出现旭日图',
+    title: t('pages.spaceLens.pickRepoTitle'),
+    hint: t('pages.spaceLens.pickRepoHint'),
     icon: 'mdi-folder-search-outline'
   }
 })
@@ -137,7 +140,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="sl-v2-page">
     <!-- C8 cutover：默认不显示 banner；如想试 legacy 见侧栏入口 -->
-    <SlAlphaBanner v-if="showAlphaBanner" stage="rc" message="Feature parity 达成" />
+    <SlAlphaBanner v-if="showAlphaBanner" stage="rc" :message="t('pages.spaceLens.alphaBannerMessage')" />
     <SlToolbar />
     <SlFileTypeBar />
 

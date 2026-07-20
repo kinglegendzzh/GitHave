@@ -10,9 +10,12 @@
  * C8 cutover 后此组件撤除。
  */
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useSpaceLens } from '../../composables/useSpaceLens.js'
 
 defineOptions({ name: 'SlAlphaBanner' })
+
+const { t } = useI18n()
 
 const props = defineProps({
   stage: {
@@ -25,14 +28,14 @@ const props = defineProps({
 
 const store = useSpaceLens()
 
-const stageMeta = {
-  alpha: { label: 'Alpha', tone: 'warning', default: 'Sunburst + 导航就绪' },
-  beta: { label: 'Beta', tone: 'info', default: '功能渐齐' },
-  rc: { label: 'RC', tone: 'success', default: 'Feature parity 达成' },
-  ga: { label: 'GA', tone: 'success', default: '正式版本' }
-}
+const stageMeta = computed(() => ({
+  alpha: { label: 'Alpha', tone: 'warning', default: t('subviews.sl.alphaBanner.stageAlphaDefault') },
+  beta:  { label: 'Beta',  tone: 'info',    default: t('subviews.sl.alphaBanner.stageBetaDefault') },
+  rc:    { label: 'RC',    tone: 'success', default: t('subviews.sl.alphaBanner.stageRcDefault') },
+  ga:    { label: 'GA',    tone: 'success', default: t('subviews.sl.alphaBanner.stageGaDefault') }
+}))
 
-const meta = computed(() => stageMeta[props.stage] || stageMeta.alpha)
+const meta = computed(() => stageMeta.value[props.stage] || stageMeta.value.alpha)
 const message = computed(() => props.message || meta.value.default)
 
 function sendFeedback() {
@@ -46,17 +49,17 @@ function sendFeedback() {
   try {
     if (window.electron?.shell?.openExternal) {
       window.electron.shell.openExternal(mailtoUrl)
-      store.showToast?.('已尝试唤起邮件 app', 'info', 2000)
+      store.showToast?.(t('subviews.sl.alphaBanner.toastMailLaunched'), 'info', 2000)
     } else {
       // fallback：把反馈模板复制到剪贴板，让用户手动粘到邮件 / IM
       if (navigator?.clipboard?.writeText) {
         const plainBody = `Stage: ${meta.value.label}\nRepo: ${store.repoPath || '(none)'}\n\n--- describe your feedback ---\n`
         navigator.clipboard
           .writeText(plainBody)
-          .then(() => store.showToast?.('反馈模板已复制到剪贴板', 'success', 2500))
-          .catch(() => store.showToast?.('无法访问剪贴板', 'error', 2000))
+          .then(() => store.showToast?.(t('subviews.sl.alphaBanner.toastFeedbackCopied'), 'success', 2500))
+          .catch(() => store.showToast?.(t('subviews.sl.alphaBanner.toastClipboardFail'), 'error', 2000))
       } else {
-        store.showToast?.('未能唤起反馈通道', 'warning', 2000)
+        store.showToast?.(t('subviews.sl.alphaBanner.toastChannelFail'), 'warning', 2000)
       }
     }
   } catch {
@@ -69,14 +72,14 @@ function sendFeedback() {
   <div class="sl-banner" :data-tone="meta.tone">
     <div class="sl-banner__main">
       <i class="mdi mdi-creation" aria-hidden="true"></i>
-      <span class="sl-banner__label">SpaceLens v2 {{ meta.label }}</span>
+      <span class="sl-banner__label">{{ $t('subviews.sl.alphaBanner.title', { label: meta.label }) }}</span>
       <span class="sl-banner__sep">·</span>
       <span class="sl-banner__message">{{ message }}</span>
     </div>
     <div class="sl-banner__actions">
       <button type="button" class="sl-banner__action" @click="sendFeedback">
         <i class="mdi mdi-comment-text-outline" aria-hidden="true"></i>
-        反馈
+        {{ $t('subviews.sl.alphaBanner.feedback') }}
       </button>
       <!-- spec-002 final: 移除 "切回 v1" 逃生门 (v1 路由已删除) -->
     </div>

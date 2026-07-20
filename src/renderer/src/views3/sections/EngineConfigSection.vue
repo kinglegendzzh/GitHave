@@ -4,21 +4,21 @@
     <div class="engine-section__head">
       <div class="engine-section__title">
         <span class="engine-section__icon">🧬</span>
-        <span class="engine-section__name">向量引擎</span>
+        <span class="engine-section__name">{{ $t('subviews.engineConfig.name') }}</span>
       </div>
 
       <div class="engine-section__summary">
         <v-chip size="small" :color="engineChipColor" variant="tonal">
           {{ engineLabel(current.engine) }}
         </v-chip>
-        <span class="engine-section__meta">{{ current.dimension }} 维 · {{ current.metric_type }}</span>
+        <span class="engine-section__meta">{{ $t('subviews.engineConfig.metaSuffix', { dim: current.dimension, metric: current.metric_type }) }}</span>
         <v-btn
           size="small"
           variant="text"
           :prepend-icon="expanded ? 'mdi-chevron-up' : 'mdi-cog'"
           @click="expanded = !expanded"
         >
-          {{ expanded ? '收起' : '配置' }}
+          {{ expanded ? $t('subviews.engineConfig.collapse') : $t('subviews.engineConfig.expand') }}
         </v-btn>
       </div>
     </div>
@@ -34,14 +34,12 @@
           density="compact"
           class="mb-4"
         >
-          切换引擎后，已有的 <code>.gitgo/zvec_collections</code>
-          或 faiss 索引将失效，保存后需要对每个仓库重新执行「构建索引」。
-          旧文件不会被自动删除。
+          {{ $t('subviews.engineConfig.warnSwitch') }}
         </v-alert>
 
         <!-- engine 单选 -->
         <div class="field-row">
-          <label class="field-row__label">引擎类型</label>
+          <label class="field-row__label">{{ $t('subviews.engineConfig.engineType') }}</label>
           <v-radio-group
             v-model="draft.engine"
             inline
@@ -49,14 +47,14 @@
             density="compact"
             :disabled="isRestarting"
           >
-            <v-radio label="Faiss (传统 Python HTTP 服务)" value="faiss" />
-            <v-radio label="Zvec (新版进程内向量库)" value="zvec" />
+            <v-radio :label="$t('subviews.engineConfig.engineFaiss')" value="faiss" />
+            <v-radio :label="$t('subviews.engineConfig.engineZvec')" value="zvec" />
           </v-radio-group>
         </div>
 
         <!-- dimension -->
         <div class="field-row">
-          <label class="field-row__label">向量维度</label>
+          <label class="field-row__label">{{ $t('subviews.engineConfig.dimension') }}</label>
           <v-text-field
             v-model.number="draft.dimension"
             type="number"
@@ -67,7 +65,7 @@
             :max="8192"
             :error-messages="errors.dimension"
             :disabled="isRestarting"
-            hint="常见: 384 (MiniLM) / 768 (BERT) / 1024 (BGE) / 1536 (OpenAI)"
+            :hint="$t('subviews.engineConfig.dimensionHint')"
             persistent-hint
             style="max-width: 220px"
           />
@@ -75,7 +73,7 @@
 
         <!-- metric_type -->
         <div class="field-row">
-          <label class="field-row__label">距离度量</label>
+          <label class="field-row__label">{{ $t('subviews.engineConfig.metric') }}</label>
           <v-select
             v-model="draft.metric_type"
             :items="metricItems"
@@ -90,13 +88,13 @@
 
         <!-- python_path -->
         <div class="field-row">
-          <label class="field-row__label">Python 路径</label>
+          <label class="field-row__label">{{ $t('subviews.engineConfig.pythonPath') }}</label>
           <v-text-field
             v-model="draft.python_path"
             density="compact"
             variant="outlined"
             hide-details="auto"
-            placeholder="python3 或绝对路径，留空走系统 PATH"
+            :placeholder="$t('subviews.engineConfig.pythonPlaceholder')"
             :error-messages="errors.python_path"
             :disabled="isRestarting"
             style="max-width: 360px"
@@ -105,7 +103,7 @@
 
         <!-- query_threads -->
         <div class="field-row">
-          <label class="field-row__label">查询线程</label>
+          <label class="field-row__label">{{ $t('subviews.engineConfig.queryThreads') }}</label>
           <v-text-field
             v-model.number="draft.query_threads"
             type="number"
@@ -116,7 +114,7 @@
             :max="32"
             :error-messages="errors.query_threads"
             :disabled="isRestarting"
-            hint="范围 1-32；过高反而抖"
+            :hint="$t('subviews.engineConfig.queryThreadsHint')"
             persistent-hint
             style="max-width: 140px"
           />
@@ -124,14 +122,14 @@
 
         <!-- optimize_on_build -->
         <div class="field-row">
-          <label class="field-row__label">构建后优化</label>
+          <label class="field-row__label">{{ $t('subviews.engineConfig.optimizeOnBuild') }}</label>
           <v-switch
             v-model="draft.optimize_on_build"
             color="primary"
             density="compact"
             hide-details
             :disabled="isRestarting"
-            :label="draft.optimize_on_build ? '开启（长耗时）' : '关闭'"
+            :label="draft.optimize_on_build ? $t('subviews.engineConfig.optimizeOn') : $t('subviews.engineConfig.optimizeOff')"
           />
         </div>
 
@@ -142,7 +140,7 @@
             :disabled="!isDirty || isRestarting"
             @click="onCancel"
           >
-            取消
+            {{ $t('subviews.engineConfig.cancel') }}
           </v-btn>
           <v-btn
             color="primary"
@@ -161,7 +159,10 @@
 
 <script setup>
 import { computed, ref, reactive } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useEngineConfig } from '../../composables/useEngineConfig.js'
+
+const { t } = useI18n()
 import { validateConfig, ENGINE_DEFAULTS } from '../../utils/engineDefaults.js'
 
 defineOptions({ name: 'EngineConfigSection' })
@@ -173,11 +174,11 @@ const { current, draft, isDirty, isRestarting, saveAndRestart, rollback } = useE
 const expanded = ref(false)
 const errors = reactive({})
 
-const metricItems = [
-  { title: 'cosine — 余弦相似度（推荐）', value: 'cosine' },
-  { title: 'l2 — 欧氏距离', value: 'l2' },
-  { title: 'ip — 内积', value: 'ip' }
-]
+const metricItems = computed(() => [
+  { title: t('subviews.engineConfig.metricCosine'), value: 'cosine' },
+  { title: t('subviews.engineConfig.metricL2'),     value: 'l2' },
+  { title: t('subviews.engineConfig.metricIp'),     value: 'ip' }
+])
 
 function engineLabel(e) {
   if (e === 'zvec') return 'Zvec'
@@ -188,8 +189,8 @@ function engineLabel(e) {
 const engineChipColor = computed(() => (current.value.engine === 'zvec' ? 'purple' : 'primary'))
 
 const saveButtonLabel = computed(() => {
-  if (!isRestarting.value) return '保存并重启索引服务'
-  return '重启中…'
+  if (!isRestarting.value) return t('subviews.engineConfig.saveBtn')
+  return t('subviews.engineConfig.restarting')
 })
 
 function onCancel() {

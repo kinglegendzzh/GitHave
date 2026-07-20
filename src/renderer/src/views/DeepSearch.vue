@@ -6,17 +6,17 @@
     <div v-cloak class="search-container">
       <div class="search-header">
         <h2 style="user-select: none">
-          问一问关于
+          {{ $t('pages.deepSearch.askAbout') }}
           <span class="repo-selector text-grey" @click="toggleRepoDropdown">
             {{ selectedRepo.show }}
             <v-icon size="small" right>{{
               dropdownOpen ? 'mdi-chevron-up' : 'mdi-chevron-down'
             }}</v-icon>
           </span>
-          仓库的代码
+          {{ $t('pages.deepSearch.repoCode') }}
         </h2>
         <div
-          v-tooltip="'查询有异常？点我重置'"
+          v-tooltip="$t('pages.deepSearch.resetTip')"
           class="reset-index-icon-container"
           @click="handleResetIndex"
         >
@@ -30,7 +30,7 @@
               <input
                 v-model="repoSearchQuery"
                 class="repo-search-input"
-                placeholder="搜索仓库..."
+                :placeholder="$t('pages.deepSearch.searchRepoPlaceholder')"
                 @click.stop
               />
               <v-icon
@@ -78,7 +78,7 @@
             </div>
             <div v-if="filteredAndSortedRepositories.length === 0" class="no-repos">
               <v-icon size="small" color="grey">mdi-database-search</v-icon>
-              <span class="text-grey">未找到匹配的仓库</span>
+              <span class="text-grey">{{ $t('pages.deepSearch.noMatchingRepo') }}</span>
             </div>
           </div>
         </div>
@@ -87,16 +87,16 @@
       <!-- 搜索类型选择 -->
       <div class="search-type-selector" :class="{ animate: true }">
         <v-btn-toggle v-model="searchType" mandatory class="type-toggle" rounded elevation="0">
-          <v-btn value="hybrid" class="type-btn"> 混合增强搜索 </v-btn>
-          <v-btn value="keyword" class="type-btn"> 意图精确搜索 </v-btn>
-          <v-btn value="semantic" class="type-btn"> 语义向量检索 </v-btn>
+          <v-btn value="hybrid" class="type-btn">{{ $t('pages.deepSearch.btnHybrid') }}</v-btn>
+          <v-btn value="keyword" class="type-btn">{{ $t('pages.deepSearch.btnKeyword') }}</v-btn>
+          <v-btn value="semantic" class="type-btn">{{ $t('pages.deepSearch.btnSemantic') }}</v-btn>
         </v-btn-toggle>
       </div>
 
       <div class="search-input-container">
         <!-- 严格模式开关 - 紧凑版 -->
         <div
-          v-tooltip="'【即将上线】严格模式：使用更精确的匹配算法，减少误匹配但可能降低召回率'"
+          v-tooltip="$t('pages.deepSearch.strictModeTip')"
           class="strict-mode-compact"
         >
           <v-icon
@@ -130,7 +130,7 @@
           ></textarea>
           <div
             v-if="searchQuery"
-            v-tooltip="'清除搜索内容'"
+            v-tooltip="$t('pages.deepSearch.clearSearchTip')"
             class="clear-icon-container"
             @click="clearSearch"
           >
@@ -159,14 +159,14 @@
           :class="{ pulse: isSearching }"
           @click="handleSearch"
         >
-          <span v-if="isSearching" class="mr-2" style="color: grey">正在搜索...</span>
+          <span v-if="isSearching" class="mr-2" style="color: grey">{{ $t('pages.deepSearch.searching') }}</span>
           <span v-else>
             <v-icon class="mr-2" color="grey">mdi-keyboard-return</v-icon>
           </span>
         </v-btn>
 
         <div
-          v-tooltip="'不知道怎么问？点我获取提示'"
+          v-tooltip="$t('pages.deepSearch.helpTip')"
           class="search-button ml-0 pl-0"
           @click="showHelpDialog"
         >
@@ -217,7 +217,7 @@
               <h3 class="result-name">
                 {{ result.name }}
                 <span class="text-caption text-grey">
-                  {{ result.type === 'directory' ? '目录' : '文件' }}
+                  {{ result.type === 'directory' ? $t('pages.deepSearch.typeDirectory') : $t('pages.deepSearch.typeFile') }}
                 </span>
               </h3>
               <v-spacer></v-spacer>
@@ -233,8 +233,8 @@
           </div>
           <!-- 模块信息的路径显示 -->
           <p v-if="result.isModule" class="result-file text-grey">
-            <span v-if="result.path">路径: {{ result.path }}</span>
-            <span v-if="result.parent_path" class="ml-2">父路径: {{ result.parent_path }}</span>
+            <span v-if="result.path">{{ $t('pages.deepSearch.labelPath') }} {{ result.path }}</span>
+            <span v-if="result.parent_path" class="ml-2">{{ $t('pages.deepSearch.labelParentPath') }} {{ result.parent_path }}</span>
           </p>
           <!-- 函数信息的包名显示 -->
           <p v-else class="result-file text-grey">{{ result.package }}</p>
@@ -261,7 +261,7 @@
               </v-icon>
               {{ selectedResult.name }}
               <span class="text-caption text-grey ml-2">
-                {{ selectedResult.type === 'directory' ? '目录' : '文件' }}
+                {{ selectedResult.type === 'directory' ? $t('pages.deepSearch.typeDirectory') : $t('pages.deepSearch.typeFile') }}
               </span>
               <span
                 style="white-space: nowrap; overflow: visible; text-overflow: clip"
@@ -305,21 +305,21 @@
                   >
                     {{ selectedResult.type === 'directory' ? 'mdi-folder' : 'mdi-file-document' }}
                   </v-icon>
-                  <h3>{{ selectedResult.type === 'directory' ? '目录信息' : '文件信息' }}</h3>
+                  <h3>{{ selectedResult.type === 'directory' ? $t('pages.deepSearch.headingDirInfo') : $t('pages.deepSearch.headingFileInfo') }}</h3>
                 </div>
 
                 <div class="ml-2">
-                  <p><strong>名称：</strong> {{ selectedResult.name }}</p>
-                  <p><strong>路径：</strong> {{ selectedResult.path }}</p>
+                  <p><strong>{{ $t('pages.deepSearch.labelName') }}</strong> {{ selectedResult.name }}</p>
+                  <p><strong>{{ $t('pages.deepSearch.labelPathFull') }}</strong> {{ selectedResult.path }}</p>
                   <p v-if="selectedResult.parent_path">
-                    <strong>父路径：</strong> {{ selectedResult.parent_path }}
+                    <strong>{{ $t('pages.deepSearch.labelParentPathFull') }}</strong> {{ selectedResult.parent_path }}
                   </p>
-                  <p><strong>相关度：</strong> {{ (selectedResult.score * 100).toFixed(1) }}%</p>
+                  <p><strong>{{ $t('pages.deepSearch.labelRelevance') }}</strong> {{ (selectedResult.score * 100).toFixed(1) }}%</p>
                 </div>
               </v-card>
 
               <!-- 模块描述（使用Markdown渲染） -->
-              <h3>模块描述</h3>
+              <h3>{{ $t('pages.deepSearch.headingModuleDesc') }}</h3>
               <div
                 class="markdown-content"
                 v-html="renderMarkdown(selectedResult.fullDescription)"
@@ -330,7 +330,7 @@
                 v-if="selectedResult.type === 'file' && selectedResult.code_snippet"
                 class="detail-section"
               >
-                <h3>代码片段</h3>
+                <h3>{{ $t('pages.deepSearch.headingCodeSnippet') }}</h3>
                 <pre>
                   <code
                     :class="`hljs ${path.extname(selectedResult.path).slice(1)}`"
@@ -343,10 +343,10 @@
             <div v-else>
               <!-- 结构化描述 -->
               <div v-if="selectedResult.isJsonDesc" class="detail-section">
-                <h3>总体功能</h3>
+                <h3>{{ $t('pages.deepSearch.headingFunctionality') }}</h3>
                 <p>{{ selectedResult.descSummary }}</p>
 
-                <h3>执行流程</h3>
+                <h3>{{ $t('pages.deepSearch.headingExecFlow') }}</h3>
                 <ol class="process-list">
                   <li v-for="(step, idx) in selectedResult.processList" :key="idx">
                     {{ step }}
@@ -356,7 +356,7 @@
 
               <!-- 普通描述 -->
               <div v-else class="detail-section">
-                <h3>描述</h3>
+                <h3>{{ $t('pages.deepSearch.headingDescription') }}</h3>
                 <div
                   class="markdown-content"
                   v-html="renderMarkdown(selectedResult.fullDescription)"
@@ -365,7 +365,7 @@
 
               <!-- 代码片段 -->
               <div v-if="selectedResult.code_snippet" class="detail-section">
-                <h3>代码片段</h3>
+                <h3>{{ $t('pages.deepSearch.headingCodeSnippet') }}</h3>
                 <pre>
                   <code
                     :class="`hljs ${path.extname(selectedResult.file).slice(1)}`"
@@ -376,21 +376,21 @@
           </v-card-text>
           <v-card-actions>
             <v-spacer />
-            <v-btn text @click="dialog = false">关闭</v-btn>
+            <v-btn text @click="dialog = false">{{ $t('pages.deepSearch.close') }}</v-btn>
             <!-- 模块信息的操作按钮 -->
             <template v-if="selectedResult.isModule">
               <v-btn color="primary" variant="outlined" size="small" @click="viewFileDetails">
                 <v-icon left>{{
                   selectedResult.type === 'directory' ? 'mdi-folder-open' : 'mdi-file-document'
                 }}</v-icon>
-                {{ selectedResult.type === 'directory' ? '打开目录' : '查看文件' }}
+                {{ selectedResult.type === 'directory' ? $t('pages.deepSearch.openDir') : $t('pages.deepSearch.viewFile') }}
               </v-btn>
             </template>
             <!-- 函数信息的操作按钮 -->
             <template v-else>
               <v-btn color="primary" variant="outlined" size="small" @click="viewFileDetails">
                 <v-icon left>mdi-file-document</v-icon>
-                查看代码文件详情
+                {{ $t('pages.deepSearch.viewCodeFileDetail') }}
               </v-btn>
             </template>
           </v-card-actions>
@@ -408,7 +408,7 @@
         <v-card class="help-dialog-card" elevation="8">
           <v-card-title class="help-dialog-title">
             <v-icon color="primary" class="mr-2">mdi-robot-happy</v-icon>
-            搜索助手
+            {{ $t('pages.deepSearch.searchAssistant') }}
             <v-spacer></v-spacer>
             <!-- Header -->
             <div style="position: absolute; top: 12px; right: 16px; z-index: 10">
@@ -430,7 +430,7 @@
                 <v-icon color="primary">mdi-robot</v-icon>
               </div>
               <div class="message-content">
-                <p class="greeting-text">👋 不知道怎么问？试试这些搜索示例：</p>
+                <p class="greeting-text">{{ $t('pages.deepSearch.greeting') }}</p>
 
                 <div class="example-list">
                   <div
@@ -451,11 +451,11 @@
                 </div>
 
                 <div class="tips-section">
-                  <p class="tips-title">💡 搜索小贴士：</p>
+                  <p class="tips-title">{{ $t('pages.deepSearch.tipsTitle') }}</p>
                   <ul class="tips-list">
-                    <li>描述你想要的功能，而不是具体的代码</li>
-                    <li>可以使用自然语言描述业务场景</li>
-                    <li>尝试不同的搜索类型获得更好的结果</li>
+                    <li>{{ $t('pages.deepSearch.tipDescGoal') }}</li>
+                    <li>{{ $t('pages.deepSearch.tipNaturalLang') }}</li>
+                    <li>{{ $t('pages.deepSearch.tipTryTypes') }}</li>
                   </ul>
                 </div>
               </div>
@@ -464,7 +464,7 @@
 
           <v-card-actions class="help-dialog-actions">
             <v-spacer></v-spacer>
-            <v-btn text color="grey" @click="closeHelpDialog">知道了</v-btn>
+            <v-btn text color="grey" @click="closeHelpDialog">{{ $t('pages.deepSearch.gotIt') }}</v-btn>
           </v-card-actions>
         </v-card>
       </v-dialog>

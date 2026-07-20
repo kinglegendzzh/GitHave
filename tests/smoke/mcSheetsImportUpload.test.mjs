@@ -29,9 +29,9 @@ test('McSheetUpload 3 步向导 + 0 Material 色', async () => {
   const tpl = src.match(/<template>[\s\S]*?<\/template>/)[0]
   assert.equal((tpl.match(/<v-[a-z]/g) || []).length, 0)
   assert.equal((src.match(/color="(purple|orange|pink|teal|indigo)"/g) || []).length, 0)
-  assert.match(src, /选择仓库/)
-  assert.match(src, /导出索引/)
-  assert.match(src, /确认上传/)
+  assert.match(src, /subviews\.mcSheet\.upload\.step1/)
+  assert.match(src, /subviews\.mcSheet\.upload\.step2/)
+  assert.match(src, /subviews\.mcSheet\.upload\.confirmUpload/)
   assert.match(src, /proceedUpload/, '推进动作')
 })
 

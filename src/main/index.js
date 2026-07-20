@@ -2311,6 +2311,22 @@ async function installRequiredPackages(event = null) {
   }
 }
 
+// 应用语言探测 / 同步（i18n）
+ipcMain.handle('app:getLocale', () => {
+  try {
+    return app.getLocale()
+  } catch (err) {
+    console.warn('[main] app:getLocale failed:', err?.message || err)
+    return ''
+  }
+})
+
+let __appLocale = null
+ipcMain.handle('app:setLocale', (_event, locale) => {
+  __appLocale = typeof locale === 'string' ? locale : null
+  return __appLocale
+})
+
 // 打开新窗口
 ipcMain.on('open-new-window', (event, url) => {
   const win = new BrowserWindow({

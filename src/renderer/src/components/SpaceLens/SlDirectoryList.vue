@@ -12,7 +12,10 @@
  */
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { RecycleScroller } from 'vue-virtual-scroller'
+
+const { t } = useI18n()
 import 'vue-virtual-scroller/dist/vue-virtual-scroller.css'
 import { useSpaceLens } from '../../composables/useSpaceLens.js'
 import { buildNodeContextMenuItems } from '../../utils/spaceLensContextMenu.js'
@@ -45,9 +48,9 @@ const sortedItems = computed(() => items.value)
 // 头部 title 反映当前焦点
 const headerLabel = computed(() => {
   if (!store.currentFocusNode || store.breadcrumb.length === 0) {
-    return '顶层目录 / 文件'
+    return t('subviews.sl.directoryList.topLevel')
   }
-  return store.currentFocusNode.name || '当前层级'
+  return store.currentFocusNode.name || t('subviews.sl.directoryList.currentLevel')
 })
 
 function sizeText(kb) {
@@ -113,8 +116,8 @@ function onItemContextMenu(event, item) {
         v-if="store.breadcrumb.length > 0"
         type="button"
         class="sl-dl__back"
-        title="返回上一层"
-        aria-label="返回上一层"
+        :title="$t('subviews.sl.directoryList.back')"
+        :aria-label="$t('subviews.sl.directoryList.back')"
         @click="store.drillUp(store.breadcrumb.length - 1)"
       >
         <i class="mdi mdi-arrow-left" aria-hidden="true"></i>
@@ -123,7 +126,7 @@ function onItemContextMenu(event, item) {
         <i class="mdi mdi-folder-multiple-outline" aria-hidden="true"></i>
         <span class="sl-dl__title-text">{{ headerLabel }}</span>
       </h3>
-      <span class="sl-dl__count">{{ sortedItems.length }} 项</span>
+      <span class="sl-dl__count">{{ sortedItems.length }} {{ $t('subviews.sl.directoryList.itemsSuffix') }}</span>
     </header>
     <!-- v2.7: 用 RecycleScroller 虚拟滚动，仓库一级目录上千项也不会撑大父容器 -->
     <RecycleScroller
@@ -145,14 +148,14 @@ function onItemContextMenu(event, item) {
           <span class="sl-dl__item-name">{{ item.name }}</span>
           <span class="sl-dl__item-meta">
             {{ sizeText(item.size) }}
-            <template v-if="item.isDirectory"> · {{ item.count }} 项</template>
+            <template v-if="item.isDirectory"> · {{ item.count }} {{ $t('subviews.sl.directoryList.itemsSuffix') }}</template>
           </span>
         </div>
         <button
           type="button"
           class="sl-dl__item-more"
-          :title="'更多操作'"
-          aria-label="更多操作"
+          :title="$t('subviews.sl.directoryList.moreActions')"
+          :aria-label="$t('subviews.sl.directoryList.moreActions')"
           @click.stop="onItemContextMenu($event, item)"
         >
           <i class="mdi mdi-dots-vertical" aria-hidden="true"></i>

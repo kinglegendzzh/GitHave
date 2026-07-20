@@ -9,6 +9,7 @@
  * 下行：分析进度条（仅 analyzing 时显示）
  */
 import { ref, computed, watch, nextTick } from 'vue'
+import { useI18n } from 'vue-i18n'
 
 defineOptions({ name: 'MgToolbar' })
 
@@ -20,9 +21,12 @@ const props = defineProps({
   progress: { type: Object, default: null }, // { show, percent, completed, total, status, stopLoading }
   helpText: {
     type: String,
-    default: '建议先为项目构建索引，再进行 AI 模块分析，可以大幅提升准确性'
+    default: ''
   }
 })
+
+const { t } = useI18n()
+const effectiveHelpText = computed(() => props.helpText || t('subviews.mg.toolbar.indexHint'))
 
 const emit = defineEmits([
   'update:selected',
@@ -118,7 +122,7 @@ const statusLabel = computed(() => {
           >
             <path d="M3 7l9-4 9 4M3 7v10l9 4 9-4V7M3 7l9 4 9-4M12 11v10" />
           </svg>
-          <span class="mg-toolbar__select-text">{{ displayValue || '选择项目目录' }}</span>
+          <span class="mg-toolbar__select-text">{{ displayValue || $t('subviews.mg.toolbar.pickRepoFallback') }}</span>
           <svg
             class="mg-toolbar__chevron"
             width="14"
@@ -139,7 +143,7 @@ const statusLabel = computed(() => {
           v-model="query"
           type="text"
           class="mg-toolbar__input"
-          placeholder="输入或选择项目目录路径"
+          :placeholder="$t('subviews.mg.toolbar.pathPlaceholder')"
           @blur="onInputBlur"
           @keydown.esc="closeDropdown"
         />
@@ -147,7 +151,7 @@ const statusLabel = computed(() => {
           v-if="selected && !dropdownOpen"
           type="button"
           class="mg-toolbar__clear"
-          title="清除选择"
+          :title="$t('subviews.mg.toolbar.clearSelectionTitle')"
           @click.stop="clearSelection"
         >
           <svg
@@ -181,7 +185,7 @@ const statusLabel = computed(() => {
           v-else-if="dropdownOpen && !filteredRepos.length"
           class="mg-toolbar__menu mg-toolbar__menu--empty"
         >
-          <span>暂无匹配仓库</span>
+          <span>{{ $t('subviews.mg.toolbar.noMatchingRepo') }}</span>
         </div>
       </div>
 
@@ -219,7 +223,7 @@ const statusLabel = computed(() => {
           <path d="M21 12a9 9 0 0 1-15.5 6.4L3 16" />
           <path d="M3 21v-5h5" />
         </svg>
-        刷新
+        {{ $t('subviews.mg.toolbar.refresh') }}
       </button>
 
       <button
@@ -240,7 +244,7 @@ const statusLabel = computed(() => {
         >
           <path d="M12 2l2.4 7.4H22l-6.2 4.6 2.4 7.4L12 16.8l-6.2 4.6 2.4-7.4L2 9.4h7.6z" />
         </svg>
-        {{ updating ? '分析中…' : '生成分析' }}
+        {{ updating ? $t('subviews.mg.toolbar.analyzing') : $t('subviews.mg.toolbar.analyze') }}
       </button>
 
       <button
@@ -262,13 +266,13 @@ const statusLabel = computed(() => {
           <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
           <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
         </svg>
-        清除分析
+        {{ $t('subviews.mg.toolbar.clearAnalysis') }}
       </button>
 
       <button
         type="button"
         class="mg-toolbar__help"
-        :title="helpText"
+        :title="effectiveHelpText"
         @click="$emit('jump-to-scan')"
       >
         <svg
@@ -293,7 +297,7 @@ const statusLabel = computed(() => {
         <span class="mg-toolbar__progress-fill" />
       </div>
       <span class="mg-toolbar__progress-text">
-        分析进度 {{ progress.completed }} / {{ progress.total }}
+        {{ $t('subviews.mg.toolbar.analysisProgress', { completed: progress.completed, total: progress.total }) }}
         <span
           v-if="progress.status === 'running'"
           class="mg-toolbar__progress-spin"
@@ -306,7 +310,7 @@ const statusLabel = computed(() => {
         :disabled="progress.stopLoading"
         @click="$emit('cancel-analysis')"
       >
-        停止
+        {{ $t('subviews.mg.toolbar.stopAnalysis') }}
       </button>
     </div>
   </div>

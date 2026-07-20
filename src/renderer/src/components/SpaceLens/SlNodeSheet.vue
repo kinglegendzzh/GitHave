@@ -22,7 +22,10 @@
  */
 import { computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { useSpaceLens } from '../../composables/useSpaceLens.js'
+
+const { t } = useI18n()
 
 defineOptions({ name: 'SlNodeSheet' })
 
@@ -54,10 +57,10 @@ const indexStatus = computed(() => {
 
 const indexLabel = computed(() => {
   const s = indexStatus.value
-  if (!s) return '查询中…'
-  if (s.loading) return '检查中…'
-  if (s.hasIndex) return `已索引 · ${s.totalFunctions} 函数 / ${s.totalFiles} 文件`
-  return '未索引'
+  if (!s) return t('subviews.sl.nodeSheet.loadingIndex')
+  if (s.loading) return t('subviews.sl.nodeSheet.checkingIndex')
+  if (s.hasIndex) return t('subviews.sl.nodeSheet.indexedStat', { fn: s.totalFunctions, file: s.totalFiles })
+  return t('subviews.sl.nodeSheet.notIndexed')
 })
 
 // v2.7: AI 模块描述（来自 modules.current 或函数描述拼接）
@@ -172,13 +175,13 @@ function openInExternalIDE(ide) {
   try {
     if (window.electron?.shell?.openExternal) {
       window.electron.shell.openExternal(url)
-      store.showToast?.(`已唤起 ${ide.name}`, 'info', 1500)
+      store.showToast?.(t('subviews.sl.nodeSheet.openedIde', { name: ide.name }), 'info', 1500)
     } else {
-      store.showToast?.('无法访问系统 shell', 'error', 2000)
+      store.showToast?.(t('subviews.sl.nodeSheet.shellFail'), 'error', 2000)
     }
   } catch (err) {
     console.warn('[openInExternalIDE] failed:', err)
-    store.showToast?.(`${ide.name} 未安装或协议未注册`, 'warning', 2500)
+    store.showToast?.(t('subviews.sl.nodeSheet.ideNotInstalled', { name: ide.name }), 'warning', 2500)
   }
   close()
 }
@@ -207,9 +210,9 @@ async function refreshIndex() {
   store.indexStatusCache = new Map(store.indexStatusCache)
   const s = await store.loadIndexStatus(node.value.path)
   if (s?.hasIndex) {
-    store.showToast?.(`已索引 · ${s.totalFunctions} 函数 / ${s.totalFiles} 文件`, 'success', 2500)
+    store.showToast?.(t('subviews.sl.nodeSheet.indexedStat', { fn: s.totalFunctions, file: s.totalFiles }), 'success', 2500)
   } else {
-    store.showToast?.('当前路径未索引', 'warning', 2500)
+    store.showToast?.(t('subviews.sl.nodeSheet.notIndexed'), 'warning', 2500)
   }
 }
 
@@ -218,8 +221,8 @@ function copyPath() {
   if (navigator?.clipboard?.writeText) {
     navigator.clipboard
       .writeText(node.value.path)
-      .then(() => store.showToast?.('已复制路径', 'success', 1500))
-      .catch(() => store.showToast?.('复制失败', 'error', 1500))
+      .then(() => store.showToast?.(t('subviews.sl.nodeSheet.copyPathOk'), 'success', 1500))
+      .catch(() => store.showToast?.(t('subviews.sl.nodeSheet.copyPathFail'), 'error', 1500))
   }
 }
 </script>
@@ -229,7 +232,7 @@ function copyPath() {
     <Transition name="sl-ns-slide">
       <div v-if="open" class="sl-ns">
         <div class="sl-ns__backdrop" @click="close"></div>
-        <aside class="sl-ns__panel" role="dialog" aria-label="节点详情">
+        <aside class="sl-ns__panel" role="dialog" :aria-label="$t('subviews.sl.nodeSheet.panelAria')">
           <header class="sl-ns__header">
             <div class="sl-ns__header-icon">
               <i
@@ -241,12 +244,12 @@ function copyPath() {
               ></i>
             </div>
             <div class="sl-ns__header-text">
-              <h2 class="sl-ns__title">{{ node?.name || '(未命名)' }}</h2>
+              <h2 class="sl-ns__title">{{ node?.name || $t('subviews.sl.nodeSheet.unnamed') }}</h2>
               <p class="sl-ns__subtitle">
-                {{ node?.isDirectory ? '目录' : '文件' }} · depth {{ node?.depth || 0 }}
+                {{ node?.isDirectory ? $t('subviews.sl.nodeSheet.typeDir') : $t('subviews.sl.nodeSheet.typeFile') }} · {{ $t('subviews.sl.nodeSheet.depth') }} {{ node?.depth || 0 }}
               </p>
             </div>
-            <button type="button" class="sl-ns__close" aria-label="关闭" @click="close">
+            <button type="button" class="sl-ns__close" :aria-label="$t('subviews.sl.nodeSheet.close')" @click="close">
               <i class="mdi mdi-close" aria-hidden="true"></i>
             </button>
           </header>
@@ -254,10 +257,10 @@ function copyPath() {
           <div class="sl-ns__body">
             <!-- 位置 -->
             <section class="sl-ns__section">
-              <h3 class="sl-ns__section-title">位置</h3>
+              <h3 class="sl-ns__section-title">{{ $t('subviews.sl.nodeSheet.secLocation') }}</h3>
               <div class="sl-ns__path-row">
-                <code class="sl-ns__path">{{ node?.path || '(根路径)' }}</code>
-                <button type="button" class="sl-ns__icon-btn" title="复制路径" @click="copyPath">
+                <code class="sl-ns__path">{{ node?.path || $t('subviews.sl.nodeSheet.rootPath') }}</code>
+                <button type="button" class="sl-ns__icon-btn" :title="$t('subviews.sl.nodeSheet.copyPath')" @click="copyPath">
                   <i class="mdi mdi-content-copy" aria-hidden="true"></i>
                 </button>
               </div>
@@ -265,10 +268,10 @@ function copyPath() {
 
             <!-- 概览 -->
             <section class="sl-ns__section">
-              <h3 class="sl-ns__section-title">概览</h3>
+              <h3 class="sl-ns__section-title">{{ $t('subviews.sl.nodeSheet.secOverview') }}</h3>
               <div class="sl-ns__stats">
                 <div class="sl-ns__stat">
-                  <span class="sl-ns__stat-label">大小</span>
+                  <span class="sl-ns__stat-label">{{ $t('subviews.sl.nodeSheet.size') }}</span>
                   <span class="sl-ns__stat-value">{{ sizeText }}</span>
                 </div>
                 <div v-if="node?.isDirectory" class="sl-ns__stat">

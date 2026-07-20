@@ -1,0 +1,62 @@
+{
+  "hero": {
+    "back": "环境设置",
+    "title": "拖入 Git 仓库",
+    "emphasis": "一眼看穿全貌",
+    "bullets": {
+      "structure": "可视化结构",
+      "search": "自然语言搜代码",
+      "report": "AI 写架构报告"
+    },
+    "primary": "开始使用",
+    "scrollHint": "了解更多"
+  },
+  "stepsTitle": "四步开始",
+  "featuresTitle": "核心功能",
+  "optional": "可选",
+  "defaultCta": "开始使用",
+  "experience": "立即体验",
+  "steps": {
+    "model": {
+      "title": "选择 AI 模型",
+      "button": "配置模型",
+      "sub": {
+        "local": { "title": "本地模型", "description": "使用 Ollama 等本地模型，数据更安全" },
+        "cloud": { "title": "云端模型", "description": "自由搭配使用 OpenAI、Qwen 等供应商的顶尖模型" },
+        "githave": { "title": "GitHave AI", "description": "使用 GitHave 官方模型，登录即赠送 1 万 tokens，免费试用全部 AI 功能" }
+      }
+    },
+    "repo": {
+      "title": "导入项目仓库",
+      "button": "导入仓库",
+      "sub": {
+        "local": { "title": "本地导入", "description": "从本地文件夹选择已有的 Git 仓库" },
+        "link": { "title": "链接导入", "description": "手动输入 GitHub、GitLab 等仓库链接" },
+        "clipboard": { "title": "剪切板导入", "description": "复制 GitHub/GitLab 链接，自动检测并导入" }
+      }
+    },
+    "index": {
+      "title": "构建代码索引",
+      "button": "构建索引",
+      "sub": {
+        "ai": { "title": "AI 索引", "description": "使用 AI 技术深度理解代码结构和语义" },
+        "function": { "title": "函数级扫描", "description": "精确到函数级别的代码分析和索引" },
+        "community": { "title": "社区索引", "description": "导入社区共享的高质量索引数据" }
+      }
+    },
+    "explore": {
+      "title": "开始探索"
+    }
+  },
+  "features": {
+    "space": { "title": "空间透镜", "description": "可视化代码仓库结构，通过多级饼图和智能索引提供深度代码洞察" },
+    "search": { "title": "深度搜索", "description": "基于 AI 增强的智能代码搜索，支持自然语言查询和多模式检索" },
+    "graph": { "title": "脉络感知", "description": "网络结构、目录树、旭日图等多种视图展示代码模块关系" },
+    "report": { "title": "文件枢纽", "description": "集中管理所有 AI 生成的分析报告、图表和研究成果" },
+    "commit": { "title": "提交审查", "description": "全方位 Git 提交记录分析，提供智能代码审查和开发统计" },
+    "finder": { "title": "代码视窗", "description": "强大的代码浏览工具，支持多种文件格式在线查看" },
+    "model": { "title": "模型管理", "description": "本地模型部署和云端 API 配置的一站式解决方案" },
+    "index": { "title": "智能索引", "description": "AI 驱动的代码索引构建，提供函数级别的智能检索" },
+    "agent": { "title": "智能体中心", "description": "自动化任务配置和工作流管理，企业微信推送" }
+  }
+}

@@ -19,7 +19,7 @@
         <!-- Back to onboarding -->
         <button class="qs-hero-back" @click="jumpToRoute('/onboarding')">
           <v-icon size="14">mdi-arrow-left</v-icon>
-          <span>Environment Setup</span>
+          <span>{{ t('quickStart.hero.back') }}</span>
         </button>
 
         <div class="qs-hero-inner" ref="heroRef" :style="heroParallaxStyle">
@@ -28,25 +28,25 @@
           </div>
 
           <h1 class="qs-hero-title gh-reveal" style="transform: translateZ(80px)">
-            把任何 Git 仓库<br />扔进来<br />
-            <span class="qs-hero-title-em">立马看懂它的全貌</span>
+            {{ t('quickStart.hero.title') }}<br />
+            <span class="qs-hero-title-em">{{ t('quickStart.hero.emphasis') }}</span>
           </h1>
 
           <ul class="qs-hero-bullets gh-reveal" style="transform: translateZ(50px)">
-            <li><v-icon size="14">mdi-telescope</v-icon><span>可视化结构</span></li>
-            <li><v-icon size="14">mdi-book-search</v-icon><span>自然语言搜代码</span></li>
-            <li><v-icon size="14">mdi-file-document-outline</v-icon><span>AI 写架构报告</span></li>
+            <li><v-icon size="14">mdi-telescope</v-icon><span>{{ t('quickStart.hero.bullets.structure') }}</span></li>
+            <li><v-icon size="14">mdi-book-search</v-icon><span>{{ t('quickStart.hero.bullets.search') }}</span></li>
+            <li><v-icon size="14">mdi-file-document-outline</v-icon><span>{{ t('quickStart.hero.bullets.report') }}</span></li>
           </ul>
 
           <div class="qs-hero-actions gh-reveal" style="transform: translateZ(100px)">
             <button class="qs-btn qs-btn-primary" @click="jumpToRoute('/repo')">
-              <span>开始使用</span>
+              <span>{{ t('quickStart.hero.primary') }}</span>
               <v-icon size="16">mdi-arrow-right</v-icon>
             </button>
           </div>
 
           <button class="qs-scroll-hint gh-reveal" @click="scrollToSteps">
-            <span>了解更多</span>
+            <span>{{ t('quickStart.hero.scrollHint') }}</span>
             <v-icon size="14">mdi-chevron-down</v-icon>
           </button>
         </div>
@@ -55,14 +55,15 @@
       <!-- ── Steps Section ── -->
       <section class="qs-steps" id="steps-section">
         <div class="qs-section-inner">
-          <h2 class="qs-section-title gh-reveal">四步开始</h2>
+          <h2 class="qs-section-title gh-reveal">{{ t('quickStart.stepsTitle') }}</h2>
 
           <div class="qs-steps-grid">
             <div
               v-for="(step, index) in steps"
               :key="index"
               class="qs-step-col gh-reveal"
-              :class="{ 'qs-step-active': activeStep === index }"
+              :class="{ 'qs-step-active': activeStep === index, visible: stepRevealed[index] }"
+              :data-step-index="index"
               @click="activeStep = index"
             >
               <!-- Step header -->
@@ -74,7 +75,7 @@
                   size="x-small"
                   variant="outlined"
                   class="qs-optional-tag"
-                >可选</v-chip>
+                >{{ t('quickStart.optional') }}</v-chip>
               </div>
 
               <!-- Sub-step list -->
@@ -86,13 +87,13 @@
                 >
                   <div
                     class="qs-sub-item"
-                    :class="{ 'qs-sub-active': step.selectedSubStep === sub }"
+                    :class="{ 'qs-sub-active': step.selectedSubStepKey === sub.key }"
                     @click.stop="selectSubStep(step, sub)"
                   >
                     <v-icon size="14" class="qs-sub-icon">{{ sub.icon }}</v-icon>
                     <span>{{ sub.title }}</span>
                   </div>
-                  <div class="qs-sub-accordion" :class="{ 'expanded': step.selectedSubStep === sub }">
+                  <div class="qs-sub-accordion" :class="{ 'expanded': step.selectedSubStepKey === sub.key }">
                     <div class="qs-sub-accordion-inner">
                       <v-icon size="12" class="qs-sub-desc-icon">mdi-information-outline</v-icon>
                       <span>{{ sub.description }}</span>
@@ -120,7 +121,7 @@
                 class="qs-step-cta"
                 @click.stop="jumpToRoute(step.route)"
               >
-                {{ step.buttonText || '开始使用' }}
+                {{ step.buttonText || t('quickStart.defaultCta') }}
                 <v-icon size="14">mdi-arrow-right</v-icon>
               </button>
             </div>
@@ -134,7 +135,7 @@
       <!-- ── Features Section ── -->
       <section class="qs-features" id="features-section">
         <div class="qs-section-inner">
-          <h2 class="qs-section-title gh-reveal">核心功能</h2>
+          <h2 class="qs-section-title gh-reveal">{{ t('quickStart.featuresTitle') }}</h2>
 
           <div class="qs-features-grid">
             <div
@@ -230,7 +231,7 @@
                 </div>
                 <p class="qs-feature-desc">{{ feature.description }}</p>
                 <span class="qs-feature-cta">
-                  立即体验
+                  {{ t('quickStart.experience') }}
                   <v-icon size="12">mdi-arrow-right</v-icon>
                 </span>
               </div>
@@ -247,6 +248,7 @@
 import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useTheme } from 'vuetify'
+import { useI18n } from 'vue-i18n'
 import { prepare, layout } from '@chenglou/pretext'
 import dynamicLoadingSvg from '../assets/load.svg'
 import titleSrc from '../assets/title.svg'
@@ -254,8 +256,10 @@ import titleNSrc from '../assets/title-night.svg'
 
 const router = useRouter()
 const theme = useTheme()
+const { t } = useI18n()
 const loading = ref(true)
 const activeStep = ref(0)
+const stepRevealed = ref([false, false, false, false])
 const heroRef = ref(null)
 const matrixCanvas = ref(null)
 let matrixInstance = null
@@ -628,133 +632,89 @@ const demoLinks = ref([
 // Computed: current sub-step description
 const currentSubDescription = computed(() => {
   const step = steps.value[activeStep.value]
-  return step?.selectedSubStep?.description || ''
+  if (!step?.selectedSubStepKey) return ''
+  const sub = step.subSteps?.find((s) => s.key === step.selectedSubStepKey)
+  return sub?.description || ''
 })
 
-// Steps data
-const steps = ref([
+// Steps data — 用 selectedSubStepKey 保存"已选子项的稳定 key"，跨语言不丢
+const stepSubSelections = ref({ model: null, repo: null, index: null })
+
+const steps = computed(() => [
   {
-    title: '选择AI模型',
+    key: 'model',
+    title: t('quickStart.steps.model.title'),
     icon: 'mdi-brain',
     route: '/model',
-    buttonText: '配置模型',
+    buttonText: t('quickStart.steps.model.button'),
     subSteps: [
-      { title: '本地模型', description: '使用Ollama等本地模型，数据更安全', icon: 'mdi-server' },
-      { title: '云端模型', description: '自由搭配使用OpenAI、Qwen等供应商的顶尖模型', icon: 'mdi-cloud' },
-      { title: 'GitHave AI', description: '使用 GitHave 官方模型，登录即赠送1万tokens，免费试用全部AI功能', icon: 'mdi-currency-usd' }
+      { key: 'local',   title: t('quickStart.steps.model.sub.local.title'),   description: t('quickStart.steps.model.sub.local.description'),   icon: 'mdi-server' },
+      { key: 'cloud',   title: t('quickStart.steps.model.sub.cloud.title'),   description: t('quickStart.steps.model.sub.cloud.description'),   icon: 'mdi-cloud' },
+      { key: 'githave', title: t('quickStart.steps.model.sub.githave.title'), description: t('quickStart.steps.model.sub.githave.description'), icon: 'mdi-currency-usd' }
     ],
-    selectedSubStep: null
+    selectedSubStepKey: stepSubSelections.value.model
   },
   {
-    title: '导入项目仓库',
+    key: 'repo',
+    title: t('quickStart.steps.repo.title'),
     icon: 'mdi-source-repository',
     route: '/repo',
-    buttonText: '导入仓库',
+    buttonText: t('quickStart.steps.repo.button'),
     subSteps: [
-      { title: '本地导入', description: '从本地文件夹选择已有的Git仓库', icon: 'mdi-folder-open' },
-      { title: '链接导入', description: '手动输入GitHub、GitLab等仓库链接', icon: 'mdi-link' },
-      { title: '剪切板导入', description: '复制GitHub/GitLab链接，自动检测并导入', icon: 'mdi-clipboard-text' }
+      { key: 'local',     title: t('quickStart.steps.repo.sub.local.title'),     description: t('quickStart.steps.repo.sub.local.description'),     icon: 'mdi-folder-open' },
+      { key: 'link',      title: t('quickStart.steps.repo.sub.link.title'),      description: t('quickStart.steps.repo.sub.link.description'),      icon: 'mdi-link' },
+      { key: 'clipboard', title: t('quickStart.steps.repo.sub.clipboard.title'), description: t('quickStart.steps.repo.sub.clipboard.description'), icon: 'mdi-clipboard-text' }
     ],
-    selectedSubStep: null
+    selectedSubStepKey: stepSubSelections.value.repo
   },
   {
-    title: '构建代码索引',
+    key: 'index',
+    title: t('quickStart.steps.index.title'),
     icon: 'mdi-database-search',
     route: '/scan',
-    buttonText: '构建索引',
+    buttonText: t('quickStart.steps.index.button'),
     optional: true,
     subSteps: [
-      { title: 'AI索引', description: '使用AI技术深度理解代码结构和语义', icon: 'mdi-brain' },
-      { title: '函数级扫描', description: '精确到函数级别的代码分析和索引', icon: 'mdi-function' },
-      { title: '社区索引', description: '导入社区共享的高质量索引数据', icon: 'mdi-account-group' }
+      { key: 'ai',        title: t('quickStart.steps.index.sub.ai.title'),        description: t('quickStart.steps.index.sub.ai.description'),        icon: 'mdi-brain' },
+      { key: 'function',  title: t('quickStart.steps.index.sub.function.title'),  description: t('quickStart.steps.index.sub.function.description'),  icon: 'mdi-function' },
+      { key: 'community', title: t('quickStart.steps.index.sub.community.title'), description: t('quickStart.steps.index.sub.community.description'), icon: 'mdi-account-group' }
     ],
-    selectedSubStep: null
+    selectedSubStepKey: stepSubSelections.value.index
   },
   {
-    title: '开始探索',
+    key: 'explore',
+    title: t('quickStart.steps.explore.title'),
     icon: 'mdi-rocket-launch',
     branches: [
-      { title: '空间透镜', icon: 'mdi-telescope', value: '/space' },
-      { title: '深度搜索', icon: 'mdi-book-search', value: '/search' },
-      { title: '文件枢纽', icon: 'mdi-file-document-outline', value: '/report' },
-      { title: '脉络感知', icon: 'mdi-sitemap-outline', value: '/module-graphs' },
-      { title: '提交审查', icon: 'mdi-source-commit', value: '/commits/history' },
-      { title: '代码视窗', icon: 'mdi-code-braces', value: '/finder' }
+      { title: t('layout.menu.space'),          icon: 'mdi-telescope',               value: '/space' },
+      { title: t('layout.menu.search'),         icon: 'mdi-book-search',             value: '/search' },
+      { title: t('layout.menu.report'),         icon: 'mdi-file-document-outline',   value: '/report' },
+      { title: t('layout.menu.moduleGraphs'),   icon: 'mdi-sitemap-outline',         value: '/module-graphs' },
+      { title: t('layout.menu.commitsHistory'), icon: 'mdi-source-commit',           value: '/commits/history' },
+      { title: t('layout.menu.finder'),         icon: 'mdi-code-braces',             value: '/finder' }
     ]
   }
 ])
 
 // Feature showcase data (simplified — no emoji, no 10-item lists)
-const aiFeatures = ref([
-  {
-    id: 'space',
-    title: '空间透镜',
-    description: '可视化代码仓库结构，通过多级饼图和智能索引提供深度代码洞察',
-    icon: 'mdi-telescope',
-    route: '/space'
-  },
-  {
-    id: 'search',
-    title: '深度搜索',
-    description: '基于AI增强的智能代码搜索，支持自然语言查询和多模式检索',
-    icon: 'mdi-book-search',
-    route: '/search'
-  },
-  {
-    id: 'graph',
-    title: '脉络感知',
-    description: '网络结构、目录树、旭日图等多种视图展示代码模块关系',
-    icon: 'mdi-sitemap-outline',
-    route: '/module-graphs'
-  },
-  {
-    id: 'report',
-    title: '文件枢纽',
-    description: '集中管理所有AI生成的分析报告、图表和研究成果',
-    icon: 'mdi-file-document-outline',
-    route: '/report'
-  },
-  {
-    id: 'commit',
-    title: '提交审查',
-    description: '全方位Git提交记录分析，提供智能代码审查和开发统计',
-    icon: 'mdi-source-commit',
-    route: '/commits/history'
-  },
-  {
-    id: 'finder',
-    title: '代码视窗',
-    description: '强大的代码浏览工具，支持多种文件格式在线查看',
-    icon: 'mdi-code-braces',
-    route: '/finder'
-  },
-  {
-    id: 'model',
-    title: '模型管理',
-    description: '本地模型部署和云端API配置的一站式解决方案',
-    icon: 'mdi-brain',
-    route: '/model'
-  },
-  {
-    id: 'index',
-    title: '智能索引',
-    description: 'AI驱动的代码索引构建，提供函数级别的智能检索',
-    icon: 'mdi-database-search',
-    route: '/scan'
-  },
-  {
-    id: 'agent',
-    title: '智能体中心',
-    description: '自动化任务配置和工作流管理，企业微信推送',
-    icon: 'mdi-robot-outline',
-    route: '/agent'
-  }
+const aiFeatures = computed(() => [
+  { id: 'space',  title: t('quickStart.features.space.title'),  description: t('quickStart.features.space.description'),  icon: 'mdi-telescope',             route: '/space' },
+  { id: 'search', title: t('quickStart.features.search.title'), description: t('quickStart.features.search.description'), icon: 'mdi-book-search',           route: '/search' },
+  { id: 'graph',  title: t('quickStart.features.graph.title'),  description: t('quickStart.features.graph.description'),  icon: 'mdi-sitemap-outline',       route: '/module-graphs' },
+  { id: 'report', title: t('quickStart.features.report.title'), description: t('quickStart.features.report.description'), icon: 'mdi-file-document-outline', route: '/report' },
+  { id: 'commit', title: t('quickStart.features.commit.title'), description: t('quickStart.features.commit.description'), icon: 'mdi-source-commit',         route: '/commits/history' },
+  { id: 'finder', title: t('quickStart.features.finder.title'), description: t('quickStart.features.finder.description'), icon: 'mdi-code-braces',           route: '/finder' },
+  { id: 'model',  title: t('quickStart.features.model.title'),  description: t('quickStart.features.model.description'),  icon: 'mdi-brain',                 route: '/model' },
+  { id: 'index',  title: t('quickStart.features.index.title'),  description: t('quickStart.features.index.description'),  icon: 'mdi-database-search',       route: '/scan' },
+  { id: 'agent',  title: t('quickStart.features.agent.title'),  description: t('quickStart.features.agent.description'),  icon: 'mdi-robot-outline',         route: '/agent' }
 ])
 
 // ── Methods ──
 
 function selectSubStep(step, subStep) {
-  step.selectedSubStep = subStep
+  if (!step?.key || !subStep?.key) return
+  const current = stepSubSelections.value[step.key]
+  stepSubSelections.value[step.key] = current === subStep.key ? null : subStep.key
 }
 
 async function jumpToRoute(route) {
@@ -804,13 +764,21 @@ function scrollToSteps() {
 }
 
 function getRouteTitle(route) {
-  const map = {
-    '/space': '空间透镜', '/search': '深度搜索', '/report': '文件枢纽',
-    '/module-graphs': '脉络感知', '/commits/history': '提交审查',
-    '/finder': '代码视窗', '/sender': '推送机器人', '/model': '模型管理',
-    '/scan': '智能索引', '/agent': '智能体中心', '/repo': '项目仓库'
+  const keyMap = {
+    '/space': 'layout.menu.space',
+    '/search': 'layout.menu.search',
+    '/report': 'layout.menu.report',
+    '/module-graphs': 'layout.menu.moduleGraphs',
+    '/commits/history': 'layout.menu.commitsHistory',
+    '/finder': 'layout.menu.finder',
+    '/sender': 'layout.menu.sender',
+    '/model': 'layout.menu.model',
+    '/scan': 'layout.menu.scan',
+    '/agent': 'layout.menu.agent',
+    '/repo': 'layout.menu.repo'
   }
-  return map[route] || route
+  const k = keyMap[route]
+  return k ? t(k) : route
 }
 
 // ── Scroll Reveal (IntersectionObserver) ──
@@ -821,7 +789,14 @@ function initScrollReveal() {
     (entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
-          entry.target.classList.add('visible')
+          // Step cards bind `visible` reactively so Vue's class-patching can't wipe it
+          // when activeStep changes; other reveal elements use direct classList.add
+          const stepIdx = entry.target.dataset.stepIndex
+          if (stepIdx !== undefined) {
+            stepRevealed.value[Number(stepIdx)] = true
+          } else {
+            entry.target.classList.add('visible')
+          }
           observer.unobserve(entry.target)
           
           // Crucial: remove inline transition/animation timing after entrance

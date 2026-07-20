@@ -6,10 +6,12 @@
  * 0 Vuetify / 0 Material 色。
  */
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useMemoryCard } from '../../../composables/useMemoryCard.js'
 
 defineOptions({ name: 'McSheetImport' })
 
+const { t } = useI18n()
 const store = useMemoryCard()
 
 const sortedRepos = computed(() =>
@@ -24,16 +26,18 @@ const sortedRepos = computed(() =>
 
 function statusOf(repo) {
   const s = store.publicIndexStatus.value[repo.id]
-  if (s === null || s === undefined) return { label: '检查中…', tone: 'muted' }
-  return s ? { label: '有公共索引', tone: 'success' } : { label: '无', tone: 'muted' }
+  if (s === null || s === undefined) return { label: t('subviews.mcSheet.import.checking'), tone: 'muted' }
+  return s
+    ? { label: t('subviews.mcSheet.import.hasPublic'), tone: 'success' }
+    : { label: t('subviews.mcSheet.import.noPublic'), tone: 'muted' }
 }
 </script>
 
 <template>
   <div class="mc-import">
-    <p class="mc-import__hint">选择一个仓库，前往 GitHave 控制台导入其社区索引。</p>
+    <p class="mc-import__hint">{{ $t('subviews.mcSheet.import.hint') }}</p>
 
-    <div v-if="!sortedRepos.length" class="mc-import__empty">暂无可导入的仓库。</div>
+    <div v-if="!sortedRepos.length" class="mc-import__empty">{{ $t('subviews.mcSheet.import.empty') }}</div>
 
     <ul v-else class="mc-import__list">
       <li
@@ -53,14 +57,14 @@ function statusOf(repo) {
     </ul>
 
     <div class="mc-import__actions">
-      <button type="button" class="mc-import__btn" @click="store.closeSheet()">取消</button>
+      <button type="button" class="mc-import__btn" @click="store.closeSheet()">{{ $t('subviews.mcSheet.import.cancel') }}</button>
       <button
         type="button"
         class="mc-import__btn mc-import__btn--primary"
         :disabled="!store.selectedImportRepo.value"
         @click="store.importIndex()"
       >
-        前往导入
+        {{ $t('subviews.mcSheet.import.goImport') }}
       </button>
     </div>
   </div>

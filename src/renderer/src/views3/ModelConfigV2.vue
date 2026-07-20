@@ -5,10 +5,10 @@
       <div class="mc-v2__header-row">
         <h2 class="mc-v2__title">
           <i class="mdi mdi-cog-outline" aria-hidden="true"></i>
-          <span>模型配置中心</span>
+          <span>{{ t('pages.modelConfig.pageTitle') }}</span>
         </h2>
       </div>
-      <nav class="mc-v2__steps" aria-label="配置步骤">
+      <nav class="mc-v2__steps" :aria-label="t('pages.modelConfig.configSteps')">
         <button
           v-for="step in v2Steps"
           :key="step.id"
@@ -50,17 +50,38 @@
 
     <div v-if="selectedTab === 'env'">
       <v-container class="bottom-nav-padding">
+        <!-- 显示语言 -->
+        <v-card class="pa-2 mb-4 env-card-compact" outlined>
+          <v-card-title class="d-flex align-center">
+            <v-icon color="primary" small class="mr-2">mdi-translate</v-icon>
+            <span class="font-weight-bold">{{ t('common.language.label') }}</span>
+          </v-card-title>
+          <v-card-text class="text-compact">
+            <v-select
+              :model-value="currentLocale"
+              :items="availableLocales"
+              item-title="label"
+              item-value="code"
+              variant="outlined"
+              density="compact"
+              hide-details
+              style="max-width: 320px"
+              @update:model-value="setLocale"
+            />
+          </v-card-text>
+        </v-card>
+
         <!-- 环境检测模块 -->
         <v-card class="pa-2 mb-4 env-card-compact" outlined>
           <v-card-title class="d-flex align-center">
             <v-icon color="primary" small class="mr-2">mdi-briefcase</v-icon>
-            <span class="font-weight-bold">1. 基础环境</span>
+            <span class="font-weight-bold">{{ t('pages.modelConfig.sectionEnv') }}</span>
           </v-card-title>
           <v-card-text class="text-compact">
             <!-- 一键安装功能区 -->
             <v-alert v-if="needsInstallCount > 0" type="info" colored-border density="compact">
               <div class="d-flex align-center flex-wrap">
-                <span>检测到 {{ needsInstallCount }} 个基础依赖未安装。</span>
+                <span>{{ t('pages.modelConfig.needsInstall', { count: needsInstallCount }) }}</span>
                 <v-spacer></v-spacer>
                 <v-btn
                   color="primary"
@@ -71,7 +92,7 @@
                   @click="installRequiredPackages"
                 >
                   <v-icon small class="mr-1">mdi-package-down</v-icon>
-                  一键安装所有依赖
+                  {{ t('pages.modelConfig.oneClickAll') }}
                 </v-btn>
 
                 <!-- 网络速度显示 -->
@@ -107,11 +128,11 @@
             <v-card v-if="installLogs.length > 0" class="mt-3 mb-3 install-log-section" outlined>
               <v-card-title class="d-flex align-center pa-2">
                 <v-icon color="info" small class="mr-2">mdi-console</v-icon>
-                <span class="font-weight-bold">安装日志</span>
+                <span class="font-weight-bold">{{ t('pages.modelConfig.installLogs') }}</span>
                 <v-spacer></v-spacer>
                 <v-btn size="x-small" variant="outlined" color="grey" @click="clearInstallLogs">
                   <v-icon small>mdi-delete</v-icon>
-                  清空
+                  {{ t('pages.modelConfig.clearLogs') }}
                 </v-btn>
               </v-card-title>
               <v-card-text class="pa-2">
@@ -310,7 +331,7 @@
             "
           >
             <v-icon color="primary" class="mr-2">mdi-alert-decagram</v-icon>
-            2. 模型配置
+            {{ t('pages.modelConfig.sectionModel') }}
           </v-card-title>
           <v-card-text
             class="d-flex flex-wrap justify-space-between align-center"
@@ -321,9 +342,9 @@
               <v-alert colored-border density="compact" class="mt-3 mb-3">
                 <div class="d-flex align-center flex-wrap">
                   <div>
-                    <span class="font-weight-bold">当前模型使用模式：</span>
+                    <span class="font-weight-bold">{{ t('pages.modelConfig.modeLabel') }}</span>
                     <v-chip :color="allCloudModelsEnabled ? 'info' : 'primary'" class="ml-2" label>
-                      {{ allCloudModelsEnabled ? '云端模型' : '本地模型' }}
+                      {{ allCloudModelsEnabled ? t('pages.modelConfig.modeCloud') : t('pages.modelConfig.modeLocal') }}
                     </v-chip>
                   </div>
                   <v-spacer></v-spacer>
@@ -2536,6 +2557,11 @@ import { getConfig, updateConfig, getFmConfig, updateFmConfig } from '../service
 import draggable from 'vuedraggable'
 import TipBanner from '../components/TipBanner.vue'
 import EngineConfigSection from './sections/EngineConfigSection.vue'
+import { useLocale } from '../composables/useLocale.js'
+import { useI18n } from 'vue-i18n'
+
+const { locale: currentLocale, availableLocales, setLocale } = useLocale()
+const { t } = useI18n()
 
 // spec-007 v2 标识：保留与 v1 完全相同的逻辑/接口/IPC，只重构 UI 外壳
 defineOptions({ name: 'ModelConfigV2' })
@@ -2574,12 +2600,12 @@ function deployStatusLabel(kind) {
 }
 
 // v2 P1: 顶部 step bar 元数据。后续 phase 会把 status 接到真实的环境检测/模型注册结果
-const v2Steps = [
-  { id: 'env',    num: '1', label: '基础环境', icon: 'mdi-briefcase' },
-  { id: 'local',  num: '2', label: '本地模型', icon: 'mdi-harddisk' },
-  { id: 'remote', num: '3', label: '云端模型', icon: 'mdi-cloud' },
-  { id: 'conf',   num: '4', label: '高级配置', icon: 'mdi-tune' }
-]
+const v2Steps = computed(() => [
+  { id: 'env',    num: '1', label: t('pages.modelConfig.stepEnv'),    icon: 'mdi-briefcase' },
+  { id: 'local',  num: '2', label: t('pages.modelConfig.stepLocal'),  icon: 'mdi-harddisk' },
+  { id: 'remote', num: '3', label: t('pages.modelConfig.stepRemote'), icon: 'mdi-cloud' },
+  { id: 'conf',   num: '4', label: t('pages.modelConfig.stepConf'),   icon: 'mdi-tune' }
+])
 
 // spec-006: 向量引擎切换事件处理
 function onEngineSaved(payload) {

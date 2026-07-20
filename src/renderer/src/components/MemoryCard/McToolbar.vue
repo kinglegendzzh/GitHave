@@ -31,7 +31,7 @@ function clearSearch() {
   <div class="mc-toolbar">
     <button type="button" class="mc-toolbar__btn mc-toolbar__btn--primary" @click="jumpToRepo">
       <i class="mdi mdi-source-repository" aria-hidden="true"></i>
-      跳转到仓库
+      {{ $t('subviews.mc.toolbar.jumpToRepo') }}
     </button>
 
     <div class="mc-toolbar__search">
@@ -40,13 +40,13 @@ function clearSearch() {
         v-model="store.searchQuery.value"
         type="text"
         class="mc-toolbar__search-input"
-        placeholder="输入仓库名称或路径进行搜索…"
+        :placeholder="$t('subviews.mc.toolbar.searchPlaceholder')"
       />
       <button
         v-if="store.searchQuery.value"
         type="button"
         class="mc-toolbar__search-clear"
-        title="清除"
+        :title="$t('subviews.mc.toolbar.clearTitle')"
         @click="clearSearch"
       >
         <i class="mdi mdi-close" aria-hidden="true"></i>
@@ -54,16 +54,16 @@ function clearSearch() {
     </div>
 
     <span v-if="store.searchQuery.value" class="mc-toolbar__count">
-      找到 {{ store.filteredRepos.value.length }} 个
+      {{ $t('subviews.mc.toolbar.foundCount', { count: store.filteredRepos.value.length }) }}
     </span>
 
     <button type="button" class="mc-toolbar__btn" @click="store.openImportSheet()">
       <i class="mdi mdi-download-circle-outline" aria-hidden="true"></i>
-      导入索引
+      {{ $t('subviews.mc.toolbar.import') }}
     </button>
     <button type="button" class="mc-toolbar__btn" @click="store.openUploadSheet()">
       <i class="mdi mdi-upload-circle-outline" aria-hidden="true"></i>
-      上传索引
+      {{ $t('subviews.mc.toolbar.upload') }}
     </button>
 
     <button
@@ -77,7 +77,7 @@ function clearSearch() {
         :class="{ 'mc-toolbar__spin': store.refreshing.value }"
         aria-hidden="true"
       ></i>
-      刷新
+      {{ $t('subviews.mc.toolbar.refresh') }}
     </button>
   </div>
 </template>

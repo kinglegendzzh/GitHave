@@ -9,6 +9,7 @@
  */
 import { computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useTheme } from 'vuetify'
+import { useI18n } from 'vue-i18n'
 
 defineOptions({ name: 'MgNodeSheet' })
 
@@ -32,7 +33,8 @@ const emit = defineEmits(['close', 'jump-to-finder'])
 
 const open = computed(() => !!props.node)
 const isDir = computed(() => props.node?.type === 'directory')
-const nodeName = computed(() => props.node?.name || '根目录')
+const { t } = useI18n()
+const nodeName = computed(() => props.node?.name || t('subviews.mg.nodeSheet.rootFallback'))
 const nodePath = computed(() => props.node?.path || '')
 
 // ── ESC 键关闭 ─────────────────────────────────────
@@ -72,18 +74,18 @@ function onJumpFinder() {
         :class="['mg-sheet', themeClass]"
         role="dialog"
         aria-modal="true"
-        :aria-label="`节点详情：${nodeName}`"
+        :aria-label="$t('subviews.mg.nodeSheet.ariaTitle', { name: nodeName })"
         @click.stop
       >
         <!-- 顶部固定 -->
         <header class="mg-sheet__head">
           <div class="mg-sheet__head-meta">
             <span class="mg-sheet__type-chip" :class="{ 'is-file': !isDir }">
-              {{ isDir ? '目录' : '文件' }}
+              {{ isDir ? $t('subviews.mg.nodeSheet.typeDir') : $t('subviews.mg.nodeSheet.typeFile') }}
             </span>
             <h3 class="mg-sheet__title" :title="nodeName">{{ nodeName }}</h3>
           </div>
-          <button type="button" class="mg-sheet__close" aria-label="关闭" @click="emit('close')">
+          <button type="button" class="mg-sheet__close" :aria-label="$t('subviews.mg.nodeSheet.close')" @click="emit('close')">
             <svg
               width="14"
               height="14"
@@ -104,32 +106,32 @@ function onJumpFinder() {
         <div class="mg-sheet__body">
           <!-- AI 摘要 -->
           <section v-if="markdown" class="mg-sheet__section">
-            <h4 class="mg-sheet__section-title">AI 分析摘要</h4>
+            <h4 class="mg-sheet__section-title">{{ $t('subviews.mg.nodeSheet.aiSummary') }}</h4>
             <div class="mg-sheet__markdown markdown-content" v-html="markdown" />
           </section>
           <section v-else class="mg-sheet__section mg-sheet__section--empty">
-            <h4 class="mg-sheet__section-title">AI 分析摘要</h4>
-            <p class="mg-sheet__empty-text">暂无分析摘要，回到上方点击「生成分析」</p>
+            <h4 class="mg-sheet__section-title">{{ $t('subviews.mg.nodeSheet.aiSummary') }}</h4>
+            <p class="mg-sheet__empty-text">{{ $t('subviews.mg.nodeSheet.noSummary') }}</p>
           </section>
 
           <!-- 元数据 -->
           <section class="mg-sheet__section">
-            <h4 class="mg-sheet__section-title">元数据</h4>
+            <h4 class="mg-sheet__section-title">{{ $t('subviews.mg.nodeSheet.metadata') }}</h4>
             <dl class="mg-sheet__meta-list">
               <div v-if="node?.functionCount !== undefined" class="mg-sheet__meta-row">
-                <dt>索引函数数量</dt>
+                <dt>{{ $t('subviews.mg.nodeSheet.metaIndexFn') }}</dt>
                 <dd>{{ node.functionCount || 0 }}</dd>
               </div>
               <div v-if="node?.fileCount !== undefined" class="mg-sheet__meta-row">
-                <dt>索引文件数量</dt>
+                <dt>{{ $t('subviews.mg.nodeSheet.metaIndexFile') }}</dt>
                 <dd>{{ node.fileCount }}</dd>
               </div>
               <div v-if="node?.size" class="mg-sheet__meta-row">
-                <dt>大小</dt>
+                <dt>{{ $t('subviews.mg.nodeSheet.metaSize') }}</dt>
                 <dd>{{ node.size }}</dd>
               </div>
               <div v-if="node?.childrenCount" class="mg-sheet__meta-row">
-                <dt>子项数量</dt>
+                <dt>{{ $t('subviews.mg.nodeSheet.metaChildren') }}</dt>
                 <dd>{{ node.childrenCount }}</dd>
               </div>
             </dl>
@@ -138,7 +140,7 @@ function onJumpFinder() {
           <!-- 子项（目录） -->
           <section v-if="isDir && childrenList.length" class="mg-sheet__section">
             <h4 class="mg-sheet__section-title">
-              子项 <span class="mg-sheet__count">{{ childrenList.length }}</span>
+              {{ $t('subviews.mg.nodeSheet.children') }} <span class="mg-sheet__count">{{ childrenList.length }}</span>
             </h4>
             <ul class="mg-sheet__items">
               <li
@@ -187,7 +189,7 @@ function onJumpFinder() {
           <!-- 模块信息（如果有） -->
           <section v-if="modules.length" class="mg-sheet__section">
             <h4 class="mg-sheet__section-title">
-              模块信息 <span class="mg-sheet__count">{{ modules.length }}</span>
+              {{ $t('subviews.mg.nodeSheet.modules') }} <span class="mg-sheet__count">{{ modules.length }}</span>
             </h4>
             <ul class="mg-sheet__items">
               <li v-for="m in modules" :key="m.name + m.path" class="mg-sheet__module">
@@ -204,7 +206,7 @@ function onJumpFinder() {
           <!-- 函数信息（文件） -->
           <section v-if="functions.length" class="mg-sheet__section">
             <h4 class="mg-sheet__section-title">
-              函数 <span class="mg-sheet__count">{{ functions.length }}</span>
+              {{ $t('subviews.mg.nodeSheet.functions') }} <span class="mg-sheet__count">{{ functions.length }}</span>
             </h4>
             <ul class="mg-sheet__items">
               <li v-for="fn in functions" :key="fn.name + fn.start_line" class="mg-sheet__fn">
@@ -219,7 +221,7 @@ function onJumpFinder() {
           </section>
 
           <!-- Loading -->
-          <div v-if="loading" class="mg-sheet__loading">加载中…</div>
+          <div v-if="loading" class="mg-sheet__loading">{{ $t('subviews.mg.nodeSheet.loading') }}</div>
         </div>
 
         <!-- 底部 sticky 操作 -->
@@ -244,7 +246,7 @@ function onJumpFinder() {
               <path d="M14 2v6h6" />
               <path d="M10 13l-2 2 2 2M14 13l2 2-2 2" />
             </svg>
-            在代码视窗中查看
+            {{ $t('subviews.mg.nodeSheet.openInFinder') }}
           </button>
         </footer>
       </aside>

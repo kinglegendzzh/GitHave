@@ -191,7 +191,7 @@ function onIconClick(kind) {
 
 <template>
   <div ref="stageEl" class="sl-sb">
-    <svg ref="svgEl" class="sl-sb__svg" role="img" aria-label="目录空间分布旭日图"></svg>
+    <svg ref="svgEl" class="sl-sb__svg" role="img" :aria-label="$t('subviews.sl.sunburst.ariaSvg')"></svg>
 
     <!-- 面包屑（底部居中，浮在 SVG 上方）— v2.1 polish 从 SpaceLensV2
          移到 SlSunburst 内部，避免被 stage overflow 截掉 -->
@@ -204,8 +204,8 @@ function onIconClick(kind) {
       <button
         type="button"
         class="sl-sb__icon"
-        title="配色方案"
-        aria-label="打开配色方案"
+        :title="$t('subviews.sl.sunburst.palette')"
+        :aria-label="$t('subviews.sl.sunburst.openPalette')"
         @click="onIconClick('palette')"
       >
         <i class="mdi mdi-palette-outline" aria-hidden="true"></i>
@@ -213,8 +213,8 @@ function onIconClick(kind) {
       <button
         type="button"
         class="sl-sb__icon"
-        title="权重配置"
-        aria-label="打开权重配置"
+        :title="$t('subviews.sl.sunburst.weight')"
+        :aria-label="$t('subviews.sl.sunburst.openWeight')"
         @click="onIconClick('weight')"
       >
         <i class="mdi mdi-tune-variant" aria-hidden="true"></i>
@@ -223,8 +223,8 @@ function onIconClick(kind) {
         type="button"
         class="sl-sb__icon"
         :class="{ 'sl-sb__icon--active': store.aiReferenceMode }"
-        :title="store.aiReferenceMode ? 'AI 参考：索引 + 源码' : 'AI 参考：仅索引'"
-        aria-label="切换 AI 参考范围"
+        :title="store.aiReferenceMode ? $t('subviews.sl.sunburst.aiRefFull') : $t('subviews.sl.sunburst.aiRefIndex')"
+        :aria-label="$t('subviews.sl.sunburst.toggleAiRef')"
         @click="store.setAiReferenceMode(!store.aiReferenceMode)"
       >
         <i class="mdi mdi-brain" aria-hidden="true"></i>

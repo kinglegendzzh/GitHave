@@ -67,11 +67,11 @@ function sizeText(kb) {
     <button type="button" class="sl-ftb__header" @click="toggle">
       <span class="sl-ftb__title">
         <i class="mdi mdi-chart-pie" aria-hidden="true"></i>
-        文件类型分布
-        <span class="sl-ftb__count">{{ enriched.length }} 种</span>
+        {{ $t('subviews.sl.fileTypeBar.title') }}
+        <span class="sl-ftb__count">{{ $t('subviews.sl.fileTypeBar.kindCount', { count: enriched.length }) }}</span>
       </span>
       <span class="sl-ftb__toggle">
-        {{ expanded ? '收起' : '展开' }}
+        {{ expanded ? $t('subviews.sl.fileTypeBar.collapse') : $t('subviews.sl.fileTypeBar.expand') }}
         <i
           :class="['mdi', expanded ? 'mdi-chevron-up' : 'mdi-chevron-down']"
           aria-hidden="true"
@@ -80,7 +80,7 @@ function sizeText(kb) {
     </button>
 
     <!-- 单条比例条（永远显示） -->
-    <div class="sl-ftb__bar" aria-label="文件类型比例">
+    <div class="sl-ftb__bar" :aria-label="$t('subviews.sl.fileTypeBar.ariaLabel')">
       <div
         v-for="t in topFive"
         :key="t.extension"
@@ -92,7 +92,7 @@ function sizeText(kb) {
         v-if="hasOthers"
         class="sl-ftb__bar-seg sl-ftb__bar-seg--others"
         :style="{ width: `${othersPct}%` }"
-        :title="`其他 ${othersPct}%`"
+        :title="$t('subviews.sl.fileTypeBar.othersTitle', { pct: othersPct })"
       ></div>
     </div>
 
@@ -105,7 +105,7 @@ function sizeText(kb) {
       </span>
       <span v-if="hasOthers" class="sl-ftb__chip sl-ftb__chip--others">
         <span class="sl-ftb__chip-dot sl-ftb__chip-dot--others"></span>
-        其他 {{ othersPct }}%
+        {{ $t('subviews.sl.fileTypeBar.othersLabel', { pct: othersPct }) }}
       </span>
     </div>
 
@@ -118,7 +118,7 @@ function sizeText(kb) {
               <i :class="['mdi', t.icon || 'mdi-file-outline']" aria-hidden="true"></i>
               {{ t.extension }}
             </span>
-            <span class="sl-ftb__row-count">{{ t.count }} 个</span>
+            <span class="sl-ftb__row-count">{{ t.count }} {{ $t('subviews.sl.fileTypeBar.itemsSuffix') }}</span>
             <span class="sl-ftb__row-size">{{ sizeText(t.size) }}</span>
             <div class="sl-ftb__row-bar">
               <div

@@ -1,0 +1,69 @@
+{
+  "title": "Code finder",
+  "tooltips": {
+    "hideTree": "Hide directory tree",
+    "showTree": "Show directory tree",
+    "hideIndex": "Hide index panel",
+    "showIndex": "Show index panel",
+    "updateCode": "Update code",
+    "openFromFolder": "Open from folder",
+    "openFromApp": "Open from app",
+    "openNewProjectBtn": "Open new project",
+    "openNewProjectTip": "Switch to or open a new code repository"
+  },
+  "welcome": {
+    "openWorkspace": "Open workspace",
+    "recentWorkspaces": "Recent workspaces",
+    "more": "More…"
+  },
+  "tree": {
+    "searchPlaceholder": "Search files…",
+    "searchProgress": "Searching… {percent}%",
+    "pathPlaceholder": "Enter path…",
+    "noMatch": "No matches",
+    "empty": "No files"
+  },
+  "tab": {
+    "closeTitle": "Close {name} (Ctrl+W)"
+  },
+  "editor": {
+    "previewMode": "Switch to preview",
+    "editMode": "Switch to edit",
+    "indexCount": "{count} indexed",
+    "readOnly": "Read-only",
+    "editing": "Editing",
+    "timeline": "Timeline",
+    "ideEdit": "Edit in IDE",
+    "saveTitle": "Save file (Ctrl+S)",
+    "saving": "Saving…",
+    "saveDirty": "Save*",
+    "save": "Save",
+    "loadingDocx": "Loading DOCX…",
+    "loadingXlsx": "Loading XLSX…"
+  },
+  "timeline": {
+    "title": "File history",
+    "statsLabel": "History stats:",
+    "statsTotal": "{count} versions total",
+    "statsAvgSize": "Avg size: {size}",
+    "restore": "Restore this version",
+    "delete": "Delete this version",
+    "empty": "No history yet",
+    "current": "Current version"
+  },
+  "dashboard": {
+    "functionsCount": "{count} functions",
+    "complexity": "Complexity {value}",
+    "aiAnalyze": "AI analyze",
+    "searchPlaceholder": "Search functions…",
+    "complexityTip": "Complexity: {value}",
+    "metricComplexity": "Complexity",
+    "metricDepth": "Depth",
+    "metricFanIn": "Fan-in",
+    "metricFanOut": "Fan-out"
+  },
+  "workspaceDialog": {
+    "title": "Choose repository",
+    "searchPlaceholder": "Search all repositories…"
+  }
+}
