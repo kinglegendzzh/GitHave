@@ -2,7 +2,7 @@
   <v-dialog v-model="internalVisible" max-width="100%" width="90%">
     <v-card>
       <v-toolbar flat>
-        <v-toolbar-title>代码差异详情</v-toolbar-title>
+        <v-toolbar-title>{{ $t('pages.diffViewer.title') }}</v-toolbar-title>
         <v-spacer />
         <v-btn icon @click="close">
           <v-icon>mdi-close</v-icon>
@@ -47,7 +47,7 @@
                     <v-divider />
                     <v-card-actions tonal>
                       <details>
-                        <summary>查看完整文件内容 (原始)</summary>
+                        <summary>{{ $t('pages.diffViewer.fullFileSummary') }}</summary>
                         <pre class="full-content">{{ file.FullContent }}</pre>
                       </details>
                     </v-card-actions>
@@ -58,7 +58,7 @@
                   cols="1"
                   style="position: sticky; top: 24px; height: fit-content;"
                 >
-                  <v-btn disabled style="margin: 5px; padding: 5px;" size="small" class="mr-2" variant="outlined" color="warning">生成AI评价</v-btn>
+                  <v-btn disabled style="margin: 5px; padding: 5px;" size="small" class="mr-2" variant="outlined" color="warning">{{ $t('pages.diffViewer.genAi') }}</v-btn>
                   <v-card
                     v-show="file.Evaluation && file.Evaluation.trim() !== ''"
                     class="my-new-card pa-4 mb-4 mx-auto"
@@ -66,7 +66,7 @@
                     outlined
                   >
                     <v-card-title class="title-text">
-                      AI评价
+                      {{ $t('pages.diffViewer.aiTag') }}
                     </v-card-title>
 
                     <v-card-text class="subtitle-text">
@@ -86,7 +86,7 @@
       <v-divider />
       <v-card-actions>
         <v-spacer />
-        <v-btn text @click="close">关闭</v-btn>
+        <v-btn text @click="close">{{ $t('pages.diffViewer.close') }}</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>
@@ -229,7 +229,7 @@ function close() {
   color: #666;
 }
 .full-content {
-  font-family: 'Source Code Pro', 'Courier New', monospace;
+  font-family: var(--gh-font-mono);
   background-color: #f5f5f5;
   padding: 8px;
   border-radius: 4px;

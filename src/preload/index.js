@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer, shell } = require('electron')
+const { contextBridge, ipcRenderer, shell, webUtils } = require('electron')
 const os = require('os')
 const fs = require('fs')
 const path = require('path')
@@ -18,6 +18,32 @@ async function getFileStats(filePath) {
     console.error('getFileStats 错误:', error, '路径:', filePath)
     throw error
   }
+}
+
+// 批量 stat：一次 IPC 处理一组路径，大幅减少大仓库扫描的 roundtrip 开销
+// 返回与入参等长的数组，元素形如 { ok, data?, error?: { code, message } }
+async function getFileStatsBatch(paths) {
+  if (!Array.isArray(paths) || paths.length === 0) return []
+  return Promise.all(
+    paths.map(async (p) => {
+      try {
+        const stats = await fs.promises.stat(p)
+        return {
+          ok: true,
+          data: {
+            isDirectory: stats.isDirectory(),
+            isFile: stats.isFile(),
+            size: stats.size
+          }
+        }
+      } catch (error) {
+        return {
+          ok: false,
+          error: { code: error.code || 'ERROR', message: error.message || String(error) }
+        }
+      }
+    })
+  )
 }
 
 // 封装注册监听器函数
@@ -59,6 +85,19 @@ const api = {
   // 专门封装 openPathWithApp 接口
   openPathWithApp: (targetPath, appPath) =>
     ipcRenderer.invoke('open-path-with-app', targetPath, appPath),
+
+  // Electron 32+ 起 File.path 被移除，必须用 webUtils.getPathForFile 才能
+  // 从拖拽 DataTransfer 的 File 对象拿到本地绝对路径。
+  // 调用方应当 try/catch，若 file 不是 File 对象或 webUtils 不可用会抛错或返回空串。
+  getPathForFile: (file) => {
+    try {
+      return webUtils && typeof webUtils.getPathForFile === 'function'
+        ? webUtils.getPathForFile(file)
+        : ''
+    } catch {
+      return ''
+    }
+  },
 
   // 文件/目录操作
   openDirectory: async (options) => await ipcRenderer.invoke('dialog:openDirectory', options),
@@ -162,6 +201,7 @@ const api = {
     promises: fs.promises
   },
   getFileStats: getFileStats,
+  getFileStatsBatch: getFileStatsBatch,
   path: {
     extname: (filePath) => path.extname(filePath),
     basename: (filePath) => path.basename(filePath),
@@ -242,6 +282,12 @@ const api = {
 
   // 检查 fm_http 健康状态
   checkFmHttpHealth: () => ipcRenderer.invoke('check-fm_http-health'),
+
+  // ── spec-005: GitHave API token 桥（main 进程内存 + bin/config.yaml 持久化） ─
+  // token 不进 console.log；preload 这里也只透传 channel
+  setApiToken: (token) => ipcRenderer.invoke('api-token:set', token),
+  clearApiToken: () => ipcRenderer.invoke('api-token:clear'),
+  getApiToken: () => ipcRenderer.invoke('api-token:get'),
 
   checkMemoryFlashStatus: async (localPath) => {
     const { exists, indexing, hasDb, hasFullIndex, moduleAnalyzing } = await ipcRenderer.invoke(

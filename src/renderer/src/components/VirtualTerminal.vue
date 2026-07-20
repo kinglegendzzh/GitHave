@@ -7,25 +7,25 @@
         <span class="terminal-cwd">{{ currentPath }}</span>
       </div>
       <div class="terminal-controls">
-        <button class="control-btn" title="搜索" @click="toggleSearch">
+        <button class="control-btn" :title="$t('subviews.term.search')" @click="toggleSearch">
           <span>🔍</span>
         </button>
-        <button class="control-btn" title="复制内容" @click="copyTerminalContent">
+        <button class="control-btn" :title="$t('subviews.term.copy')" @click="copyTerminalContent">
           <span>📋</span>
         </button>
-        <button class="control-btn" title="导出" @click="serializeTerminal">
+        <button class="control-btn" :title="$t('subviews.term.export')" @click="serializeTerminal">
           <span>💾</span>
         </button>
-        <button class="control-btn" title="清屏" @click="clearTerminal">
+        <button class="control-btn" :title="$t('subviews.term.clear')" @click="clearTerminal">
           <span>🗑️</span>
         </button>
-        <button class="control-btn" title="中断 (Ctrl+C)" @click="interruptCommand">
+        <button class="control-btn" :title="$t('subviews.term.interrupt')" @click="interruptCommand">
           <span>⏹️</span>
         </button>
-        <button class="control-btn" title="重新连接" @click="reconnectTerminal">
+        <button class="control-btn" :title="$t('subviews.term.reconnect')" @click="reconnectTerminal">
           <span>🔄</span>
         </button>
-        <button class="control-btn close-btn" title="关闭" @click="closeTerminal">
+        <button class="control-btn close-btn" :title="$t('subviews.term.close')" @click="closeTerminal">
           <span>❌</span>
         </button>
       </div>
@@ -36,11 +36,11 @@
         <div class="connection-status">
           <div v-if="isConnecting" class="connecting">
             <div class="spinner"></div>
-            <span>正在连接终端...</span>
+            <span>{{ $t('subviews.term.connecting') }}</span>
           </div>
           <div v-else class="disconnected">
-            <span>终端已断开连接</span>
-            <button class="reconnect-btn" @click="reconnectTerminal">重新连接</button>
+            <span>{{ $t('subviews.term.disconnected') }}</span>
+            <button class="reconnect-btn" @click="reconnectTerminal">{{ $t('subviews.term.reconnectBtn') }}</button>
           </div>
         </div>
       </div>
@@ -534,7 +534,7 @@ export default {
   border-radius: 8px;
   overflow: hidden;
   background: v-bind('containerStyles.background');
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  font-family: var(--gh-font-mono);
 }
 
 .terminal-header {

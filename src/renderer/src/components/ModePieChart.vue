@@ -1,7 +1,7 @@
 <template>
   <div class="pie-chart-container">
     <!-- 修改提示文本 -->
-    <p>调整下方滑动条以设定各个语气的比例</p>
+    <p>{{ $t('subviews.modePieChart.instruction') }}</p>
     <div class="chart-wrapper">
       <canvas ref="pieChart"></canvas>
     </div>
@@ -9,7 +9,7 @@
       <v-row>
         <v-col v-for="(item, index) in localModeData" :key="index" cols="12" md="4">
           <div class="mode-item">
-            <span class="mode-name">{{ item.mode || ('模式 ' + (index + 1)) }}</span>
+            <span class="mode-name">{{ item.mode || $t('subviews.modePieChart.modeFallback', { n: index + 1 }) }}</span>
             <!-- 添加滑动条，绑定数值，滑动结束后调用updateChart -->
             <v-slider v-model="item.min" :max="100" step="1" @change="updateChart" hide-details />
             <span class="mode-value">{{ item.min }}%</span>
@@ -19,7 +19,7 @@
     </div>
     <v-row justify="center" class="mt-3">
       <v-col cols="auto">
-        <v-btn color="primary" @click="randomizeModes">随机语气</v-btn>
+        <v-btn color="primary" @click="randomizeModes">{{ $t('subviews.modePieChart.random') }}</v-btn>
       </v-col>
     </v-row>
   </div>
@@ -33,7 +33,7 @@ export default {
   props: {
     title: {
       type: String,
-      default: '语气风格设定'
+      default: ''
     },
     modeData: {
       type: Array,

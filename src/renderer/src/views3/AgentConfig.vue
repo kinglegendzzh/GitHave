@@ -2,7 +2,7 @@
   <v-container>
     <div v-if="messages.length > 0">
       <v-badge :content="messages.length" color="error" offset-x="-12" class="badge-compact">
-        <span class="compact-title">公告</span>
+        <span class="compact-title">{{ $t('agent.notice') }}</span>
       </v-badge>
       <div class="news-tips compact-list">
         <tip-banner
@@ -16,7 +16,7 @@
       </div>
     </div>
 
-    <span class="compact-section-title">系统内置智能体</span>
+    <span class="compact-section-title">{{ $t('agent.sections.builtin') }}</span>
     <v-row class="compact-row" justify="center">
       <!-- 企业微信推送智能体 -->
       <v-col cols="12" md="4">
@@ -30,14 +30,14 @@
         >
           <v-card-title class="card-title-compact">
             <v-icon small class="icon-compact">mdi-bell-ring</v-icon>
-            <span class="tag-compact">[内置]</span>
-            <span class="title-compact">企业微信推送</span>
+            <span class="tag-compact">{{ $t('agent.tags.builtin') }}</span>
+            <span class="title-compact">{{ $t('agent.cards.wecom.title') }}</span>
           </v-card-title>
-          <v-card-subtitle class="subtitle-compact">将代码提交记录推送到企业微信群</v-card-subtitle>
+          <v-card-subtitle class="subtitle-compact">{{ $t('agent.cards.wecom.subtitle') }}</v-card-subtitle>
           <v-card-text class="text-compact">
-            <div><strong>Webhook URL:</strong> {{ config.webhook_url ? '已配置' : '未配置' }}</div>
-            <div><strong>仓库数量:</strong> {{ config.repos.length }}</div>
-            <div><strong>心跳频率:</strong> {{ config.plugin_cron.GitHunt || '未设置' }}</div>
+            <div><strong>{{ $t('agent.cards.wecom.labelWebhook') }}</strong> {{ config.webhook_url ? $t('agent.cards.wecom.valueConfigured') : $t('agent.cards.wecom.valueNotConfigured') }}</div>
+            <div><strong>{{ $t('agent.cards.wecom.labelRepoCount') }}</strong> {{ config.repos.length }}</div>
+            <div><strong>{{ $t('agent.cards.wecom.labelHeartbeat') }}</strong> {{ config.plugin_cron.GitHunt || $t('agent.cards.wecom.valueNotSet') }}</div>
           </v-card-text>
         </v-card>
       </v-col>
@@ -54,16 +54,16 @@
         >
           <v-card-title class="card-title-compact">
             <v-icon small class="icon-compact">mdi-file-document</v-icon>
-            <span class="tag-compact">[内置]</span>
-            <span class="title-compact">提交记录分析</span>
+            <span class="tag-compact">{{ $t('agent.tags.builtin') }}</span>
+            <span class="title-compact">{{ $t('agent.cards.commitAnalysis.title') }}</span>
           </v-card-title>
-          <v-card-subtitle class="subtitle-compact">生成提交记录报告</v-card-subtitle>
+          <v-card-subtitle class="subtitle-compact">{{ $t('agent.cards.commitAnalysis.subtitle') }}</v-card-subtitle>
           <v-card-text class="text-compact">
             <div>
-              <strong>报告路径:</strong> {{ config.reports_file_path ? '已配置' : '未配置' }}
+              <strong>{{ $t('agent.cards.commitAnalysis.labelReportPath') }}</strong> {{ config.reports_file_path ? $t('agent.cards.wecom.valueConfigured') : $t('agent.cards.wecom.valueNotConfigured') }}
             </div>
-            <div><strong>CSV模板:</strong> {{ config.csv_file_template || '未设置' }}</div>
-            <div><strong>报告模板:</strong> {{ config.doc_file_template || '未设置' }}</div>
+            <div><strong>{{ $t('agent.cards.commitAnalysis.labelCsvTpl') }}</strong> {{ config.csv_file_template || $t('agent.cards.wecom.valueNotSet') }}</div>
+            <div><strong>{{ $t('agent.cards.commitAnalysis.labelDocTpl') }}</strong> {{ config.doc_file_template || $t('agent.cards.wecom.valueNotSet') }}</div>
           </v-card-text>
         </v-card>
       </v-col>
@@ -81,22 +81,22 @@
         >
           <v-card-title class="card-title-compact">
             <v-icon small class="icon-compact">mdi-calendar-text</v-icon>
-            <span class="tag-compact">[内置]</span>
-            <span class="title-compact">仓库报刊</span>
+            <span class="tag-compact">{{ $t('agent.tags.builtin') }}</span>
+            <span class="title-compact">{{ $t('agent.cards.repoDaily.title') }}</span>
           </v-card-title>
-          <v-card-subtitle class="subtitle-compact">生成仓库报刊</v-card-subtitle>
+          <v-card-subtitle class="subtitle-compact">{{ $t('agent.cards.repoDaily.subtitle') }}</v-card-subtitle>
           <v-card-text class="text-compact">
-            <div><strong>仓库数量:</strong> {{ config.repos_daily.length }}</div>
-            <div><strong>报刊频率:</strong> {{ config.plugin_cron.GitSummary || '未设置' }}</div>
-            <div><strong>提示词:</strong> {{ config.prompt_daily ? '已配置' : '未配置' }}</div>
+            <div><strong>{{ $t('agent.cards.repoDaily.labelRepoCount') }}</strong> {{ config.repos_daily.length }}</div>
+            <div><strong>{{ $t('agent.cards.repoDaily.labelFreq') }}</strong> {{ config.plugin_cron.GitSummary || $t('agent.cards.wecom.valueNotSet') }}</div>
+            <div><strong>{{ $t('agent.cards.repoDaily.labelPrompt') }}</strong> {{ config.prompt_daily ? $t('agent.cards.wecom.valueConfigured') : $t('agent.cards.wecom.valueNotConfigured') }}</div>
           </v-card-text>
         </v-card>
       </v-col>
     </v-row>
 
-    <span class="compact-section-title">来自社区的智能体</span>
+    <span class="compact-section-title">{{ $t('agent.sections.community') }}</span>
     <v-row class="compact-row" justify="center">
-      <span class="coming-soon">敬请期待</span>
+      <span class="coming-soon">{{ $t('agent.sections.comingSoon') }}</span>
     </v-row>
     <!-- 智能体配置对话框 -->
     <v-dialog v-model="agentDialog" max-width="900px" class="mt-10" scrollable persistent>
@@ -113,50 +113,50 @@
           <!-- 企微提交记录推送智能体配置 -->
           <div v-if="currentAgent === 'wechat'">
             <v-form ref="form" v-model="valid">
-              <span class="text-h5 border-b mt-4 mr-4">工作流程</span>
+              <span class="text-h5 border-b mt-4 mr-4">{{ $t('agent.dialog.workflow') }}</span>
               <EnterpriseAgent></EnterpriseAgent>
-              <span class="text-h5 border-b mt-4 mr-4">智能体配置</span>
+              <span class="text-h5 border-b mt-4 mr-4">{{ $t('agent.dialog.agentConfig') }}</span>
               <v-expansion-panels multiple>
                 <!-- 基本设置：新增 plugin_cron 支持 -->
                 <v-expansion-panel>
-                  <v-expansion-panel-title>⚙️ 基本设置</v-expansion-panel-title>
+                  <v-expansion-panel-title>{{ $t('agent.dialog.basicSettings') }}</v-expansion-panel-title>
                   <v-expansion-panel-text>
                     <v-text-field
                       v-model="config.webhook_url"
-                      label="企业微信机器人的WebhookUrl"
+                      :label="$t('agent.dialog.webhookUrl')"
                       outlined
                     ></v-text-field>
                     <v-text-field
                       v-model="config.key"
-                      label="企业微信机器人的Key(WebhookUrl后面的key=?)"
+                      :label="$t('agent.dialog.webhookKey')"
                       outlined
                     ></v-text-field>
                     <v-textarea
                       v-model="config.headerTemplate"
-                      label="消息头 (Header Template)"
+                      :label="$t('agent.dialog.msgHeader')"
                       outlined
                       rows="5"
                     ></v-textarea>
                     <v-textarea
                       v-model="config.footerTemplate"
-                      label="消息脚 (Footer Template)"
+                      :label="$t('agent.dialog.msgFooter')"
                       outlined
                       rows="3"
                     ></v-textarea>
                     <v-text-field
                       v-model="config.context_window"
-                      label="上下文智能截取 (Context Window)"
+                      :label="$t('agent.dialog.ctxWindow')"
                       outlined
                     ></v-text-field>
                     <!-- 新增：插件定时任务配置 -->
                     <v-text-field
                       v-model="config.plugin_cron.GitHunt"
-                      label="GitHunt 心跳频率"
+                      :label="$t('agent.dialog.gitHuntCron')"
                       outlined
                     ></v-text-field>
                     <v-text-field
                       v-model="config.plugin_cron.GitSummary"
-                      label="GitSummary 代码报刊定时任务"
+                      :label="$t('agent.dialog.gitSummaryCron')"
                       outlined
                     ></v-text-field>
                   </v-expansion-panel-text>
@@ -164,7 +164,7 @@
 
                 <!-- 新增：文件消息发送设置 面板（改造版） -->
                 <v-expansion-panel>
-                  <v-expansion-panel-title>📁 文件消息发送设置</v-expansion-panel-title>
+                  <v-expansion-panel-title>{{ $t('agent.dialog.fileMsgSettings') }}</v-expansion-panel-title>
                   <v-expansion-panel-text>
                     <v-row>
                       <!-- 贡献热力图 -->
@@ -178,7 +178,7 @@
                           <!-- 激活器：显示名称 + 当前状态 -->
                           <template #activator="{ props }">
                             <v-btn v-bind="props" variant="outlined" class="w-100 justify-start">
-                              🔥 贡献热力图
+                              {{ $t('agent.dialog.heatmapTitle') }}
                               <v-icon small class="ml-auto">
                                 {{ config.files.send_wechat.heatmap ? 'mdi-bell' : 'mdi-bell-off' }}
                               </v-icon>
@@ -196,11 +196,11 @@
                           <v-card class="pa-3" flat>
                             <v-switch
                               v-model="config.files.send_wechat.heatmap"
-                              label="是否发送至企业微信"
+                              :label="$t('agent.dialog.sendToWecom')"
                             />
                             <v-switch
                               v-model="config.files.save.heatmap"
-                              label="保存备份到'文件枢纽'"
+                              :label="$t('agent.dialog.saveToHub')"
                             />
                           </v-card>
                         </v-menu>
@@ -216,7 +216,7 @@
                         >
                           <template #activator="{ props }">
                             <v-btn v-bind="props" variant="outlined" class="w-100 justify-start">
-                              📄 分析报告
+                              {{ $t('agent.dialog.reportTitle') }}
                               <v-icon small class="ml-auto">
                                 {{
                                   config.files.send_wechat.research ? 'mdi-bell' : 'mdi-bell-off'
@@ -234,11 +234,11 @@
                           <v-card class="pa-3" flat>
                             <v-switch
                               v-model="config.files.send_wechat.research"
-                              label="是否发送至企业微信"
+                              :label="$t('agent.dialog.sendToWecom')"
                             />
                             <v-switch
                               v-model="config.files.save.research"
-                              label="保存备份到'文件枢纽'"
+                              :label="$t('agent.dialog.saveToHub')"
                             />
                           </v-card>
                         </v-menu>
@@ -254,7 +254,7 @@
                         >
                           <template #activator="{ props }">
                             <v-btn v-bind="props" variant="outlined" class="w-100 justify-start">
-                              📊 修改明细
+                              {{ $t('agent.dialog.csvTitle') }}
                               <v-icon small class="ml-auto">
                                 {{ config.files.send_wechat.csv ? 'mdi-bell' : 'mdi-bell-off' }}
                               </v-icon>
@@ -270,11 +270,11 @@
                           <v-card class="pa-3" flat>
                             <v-switch
                               v-model="config.files.send_wechat.csv"
-                              label="是否发送至企业微信"
+                              :label="$t('agent.dialog.sendToWecom')"
                             />
                             <v-switch
                               v-model="config.files.save.csv"
-                              label="保存备份到'文件枢纽'"
+                              :label="$t('agent.dialog.saveToHub')"
                             />
                           </v-card>
                         </v-menu>
@@ -285,7 +285,7 @@
 
                 <!-- 仓库管理 -->
                 <v-expansion-panel>
-                  <v-expansion-panel-title>⏰ 轮询监听代码仓库</v-expansion-panel-title>
+                  <v-expansion-panel-title>{{ $t('agent.dialog.repoMgmt') }}</v-expansion-panel-title>
                   <v-expansion-panel-text>
                     <!-- 已配置仓库列表 -->
                     <v-row>
@@ -299,7 +299,7 @@
                           </v-card-subtitle>
                           <v-card-actions>
                             <v-btn small text color="primary" @click="openRepoDialog(repo, index)">
-                              详情
+                              {{ $t('agent.dialog.detailsBtn') }}
                             </v-btn>
                             <v-spacer></v-spacer>
                             <v-btn icon small color="red" @click="deleteRepo(index)">
@@ -316,15 +316,15 @@
                       outlined
                       @click="openImportDialog('repos')"
                     >
-                      💳 从仓库一键导入
+                      {{ $t('agent.dialog.importFromRepo') }}
                     </v-btn>
-                    <v-btn color="primary" class="mt-3" outlined @click="addRepo"> 添加仓库 </v-btn>
+                    <v-btn color="primary" class="mt-3" outlined @click="addRepo">{{ $t('agent.dialog.addRepo') }}</v-btn>
                   </v-expansion-panel-text>
                 </v-expansion-panel>
 
                 <!-- 其它设定：AI评价语气风格设定 -->
                 <v-expansion-panel>
-                  <v-expansion-panel-title>🤖 AI评价语气风格</v-expansion-panel-title>
+                  <v-expansion-panel-title>{{ $t('agent.dialog.toneSection') }}</v-expansion-panel-title>
                   <v-expansion-panel-text>
                     <Suspense>
                       <TonePieChart v-model="config.mode_ranges" />
@@ -332,22 +332,22 @@
                     <!-- 新增：语气设置编辑区域 -->
                     <v-divider class="my-3"></v-divider>
                     <div>
-                      <h3>编辑语气设置</h3>
+                      <h3>{{ $t('agent.dialog.toneEditor') }}</h3>
                       <v-row v-for="(item, index) in config.mode_ranges" :key="index" class="mb-2">
                         <v-col cols="4">
                           <v-text-field
                             v-model.number="config.mode_ranges[index].min"
-                            label="最小值"
+                            :label="$t('agent.dialog.labelMin')"
                             type="number"
                           />
                         </v-col>
                         <v-col cols="8">
-                          <v-text-field v-model="config.mode_ranges[index].mode" label="语气描述" />
+                          <v-text-field v-model="config.mode_ranges[index].mode" :label="$t('agent.dialog.labelToneDesc')" />
                         </v-col>
                       </v-row>
                     </div>
                     <v-btn color="primary" class="mt-3" outlined @click="addModeRange"
-                      >添加语气</v-btn
+                      >{{ $t('agent.dialog.addTone') }}</v-btn
                     >
                     <v-btn
                       color="error"
@@ -355,14 +355,14 @@
                       :disabled="config.mode_ranges.length <= 1"
                       outlined
                       @click="removeModeRange"
-                      >删除语气
+                      >{{ $t('agent.dialog.deleteTone') }}
                     </v-btn>
                   </v-expansion-panel-text>
                 </v-expansion-panel>
 
                 <!-- AI消息总结语气风格设定 -->
                 <v-expansion-panel>
-                  <v-expansion-panel-title>👾 AI消息总结语气风格</v-expansion-panel-title>
+                  <v-expansion-panel-title>{{ $t('agent.dialog.toneSummary') }}</v-expansion-panel-title>
                   <v-expansion-panel-text>
                     <Suspense>
                       <TonePieChart v-model="config.mode_ranges_second" />
@@ -370,7 +370,7 @@
                     <!-- 新增：语气设置编辑区域 -->
                     <v-divider class="my-3"></v-divider>
                     <div>
-                      <h3>编辑语气设置</h3>
+                      <h3>{{ $t('agent.dialog.toneEditor') }}</h3>
                       <v-row
                         v-for="(item, index) in config.mode_ranges_second"
                         :key="index"
@@ -379,20 +379,20 @@
                         <v-col cols="4">
                           <v-text-field
                             v-model.number="config.mode_ranges_second[index].min"
-                            label="最小值"
+                            :label="$t('agent.dialog.labelMin')"
                             type="number"
                           />
                         </v-col>
                         <v-col cols="8">
                           <v-text-field
                             v-model="config.mode_ranges_second[index].mode"
-                            label="语气描述"
+                            :label="$t('agent.dialog.labelToneDesc')"
                           />
                         </v-col>
                       </v-row>
                     </div>
                     <v-btn color="primary" class="mt-3" outlined @click="addModeRangeSecond"
-                      >添加语气</v-btn
+                      >{{ $t('agent.dialog.addTone') }}</v-btn
                     >
                     <v-btn
                       color="error"
@@ -400,7 +400,7 @@
                       :disabled="config.mode_ranges_second.length <= 1"
                       outlined
                       @click="removeModeRangeSecond"
-                      >删除语气
+                      >{{ $t('agent.dialog.deleteTone') }}
                     </v-btn>
                   </v-expansion-panel-text>
                 </v-expansion-panel>
@@ -411,22 +411,22 @@
           <!-- 提交记录分析智能体配置 -->
           <div v-if="currentAgent === 'analysis'">
             <v-form ref="reportForm" v-model="validReport">
-              <span class="text-h5 border-b mt-4 mr-4">工作流程</span>
+              <span class="text-h5 border-b mt-4 mr-4">{{ $t('agent.dialog.workflow') }}</span>
               <SubmitAnalysisAgent></SubmitAnalysisAgent>
-              <span class="text-h5 border-b mt-4 mr-4">智能体配置</span>
+              <span class="text-h5 border-b mt-4 mr-4">{{ $t('agent.dialog.agentConfig') }}</span>
               <v-textarea
                 v-model="config.code_reports"
-                label="提交记录分析报告提示词"
+                :label="$t('agent.dialog.commitPrompt')"
                 outlined
                 rows="5"
               />
               <v-text-field
                 v-model="config.reports_file_path"
-                label="文件备份路径"
+                :label="$t('agent.dialog.filePathBackup')"
                 @click="handleFileLocalPathClick"
               />
-              <v-text-field v-model="config.csv_file_template" label="提交记录修改明细文件名" />
-              <v-text-field v-model="config.doc_file_template" label="提交记录分析报告文件名" />
+              <v-text-field v-model="config.csv_file_template" :label="$t('agent.dialog.csvFilename')" />
+              <v-text-field v-model="config.doc_file_template" :label="$t('agent.dialog.docFilename')" />
             </v-form>
           </div>
 
@@ -436,7 +436,7 @@
               <!-- 周刊提示词 -->
               <v-textarea
                 v-model="config.prompt_daily"
-                label="周刊提示词 (Prompt)"
+                :label="$t('agent.dialog.weeklyPrompt')"
                 outlined
                 rows="4"
               />
@@ -458,7 +458,7 @@
                     </v-card-subtitle>
                     <v-card-actions>
                       <v-btn small text color="primary" @click="openWeeklyRepoDialog(repo, index)">
-                        详情
+                        {{ $t('agent.dialog.detailsBtn') }}
                       </v-btn>
                       <v-spacer></v-spacer>
                       <v-btn icon small color="red" @click="deleteWeeklyRepo(index)">
@@ -474,9 +474,9 @@
                 outlined
                 @click="openImportDialog('repos_daily')"
               >
-                💳 从仓库一键订阅周刊
+                {{ $t('agent.dialog.weeklySubscribe') }}
               </v-btn>
-              <v-btn color="warning" class="mt-3" outlined @click="addWeeklyRepo"> 手动订阅 </v-btn>
+              <v-btn color="warning" class="mt-3" outlined @click="addWeeklyRepo">{{ $t('agent.dialog.manualSubscribe') }}</v-btn>
             </v-form>
           </div>
         </v-card-text>
@@ -484,8 +484,8 @@
         <v-divider></v-divider>
         <v-card-actions>
           <v-spacer></v-spacer>
-          <v-btn color="primary" @click="saveConfig">保存配置</v-btn>
-          <v-btn text @click="close">关闭</v-btn>
+          <v-btn color="primary" @click="saveConfig">{{ $t('agent.dialog.saveConfig') }}</v-btn>
+          <v-btn text @click="close">{{ $t('agent.dialog.close') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -494,28 +494,28 @@
     <v-dialog v-model="repoDialog" max-width="600px" scrollable persistent>
       <v-card>
         <v-card-title>
-          <span class="headline">仓库详情</span>
+          <span class="headline">{{ $t('agent.repoDialog.title') }}</span>
         </v-card-title>
         <v-card-text>
           <v-form ref="repoForm">
-            <v-text-field v-model="selectedRepo.Name" label="名称" outlined />
-            <v-text-field v-model="selectedRepo.RepoURL" label="代码地址" outlined />
-            <v-text-field v-model="selectedRepo.Username" label="用户名" outlined />
-            <v-text-field v-model="selectedRepo.Password" label="密码" outlined type="password" />
-            <v-text-field v-model="selectedRepo.Branch" label="分支" outlined />
+            <v-text-field v-model="selectedRepo.Name" :label="$t('agent.repoDialog.name')" outlined />
+            <v-text-field v-model="selectedRepo.RepoURL" :label="$t('agent.repoDialog.repoUrl')" outlined />
+            <v-text-field v-model="selectedRepo.Username" :label="$t('agent.repoDialog.username')" outlined />
+            <v-text-field v-model="selectedRepo.Password" :label="$t('agent.repoDialog.password')" outlined type="password" />
+            <v-text-field v-model="selectedRepo.Branch" :label="$t('agent.repoDialog.branch')" outlined />
             <v-text-field
               v-model="selectedRepo.LocalPath"
-              label="本地路径"
+              :label="$t('agent.repoDialog.localPath')"
               outlined
               @click="handleLocalPathClick"
             />
-            <v-text-field v-model="selectedRepo.Desc" label="描述" outlined />
+            <v-text-field v-model="selectedRepo.Desc" :label="$t('agent.repoDialog.desc')" outlined />
           </v-form>
         </v-card-text>
         <v-card-actions>
-          <v-btn color="blue darken-1" text @click="closeRepoDialog">取消</v-btn>
+          <v-btn color="blue darken-1" text @click="closeRepoDialog">{{ $t('agent.repoDialog.cancel') }}</v-btn>
           <v-spacer></v-spacer>
-          <v-btn color="blue darken-1" text @click="saveRepoDialog">保存</v-btn>
+          <v-btn color="blue darken-1" text @click="saveRepoDialog">{{ $t('agent.repoDialog.save') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -532,7 +532,7 @@
         <!-- 顶部标题工具栏 -->
         <v-toolbar flat color="primary" class="rounded-t-xl">
           <v-toolbar-title class="text-h6 font-weight-medium white--text"
-            >选择要导入的仓库</v-toolbar-title
+            >{{ $t('agent.importDialog.title') }}</v-toolbar-title
           >
           <v-spacer></v-spacer>
           <v-btn icon dark @click="closeImportDialog">
@@ -549,7 +549,7 @@
                   {{ item.name || item.repo_url }}
                 </v-list-item-title>
                 <v-list-item-subtitle class="mt-1 text--secondary">
-                  {{ item.desc || '暂无描述' }}
+                  {{ item.desc || $t('agent.importDialog.noDesc') }}
                 </v-list-item-subtitle>
               </v-list-item>
               <!-- 右侧复选框 -->
@@ -567,8 +567,8 @@
 
         <!-- 底部按钮 -->
         <v-card-actions class="justify-end px-6 pb-4 pt-2">
-          <v-btn text color="primary" @click="closeImportDialog">取消</v-btn>
-          <v-btn color="primary" dark @click="confirmImport">确定导入</v-btn>
+          <v-btn text color="primary" @click="closeImportDialog">{{ $t('agent.importDialog.cancel') }}</v-btn>
+          <v-btn color="primary" dark @click="confirmImport">{{ $t('agent.importDialog.confirm') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -582,6 +582,9 @@
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useStore } from 'vuex'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import { getConfig, updateConfig, listRepos, getRepo } from '../service/api'
 import { defineAsyncComponent } from 'vue'
 import TipBanner from '../components/TipBanner.vue'
@@ -595,11 +598,11 @@ const hoveredCard = ref(null) // 控制卡片悬浮阴影
 const currentAgentTitle = computed(() => {
   switch (currentAgent.value) {
     case 'wechat':
-      return '企微提交记录推送智能体'
+      return t('agent.agentTitles.wecom')
     case 'analysis':
-      return '提交记录分析智能体'
+      return t('agent.agentTitles.commitAnalysis')
     case 'weekly':
-      return '仓库报刊智能体'
+      return t('agent.agentTitles.repoDaily')
     default:
       return ''
   }
@@ -782,7 +785,7 @@ const saveConfig = async () => {
   try {
     await updateConfig(config)
     emit('config-saved')
-    alert('配置已保存！')
+    alert(t('agent.alerts.saved'))
     await fetchConfig()
   } catch (error) {
     console.error('保存配置失败：', error)
@@ -802,7 +805,7 @@ const addRepo = () => {
 }
 
 const deleteRepo = (index) => {
-  if (confirm(`是否确认删除该仓库?`)) {
+  if (confirm(t('agent.alerts.confirmDeleteRepo'))) {
     config.repos.splice(index, 1)
   }
 }
@@ -866,7 +869,7 @@ const addWeeklyRepo = () => {
 }
 
 const deleteWeeklyRepo = (index) => {
-  if (confirm(`是否确认删除该周刊仓库?`)) {
+  if (confirm(t('agent.alerts.confirmDeleteWeekly'))) {
     config.repos_daily.splice(index, 1)
   }
 }
@@ -903,7 +906,7 @@ const handleFileLocalPathClick = async () => {
 
 const handleLocalPathClick = async () => {
   if (!selectedRepo.value.Name || !selectedRepo.value.RepoURL) {
-    alert('请先填写名称和仓库 URL')
+    alert(t('agent.alerts.needNameAndUrl'))
     return
   }
   console.log('Local Path Clicked')

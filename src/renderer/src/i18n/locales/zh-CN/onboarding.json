@@ -1,0 +1,175 @@
+{
+  "progress": {
+    "skip": "跳过"
+  },
+  "stepTitles": {
+    "welcome": "欢迎",
+    "envCheck": "环境检测",
+    "coreService": "核心服务",
+    "indexService": "索引服务",
+    "modelSelect": "模型选择",
+    "complete": "完成设置"
+  },
+  "welcome": {
+    "title": "欢迎使用 GitHave",
+    "subtitle": "让我们花几分钟时间来设置您的环境"
+  },
+  "envCheck": {
+    "title": "环境检测",
+    "description": "检查您的系统是否具备运行 GitHave 所需的基础环境",
+    "detecting": "检测中…",
+    "installed": "已安装",
+    "installing": "安装中 ({percent}%)",
+    "notInstalled": "未安装",
+    "visitWebsite": "前往官网安装",
+    "oneClick": "一键安装",
+    "winStore": "打开微软商店",
+    "needsInstall": "检测到 {count} 个依赖未安装",
+    "oneClickAll": "一键安装所有依赖",
+    "installLogs": "安装日志",
+    "clearLogs": "清空"
+  },
+  "coreService": {
+    "title": "核心服务检查",
+    "name": "核心服务",
+    "desc": "GitHave 主要功能服务",
+    "detecting": "检测中…",
+    "started": "已启动",
+    "starting": "启动中…",
+    "startBtn": "启动",
+    "logsTitle": "服务启动日志",
+    "logsAria": "核心服务启动日志"
+  },
+  "indexService": {
+    "title": "索引服务检查",
+    "firstTimeLabel": "首次启动提示：",
+    "firstTimeHint": "索引服务首次启动需要下载基础包，请确保网络连接正常。此过程可能需要几分钟时间，请耐心等待。",
+    "name": "索引服务",
+    "desc": "负责代码索引和向量搜索功能",
+    "detecting": "检测中…",
+    "started": "已启动",
+    "installingBase": "正在安装基础包…",
+    "startBtn": "启动",
+    "logsTitle": "索引服务启动日志",
+    "logsAria": "索引服务启动日志",
+    "installingTitle": "正在安装基础包…",
+    "installingDesc": "首次启动需要下载必要的依赖包，请保持网络连接"
+  },
+  "modelSelect": {
+    "title": "选择 AI 模型",
+    "description": "选择您偏好的 AI 模型类型，稍后可以在设置中更改",
+    "recommend": "推荐",
+    "official": {
+      "name": "GitHave AI",
+      "desc": "GitHave 官方 AI 服务，专为代码分析优化",
+      "b1": "登录即赠送十万 tokens",
+      "b2": "专业代码分析能力",
+      "b3": "无需配置，一键使用",
+      "login": "登录 GitHave",
+      "loggedInFallback": "已登录",
+      "console": "访问控制台",
+      "logout": "退出登录",
+      "selectModel": "选择模型："
+    },
+    "cloud": {
+      "title": "其他云端模型",
+      "desc": "使用第三方 AI 服务，需要自行配置",
+      "b1": "支持多种 AI 供应商",
+      "b2": "需要 API 密钥配置",
+      "b3": "灵活性更高",
+      "configured": "已配置的云端模型 API：{count}"
+    },
+    "local": {
+      "title": "本地模型",
+      "desc": "在本地运行 AI 模型，数据更安全",
+      "b1": "数据完全本地化",
+      "b2": "无需网络连接",
+      "b3": "需要下载模型文件",
+      "checking": "检测中…",
+      "running": "Ollama 运行中",
+      "installedNotRunning": "Ollama 已安装但未运行",
+      "notInstalled": "Ollama 未安装",
+      "visitWebsite": "前往官网安装",
+      "startBtn": "启动"
+    }
+  },
+  "complete": {
+    "title": "设置完成！",
+    "description": "您的 GitHave 基础环境已经准备就绪"
+  },
+  "nav": {
+    "previous": "上一步",
+    "next": "下一步",
+    "applying": "应用配置中…",
+    "start": "开始使用"
+  },
+  "switchDialog": {
+    "title": "切换模型使用模式确认",
+    "alertHead": "⚠️ 重要提醒",
+    "alertBody": "切换模型使用模式将会重启所有核心服务，这可能会影响以下正在运行的功能：",
+    "li1": "代码分析和搜索任务",
+    "li2": "AI 对话和问答服务",
+    "li3": "文档生成和处理",
+    "li4": "其他依赖 AI 模型的功能",
+    "aboutTo": "即将切换到：",
+    "cloud": "云端模型",
+    "local": "本地模型",
+    "ensure": "请确保当前没有重要任务正在进行，然后点击确认继续。",
+    "cancel": "取消",
+    "confirm": "确认切换"
+  },
+  "restartDialog": {
+    "title": "重启服务中",
+    "info": "正在重启核心服务和索引服务，请稍候…",
+    "close": "关闭",
+    "steps": {
+      "saveConfig": "保存配置",
+      "stopCore": "停止核心服务",
+      "stopIndex": "停止索引服务",
+      "startCore": "启动核心服务",
+      "startIndex": "启动索引服务",
+      "done": "完成"
+    }
+  },
+  "loginInfoModal": {
+    "title": "登录成功",
+    "username": "用户名",
+    "email": "邮箱",
+    "loginTime": "登录时间",
+    "expireTime": "过期时间",
+    "apiKey": "API Key",
+    "hide": "隐藏",
+    "show": "显示",
+    "copy": "复制",
+    "got": "知道了"
+  },
+  "snackbar": {
+    "copied": "已复制到剪贴板",
+    "copyFailed": "复制失败，请重试"
+  },
+  "alerts": {
+    "needBrew": "请先安装 Homebrew，然后再尝试一键安装。\n可访问 https://brew.sh 获取安装指南。",
+    "installAllDone": "所有依赖安装完成！请重启应用以使更改生效。",
+    "installAllError": "安装过程中出现问题：{message}",
+    "installFailed": "安装失败：{message}",
+    "unknownError": "未知错误",
+    "needBrewPkg": "请先安装 Homebrew，然后再尝试安装。\n可访问 https://brew.sh 获取安装指南。",
+    "pkgDone": "{name} 安装完成！请重启应用以使更改生效。",
+    "pkgError": "{name} 安装过程中出现问题：{message}，请前往官网尝试手动安装。",
+    "coreStartFail": "核心服务启动失败，请检查系统配置",
+    "coreStartFailWithErr": "启动核心服务失败：{message}",
+    "serviceStartTimeout": "服务启动超时，请检查网络连接或稍后重试",
+    "serviceStartFail": "服务启动失败，请检查系统配置",
+    "serviceStartFailWithErr": "启动服务失败：{message}"
+  },
+  "virtualProgress": {
+    "step1": "正在下载基础依赖包…",
+    "step2": "正在安装向量计算库…",
+    "step3": "正在配置索引引擎…",
+    "step4": "正在初始化向量空间…",
+    "step5": "正在加载预训练模型…",
+    "step6": "正在优化搜索参数…",
+    "step7": "正在完成最后配置…",
+    "installComplete": "安装完成"
+  }
+}

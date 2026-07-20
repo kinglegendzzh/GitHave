@@ -1,0 +1,84 @@
+{
+  "toolbar": {
+    "jumpToFm": "前往构建索引",
+    "searchPlaceholder": "快速搜索 {count} 个仓库",
+    "searchTip": "支持搜索：仓库名称、URL、本地路径、分支、描述",
+    "importGithubBtn": "从 GitHub 快速导入仓库",
+    "importGithubTooltip": "从 GitHub 快速导入仓库",
+    "localImportBtn": "本地导入",
+    "localImportTooltip": "从本地已有目录导入仓库",
+    "refresh": "刷新列表",
+    "addRepo": "新增仓库"
+  },
+  "clipboardBanner": {
+    "head": "复制任意 GitHub 仓库链接",
+    "body": "系统自动检测并一键导入 GitHave！"
+  },
+  "card": {
+    "title": "代码仓库身份证",
+    "subtitle": "CODE REPOSITORY ID CARD",
+    "url": "仓库地址 / URL",
+    "localPath": "本地路径 / Local Path",
+    "desc": "描述 / Desc",
+    "repoId": "仓库 ID:{id}",
+    "preview": "预览",
+    "edit": "编辑卡片",
+    "del": "删除仓库"
+  },
+  "editDialog": {
+    "titleEdit": "编辑仓库",
+    "titleNew": "新增仓库",
+    "newRepoFallback": "新仓库",
+    "name": "名称 / Name",
+    "url": "仓库地址 / URL",
+    "branch": "分支 / Branch",
+    "localPath": "本地路径 / Local Path",
+    "username": "用户名 / Username (私有仓库需要填写)",
+    "password": "密码 / Password (私有仓库需要填写)",
+    "description": "描述 / Description",
+    "descPlaceholder": "认真填写描述信息，可以提升 AI 的理解能力哦",
+    "modeEdit": "编辑",
+    "modeNew": "新增",
+    "openLocalPath": "打开本地路径",
+    "repoLink": "仓库链接",
+    "save": "保存",
+    "create": "创建",
+    "cancel": "取消"
+  },
+  "localImport": {
+    "title": "从本地导入已有仓库",
+    "rootLabel": "本地仓库根目录",
+    "rootPlaceholder": "选择本地仓库路径",
+    "name": "仓库名称",
+    "branch": "默认分支",
+    "description": "描述",
+    "cancel": "取消",
+    "import": "导入"
+  },
+  "quickImport": {
+    "title": "快速导入 GitHub 仓库",
+    "networkLabel": "网络检查：",
+    "networkBody": "请确保 VPN 或网络代理设置正常，能够访问 GitHub",
+    "checkGithubBtn": "检查 GitHub 连接",
+    "gitLinkLabel": "Git 链接 (HTTP/HTTPS)",
+    "localPathLabel": "本地路径",
+    "localPathPlaceholder": "选择或输入本地目录",
+    "cancel": "取消",
+    "import": "导入"
+  },
+  "progressDialog": {
+    "downloadLabel": "下载:",
+    "uploadLabel": "上传:",
+    "networkInterface": "网络接口: {name}",
+    "hideBackground": "隐藏并后台运行"
+  },
+  "deleteDialog": {
+    "title": "确认删除仓库",
+    "confirmText": "您确定要删除仓库 \"{name}\" 吗？",
+    "alsoDeleteLocal": "同时删除本地仓库目录？（此操作无法恢复）",
+    "localDirShow": "本地目录: {path}",
+    "missingLocal": "警告：未找到本地路径信息，无法删除本地目录。",
+    "cancel": "取消",
+    "confirm": "确认删除"
+  }
+}

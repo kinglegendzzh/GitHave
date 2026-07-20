@@ -1,0 +1,5 @@
+# Safe, version-controlled contract fixture. Runtime credentials belong in ignored bin/config.yaml.
+api_token: ""
+api_url: ""
+api_model: ""
+api_url_simple: ""

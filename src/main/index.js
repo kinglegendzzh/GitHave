@@ -30,6 +30,17 @@ const tar = require('tar')
 const si = require('systeminformation')
 import { fileTypeFromFile } from 'file-type'
 import { lookup } from 'mime-types'
+// 静态 ESM import 让 electron-vite/rollup 在构建期内联本地模块（运行时 require
+// 在 ESM 主进程里不会被打进 bundle → out/main 找不到，故统一用 import）。
+import { parseLogLevel, normalizeServiceTag } from './utils/logLevel.js'
+import {
+  createTokenStore,
+  patchYamlApiToken,
+  describeToken
+} from './lib/apiTokenStore.js'
+
+// spec-005: GitHave API token 状态机（供 fm_http spawn env + IPC 桥使用）
+const apiTokenStore = createTokenStore()
 let pty
 try {
   pty = require('node-pty')
@@ -1035,7 +1046,7 @@ async function testSingleEndpoint(endpoint) {
 remoteMain.initialize()
 const BOT_PORT = 19150
 const APP_PORT = 19151
-const FM_PORT = 5532
+const FM_PORT = 5566
 
 console.log('UserData 路径是：', app.getPath('userData'))
 
@@ -1218,6 +1229,9 @@ let serviceLogEnabled = true
 let serviceLogListeners = new Set()
 let serviceLogTimer = null // 存储日志监听的计时器ID
 
+// parseLogLevel / normalizeServiceTag 已下沉到 ./utils/logLevel，
+// 测试见 tests/unit/logLevel.test.mjs（覆盖中英文 / Go 风格 / 边界）
+
 // 清理已销毁的服务日志监听器
 function cleanupServiceLogListeners() {
   const validListeners = new Set()
@@ -1323,9 +1337,12 @@ function flushLogQueue() {
 
     // 如果启用了winston日志监听，发送日志到前端
     if (winstonLogEnabled && winstonLogListeners.size > 0) {
+      // 优先按内容解析（兼容 console.log 里塞了 [ERROR]/level=error 的场景），
+      // 解析失败再 fallback 到 winston 自带的 level
+      const fallback = level === 'error' ? 'error' : level === 'success' ? 'info' : level === 'warn' ? 'warn' : level === 'debug' ? 'debug' : 'info'
       const logData = {
-        serviceName: 'system', // winston日志标记为系统日志
-        type: level === 'error' ? 'error' : level === 'success' ? 'success' : 'info',
+        serviceName: 'electron', // winston日志归类为 electron 主进程
+        type: parseLogLevel(message, fallback),
         message: message.trim(),
         timestamp: new Date().toISOString()
       }
@@ -1364,9 +1381,10 @@ function logMessage(level, ...args) {
 
   // 即时发送winston日志到前端，不等待队列刷新
   if (winstonLogEnabled && winstonLogListeners.size > 0) {
+    const fallback = level === 'error' ? 'error' : level === 'success' ? 'info' : level === 'warn' ? 'warn' : level === 'debug' ? 'debug' : 'info'
     const logData = {
-      serviceName: 'system',
-      type: level === 'error' ? 'error' : level === 'success' ? 'success' : 'info',
+      serviceName: 'electron',
+      type: parseLogLevel(message, fallback),
       message: message.trim(),
       timestamp: new Date().toISOString()
     }
@@ -1431,6 +1449,15 @@ console.error('模拟错误信息，用于测试日志输出')
 // app.commandLine.appendSwitch('enable-zero-copy')
 // app.commandLine.appendSwitch('enable-accelerated-2d-canvas')
 // app.commandLine.appendSwitch('disk-cache-size', (100 * 1024 * 1024).toString()) // 100MB 缓存
+
+// ── 让渲染层对 loopback 直连，绕过系统代理 ─────────────────────────────
+// macOS 系统代理常被 Clash/Surge/V2Ray 等占用（HTTPEnable=1 指向 127.0.0.1:7890）。
+// Electron 渲染层（Chromium）默认读系统代理但不读 `no_proxy` 环境变量，
+// 会把对 127.0.0.1:19151 / :5566 / :5533 这些本地 Go 服务的请求也发去代理 →
+// 代理拒绝 → 渲染层报 ERR_CONNECTION_REFUSED。
+// `<-loopback>` 是 Chromium 内置 token，覆盖 127.0.0.1 / ::1 / localhost 全部直连。
+// 必须在 app ready 前调用才生效。
+app.commandLine.appendSwitch('proxy-bypass-list', '<-loopback>')
 
 // 定义全局变量保存启动后的进程
 // 注意：根据新要求，不进行自启动
@@ -1527,27 +1554,32 @@ function spawnAndTrack(command, args, options = {}) {
     }
   }
 
+  // 把解析出的日志等级映射到 winston 支持的 4 个等级（debug/info/warn/error）
+  const toWinstonLevel = (lv) => (lv === 'debug' || lv === 'warn' || lv === 'error' ? lv : 'info')
+
   // 定义独立的事件处理函数，方便后面移除监听器
+  // 关键改动：stdout / stderr 都按内容解析真实等级。
+  // 之所以 stderr 默认仍然取 'info' 而不是 'error'：Go 生态（zap/logrus/标准 log）
+  // 默认把 INFO 也写到 stderr，简单按 stream 分级会把 99% 的启动日志都标成 ERROR。
   const onStdoutData = (chunk) => {
     const dataStr = chunk.toString()
-    // console.log(dataStr);
-    // 同时调用 winstonLogger.log 记录日志
-    winstonLogger.log('info', dataStr)
-
-    // 发送实时日志到前端（根据进程标记确定服务名称）
+    const trimmed = dataStr.trim()
+    if (!trimmed) return
+    const level = parseLogLevel(trimmed, 'info')
+    winstonLogger.log(toWinstonLevel(level), trimmed)
     if (proc.tag) {
-      sendServiceLogToFrontend('info', dataStr, proc.tag)
+      sendServiceLogToFrontend(level, trimmed, normalizeServiceTag(proc.tag))
     }
   }
 
   const onStderrData = (chunk) => {
     const dataStr = chunk.toString()
-    // console.error(dataStr);
-    winstonLogger.log('error', dataStr)
-
-    // 发送实时日志到前端（根据进程标记确定服务名称）
+    const trimmed = dataStr.trim()
+    if (!trimmed) return
+    const level = parseLogLevel(trimmed, 'info')
+    winstonLogger.log(toWinstonLevel(level), trimmed)
     if (proc.tag) {
-      sendServiceLogToFrontend('error', dataStr, proc.tag)
+      sendServiceLogToFrontend(level, trimmed, normalizeServiceTag(proc.tag))
     }
   }
 
@@ -1567,10 +1599,12 @@ function spawnAndTrack(command, args, options = {}) {
     if (proc.stdout) {
       const onChildStdoutData = (chunk) => {
         const dataStr = chunk.toString()
+        const trimmed = dataStr.trim()
+        if (!trimmed) return
         const logData = {
-          serviceName: proc.tag || 'unknown',
-          type: 'info',
-          message: dataStr.trim(),
+          serviceName: normalizeServiceTag(proc.tag),
+          type: parseLogLevel(trimmed, 'info'),
+          message: trimmed,
           timestamp: new Date().toISOString()
         }
 
@@ -1598,14 +1632,16 @@ function spawnAndTrack(command, args, options = {}) {
       proc._stdoutHandler = onChildStdoutData
     }
 
-    // 添加stderr监听器
+    // 添加stderr监听器（stderr 默认按 info 解析，由 parseLogLevel 升格为 warn/error）
     if (proc.stderr) {
       const onChildStderrData = (chunk) => {
         const dataStr = chunk.toString()
+        const trimmed = dataStr.trim()
+        if (!trimmed) return
         const logData = {
-          serviceName: proc.tag || 'unknown',
-          type: 'error',
-          message: dataStr.trim(),
+          serviceName: normalizeServiceTag(proc.tag),
+          type: parseLogLevel(trimmed, 'info'),
+          message: trimmed,
           timestamp: new Date().toISOString()
         }
 
@@ -1916,20 +1952,35 @@ async function initBrewPath() {
 }
 
 async function updateBrew() {
-  if (process.platform === 'darwin') {
-    console.log('当前平台为 macOS')
-    const brewPath = await getBrewPath()
-    // 如果找到了 Homebrew 路径，获取版本信息
-    if (brewPath) {
-      execAsync(`${globalBrewPath} update`)
-        .then(({ stdout }) => {
-          console.log('Homebrew 版本更新信息:', stdout)
-        })
-        .catch((err) => {
-          console.error('Homebrew 更新失败:', err)
-        })
-    }
-  }
+  if (process.platform !== 'darwin') return
+  console.log('当前平台为 macOS')
+  const brewPath = await getBrewPath()
+  if (!brewPath) return
+
+  // 30s 超时兜底：brew update 走网络且可能与系统已有 brew 进程互斥
+  // ("Another brew update is running")，不应阻塞启动流程。
+  // execAsync 的 timeout 选项会向子进程发 SIGTERM，外层 Promise.race 再加一道保险。
+  const BREW_UPDATE_TIMEOUT_MS = 30 * 1000
+  const updateP = execAsync(`${globalBrewPath} update`, {
+    timeout: BREW_UPDATE_TIMEOUT_MS,
+    killSignal: 'SIGTERM'
+  })
+  const timeoutP = new Promise((resolve) =>
+    setTimeout(() => resolve({ __timedOut: true }), BREW_UPDATE_TIMEOUT_MS + 2000)
+  )
+
+  Promise.race([updateP, timeoutP])
+    .then((result) => {
+      if (result && result.__timedOut) {
+        console.warn(`Homebrew 更新超过 ${BREW_UPDATE_TIMEOUT_MS}ms，跳过（不影响启动）`)
+        return
+      }
+      console.log('Homebrew 版本更新信息:', result.stdout)
+    })
+    .catch((err) => {
+      // 包括 timeout 触发的 SIGTERM、"another brew update running" 等，全部吞掉
+      console.warn('Homebrew 更新失败（已跳过，不影响启动）:', err.message || err)
+    })
 }
 
 // 根据架构获取 Homebrew 路径
@@ -2260,6 +2311,22 @@ async function installRequiredPackages(event = null) {
   }
 }
 
+// 应用语言探测 / 同步（i18n）
+ipcMain.handle('app:getLocale', () => {
+  try {
+    return app.getLocale()
+  } catch (err) {
+    console.warn('[main] app:getLocale failed:', err?.message || err)
+    return ''
+  }
+})
+
+let __appLocale = null
+ipcMain.handle('app:setLocale', (_event, locale) => {
+  __appLocale = typeof locale === 'string' ? locale : null
+  return __appLocale
+})
+
 // 打开新窗口
 ipcMain.on('open-new-window', (event, url) => {
   const win = new BrowserWindow({
@@ -2272,6 +2339,57 @@ ipcMain.on('open-new-window', (event, url) => {
     }
   })
   win.loadURL(url)
+})
+
+// ── spec-005: GitHave API token 管理 IPC ─────────────────────
+ipcMain.handle('api-token:set', async (_event, payload) => {
+  try {
+    const token = typeof payload === 'string' ? payload : payload?.token || ''
+    apiTokenStore.set(token)
+    winstonLogger.log(
+      'info',
+      `[IPC api-token:set] memory token updated ${describeToken(apiTokenStore.get())}`
+    )
+    // 同步写 bin/config.yaml::api_token（best-effort，失败不阻塞）
+    try {
+      const configPath = getUserResourcePath('config.yaml')
+      const result = await patchYamlApiToken(configPath, apiTokenStore.get())
+      if (!result.ok) {
+        winstonLogger.log('warn', `[IPC api-token:set] yaml patch failed: ${result.error}`)
+      }
+    } catch (err) {
+      winstonLogger.log('warn', `[IPC api-token:set] yaml patch error: ${err.message}`)
+    }
+    return { ok: true }
+  } catch (err) {
+    winstonLogger.log('error', `[IPC api-token:set] error: ${err.message}`)
+    return { ok: false, error: err.message }
+  }
+})
+
+ipcMain.handle('api-token:clear', async () => {
+  try {
+    apiTokenStore.clear()
+    winstonLogger.log('info', '[IPC api-token:clear] memory token cleared')
+    try {
+      const configPath = getUserResourcePath('config.yaml')
+      const result = await patchYamlApiToken(configPath, '')
+      if (!result.ok) {
+        winstonLogger.log('warn', `[IPC api-token:clear] yaml patch failed: ${result.error}`)
+      }
+    } catch (err) {
+      winstonLogger.log('warn', `[IPC api-token:clear] yaml patch error: ${err.message}`)
+    }
+    return { ok: true }
+  } catch (err) {
+    winstonLogger.log('error', `[IPC api-token:clear] error: ${err.message}`)
+    return { ok: false, error: err.message }
+  }
+})
+
+ipcMain.handle('api-token:get', () => {
+  // 返回当前 token 给 renderer（用于启动期还原后双向校验，不写日志）
+  return { token: apiTokenStore.get() }
 })
 
 ipcMain.handle('dialog:openDirectory', async (event, options) => {
@@ -2554,9 +2672,24 @@ ipcMain.handle('start-fm_http', async (event, configPath) => {
   }
 
   const fmHttpPath = getExecutablePath('fm_http')
+  // spec-005 C1：把当前 GitHave API token 透传给 fm_http 子进程 env。
+  // 新版 flashmemory fm_http (commit 1097242) 启动时绑定 os.Getenv("API_TOKEN") →
+  // TokenManager；之后再由 inbound Authorization header / config.api_token 兜底。
+  // 这里只打长度脱敏，绝不把 token 全值写进 winston / console。
+  const currentApiToken = apiTokenStore.get()
+  winstonLogger.log(
+    'info',
+    `[IPC start-fm_http] inject API_TOKEN ${describeToken(currentApiToken)}`
+  )
   const newFmHttp = spawnAndTrack(fmHttpPath, ['-config', configPath], {
     detached: true,
-    stdio: 'pipe'
+    stdio: 'pipe',
+    env: {
+      ...process.env,
+      FM_PORT: String(FM_PORT),
+      FAISS_SERVICE_PATH: getUserResourcePath('FAISSService'),
+      API_TOKEN: currentApiToken
+    }
   })
   newFmHttp.unref()
   newFmHttp.tag = 'fm_http' // 设置标记以便后续识别
@@ -4058,6 +4191,11 @@ async function initializeUserDataBin() {
   for (const name of entries) {
     const src = path.join(sourceBinPath, name)
     const dest = path.join(userDataPath, name)
+    
+    if (src === dest) {
+      continue
+    }
+
     const stat = await fsPromises.stat(src)
     const shouldForce = isNewVersion && forceOverride.includes(name)
 
@@ -4873,11 +5011,13 @@ ipcMain.handle('start-child-process-log', async (event) => {
       if (proc.stdout) {
         const onStdoutData = (chunk) => {
           const dataStr = chunk.toString()
+          const trimmed = dataStr.trim()
+          if (!trimmed) return
           if (childProcessLogEnabled && childProcessLogListeners.size > 0) {
             const logData = {
-              serviceName: proc.tag || 'unknown',
-              type: 'info',
-              message: dataStr.trim(),
+              serviceName: normalizeServiceTag(proc.tag),
+              type: parseLogLevel(trimmed, 'info'),
+              message: trimmed,
               timestamp: new Date().toISOString()
             }
 
@@ -4909,11 +5049,13 @@ ipcMain.handle('start-child-process-log', async (event) => {
       if (proc.stderr) {
         const onStderrData = (chunk) => {
           const dataStr = chunk.toString()
+          const trimmed = dataStr.trim()
+          if (!trimmed) return
           if (childProcessLogEnabled && childProcessLogListeners.size > 0) {
             const logData = {
-              serviceName: proc.tag || 'unknown',
-              type: 'error',
-              message: dataStr.trim(),
+              serviceName: normalizeServiceTag(proc.tag),
+              type: parseLogLevel(trimmed, 'info'),
+              message: trimmed,
               timestamp: new Date().toISOString()
             }
 

@@ -16,7 +16,7 @@
           <v-icon :color="proxyChipColor" class="mr-2" size="small">
             {{ proxyChipIcon }}
           </v-icon>
-          <span class="text-h6">GitHub连接状态</span>
+          <span class="text-h6">{{ $t('subviews.proxy.githubTitle') }}</span>
           <v-spacer></v-spacer>
           <v-chip :color="proxyChipColor" variant="flat" size="small">
             {{ proxyStatusText }}
@@ -31,14 +31,14 @@
               density="compact"
               class="mb-3"
             >
-              {{ connectionTest?.success ? 'GitHub连接正常' : 'GitHub连接异常' }}
+              {{ connectionTest?.success ? $t('subviews.proxy.githubOk') : $t('subviews.proxy.githubFail') }}
             </v-alert>
 
             <div v-if="proxyConfig.detected" class="proxy-details">
               <div class="mb-3">
                 <div class="d-flex align-center mb-2">
                   <v-icon size="small" class="mr-2">mdi-vpn</v-icon>
-                  <strong>检测到的代理工具</strong>
+                  <strong>{{ $t('subviews.proxy.detectedProxy') }}</strong>
                 </div>
                 <v-chip
                   :color="getProxyToolColor(proxyConfig.http)"
@@ -53,10 +53,10 @@
               <div class="mb-3">
                 <div class="d-flex align-center mb-2">
                   <v-icon size="small" class="mr-2">mdi-web</v-icon>
-                  <strong>HTTP代理</strong>
+                  <strong>{{ $t('subviews.proxy.httpProxy') }}</strong>
                 </div>
                 <v-text-field
-                  :model-value="proxyConfig.http || '未设置'"
+                  :model-value="proxyConfig.http || $t('subviews.proxy.notSet')"
                   readonly
                   variant="outlined"
                   density="compact"
@@ -67,10 +67,10 @@
               <div class="mb-3">
                 <div class="d-flex align-center mb-2">
                   <v-icon size="small" class="mr-2">mdi-lock</v-icon>
-                  <strong>HTTPS代理</strong>
+                  <strong>{{ $t('subviews.proxy.httpsProxy') }}</strong>
                 </div>
                 <v-text-field
-                  :model-value="proxyConfig.https || '未设置'"
+                  :model-value="proxyConfig.https || $t('subviews.proxy.notSet')"
                   readonly
                   variant="outlined"
                   density="compact"
@@ -82,29 +82,29 @@
             <div v-else class="no-proxy-info">
               <div class="d-flex align-center mb-3">
                 <v-icon color="info" size="small" class="mr-2">mdi-information</v-icon>
-                <strong>直连网络模式</strong>
+                <strong>{{ $t('subviews.proxy.directMode') }}</strong>
               </div>
               <p class="text-body-2 text-grey-600 mb-2">
-                程序将尝试直接连接网络。如果遇到连接问题，请检查：
+                {{ $t('subviews.proxy.directHint') }}
               </p>
               <v-list density="compact" class="pa-0">
                 <v-list-item class="px-0">
                   <template #prepend>
                     <v-icon size="small" class="mr-2">mdi-check-circle-outline</v-icon>
                   </template>
-                  <v-list-item-title class="text-body-2">系统代理设置</v-list-item-title>
+                  <v-list-item-title class="text-body-2">{{ $t('subviews.proxy.checkSysProxy') }}</v-list-item-title>
                 </v-list-item>
                 <v-list-item class="px-0">
                   <template #prepend>
                     <v-icon size="small" class="mr-2">mdi-check-circle-outline</v-icon>
                   </template>
-                  <v-list-item-title class="text-body-2">防火墙配置</v-list-item-title>
+                  <v-list-item-title class="text-body-2">{{ $t('subviews.proxy.checkFirewall') }}</v-list-item-title>
                 </v-list-item>
                 <v-list-item class="px-0">
                   <template #prepend>
                     <v-icon size="small" class="mr-2">mdi-check-circle-outline</v-icon>
                   </template>
-                  <v-list-item-title class="text-body-2">网络连接状态</v-list-item-title>
+                  <v-list-item-title class="text-body-2">{{ $t('subviews.proxy.checkNetwork') }}</v-list-item-title>
                 </v-list-item>
               </v-list>
             </div>
@@ -121,7 +121,7 @@
               >
                 {{ connectionTest.success ? 'mdi-check-circle' : 'mdi-alert-circle' }}
               </v-icon>
-              <strong>GitHub连接测试：</strong>
+              <strong>{{ $t('subviews.proxy.testLabel') }}</strong>
               <v-spacer></v-spacer>
               <v-chip
                 :color="connectionTest.success ? 'success' : 'error'"
@@ -143,7 +143,7 @@
                   <v-expansion-panel-title>
                     <div class="d-flex align-center">
                       <v-icon size="small" class="mr-2">mdi-details</v-icon>
-                      <span>详细测试结果</span>
+                      <span>{{ $t('subviews.proxy.testDetails') }}</span>
                     </div>
                   </v-expansion-panel-title>
                   <v-expansion-panel-text>
@@ -190,7 +190,7 @@
             prepend-icon="mdi-refresh"
             @click="reDetectProxy"
           >
-            重新测试GitHub连接
+            {{ $t('subviews.proxy.retest') }}
           </v-btn>
           <v-btn
             color="info"
@@ -199,11 +199,11 @@
             prepend-icon="mdi-bug"
             @click="debugProxy"
           >
-            调试信息
+            {{ $t('subviews.proxy.debugInfo') }}
           </v-btn>
           <v-spacer></v-spacer>
           <v-btn color="grey" variant="text" size="small" @click="showProxyDialog = false">
-            关闭
+            {{ $t('subviews.proxy.close') }}
           </v-btn>
         </v-card-actions>
       </v-card>
@@ -213,10 +213,12 @@
 
 <script>
 import { ref, computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 
 export default {
   name: 'ProxyStatus',
   setup() {
+    const { t } = useI18n()
     const proxyConfig = ref({
       http: null,
       https: null,
@@ -229,11 +231,11 @@ export default {
     // 计算代理状态显示
     const proxyStatusText = computed(() => {
       if (connectionTest.value?.success) {
-        return 'GitHub连接正常'
+        return t('subviews.proxy.githubOk')
       } else if (connectionTest.value?.success === false) {
-        return 'GitHub连接异常'
+        return t('subviews.proxy.githubFail')
       } else {
-        return '检测中...'
+        return t('subviews.proxy.githubChecking')
       }
     })
 

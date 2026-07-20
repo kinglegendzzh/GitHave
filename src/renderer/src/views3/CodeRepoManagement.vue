@@ -4,7 +4,7 @@
     <v-toolbar outlined class="pt-2">
       <v-toolbar-title>
         <!-- <v-icon>mdi-github</v-icon> -->
-        <v-btn class="ml-2" color="pink" variant="elevated" @click="jumpToFm">前往构建索引</v-btn>
+        <v-btn class="ml-2" color="pink" variant="elevated" @click="jumpToFm">{{ $t('repo.toolbar.jumpToFm') }}</v-btn>
       </v-toolbar-title>
 
       <!-- 左侧按钮组 -->
@@ -31,7 +31,7 @@
               <template #activator="{ props }">
                 <v-icon v-bind="props" size="small" class="ml-1">mdi-help-circle-outline</v-icon>
               </template>
-              <span>支持搜索：仓库名称、URL、本地路径、分支、描述</span>
+              <span>{{ $t('repo.toolbar.searchTip') }}</span>
             </v-tooltip>
           </template>
         </v-text-field>
@@ -52,10 +52,10 @@
               @click="openImportDialog"
             >
               <v-icon>mdi-download</v-icon>
-              <span>从<v-icon>mdi-github</v-icon>快速导入仓库</span>
+              <span>{{ $t('repo.toolbar.importGithubBtn') }}</span>
             </v-btn>
           </template>
-          <span>从<v-icon>mdi-github</v-icon>快速导入仓库</span>
+          <span>{{ $t('repo.toolbar.importGithubTooltip') }}</span>
         </v-tooltip>
         <!-- 本地导入 -->
         <v-tooltip bottom>
@@ -68,10 +68,10 @@
               @click="openLocalImportDialog"
             >
               <v-icon>mdi-folder-open</v-icon>
-              <span>本地导入</span>
+              <span>{{ $t('repo.toolbar.localImportBtn') }}</span>
             </v-btn>
           </template>
-          <span>从本地已有目录导入仓库</span>
+          <span>{{ $t('repo.toolbar.localImportTooltip') }}</span>
         </v-tooltip>
         <v-tooltip bottom>
           <template #activator="{ props }">
@@ -79,7 +79,7 @@
               <v-icon>mdi-refresh</v-icon>
             </v-btn>
           </template>
-          <span>刷新列表</span>
+          <span>{{ $t('repo.toolbar.refresh') }}</span>
         </v-tooltip>
         <v-tooltip bottom>
           <template #activator="{ props }">
@@ -93,7 +93,7 @@
               <v-icon>mdi-plus</v-icon>
             </v-btn>
           </template>
-          <span>新增仓库</span>
+          <span>{{ $t('repo.toolbar.addRepo') }}</span>
         </v-tooltip>
       </div>
     </v-toolbar>
@@ -107,10 +107,10 @@
         <div class="flex-grow-1">
           <div class="text-h6 mb-1">
             <v-icon class="mr-2">mdi-magic-staff</v-icon>
-            复制任意 GitHub 仓库链接
+            {{ $t('repo.clipboardBanner.head') }}
           </div>
           <div class="text-body-2">
-            系统自动检测并一键导入 GitHave！
+            {{ $t('repo.clipboardBanner.body') }}
           </div>
         </div>
         <!-- <v-btn
@@ -131,7 +131,7 @@
       <v-col v-for="repo in filteredRepos" :key="repo.id" cols="12" sm="6" md="6" lg="5">
         <v-card class="id-card" elevation="2" style="display: block">
           <div class="id-card-header">
-            <span class="id-card-title">代码仓库身份证</span>
+            <span class="id-card-title">{{ $t('repo.card.title') }}</span>
             <span class="id-card-subtitle">CODE REPOSITORY ID CARD</span>
           </div>
           <div class="id-card-content">
@@ -141,59 +141,57 @@
             </div>
             <div class="id-card-right">
               <div class="info-item">
-                <span class="label">仓库地址 / URL</span>
+                <span class="label">{{ $t('repo.card.url') }}</span>
                 <span class="value">{{ omit(repo.repo_url, 20) }}</span>
               </div>
               <div class="info-item">
-                <span class="label">本地路径 / Local Path</span>
+                <span class="label">{{ $t('repo.card.localPath') }}</span>
                 <span class="value">{{ omit(repo.local_path, 20) }}</span>
               </div>
               <div class="info-item">
-                <span class="label">描述 / Desc</span>
+                <span class="label">{{ $t('repo.card.desc') }}</span>
                 <span class="value ellipsis">{{ omit(repo.desc, 14) }}</span>
               </div>
             </div>
           </div>
           <div class="id-card-footer">
-            <div class="id-number">仓库ID:{{ repo.id }}</div>
+            <div class="id-number">{{ $t('repo.card.repoId', { id: repo.id }) }}</div>
             <div class="action-buttons">
               <v-btn
-                small
-                class="preview-btn mr-0"
-                color="warning"
-                variant="outlined"
+                size="small"
+                class="mr-0"
+                color="primary"
+                variant="tonal"
                 @click="previewRepo(repo)"
               >
-                <v-icon>mdi-eye</v-icon>
-                预览代码
+                <v-icon start size="small">mdi-eye</v-icon>
+                {{ $t('repo.card.preview') }}
               </v-btn>
-              <v-tooltip text="编辑卡片">
+              <v-tooltip :text="$t('repo.card.edit')">
                 <template #activator="{ props }">
                   <v-btn
                     v-bind="props"
-                    small
-                    class="detail-btn mr-0"
-                    color="primary"
-                    variant="outlined"
+                    size="small"
+                    class="mr-0"
+                    color="grey-darken-1"
+                    variant="text"
                     @click="viewRepo(repo)"
                   >
-                    <v-icon>mdi-pencil</v-icon>
-                    编辑卡片
+                    <v-icon size="small">mdi-pencil</v-icon>
                   </v-btn>
                 </template>
               </v-tooltip>
-              <v-tooltip text="删除仓库">
+              <v-tooltip :text="$t('repo.card.del')">
                 <template #activator="{ props }">
                   <v-btn
                     v-bind="props"
-                    small
-                    class="delete-btn mr-0"
+                    size="small"
+                    class="mr-0"
                     color="error"
-                    variant="outlined"
+                    variant="text"
                     @click="deleteRepoo(repo)"
                   >
-                    <v-icon>mdi-delete</v-icon>
-                    删除
+                    <v-icon size="small">mdi-delete</v-icon>
                   </v-btn>
                 </template>
               </v-tooltip>
@@ -207,7 +205,7 @@
     <v-dialog v-model="dialog" max-width="550" scrollable persistent>
       <v-card class="id-card-edit" elevation="2">
         <div class="id-card-header">
-          <span class="id-card-title">{{ selectedRepo ? '编辑仓库' : '新增仓库' }}</span>
+          <span class="id-card-title">{{ selectedRepo ? $t('repo.editDialog.titleEdit') : $t('repo.editDialog.titleNew') }}</span>
           <span class="id-card-subtitle">CODE REPOSITORY ID CARD</span>
         </div>
         <div class="id-card-content">
@@ -216,12 +214,12 @@
               class="avatar-icon"
               v-html="getAvatarIcon(selectedRepo ? selectedRepo.id : 'new')"
             ></div>
-            <div class="repo-name">{{ repoForm.name || '新仓库' }}</div>
+            <div class="repo-name">{{ repoForm.name || $t('repo.editDialog.newRepoFallback') }}</div>
           </div>
           <div class="id-card-right edit-form-content">
             <v-form ref="form" v-model="formValid" class="edit-form">
               <div class="info-item">
-                <span class="label">名称 / Name</span>
+                <span class="label">{{ $t('repo.editDialog.name') }}</span>
                 <v-text-field
                   v-model="repoForm.name"
                   required
@@ -234,11 +232,11 @@
                 />
               </div>
               <div class="info-item">
-                <span class="label">仓库地址 / URL</span>
+                <span class="label">{{ $t('repo.editDialog.url') }}</span>
                 <v-text-field
                   v-model="repoForm.repo_url"
                   required
-                  :rules="githubUrlRules"
+                  :rules="gitUrlRules"
                   density="compact"
                   variant="outlined"
                   bg-color="rgba(255,255,255,0.7)"
@@ -248,7 +246,7 @@
               </div>
               <div class="info-item">
                 <div v-if="selectedRepo === null">
-                  <span class="label">分支 / Branch</span>
+                  <span class="label">{{ $t('repo.editDialog.branch') }}</span>
                   <v-text-field
                     v-model="repoForm.branch"
                     required
@@ -263,7 +261,7 @@
                   <v-select
                     v-model="repoForm.branch"
                     :items="branchOptions"
-                    label="分支 / Branch"
+                    :label="$t('repo.editDialog.branch')"
                     density="compact"
                     variant="outlined"
                     bg-color="rgba(255,255,255,0.7)"
@@ -273,7 +271,7 @@
                 </div>
               </div>
               <div class="info-item">
-                <span class="label">本地路径 / Local Path</span>
+                <span class="label">{{ $t('repo.editDialog.localPath') }}</span>
                 <v-text-field
                   v-model="repoForm.local_path"
                   required
@@ -288,7 +286,7 @@
                 />
               </div>
               <div class="info-item">
-                <span class="label">用户名 / Username (私有仓库需要填写)</span>
+                <span class="label">{{ $t('repo.editDialog.username') }}</span>
                 <v-text-field
                   v-model="repoForm.username"
                   density="compact"
@@ -299,7 +297,7 @@
                 />
               </div>
               <div class="info-item">
-                <span class="label">密码 / Password (私有仓库需要填写)</span>
+                <span class="label">{{ $t('repo.editDialog.password') }}</span>
                 <v-text-field
                   v-model="repoForm.password"
                   type="password"
@@ -311,7 +309,7 @@
                 />
               </div>
               <div class="info-item">
-                <span class="label">描述 / Description</span>
+                <span class="label">{{ $t('repo.editDialog.description') }}</span>
                 <v-textarea
                   v-model="repoForm.desc"
                   density="compact"
@@ -319,7 +317,7 @@
                   bg-color="rgba(255,255,255,0.7)"
                   hide-details
                   rows="2"
-                  placeholder="认真填写描述信息，可以提升AI的理解能力哦"
+                  :placeholder="$t('repo.editDialog.descPlaceholder')"
                   class="custom-field"
                 />
               </div>
@@ -327,42 +325,39 @@
           </div>
         </div>
         <div class="id-card-footer">
-          <div class="id-number">{{ selectedRepo ? '编辑' : '新增' }}</div>
+          <div class="id-number">{{ selectedRepo ? $t('repo.editDialog.modeEdit') : $t('repo.editDialog.modeNew') }}</div>
           <div class="action-buttons">
             <v-btn
-              small
-              class="local-path-btn mr-0"
-              color="success"
               size="small"
-              variant="outlined"
+              class="mr-0"
+              color="success"
+              variant="tonal"
               @click="openLocalPath(repoForm)"
             >
-              <v-icon>mdi-folder-open</v-icon>
-              打开本地路径
+              <v-icon start size="small">mdi-folder-open</v-icon>
+              {{ $t('repo.editDialog.openLocalPath') }}
             </v-btn>
             <v-btn
-              small
-              class="git-link-btn mr-0"
-              color="info"
               size="small"
-              variant="outlined"
+              class="mr-0"
+              color="grey-darken-1"
+              variant="text"
               @click="openGitLink(repoForm)"
             >
-              <v-icon>mdi-github</v-icon>
-              打开仓库链接
+              <v-icon start size="small">mdi-github</v-icon>
+              {{ $t('repo.editDialog.repoLink') }}
             </v-btn>
             <v-btn
-              small
               size="small"
               color="primary"
+              variant="elevated"
               :disabled="!selectedRepo && (!repoForm.local_path || !localFolderValid)"
               @click="saveRepo"
             >
-              <v-icon>mdi-content-save</v-icon>
-              {{ selectedRepo ? '保存' : '创建' }}
+              <v-icon start size="small">mdi-content-save</v-icon>
+              {{ selectedRepo ? $t('repo.editDialog.save') : $t('repo.editDialog.create') }}
             </v-btn>
-            <v-btn small size="small" color="error" @click="closeDialog">
-              <v-icon>mdi-close</v-icon>
+            <v-btn size="small" variant="text" color="grey-darken-1" @click="closeDialog">
               取消
             </v-btn>
           </div>
@@ -373,41 +368,41 @@
     <!-- ========= 本地导入对话框 ========= -->
     <v-dialog v-model="localImportDialog" max-width="500" persistent>
       <v-card>
-        <v-card-title class="text-h6">从本地导入已有仓库</v-card-title>
+        <v-card-title class="text-h6">{{ $t('repo.localImport.title') }}</v-card-title>
         <v-card-text>
           <v-form ref="localImportRef" v-model="localImportValid">
             <v-text-field
               v-model="localImportForm.local_path"
-              label="本地仓库根目录"
+              :label="$t('repo.localImport.rootLabel')"
               prepend-inner-icon="mdi-folder"
-              placeholder="选择本地仓库路径"
+              :placeholder="$t('repo.localImport.rootPlaceholder')"
               required
               append-inner-icon="mdi-folder"
               @click:append-inner="selectLocalRepoPath"
             />
             <v-text-field
               v-model="localImportForm.name"
-              label="仓库名称"
+              :label="$t('repo.localImport.name')"
               prepend-inner-icon="mdi-tag"
               required
             />
             <v-text-field
               v-model="localImportForm.branch"
-              label="默认分支"
+              :label="$t('repo.localImport.branch')"
               prepend-inner-icon="mdi-source-branch"
               required
             />
             <v-textarea
               v-model="localImportForm.desc"
-              label="描述"
+              :label="$t('repo.localImport.description')"
               rows="2"
               prepend-inner-icon="mdi-text"
             />
           </v-form>
         </v-card-text>
         <v-card-actions class="justify-end">
-          <v-btn text @click="closeLocalImportDialog">取消</v-btn>
-          <v-btn color="primary" :disabled="!localImportValid" @click="importLocalRepo">导入</v-btn>
+          <v-btn text @click="closeLocalImportDialog">{{ $t('repo.localImport.cancel') }}</v-btn>
+          <v-btn color="primary" :disabled="!localImportValid" @click="importLocalRepo">{{ $t('repo.localImport.import') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -415,7 +410,7 @@
     <!-- ========= 快速导入对话框 ========= -->
     <v-dialog v-model="importDialog" max-width="500" persistent>
       <v-card>
-        <v-card-title class="text-h6">快速导入 GitHub 仓库</v-card-title>
+        <v-card-title class="text-h6">{{ $t('repo.quickImport.title') }}</v-card-title>
         <v-card-text>
           <!-- 网络连接检查提示 -->
           <v-alert
@@ -426,7 +421,7 @@
             prepend-icon="mdi-information"
           >
             <div class="text-body-2">
-              <strong>网络检查：</strong>请确保VPN或网络代理设置正常，能够访问GitHub
+              <strong>{{ $t('repo.quickImport.networkLabel') }}</strong>{{ $t('repo.quickImport.networkBody') }}
               <div class="mt-1">
                 <v-btn
                   size="x-small"
@@ -436,7 +431,7 @@
                   :loading="isCheckingConnection"
                   @click="checkGitHubConnection"
                 >
-                  检查GitHub连接
+                  {{ $t('repo.quickImport.checkGithubBtn') }}
                 </v-btn>
               </div>
             </div>
@@ -445,16 +440,16 @@
           <v-form ref="importFormRef" v-model="importFormValid">
             <v-text-field
               v-model="importForm.repo_url"
-              label="GitHub 链接 (HTTPS)"
-              placeholder="https://github.com/username/project"
+              :label="$t('repo.quickImport.gitLinkLabel')"
+              placeholder="https://github.com/username/project.git"
               prepend-inner-icon="mdi-link"
               required
-              :rules="githubUrlRules"
+              :rules="gitUrlRules"
             />
             <v-text-field
               v-model="importForm.local_path"
-              label="本地路径"
-              placeholder="选择或输入本地目录"
+              :label="$t('repo.quickImport.localPathLabel')"
+              :placeholder="$t('repo.quickImport.localPathPlaceholder')"
               prepend-inner-icon="mdi-folder"
               required
               append-inner-icon="mdi-folder"
@@ -463,8 +458,8 @@
           </v-form>
         </v-card-text>
         <v-card-actions class="justify-end">
-          <v-btn text @click="closeImportDialog">取消</v-btn>
-          <v-btn color="primary" :disabled="!importFormValid" @click="importRepo"> 导入 </v-btn>
+          <v-btn text @click="closeImportDialog">{{ $t('repo.quickImport.cancel') }}</v-btn>
+          <v-btn color="primary" :disabled="!importFormValid" @click="importRepo">{{ $t('repo.quickImport.import') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -492,20 +487,20 @@
               <v-col cols="6">
                 <div class="speed-item">
                   <v-icon color="success" class="mr-1">mdi-download</v-icon>
-                  <span class="speed-label">下载:</span>
+                  <span class="speed-label">{{ $t('repo.progressDialog.downloadLabel') }}</span>
                   <span class="speed-value">{{ networkSpeed.downloadSpeedFormatted }}</span>
                 </div>
               </v-col>
               <v-col cols="6">
                 <div class="speed-item">
                   <v-icon color="info" class="mr-1">mdi-upload</v-icon>
-                  <span class="speed-label">上传:</span>
+                  <span class="speed-label">{{ $t('repo.progressDialog.uploadLabel') }}</span>
                   <span class="speed-value">{{ networkSpeed.uploadSpeedFormatted }}</span>
                 </div>
               </v-col>
             </v-row>
             <div v-if="networkSpeed.interfaceName" class="text-center mt-2">
-              <span class="text-caption text-grey">网络接口: {{ networkSpeed.interfaceName }}</span>
+              <span class="text-caption text-grey">{{ $t('repo.progressDialog.networkInterface', { name: networkSpeed.interfaceName }) }}</span>
             </div>
           </div>
         </v-card-text>
@@ -519,7 +514,7 @@
             @click="hideProgressDialog"
           >
             <v-icon left size="small">mdi-eye-off</v-icon>
-            隐藏并后台运行
+            {{ $t('repo.progressDialog.hideBackground') }}
           </v-btn>
         </v-card-actions>
       </v-card>
@@ -528,12 +523,12 @@
     <!-- 删除确认对话框 -->
     <v-dialog v-model="deleteDialog" persistent max-width="450">
       <v-card>
-        <v-card-title class="text-h5">确认删除仓库</v-card-title>
+        <v-card-title class="text-h5">{{ $t('repo.deleteDialog.title') }}</v-card-title>
         <v-card-text>
-          您确定要删除仓库 "{{ repoToDelete?.name }}" 吗？
+          {{ $t('repo.deleteDialog.confirmText', { name: repoToDelete?.name }) }}
           <v-checkbox
             v-model="deleteLocalDirectory"
-            label="同时删除本地仓库目录？（此操作无法恢复）"
+            :label="$t('repo.deleteDialog.alsoDeleteLocal')"
             color="error"
             class="mt-2"
           ></v-checkbox>
@@ -541,19 +536,19 @@
             v-if="deleteLocalDirectory && repoToDelete?.local_path"
             class="text-caption text-error"
           >
-            本地目录: {{ repoToDelete.local_path }}
+            {{ $t('repo.deleteDialog.localDirShow', { path: repoToDelete.local_path }) }}
           </div>
           <div
             v-else-if="deleteLocalDirectory && !repoToDelete?.local_path"
             class="text-caption text-warning"
           >
-            警告：未找到本地路径信息，无法删除本地目录。
+            {{ $t('repo.deleteDialog.missingLocal') }}
           </div>
         </v-card-text>
         <v-card-actions>
           <v-spacer></v-spacer>
-          <v-btn color="blue darken-1" text @click="closeDeleteDialog">取消</v-btn>
-          <v-btn color="error darken-1" text @click="confirmDeleteRepo">确认删除</v-btn>
+          <v-btn color="blue darken-1" text @click="closeDeleteDialog">{{ $t('repo.deleteDialog.cancel') }}</v-btn>
+          <v-btn color="error darken-1" text @click="confirmDeleteRepo">{{ $t('repo.deleteDialog.confirm') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -577,6 +572,9 @@
 <script setup>
 import { ref, reactive, watch, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+
+const { t: $i18n } = useI18n()
 import {
   listRepos,
   getRepo,
@@ -703,7 +701,7 @@ const showLocalSnackbar = (message, color) => toast(message, color)
 
 const showErrorSnackbar = (message) => toastError(message)
 
-const placeholder = computed(() => `快速搜索${repos.value.length}个仓库`)
+const placeholder = computed(() => $i18n('repo.toolbar.searchPlaceholder', { count: repos.value.length }))
 
 /**
  * 拉取分支列表并写入 branchOptions。
@@ -1086,17 +1084,17 @@ const completeProgress = async (success = true) => {
 
 // 保存仓库（判断更新或新增）
 const saveRepo = async () => {
-  // 验证 GitHub 链接（新增仓库时必须填写）
+  // 验证 Git 链接（新增仓库时必须填写）
   if (!selectedRepo.value && (!repoForm.repo_url || !repoForm.repo_url.trim())) {
-    showErrorSnackbar('GitHub 链接不能为空，请填写有效的 GitHub 仓库链接')
+    showErrorSnackbar('Git 链接不能为空，请填写有效的 Git 仓库链接')
     return
   }
 
-  // 验证 GitHub 链接格式（如果填写了链接）
+  // 验证 Git 链接格式（如果填写了链接）
   if (repoForm.repo_url && repoForm.repo_url.trim()) {
-    const githubPattern = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+(?:\.git)?\/?$/
-    if (!githubPattern.test(repoForm.repo_url.trim())) {
-      showErrorSnackbar('请输入有效的 GitHub HTTPS 链接格式，例如：https://github.com/username/project')
+    const gitPattern = /^https?:\/\/[^\s]+$/
+    if (!gitPattern.test(repoForm.repo_url.trim())) {
+      showErrorSnackbar('请输入有效的 Git HTTP/HTTPS 链接格式，例如：https://github.com/username/project.git')
       return
     }
   }
@@ -1327,13 +1325,13 @@ const importForm = reactive({
   local_path: ''
 })
 
-// GitHub URL 验证规则
-const githubUrlRules = [
-  (v) => !!v || 'GitHub 链接不能为空',
+// Git URL 验证规则
+const gitUrlRules = [
+  (v) => !!v || 'Git 链接不能为空',
   (v) => {
     if (!v) return true
-    const githubPattern = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+(?:\.git)?\/?$/
-    return githubPattern.test(v) || '请输入有效的 GitHub HTTPS 链接格式'
+    const gitPattern = /^https?:\/\/[^\s]+$/
+    return gitPattern.test(v) || '请输入有效的 Git HTTP/HTTPS 链接格式'
   }
 ]
 
@@ -1389,16 +1387,16 @@ const extractNameFromUrl = (url) => {
 const importRepo = async () => {
   if (!importFormValid.value) return
 
-  // 验证 GitHub 链接是否为空
+  // 验证 Git 链接是否为空
   if (!importForm.repo_url || !importForm.repo_url.trim()) {
-    showErrorSnackbar('GitHub 链接不能为空，请填写有效的 GitHub 仓库链接')
+    showErrorSnackbar('Git 链接不能为空，请填写有效的 Git 仓库链接')
     return
   }
 
-  // 验证 GitHub 链接格式
-  const githubPattern = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+(?:\.git)?\/?$/
-  if (!githubPattern.test(importForm.repo_url.trim())) {
-    showErrorSnackbar('请输入有效的 GitHub HTTPS 链接格式，例如：https://github.com/username/project')
+  // 验证 Git 链接格式
+  const gitPattern = /^https?:\/\/[^\s]+$/
+  if (!gitPattern.test(importForm.repo_url.trim())) {
+    showErrorSnackbar('请输入有效的 Git HTTP/HTTPS 链接格式，例如：https://github.com/username/project.git')
     return
   }
 
@@ -1471,51 +1469,57 @@ const handleRepoImported = () => {
 </script>
 
 <style scoped>
-/* 身份证卡片样式 */
+/* ============================================================
+ * 身份证卡片样式 (Holographic Minimalist Edition)
+ * ============================================================ */
 .id-card {
   width: 100%;
   height: 100%;
   margin: 10px 10px;
-  padding: 20px 20px 40px;
-  font-size: calc(14px + 0.3vw); /* 随屏幕宽度变化字体大小 */
-  background: linear-gradient(135deg, #f5f7fa 0%, #e4e7eb 100%);
+  padding: 24px 24px 44px;
+  font-size: calc(14px + 0.3vw); 
+  background-color: var(--gh-bg-1);
+  border: 1px solid var(--gh-border);
   position: relative;
-  border-radius: 10px;
+  border-radius: var(--gh-radius-lg);
   overflow: hidden;
+  transition: all var(--gh-duration-normal) var(--gh-ease);
 }
 
-.id-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M11 18c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm48 25c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm-43-7c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm63 31c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM34 90c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm56-76c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM12 86c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm28-65c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm23-11c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-6 60c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm29 22c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zM32 63c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm57-13c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-9-21c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM60 91c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM35 41c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM12 60c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2z' fill='%239C92AC' fill-opacity='0.05' fill-rule='evenodd'/%3E%3C/svg%3E")
-    repeat;
-  opacity: 0.3;
-  z-index: 0;
+.id-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px var(--gh-overlay);
+  border-color: var(--gh-border-hover);
+}
+
+/* Remove old background SVGs and pseudo elements completely */
+.id-card::before, .id-card-edit::before {
+  display: none !important;
 }
 
 .id-card-header {
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-bottom: 20px;
+  margin-bottom: 24px;
   position: relative;
   z-index: 1;
 }
 
 .id-card-title {
-  font-size: 24px;
-  font-weight: bold;
-  color: #1a237e;
-  margin-bottom: 5px;
+  font-size: 20px;
+  font-family: var(--gh-font-sans);
+  font-weight: var(--gh-weight-semibold);
+  color: var(--gh-text-1);
+  margin-bottom: 4px;
 }
 
 .id-card-subtitle {
-  font-size: 14px;
-  color: #5c6bc0;
+  font-family: var(--gh-font-mono);
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: var(--gh-text-3);
+  text-transform: uppercase;
 }
 
 .id-card-content {
@@ -1530,19 +1534,27 @@ const handleRepoImported = () => {
   flex-direction: column;
   align-items: center;
   padding-right: 20px;
-  border-right: 2px solid rgba(0, 0, 0, 0.1);
+  border-right: 1px dashed var(--gh-border);
 }
 
 .avatar-icon {
-  color: #1a237e;
-  margin-bottom: 15px;
+  color: var(--gh-text-2);
+  margin-bottom: 16px;
+  opacity: 0.8;
+  filter: grayscale(0.5);
+  transition: all var(--gh-duration-normal) var(--gh-ease);
+}
+.id-card:hover .avatar-icon {
+  opacity: 1;
+  filter: grayscale(0);
 }
 
 .repo-name {
-  font-size: 18px;
-  font-weight: bold;
+  font-size: 16px;
+  font-family: var(--gh-font-mono);
+  font-weight: var(--gh-weight-semibold);
   text-align: center;
-  color: #1a237e;
+  color: var(--gh-text-1);
   word-break: break-word;
 }
 
@@ -1552,124 +1564,93 @@ const handleRepoImported = () => {
 }
 
 .info-item {
-  margin-bottom: 15px;
+  margin-bottom: 16px;
 }
 
 .label {
   display: block;
-  font-size: 12px;
-  color: #5c6bc0;
-  margin-bottom: 3px;
+  font-size: 11px;
+  font-family: var(--gh-font-mono);
+  color: var(--gh-text-3);
+  margin-bottom: 4px;
+  text-transform: uppercase;
 }
 
 .value {
   display: block;
   font-size: 14px;
-  color: #1a237e;
+  font-family: var(--gh-font-sans);
+  color: var(--gh-text-2);
   word-break: break-word;
 }
 
 .id-card-footer {
   position: absolute;
   bottom: 20px;
-  left: 20px;
-  right: 20px;
+  left: 24px;
+  right: 24px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   z-index: 1;
+  border-top: 1px solid var(--gh-border-subtle);
+  padding-top: 16px;
 }
 
 .id-number {
-  font-family: 'Courier New', monospace;
-  font-size: 16px;
-  color: #1a237e;
-  letter-spacing: 1px;
+  font-family: var(--gh-font-mono);
+  font-size: 14px;
+  font-weight: var(--gh-weight-medium);
+  color: var(--gh-text-3);
+  letter-spacing: 0.5px;
 }
 
 .action-buttons {
   display: flex;
-  gap: 5px;
+  gap: 8px;
 }
 
-/* 设置容器垂直滚动 */
-.v-container {
-  padding: 0;
-  height: calc(100vh - 150px);
-  overflow-y: auto;
-}
-
-/* 确保卡片居中排列 */
-.v-row {
-  justify-content: center;
-}
-/* 身份证卡片编辑样式 */
+/* Edit Modal Card */
 .id-card-edit {
-  width: 650px; /* 与列表卡片宽度一致 */
-  height: 680px; /* 与列表卡片高度一致 */
+  width: 650px; 
+  height: 680px; 
   margin: 10px;
-  padding: 20px;
-  padding-bottom: 60px;
-  background: linear-gradient(135deg, #f5f7fa 0%, #e4e7eb 100%);
+  padding: 24px;
+  padding-bottom: 70px;
+  background-color: var(--gh-bg-0);
+  border: 1px solid var(--gh-border);
   position: relative;
-  border-radius: 10px; /* 圆角与列表卡片一致 */
-  box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.1); /* 与列表卡片一致的阴影 */
+  border-radius: var(--gh-radius-lg);
+  box-shadow: 0 12px 32px var(--gh-overlay);
   overflow: hidden;
 }
 
-/* 添加与列表卡片一致的背景图案 */
-.id-card-edit::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M11 18c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm48 25c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm-43-7c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm63 31c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM34 90c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm56-76c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM12 86c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm28-65c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm23-11c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-6 60c2.21 0 4-1.343 4-4s-1.343-4-4-4-4 1.79-4 4 1.343 3 3 3zm29 22c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zM32 63c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm57-13c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-9-21c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM60 91c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM35 41c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM12 60c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2z' fill='%239C92AC' fill-opacity='0.05' fill-rule='evenodd'/%3E%3C/svg%3E")
-    repeat;
-  opacity: 0.3;
-  z-index: 0;
-}
-
-/* 编辑表单内容区域 */
 .edit-form-content {
   flex-direction: column;
   overflow-y: auto;
   max-height: 260px;
-  padding-right: 10px;
+  padding-right: 12px;
   position: relative;
   z-index: 1;
+}
+.edit-form-content::-webkit-scrollbar {
+  width: 6px;
+}
+.edit-form-content::-webkit-scrollbar-thumb {
+  background-color: var(--gh-border);
+  border-radius: 4px;
 }
 
 .edit-form {
   width: 100%;
 }
 
-/* 自定义表单字段样式 */
 .custom-field {
-  margin-bottom: 5px;
+  margin-bottom: 8px;
   font-size: 14px;
-  color: #1a237e;
+  color: var(--gh-text-1);
 }
 
-/* 表单项样式 */
-.info-item {
-  margin-bottom: 10px;
-}
-
-/* 保存按钮样式 */
-.save-btn {
-  min-width: 36px;
-  height: 36px;
-}
-
-/* 取消按钮样式 */
-.cancel-btn {
-  min-width: 36px;
-  height: 36px;
-}
-
-/* 单行、超出 20 个字符时显示省略号 */
 .ellipsis {
   display: inline-block;
   max-width: 80ch;
@@ -1678,21 +1659,27 @@ const handleRepoImported = () => {
   text-overflow: ellipsis;
 }
 
-/* 搜索框样式 */
+/* 搜索框覆盖样式 - Holographic */
 .search-field {
-  transition: all 0.3s ease;
+  transition: all var(--gh-duration-normal) var(--gh-ease);
 }
-
-.search-field:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-}
-
 .search-field .v-field {
-  border-radius: 25px;
+  border-radius: var(--gh-radius-lg);
+  background-color: var(--gh-bg-1) !important;
+  border: 1px solid var(--gh-border);
+}
+.search-field .v-field--focused {
+  border-color: var(--gh-brand);
+  box-shadow: 0 0 0 1px var(--gh-brand);
 }
 
-.search-field .v-field--focused {
-  box-shadow: 0 0 0 2px rgba(25, 118, 210, 0.2);
+/* Global scroll and row layout */
+.v-container {
+  padding: 0;
+  height: calc(100vh - 150px);
+  overflow-y: auto;
+}
+.v-row {
+  justify-content: center;
 }
 </style>

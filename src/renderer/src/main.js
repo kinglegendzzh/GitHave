@@ -2,6 +2,16 @@ import { createApp, h, Transition, nextTick } from 'vue'
 import App from './App.vue'
 import router from './router'
 import store from './store'
+import { i18n, detectInitialLocale, setI18nLocale, DEFAULT_LOCALE } from './i18n'
+import { vuetifyMessages, getElementLocale } from './i18n/ui-locale'
+
+// 项目自定义设计 token + 字体声明 —— 必须最先 import，让后续所有用 var(--gh-*)
+// 的组件样式能正确解析。35+ 个组件依赖这套 token (.gh-* 自定义类、--gh-bg-1
+// / --gh-border / --gh-text-1 / --gh-brand 等)。这两行之前一直缺失，是大量
+// "组件没背景/没边框/颜色错乱"问题的真因。
+import './styles/tokens.css'
+import './styles/fonts.css'
+
 import { createVuetify } from 'vuetify'
 import ElementPlus from 'element-plus'
 import 'element-plus/dist/index.css'
@@ -83,7 +93,10 @@ import {
   VListSubheader
 } from 'vuetify/components'
 import { Ripple, Tooltip } from 'vuetify/directives'
-import 'vuetify/styles'
+// 用全量预编译 CSS 取代 'vuetify/styles'（后者只含 base，不含组件）。
+// 这样组件样式不依赖 vite-plugin-vuetify 的 transform hook 或 esbuild dep
+// optimizer 对 sideEffects CSS import 的处理 —— 任何环境下都保证加载完整。
+import 'vuetify/dist/vuetify.css'
 import '@mdi/font/css/materialdesignicons.css'
 
 import mermaid from 'mermaid/dist/mermaid.esm.min.mjs'
@@ -94,6 +107,11 @@ app.component('Transition', Transition)
 app.config.globalProperties.$createElement = h
 
 const vuetify = createVuetify({
+  locale: {
+    locale: DEFAULT_LOCALE,
+    fallback: DEFAULT_LOCALE,
+    messages: vuetifyMessages
+  },
   components: {
     VApp,
     VCard,
@@ -173,9 +191,21 @@ const vuetify = createVuetify({
 
 app.use(router)
 app.use(store)
+app.use(i18n)
 app.use(vuetify)
-app.use(ElementPlus)
+app.use(ElementPlus, { locale: getElementLocale(DEFAULT_LOCALE) })
 app.use(Antd)
+
+// 启动时探测并应用语言（持久化 → 系统语言 → navigator → 默认）
+detectInitialLocale()
+  .then((locale) => {
+    store.dispatch('language/setLocale', locale)
+    setI18nLocale(locale)
+    if (vuetify?.locale) vuetify.locale.current.value = locale
+  })
+  .catch((err) => {
+    console.warn('[i18n] detectInitialLocale failed:', err?.message || err)
+  })
 
 // Vue3 已无 productionTip，但保留不报错
 app.config.productionTip = false

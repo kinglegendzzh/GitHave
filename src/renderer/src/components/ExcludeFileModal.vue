@@ -10,7 +10,7 @@
   >
     <v-card outlined elevation="6" class="pa-6 rounded-lg">
       <!-- 标题 -->
-      <v-card-title class="text-h6"> 排除文件管理 </v-card-title>
+      <v-card-title class="text-h6">{{ $t('subviews.excludeModal.title') }}</v-card-title>
 
       <v-divider />
 
@@ -30,13 +30,13 @@
               {{ file }}
             </v-chip>
           </div>
-          <div v-else class="text-caption grey--text mb-4">暂无排除文件</div>
+          <div v-else class="text-caption grey--text mb-4">{{ $t('subviews.excludeModal.empty') }}</div>
         </div>
 
         <!-- 新增输入区 -->
         <v-text-field
           v-model="newFile"
-          label="输入文件路径或名称"
+          :label="$t('subviews.excludeModal.inputLabel')"
           dense
           hide-details
           clearable
@@ -53,8 +53,8 @@
 
       <!-- 底部操作 -->
       <v-card-actions class="justify-end">
-        <v-btn variant="text" size="sm" @click="close">取消</v-btn>
-        <v-btn color="primary" variant="tonal" size="sm" @click="confirm"> 确定 </v-btn>
+        <v-btn variant="text" size="sm" @click="close">{{ $t('subviews.excludeModal.cancel') }}</v-btn>
+        <v-btn color="primary" variant="tonal" size="sm" @click="confirm">{{ $t('subviews.excludeModal.confirm') }}</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>

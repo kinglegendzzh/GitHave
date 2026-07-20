@@ -1,8 +1,6 @@
 <template>
-  <v-container
-    class="mt-4"
-    style="display: flex; align-items: first baseline; justify-content: center"
-  >
+  <!-- spec-003 父容器：直接全宽 div，绕过 Vuetify v-container 的 max-width 限制 -->
+  <div class="fp-root">
     <div v-cloak class="research-container">
       <!-- 初始加载状态 -->
       <div v-if="initialLoad && !files.length" class="text-center my-8">
@@ -19,856 +17,114 @@
         <!--        </v-btn>-->
       </div>
 
-      <!-- 文件列表展示 -->
-      <div v-else class="research-content">
-        <div class="research-header">
-          <h2>
-            文件枢纽
-            <span class="subtitle">各个智能体应用的洞见与分析文件都汇聚在这里...</span>
-          </h2>
-          <a-button class="refresh-button" @click="refreshAllReports">
-            <template #icon><RefreshIcon /></template>
-            刷新
-          </a-button>
-        </div>
-
-        <!-- 文件类型标签页 -->
-        <v-tabs v-model="activeTab" background-color="transparent" color="primary" class="mb-4">
-          <v-tab value="codeReport">代码分析报告</v-tab>
-          <v-tab value="commitAnalysis">提交记录分析报告</v-tab>
-          <v-tab value="commitDetails">提交记录修改明细</v-tab>
-          <v-tab value="contributionChart">仓库提交贡献榜</v-tab>
-          <v-tab value="activityHeatmap">提交活跃度·热力图</v-tab>
-          <v-tab value="weeklyReport">仓库报刊</v-tab>
-        </v-tabs>
-
-        <!-- 搜索和筛选工具栏 -->
-        <v-row class="mb-4" align="center">
-          <v-col cols="12" md="6">
-            <v-text-field
-              v-model="searchText"
-              label="搜索文件名"
-              prepend-inner-icon="mdi-magnify"
-              variant="outlined"
-              density="compact"
-              clearable
-              hide-details
-            ></v-text-field>
-          </v-col>
-          <v-col cols="12" md="6">
-            <v-select
-              v-model="selectedFileTypes"
-              :items="availableFileTypes"
-              label="文件类型筛选"
-              variant="outlined"
-              density="compact"
-              multiple
-              chips
-              clearable
-              hide-details
-            >
-              <template #selection="{ item, index }">
-                <v-chip
-                  v-if="index < 2"
-                  size="small"
-                  :color="getFileTypeColor(item.value)"
-                  text-color="white"
-                >
-                  {{ item.title }}
-                </v-chip>
-                <span v-if="index === 2" class="text-grey text-caption align-self-center">
-                  (+{{ selectedFileTypes.length - 2 }} 其他)
-                </span>
-              </template>
-            </v-select>
-          </v-col>
-        </v-row>
-
-        <v-card class="content-card" variant="flat">
-          <v-card-text class="content-container">
-            <!-- 代码分析报告 -->
-            <div v-if="activeTab === 'codeReport'">
-              <div v-if="!filteredFiles.length" class="text-center py-4">
-                <v-icon size="48" color="grey">mdi-file-document-outline</v-icon>
-                <div class="text-body-1 mt-2">
-                  {{
-                    searchText || selectedFileTypes.length ? '未找到匹配的文件' : '暂无代码分析报告'
-                  }}
-                </div>
-              </div>
-              <recycle-scroller
-                v-else
-                :items="filteredFiles.slice(0, visibleCount)"
-                :item-size="72"
-                key-field="path"
-                class="file-scroller"
-              >
-                <template #default="{ item: file }">
-                  <v-list-item @click="previewFile(file)">
-                    <template #prepend>
-                      <v-icon :color="getFileIconColor(file.type)" size="large">
-                        {{ getFileIcon(file.type) }}
-                      </v-icon>
-                    </template>
-                    <v-list-item-title class="text-subtitle-1 font-weight-medium">
-                      {{ file.name }}
-                    </v-list-item-title>
-                    <v-list-item-subtitle>
-                      <span class="text-caption">{{ formatDate(file.modifiedTime) }}</span>
-                      <v-chip
-                        size="x-small"
-                        class="ml-2"
-                        :color="getFileTypeColor(file.type)"
-                        text-color="white"
-                      >
-                        {{ file.type.toUpperCase() || 'UNKNOWN' }}
-                      </v-chip>
-                      <v-chip
-                        v-for="(main_tag, tIndex) in file.main_tags"
-                        :key="'tag-' + tIndex"
-                        size="x-small"
-                        class="ml-2"
-                        color="green"
-                        text-color="white"
-                      >
-                        {{ main_tag }}
-                      </v-chip>
-                      <v-chip
-                        v-for="(tag, tIndex) in file.tags"
-                        :key="'tag-' + tIndex"
-                        size="x-small"
-                        class="ml-2"
-                        color="grey"
-                        text-color="white"
-                      >
-                        {{ tag }}
-                      </v-chip>
-                    </v-list-item-subtitle>
-                    <template #append>
-                      <a-button type="text" size="small" @click.stop="openFile(file)">
-                        <template #icon><OpenInNewIcon /></template>
-                      </a-button>
-                      <a-button type="text" size="small" @click.stop="showRenameDialog(file)">
-                        <template #icon><EditIcon /></template>
-                      </a-button>
-                      <a-button type="text" size="small" danger @click.stop="removeFile(file)">
-                        <template #icon><DeleteIcon /></template>
-                      </a-button>
-                    </template>
-                  </v-list-item>
-                </template>
-              </recycle-scroller>
-              <!-- 加载更多 -->
-              <div v-if="filteredFiles.length > visibleCount" class="text-center py-4">
-                <a-button type="primary" ghost class="load-more-button" @click="visibleCount += 40">
-                  <template #icon><ArrowDownIcon /></template>
-                  加载更多 ({{ filteredFiles.length - visibleCount }} 项)
-                </a-button>
-              </div>
-            </div>
-            <!-- 仓库提交贡献榜 -->
-            <div v-else-if="activeTab === 'contributionChart'">
-              <div v-if="filteredFiles.length === 0" class="text-center py-4">
-                <v-icon size="48" color="grey">mdi-image-outline</v-icon>
-                <div class="text-body-1 mt-2">
-                  {{
-                    searchText || selectedFileTypes.length ? '未找到匹配的文件' : '暂无贡献榜图片'
-                  }}
-                </div>
-              </div>
-              <v-list v-else lines="one">
-                <v-list-item
-                  v-for="file in filteredFiles"
-                  :key="file.path"
-                  @click="previewFile(file)"
-                >
-                  <template #prepend>
-                    <v-icon color="orange" size="large">mdi-image-outline</v-icon>
-                  </template>
-                  <v-list-item-title class="text-subtitle-1 font-weight-medium">{{
-                    file.name
-                  }}</v-list-item-title>
-                  <v-list-item-subtitle>
-                    <span class="text-caption">{{ formatDate(file.modifiedTime) }}</span>
-                    <v-chip size="x-small" class="ml-2" color="orange" text-color="white"
-                      >IMG</v-chip
-                    >
-                    <v-chip
-                      v-for="(main_tag, tIndex) in file.main_tags"
-                      :key="'tag-' + tIndex"
-                      size="x-small"
-                      class="ml-2"
-                      color="green"
-                      text-color="white"
-                    >
-                      {{ main_tag }}
-                    </v-chip>
-                    <v-chip
-                      v-for="(tag, tIndex) in file.tags"
-                      :key="'tag-' + tIndex"
-                      size="x-small"
-                      class="ml-2"
-                      color="grey"
-                      text-color="white"
-                    >
-                      {{ tag }}
-                    </v-chip>
-                  </v-list-item-subtitle>
-                  <template #append>
-                    <a-button type="text" size="small" @click.stop="openFile(file)">
-                      <template #icon><OpenInNewIcon /></template>
-                    </a-button>
-                    <a-button type="text" size="small" @click.stop="showRenameDialog(file)">
-                      <template #icon><EditIcon /></template>
-                    </a-button>
-                    <a-button
-                      type="text"
-                      size="small"
-                      danger
-                      @click.stop="removeContributionChartFile(file)"
-                    >
-                      <template #icon><DeleteIcon /></template>
-                    </a-button>
-                  </template>
-                </v-list-item>
-              </v-list>
-            </div>
-            <!-- 仓库报刊 -->
-            <div v-else-if="activeTab === 'weeklyReport'">
-              <div v-if="filteredFiles.length === 0" class="text-center py-4">
-                <v-icon size="48" color="grey">mdi-file-document-outline</v-icon>
-                <div class="text-body-1 mt-2">
-                  {{
-                    searchText || selectedFileTypes.length ? '未找到匹配的文件' : '暂无仓库报刊文件'
-                  }}
-                </div>
-              </div>
-              <v-list v-else lines="two">
-                <v-list-item
-                  v-for="file in filteredFiles"
-                  :key="file.path"
-                  @click="previewFile(file)"
-                >
-                  <template #prepend>
-                    <v-icon :color="getFileIconColor(file.type)" size="large">
-                      {{ getFileIcon(file.type) }}
-                    </v-icon>
-                  </template>
-                  <v-list-item-title class="text-subtitle-1 font-weight-medium">{{
-                    file.name
-                  }}</v-list-item-title>
-                  <v-list-item-subtitle>
-                    <span class="text-caption">{{ formatDate(file.modifiedTime) }}</span>
-                    <v-chip
-                      size="x-small"
-                      class="ml-2"
-                      :color="getFileTypeColor(file.type)"
-                      text-color="white"
-                    >
-                      {{ file.type.toUpperCase() }}
-                    </v-chip>
-                    <v-chip
-                      v-for="(main_tag, tIndex) in file.main_tags"
-                      :key="'tag-' + tIndex"
-                      size="x-small"
-                      class="ml-2"
-                      color="green"
-                      text-color="white"
-                    >
-                      {{ main_tag }}
-                    </v-chip>
-                    <v-chip
-                      v-for="(tag, tIndex) in file.tags"
-                      :key="'tag-' + tIndex"
-                      size="x-small"
-                      class="ml-2"
-                      color="grey"
-                      text-color="white"
-                    >
-                      {{ tag }}
-                    </v-chip>
-                  </v-list-item-subtitle>
-                  <template #append>
-                    <a-button type="text" size="small" @click.stop="openFile(file)">
-                      <template #icon><OpenInNewIcon /></template>
-                    </a-button>
-                    <a-button type="text" size="small" @click.stop="showRenameDialog(file)">
-                      <template #icon><EditIcon /></template>
-                    </a-button>
-                    <a-button
-                      type="text"
-                      size="small"
-                      danger
-                      @click.stop="removeWeeklyReportFile(file)"
-                    >
-                      <template #icon><DeleteIcon /></template>
-                    </a-button>
-                  </template>
-                </v-list-item>
-              </v-list>
-            </div>
-            <div v-else-if="activeTab === 'activityHeatmap'">
-              <div v-if="filteredFiles.length === 0" class="text-center py-4">
-                <v-icon size="48" color="grey">mdi-image-outline</v-icon>
-                <div class="text-body-1 mt-2">
-                  {{
-                    searchText || selectedFileTypes.length ? '未找到匹配的文件' : '暂无活跃度热力图'
-                  }}
-                </div>
-              </div>
-              <v-list v-else lines="one">
-                <v-list-item
-                  v-for="file in filteredFiles"
-                  :key="file.path"
-                  @click="previewFile(file)"
-                >
-                  <template #prepend>
-                    <v-icon color="orange" size="large">mdi-image-outline</v-icon>
-                  </template>
-                  <v-list-item-title class="text-subtitle-1 font-weight-medium">{{
-                    file.name
-                  }}</v-list-item-title>
-                  <v-list-item-subtitle>
-                    <span class="text-caption">{{ formatDate(file.modifiedTime) }}</span>
-                    <v-chip size="x-small" class="ml-2" color="orange" text-color="white"
-                      >IMG</v-chip
-                    >
-                    <v-chip
-                      v-for="(main_tag, tIndex) in file.main_tags"
-                      :key="'tag-' + tIndex"
-                      size="x-small"
-                      class="ml-2"
-                      color="green"
-                      text-color="white"
-                    >
-                      {{ main_tag }}
-                    </v-chip>
-                    <v-chip
-                      v-for="(tag, tIndex) in file.tags"
-                      :key="'tag-' + tIndex"
-                      size="x-small"
-                      class="ml-2"
-                      color="grey"
-                      text-color="white"
-                    >
-                      {{ tag }}
-                    </v-chip>
-                  </v-list-item-subtitle>
-                  <template #append>
-                    <a-button type="text" size="small" @click.stop="openFile(file)">
-                      <template #icon><OpenInNewIcon /></template>
-                    </a-button>
-                    <a-button type="text" size="small" @click.stop="showRenameDialog(file)">
-                      <template #icon><EditIcon /></template>
-                    </a-button>
-                    <a-button
-                      type="text"
-                      size="small"
-                      danger
-                      @click.stop="removeActivityHeatmapFile(file)"
-                    >
-                      <template #icon><DeleteIcon /></template>
-                    </a-button>
-                  </template>
-                </v-list-item>
-              </v-list>
-            </div>
-            <div v-else-if="activeTab === 'commitDetails'">
-              <div v-if="filteredFiles.length === 0" class="text-center py-4">
-                <v-icon size="48" color="grey">mdi-file-delimited-outline</v-icon>
-                <div class="text-body-1 mt-2">
-                  {{
-                    searchText || selectedFileTypes.length ? '未找到匹配的文件' : '暂无提交记录明细'
-                  }}
-                </div>
-              </div>
-              <v-list v-else lines="two">
-                <v-list-item
-                  v-for="file in filteredFiles"
-                  :key="file.path"
-                  @click="previewFile(file)"
-                >
-                  <template #prepend>
-                    <v-icon color="green" size="large">mdi-file-delimited-outline</v-icon>
-                  </template>
-                  <v-list-item-title class="text-subtitle-1 font-weight-medium">{{
-                    file.name
-                  }}</v-list-item-title>
-                  <v-list-item-subtitle>
-                    <span class="text-caption">{{ formatDate(file.modifiedTime) }}</span>
-                    <v-chip size="x-small" class="ml-2" color="green" text-color="white"
-                      >CSV</v-chip
-                    >
-                    <v-chip
-                      v-for="(main_tag, tIndex) in file.main_tags"
-                      :key="'tag-' + tIndex"
-                      size="x-small"
-                      class="ml-2"
-                      color="green"
-                      text-color="white"
-                    >
-                      {{ main_tag }}
-                    </v-chip>
-                    <v-chip
-                      v-for="(tag, tIndex) in file.tags"
-                      :key="'tag-' + tIndex"
-                      size="x-small"
-                      class="ml-2"
-                      color="grey"
-                      text-color="white"
-                    >
-                      {{ tag }}
-                    </v-chip>
-                  </v-list-item-subtitle>
-                  <template #append>
-                    <a-button type="text" size="small" @click.stop="openFile(file)">
-                      <template #icon><OpenInNewIcon /></template>
-                    </a-button>
-                    <a-button type="text" size="small" @click.stop="showRenameDialog(file)">
-                      <template #icon><EditIcon /></template>
-                    </a-button>
-                    <a-button
-                      type="text"
-                      size="small"
-                      danger
-                      @click.stop="removeCommitDetailsFile(file)"
-                    >
-                      <template #icon><DeleteIcon /></template>
-                    </a-button>
-                  </template>
-                </v-list-item>
-              </v-list>
-            </div>
-            <div v-else-if="activeTab === 'commitAnalysis'">
-              <div v-if="filteredFiles.length === 0" class="text-center py-4">
-                <v-icon size="48" color="grey">mdi-file-document-outline</v-icon>
-                <div class="text-body-1 mt-2">
-                  {{
-                    searchText || selectedFileTypes.length
-                      ? '未找到匹配的文件'
-                      : '暂无提交记录分析报告'
-                  }}
-                </div>
-              </div>
-              <v-list v-else lines="two">
-                <v-list-item
-                  v-for="file in filteredFiles"
-                  :key="file.path"
-                  @click="previewFile(file)"
-                >
-                  <template #prepend>
-                    <v-icon :color="getFileIconColor(file.type)" size="large">
-                      {{ getFileIcon(file.type) }}
-                    </v-icon>
-                  </template>
-                  <v-list-item-title class="text-subtitle-1 font-weight-medium">{{
-                    file.name
-                  }}</v-list-item-title>
-                  <v-list-item-subtitle>
-                    <span class="text-caption">{{ formatDate(file.modifiedTime) }}</span>
-                    <v-chip
-                      size="x-small"
-                      class="ml-2"
-                      :color="getFileTypeColor(file.type)"
-                      text-color="white"
-                    >
-                      {{ file.type.toUpperCase() }}
-                    </v-chip>
-                    <v-chip
-                      v-for="(main_tag, tIndex) in file.main_tags"
-                      :key="'tag-' + tIndex"
-                      size="x-small"
-                      class="ml-2"
-                      color="green"
-                      text-color="white"
-                    >
-                      {{ main_tag }}
-                    </v-chip>
-                    <v-chip
-                      v-for="(tag, tIndex) in file.tags"
-                      :key="'tag-' + tIndex"
-                      size="x-small"
-                      class="ml-2"
-                      color="grey"
-                      text-color="white"
-                    >
-                      {{ tag }}
-                    </v-chip>
-                  </v-list-item-subtitle>
-                  <template #append>
-                    <a-button type="text" size="small" @click.stop="openFile(file)">
-                      <template #icon><OpenInNewIcon /></template>
-                    </a-button>
-                    <a-button type="text" size="small" @click.stop="showRenameDialog(file)">
-                      <template #icon><EditIcon /></template>
-                    </a-button>
-                    <a-button
-                      type="text"
-                      size="small"
-                      danger
-                      @click.stop="removeCommitAnalysisFile(file)"
-                    >
-                      <template #icon><DeleteIcon /></template>
-                    </a-button>
-                  </template>
-                </v-list-item>
-              </v-list>
-            </div>
-          </v-card-text>
-        </v-card>
-
-        <!-- 文件预览对话框 -->
-        <v-dialog v-model="previewDialog" max-width="98%">
-          <v-card>
-            <v-card-title class="d-flex align-center" style="overflow-x: auto">
-              <span>{{ selectedFile?.name || '文件预览' }}</span>
-              <v-spacer></v-spacer>
-              <a-button type="text" @click="previewDialog = false">
-                <template #icon><CloseIcon /></template>
-              </a-button>
-            </v-card-title>
-            <v-divider></v-divider>
-            <v-card-text class="preview-content">
-              <div v-if="fileContent" class="pa-2">
-                <div v-if="selectedFile.type === 'md'" class="markdown-container">
-                  <!-- MD搜索工具栏 -->
-                  <div class="md-search-bar">
-                    <v-row align="center" class="mb-3">
-                      <v-col cols="12" md="6">
-                        <v-text-field
-                          v-model="mdSearchText"
-                          placeholder="搜索文档内容... (Enter: 下一个, Shift+Enter: 上一个)"
-                          density="compact"
-                          variant="outlined"
-                          hide-details
-                          clearable
-                          @input="searchInMarkdown"
-                          @keydown="handleSearchKeydown"
-                        >
-                          <template #prepend-inner>
-                            <v-icon size="small">mdi-magnify</v-icon>
-                          </template>
-                          <template #append-inner>
-                            <v-progress-circular
-                              v-if="isSearching"
-                              size="16"
-                              width="2"
-                              indeterminate
-                              color="primary"
-                              class="mr-2"
-                            ></v-progress-circular>
-                            <v-chip
-                              v-if="isLargeFile"
-                              size="x-small"
-                              color="info"
-                              variant="outlined"
-                            >
-                              全文搜索
-                            </v-chip>
-                          </template>
-                        </v-text-field>
-                      </v-col>
-                      <v-col v-if="mdSearchText && mdSearchResults.length > 0" cols="12" md="6">
-                        <div class="d-flex align-center">
-                          <span class="text-caption mr-3">
-                            {{ mdCurrentSearchIndex + 1 }} / {{ mdSearchResults.length }} 个结果
-                            <span
-                              v-if="isLargeFile && mdSearchResults.length > 0"
-                              class="text-info"
-                            >
-                              (块 {{ mdSearchResults[mdCurrentSearchIndex]?.chunkIndex + 1 || 1 }})
-                            </span>
-                          </span>
-                          <a-button
-                            size="small"
-                            :disabled="mdSearchResults.length === 0"
-                            class="mr-2"
-                            title="上一个结果 (Shift+Enter)"
-                            @click="prevSearchResult"
-                          >
-                            <template #icon><ChevronUpIcon /></template>
-                          </a-button>
-                          <a-button
-                            size="small"
-                            :disabled="mdSearchResults.length === 0"
-                            title="下一个结果 (Enter)"
-                            @click="nextSearchResult"
-                          >
-                            <template #icon><ChevronDownIcon /></template>
-                          </a-button>
-                        </div>
-                      </v-col>
-                      <span v-if="mdSearchText && mdSearchResults.length === 0" cols="12">
-                        <span class="text-caption text-grey">未找到匹配的内容</span>
-                      </span>
-                      <v-col v-if="isLargeFile && mdTotalChunks > 1" class="md-navigation">
-                        <div class="md-info">
-                          <v-chip size="small" color="info" variant="outlined">
-                            <v-icon left size="small">mdi-file-document</v-icon>
-                            大文件模式 ({{ Math.round(fileContent.length / 1024) }}KB)
-                          </v-chip>
-                          <v-chip size="small" color="primary" variant="outlined" class="ml-2">
-                            第 {{ mdCurrentChunk + 1 }} / {{ mdTotalChunks }} 块
-                          </v-chip>
-                        </div>
-                        <div class="md-controls mt-2 mb-2">
-                          <a-button
-                            type="info"
-                            size="small"
-                            :disabled="mdCurrentChunk === 0"
-                            @click="mdCurrentChunk--"
-                          >
-                            <template #icon><ChevronLeftIcon /></template>
-                            上一块
-                          </a-button>
-                          <a-button
-                            type="info"
-                            size="small"
-                            class="ml-2"
-                            :disabled="mdCurrentChunk >= mdTotalChunks - 1"
-                            @click="mdCurrentChunk++"
-                          >
-                            下一块
-                            <template #icon><ChevronRightIcon /></template>
-                          </a-button>
-                        </div>
-                      </v-col>
-                    </v-row>
-                  </div>
-
-                  <!-- MD内容显示 -->
-                  <div class="markdown-preview" v-html="displayedMarkdown"></div>
-
-                  <!-- 加载状态 -->
-                  <div v-if="mdLoading" class="text-center py-4">
-                    <v-progress-circular
-                      indeterminate
-                      color="primary"
-                      size="24"
-                    ></v-progress-circular>
-                    <div class="text-caption mt-2">加载中...</div>
-                  </div>
-                </div>
-                <div v-if="selectedFile?.type === 'csv'" class="csv-container">
-                  <!-- CSV信息栏 -->
-                  <div class="csv-info-bar">
-                    <div class="csv-stats">
-                      <v-chip size="small" color="primary" variant="outlined">
-                        <v-icon left size="small">mdi-table</v-icon>
-                        {{ csvHeaders.length }} 列
-                      </v-chip>
-                      <v-chip size="small" color="success" variant="outlined" class="ml-2">
-                        <v-icon left size="small">mdi-format-list-numbered</v-icon>
-                        {{ csvData.length }} 行
-                      </v-chip>
-                      <v-chip
-                        v-if="isLargeFile"
-                        size="small"
-                        color="warning"
-                        variant="outlined"
-                        class="ml-2"
-                      >
-                        <v-icon left size="small">mdi-flash</v-icon>
-                        大文件模式
-                      </v-chip>
-                    </div>
-                    <div class="csv-search">
-                      <v-text-field
-                        v-model="csvSearchText"
-                        placeholder="搜索内容..."
-                        density="compact"
-                        variant="outlined"
-                        hide-details
-                        clearable
-                        style="min-width: 500px"
-                      >
-                        <template #prepend-inner>
-                          <v-icon size="small">mdi-magnify</v-icon>
-                        </template>
-                      </v-text-field>
-                    </div>
-                  </div>
-
-                  <!-- CSV分页控制 -->
-                  <div
-                    v-if="isLargeFile && csvTotalPages > 1 && !csvSearchText"
-                    class="csv-pagination"
-                  >
-                    <div class="pagination-info">
-                      <span class="text-caption">
-                        第 {{ (csvCurrentPage - 1) * csvPageSize + 1 }} -
-                        {{ Math.min(csvCurrentPage * csvPageSize, csvData.length) }} 行， 共
-                        {{ csvData.length }} 行
-                      </span>
-                    </div>
-                    <div class="pagination-controls">
-                      <a-button
-                        type="info"
-                        size="small"
-                        :disabled="csvCurrentPage === 1"
-                        @click="csvCurrentPage--"
-                      >
-                        <template #icon><ChevronLeftIcon /></template>
-                        上一页
-                      </a-button>
-                      <span class="mx-3 text-caption">
-                        {{ csvCurrentPage }} / {{ csvTotalPages }}
-                      </span>
-                      <a-button
-                        type="info"
-                        size="small"
-                        :disabled="csvCurrentPage >= csvTotalPages"
-                        @click="csvCurrentPage++"
-                      >
-                        下一页
-                        <template #icon><ChevronRightIcon /></template>
-                      </a-button>
-                    </div>
-                  </div>
-
-                  <!-- CSV表格 -->
-                  <div class="csv-preview">
-                    <!-- 加载状态 -->
-                    <div v-if="csvLoading" class="text-center py-4">
-                      <v-progress-circular
-                        indeterminate
-                        color="primary"
-                        size="24"
-                      ></v-progress-circular>
-                      <div class="text-caption mt-2">加载中...</div>
-                    </div>
-
-                    <!-- 表格内容 -->
-                    <div v-else-if="csvHeaders.length > 0" class="csv-table-container">
-                      <table class="csv-table">
-                        <thead>
-                          <tr>
-                            <th class="row-number-header">#</th>
-                            <th v-for="(header, index) in csvHeaders" :key="index">{{ header }}</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          <tr v-for="(row, rowIndex) in filteredCsvData" :key="rowIndex">
-                            <td class="row-number">{{ getOriginalRowIndex(rowIndex) + 1 }}</td>
-                            <td v-for="(cell, cellIndex) in row" :key="cellIndex" :title="cell">
-                              <span v-html="highlightSearchText(cell)"></span>
-                            </td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </div>
-
-                    <!-- 无结果提示 -->
-                    <div v-if="filteredCsvData.length === 0 && csvSearchText" class="no-results">
-                      <v-icon color="grey">mdi-magnify</v-icon>
-                      <div class="text-body-2 mt-2">未找到匹配的内容</div>
-                    </div>
-
-                    <!-- 空数据提示 -->
-                    <div v-if="csvHeaders.length === 0 && !csvLoading" class="no-results">
-                      <v-icon color="grey">mdi-table</v-icon>
-                      <div class="text-body-2 mt-2">无法解析CSV数据</div>
-                    </div>
-                  </div>
-                </div>
-                <div
-                  v-else-if="['png', 'jpg', 'jpeg'].includes(selectedFile?.type)"
-                  class="image-container"
-                >
-                  <div
-                    v-if="fileContent && !fileContent.startsWith('无法预览')"
-                    class="image-preview"
-                  >
-                    <img
-                      :src="fileContent"
-                      :alt="selectedFile.name"
-                      style="
-                        max-width: 100%;
-                        max-height: 80vh;
-                        object-fit: contain;
-                        display: block;
-                        margin: 0 auto;
-                      "
-                      @error="handleImageError"
-                      @load="handleImageLoad"
-                    />
-                    <div class="image-info mt-2 text-center">
-                      <v-chip size="small" color="info" variant="outlined">
-                        <v-icon left size="small">mdi-image</v-icon>
-                        {{ selectedFile.name }}
-                      </v-chip>
-                    </div>
-                  </div>
-                  <div v-else class="text-center py-4">
-                    <v-icon size="48" color="error">mdi-image-broken</v-icon>
-                    <div class="text-body-1 mt-2 text-error">{{ fileContent }}</div>
-                    <a-button type="primary" ghost class="mt-2" @click="openFile(selectedFile)">
-                      在外部打开
-                    </a-button>
-                  </div>
-                </div>
-                <div v-else-if="selectedFile?.type === 'docx'">
-                  {{ fileContent }}
-                </div>
-              </div>
-              <div v-else class="d-flex justify-center align-center" style="height: 200px">
-                <v-progress-circular indeterminate color="primary"></v-progress-circular>
-              </div>
-            </v-card-text>
-            <v-card-actions>
-              <v-spacer></v-spacer>
-              <a-button type="primary" ghost @click="openFile(selectedFile)">
-                在外部打开
-                <template #icon><OpenInNewIcon /></template>
-              </a-button>
-            </v-card-actions>
-          </v-card>
-        </v-dialog>
-
-        <!-- 重命名对话框 -->
-        <v-dialog v-model="renameDialog" max-width="500px">
-          <v-card>
-            <v-card-title class="d-flex align-center">
-              <v-icon left>mdi-pencil</v-icon>
-              <span>重命名文件</span>
-              <v-spacer></v-spacer>
-              <a-button type="text" @click="renameDialog = false">
-                <template #icon><CloseIcon /></template>
-              </a-button>
-            </v-card-title>
-            <v-divider></v-divider>
-            <v-card-text>
-              <div class="mb-4">
-                <div class="text-body-2 text-grey-darken-1 mb-2">当前文件名：</div>
-                <div class="text-body-1">{{ renameFile?.name }}</div>
-              </div>
-              <v-text-field
-                v-model="newFileName"
-                label="新文件名"
-                variant="outlined"
-                density="comfortable"
-                hide-details="auto"
-                :rules="[(v) => !!v || '文件名不能为空']"
-                @keyup.enter="handleRename"
-              ></v-text-field>
-            </v-card-text>
-            <v-card-actions>
-              <v-spacer></v-spacer>
-              <a-button @click="renameDialog = false"> 取消 </a-button>
-              <a-button type="primary" ghost :disabled="!newFileName" @click="handleRename">
-                确认重命名
-              </a-button>
-            </v-card-actions>
-          </v-card>
-        </v-dialog>
+      <!-- spec-003 T16：Master-Detail 双栏 reader（替换原 6 tab + v-dialog 预览） -->
+      <div v-else class="fp-page" :class="{ 'fp-page--fullscreen': isFullscreen }">
+        <FpSidebar
+          v-show="!isFullscreen"
+          :categorized-files="categorizedFiles"
+          :expanded-category="expandedCategory"
+          :active-file="activeReaderTab?.file || null"
+          :search-query="sidebarSearchQuery"
+          @update:search-query="sidebarSearchQuery = $event"
+          @category-toggle="fpHandleCategoryToggle"
+          @preview-file="fpHandlePreviewFile"
+          @pin-file="fpHandlePinFile"
+          @open-external="openFile"
+          @rename-file="showRenameDialog"
+          @inline-rename="fpHandleInlineRename"
+          @remove-file="fpHandleRemoveFile"
+          @refresh="refreshAllReports"
+        />
+        <main class="fp-main">
+          <FpReaderTabs
+            :tabs="openTabs"
+            :active-tab-id="activeTabId"
+            :is-fullscreen="isFullscreen"
+            :has-toc="currentToc.length >= 3"
+            :toc-open="tocOpen"
+            @update:active-tab-id="fpHandleSetActiveTab"
+            @close-tab="fpHandleCloseTab"
+            @pin-tab="fpHandlePinTab"
+            @toggle-fullscreen="fpToggleFullscreen"
+            @toggle-toc="tocOpen = !tocOpen"
+          />
+          <div class="fp-main__body">
+            <FpReader
+              :tab="activeReaderTab"
+              :file-content="fileContent"
+              :loading="mdLoading"
+              :displayed-markdown="displayedMarkdown"
+              :md-loading="mdLoading"
+              :md-search-text="mdSearchText"
+              :md-search-results="mdSearchResults"
+              :md-current-search-index="mdCurrentSearchIndex"
+              :md-current-chunk="mdCurrentChunk"
+              :md-total-chunks="mdTotalChunks"
+              :is-large-file="isLargeFile"
+              :csv-headers="csvHeaders"
+              :csv-data="csvData"
+              @open-external="openFile"
+              @update:md-search-text="mdSearchText = $event"
+              @md-search-next="nextSearchResult"
+              @md-search-prev="prevSearchResult"
+              @update:md-current-chunk="mdCurrentChunk = $event"
+              @toc-extracted="fpHandleTocExtracted"
+              @toc-active="fpHandleTocActive"
+            />
+            <FpToc
+              :open="tocOpen && currentToc.length > 0"
+              :toc="currentToc"
+              :active-id="activeTocId"
+              @update:open="tocOpen = $event"
+              @jump-to="fpHandleTocJump"
+            />
+          </div>
+        </main>
       </div>
+
+      <!-- 重命名对话框 -->
+      <v-dialog v-model="renameDialog" max-width="500px">
+        <v-card>
+          <v-card-title class="d-flex align-center">
+            <v-icon left>mdi-pencil</v-icon>
+            <span>{{ $t('pages.gitResearch.renameTitle') }}</span>
+            <v-spacer></v-spacer>
+            <a-button type="text" @click="renameDialog = false">
+              <template #icon><CloseIcon /></template>
+            </a-button>
+          </v-card-title>
+          <v-divider></v-divider>
+          <v-card-text>
+            <div class="mb-4">
+              <div class="text-body-2 text-grey-darken-1 mb-2">{{ $t('pages.gitResearch.currentName') }}</div>
+              <div class="text-body-1">{{ renameFile?.name }}</div>
+            </div>
+            <v-text-field
+              v-model="newFileName"
+              :label="$t('pages.gitResearch.newName')"
+              variant="outlined"
+              density="comfortable"
+              hide-details="auto"
+              :rules="[(v) => !!v || $t('pages.gitResearch.nameRequired')]"
+              @keyup.enter="handleRename"
+            ></v-text-field>
+          </v-card-text>
+          <v-card-actions>
+            <v-spacer></v-spacer>
+            <a-button @click="renameDialog = false">{{ $t('pages.gitResearch.renameCancel') }}</a-button>
+            <a-button type="primary" ghost :disabled="!newFileName" @click="handleRename">
+              {{ $t('pages.gitResearch.renameConfirm') }}
+            </a-button>
+          </v-card-actions>
+        </v-card>
+      </v-dialog>
     </div>
-  </v-container>
+  </div>
 </template>
 
 <script>
-import { RecycleScroller } from 'vue-virtual-scroller'
-import 'vue-virtual-scroller/dist/vue-virtual-scroller.css'
+// spec-003 T18：清理 — T16 替换 template 后 RecycleScroller / 多个图标无消费方
+// 仅保留 renameDialog 仍在使用的 CloseIcon
 import SVG from '../assets/report.svg'
 import {
   deepResearchFiles,
@@ -886,34 +142,24 @@ import MarkdownIt from 'markdown-it'
 import { mapState } from 'vuex'
 import hljs from 'highlight.js'
 import 'highlight.js/styles/docco.css'
-// Ant Design Icons
-import {
-  ReloadOutlined as RefreshIcon,
-  ExportOutlined as OpenInNewIcon,
-  EditOutlined as EditIcon,
-  DeleteOutlined as DeleteIcon,
-  DownOutlined as ArrowDownIcon,
-  CloseOutlined as CloseIcon,
-  UpOutlined as ChevronUpIcon,
-  DownOutlined as ChevronDownIcon,
-  LeftOutlined as ChevronLeftIcon,
-  RightOutlined as ChevronRightIcon
-} from '@ant-design/icons-vue'
+// Ant Design Icons — 仅保留 renameDialog 使用的 CloseIcon
+import { CloseOutlined as CloseIcon } from '@ant-design/icons-vue'
+
+// spec-003 子组件
+import FpSidebar from '../components/FilePreview/FpSidebar.vue'
+import FpReaderTabs from '../components/FilePreview/FpReaderTabs.vue'
+import FpReader from '../components/FilePreview/FpReader.vue'
+import FpToc from '../components/FilePreview/FpToc.vue'
 
 export default {
   name: 'GitResearch',
   components: {
-    RecycleScroller,
-    RefreshIcon,
-    OpenInNewIcon,
-    EditIcon,
-    DeleteIcon,
-    ArrowDownIcon,
-    CloseIcon,
-    ChevronUpIcon,
-    ChevronDownIcon,
-    ChevronLeftIcon,
-    ChevronRightIcon
+    CloseIcon, // 仅 renameDialog 用
+    // spec-003
+    FpSidebar,
+    FpReaderTabs,
+    FpReader,
+    FpToc
   },
   data() {
     return {
@@ -1043,7 +289,24 @@ export default {
         png: 'PNG图片（在线预览）',
         jpg: 'JPG图片（在线预览）',
         jpeg: 'JPEG图片（在线预览）'
-      }
+      },
+
+      // ─────────────────────────────────────────
+      // spec-003 新增状态字段
+      // 与原 activeTab + previewDialog 模型并存，T16 接通后逐步替换
+      // ─────────────────────────────────────────
+      // Reader tab 系统
+      openTabs: [], // ReaderTab[]: { id, file, isPreview, readerState }
+      activeTabId: null, // 当前 active tab id
+      // 左栏 sidebar 状态
+      sidebarSearchQuery: '',
+      // accordion 单展开模式：null = 全折叠；'codeReport' 等 = 当前展开
+      expandedCategory: 'codeReport',
+      // 全屏 / TOC 状态
+      isFullscreen: false,
+      tocOpen: false,
+      currentToc: [], // 当前 reader 抽出的 toc 树
+      activeTocId: null // scroll-spy 高亮章节
     }
   },
   computed: {
@@ -1174,6 +437,27 @@ export default {
       }
 
       return content
+    },
+
+    // ─────────────────────────────────────────
+    // spec-003 新增 computed
+    // ─────────────────────────────────────────
+    /** 6 类文件分组（按 category 派生），用于 FpSidebar accordion */
+    categorizedFiles() {
+      return {
+        codeReport: this.codeReportFiles,
+        commitAnalysis: this.commitAnalysisFiles,
+        commitDetails: this.commitDetailFiles,
+        contributionChart: this.contributionChartFiles,
+        activityHeatmap: this.activityHeatmapFiles,
+        weeklyReport: this.weeklyReportFiles
+      }
+    },
+
+    /** 当前 active reader tab 对象 */
+    activeReaderTab() {
+      if (!this.activeTabId) return null
+      return this.openTabs.find((t) => t.id === this.activeTabId) || null
     }
   },
   watch: {
@@ -1225,6 +509,9 @@ export default {
       },
       { immediate: true }
     )
+
+    // spec-003：全局快捷键（Cmd/Ctrl+\ 全屏；Esc 退出）
+    document.addEventListener('keydown', this.fpHandleKeydown)
   },
   beforeUnmount() {
     // 清理所有定时器，防止内存泄漏
@@ -1235,6 +522,9 @@ export default {
     } catch (error) {
       console.error('组件卸载时清理定时器失败:', error)
     }
+
+    // spec-003：移除快捷键监听
+    document.removeEventListener('keydown', this.fpHandleKeydown)
   },
   beforeRouteEnter(to, from, next) {
     // 路由进入时的处理
@@ -1869,19 +1159,20 @@ export default {
           this.mdLoading = false
         }
         return
-      } else if (file.type === 'docx') {
-        if (confirm('是否在外部应用中打开Docx文档？')) {
-          const appPath = await this.getAppPath('Microsoft Word')
-          if (appPath) {
-            window.electron.shell.openPath(appPath)
-          } else {
-            // 未找到，通过默认应用打开
-            window.electron.shell.openPath(file.path)
-          }
-          this.fileContent = `无法读取${file.type}格式文件的内容，通过外部打开`
-          return
+      } else if (file.type === 'docx' || file.type === 'doc') {
+        // spec-003 优化：使用 docx-preview 在线渲染（替换原 confirm 外部打开）
+        // 读取为 Uint8Array（encoding: null 触发 main 进程返回 Buffer）
+        this.mdLoading = true
+        try {
+          const buf = await window.electron.readFile(file.path, { encoding: null })
+          // IPC 序列化 Node Buffer 后在渲染层是 Uint8Array
+          this.fileContent = buf instanceof Uint8Array ? buf : new Uint8Array(buf)
+        } catch (err) {
+          console.error('加载 docx 失败：', err)
+          this.fileContent = null
+        } finally {
+          this.mdLoading = false
         }
-        this.previewDialog = false
         return
       } else if (file.type === 'xlsx' || file.type === 'xls') {
         if (confirm('是否在外部应用中打开Xlsx表格？')) {
@@ -2620,7 +1911,12 @@ export default {
                 console.warn('本地图片加载失败:', originalSrc, '最终路径:', imagePath)
               }
             } catch (error) {
-              console.error('处理本地图片时出错:', error, '原始路径:', img.getAttribute('data-original-src'))
+              console.error(
+                '处理本地图片时出错:',
+                error,
+                '原始路径:',
+                img.getAttribute('data-original-src')
+              )
               img.alt = `图片加载出错: ${img.getAttribute('data-original-src')}`
               img.classList.add('local-image-error')
             }
@@ -2766,19 +2062,246 @@ export default {
       } catch (error) {
         console.error('清理定时器时发生错误:', error)
       }
+    },
+
+    // ──────────────────────────────────────────────────
+    // spec-003 reader tab 系统处理函数
+    // ──────────────────────────────────────────────────
+    /** 单击文件：替换 preview tab；如无 preview 则新建 */
+    fpHandlePreviewFile(file) {
+      const previewIdx = this.openTabs.findIndex((t) => t.isPreview)
+      const existingIdx = this.openTabs.findIndex((t) => t.file.path === file.path)
+
+      // 已在 tab 中：直接 activate
+      if (existingIdx >= 0) {
+        this.activeTabId = this.openTabs[existingIdx].id
+        return
+      }
+
+      const newTab = {
+        id: `tab-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        file,
+        isPreview: true,
+        readerState: {}
+      }
+
+      if (previewIdx >= 0) {
+        // 替换现有 preview tab
+        this.openTabs.splice(previewIdx, 1, newTab)
+      } else {
+        this.openTabs.push(newTab)
+      }
+      this.activeTabId = newTab.id
+      // 同步触发现有 previewFile 逻辑（取内容、解析等）
+      this.previewFile(file)
+    },
+
+    /** 双击文件 / Enter：钉住为永久 tab */
+    fpHandlePinFile(file) {
+      const existingIdx = this.openTabs.findIndex((t) => t.file.path === file.path)
+      if (existingIdx >= 0) {
+        // 已在 tab：升级 preview → pinned
+        this.openTabs[existingIdx].isPreview = false
+        this.activeTabId = this.openTabs[existingIdx].id
+      } else {
+        // 新建永久 tab
+        const newTab = {
+          id: `tab-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          file,
+          isPreview: false,
+          readerState: {}
+        }
+        this.openTabs.push(newTab)
+        this.activeTabId = newTab.id
+        this.previewFile(file)
+      }
+    },
+
+    /** × 关闭 tab：焦点跳右侧；右侧无则左侧；都无则 null */
+    fpHandleCloseTab(id) {
+      const idx = this.openTabs.findIndex((t) => t.id === id)
+      if (idx < 0) return
+      const wasActive = this.activeTabId === id
+      this.openTabs.splice(idx, 1)
+      if (wasActive) {
+        if (this.openTabs[idx]) {
+          this.activeTabId = this.openTabs[idx].id // 右侧
+        } else if (this.openTabs[idx - 1]) {
+          this.activeTabId = this.openTabs[idx - 1].id // 左侧
+        } else {
+          this.activeTabId = null
+        }
+      }
+    },
+
+    /** 切换 active tab */
+    fpHandleSetActiveTab(id) {
+      this.activeTabId = id
+      // 同步触发 previewFile 以保证 fileContent 更新
+      const tab = this.openTabs.find((t) => t.id === id)
+      if (tab && (!this.selectedFile || this.selectedFile.path !== tab.file.path)) {
+        this.previewFile(tab.file)
+      }
+    },
+
+    /** 双击 tab 钉住（升级 preview → pinned） */
+    fpHandlePinTab(id) {
+      const tab = this.openTabs.find((t) => t.id === id)
+      if (tab) tab.isPreview = false
+    },
+
+    /** 全屏切换 */
+    fpToggleFullscreen() {
+      this.isFullscreen = !this.isFullscreen
+    },
+
+    /** TOC 章节跳转 */
+    fpHandleTocJump(headingId) {
+      const el = document.getElementById(headingId)
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        this.tocOpen = false // 跳转后关闭 TOC 浮层（决策）
+      }
+    },
+
+    /** accordion 单展开切换：当前展开的再点 → 折叠为 null；否则覆盖 */
+    fpHandleCategoryToggle(category) {
+      this.expandedCategory = this.expandedCategory === category ? null : category
+    },
+
+    /** Inline rename 提交：复用现有 handleRename 逻辑 */
+    async fpHandleInlineRename({ file, newName }) {
+      // 复用 data 字段同 v-dialog rename 逻辑
+      this.renameFile = file
+      this.newFileName = newName
+      try {
+        await this.handleRename()
+        // 同步更新 reader tab 标题
+        const tab = this.openTabs.find((t) => t.file.path === file.path)
+        if (tab && newName) {
+          // 路径可能变化也可能不变，依据 handleRename 内部逻辑
+          tab.file = { ...tab.file, name: newName }
+        }
+      } catch (err) {
+        console.error('[fpHandleInlineRename] 重命名失败', err)
+      }
+    },
+
+    /** TOC 抽取后由 FpMdReader 通知 */
+    fpHandleTocExtracted(toc) {
+      this.currentToc = toc
+      // 自动关闭 toc 浮层如果新文档没有足够章节
+      if (toc.length < 3) this.tocOpen = false
+    },
+
+    /** scroll-spy 当前章节通知 */
+    fpHandleTocActive(id) {
+      this.activeTocId = id
+    },
+
+    /** 删除文件分发到对应分类的 remove 方法 */
+    fpHandleRemoveFile(file) {
+      const cat = file.category
+      if (cat === 'codeReport' && this.removeCodeReportFile) {
+        this.removeCodeReportFile(file)
+      } else if (cat === 'commitAnalysis' && this.removeCommitAnalysisFile) {
+        this.removeCommitAnalysisFile(file)
+      } else if (cat === 'commitDetails' && this.removeCommitDetailsFile) {
+        this.removeCommitDetailsFile(file)
+      } else if (cat === 'contributionChart' && this.removeContributionChartFile) {
+        this.removeContributionChartFile(file)
+      } else if (cat === 'activityHeatmap' && this.removeHeatmapFile) {
+        this.removeHeatmapFile(file)
+      } else if (cat === 'weeklyReport' && this.removeWeeklyReportFile) {
+        this.removeWeeklyReportFile(file)
+      } else {
+        console.warn('[GitResearch] 删除文件：未知分类', cat, file)
+      }
+      // 同步关闭对应 reader tab
+      const tabIdx = this.openTabs.findIndex((t) => t.file.path === file.path)
+      if (tabIdx >= 0) this.fpHandleCloseTab(this.openTabs[tabIdx].id)
+    },
+
+    /** 全局快捷键：Cmd/Ctrl+\ 切全屏；Esc 退出全屏 */
+    fpHandleKeydown(e) {
+      const isMac = navigator.platform.toLowerCase().includes('mac')
+      const cmdKey = isMac ? e.metaKey : e.ctrlKey
+      if (cmdKey && e.key === '\\') {
+        e.preventDefault()
+        this.fpToggleFullscreen()
+      } else if (e.key === 'Escape' && this.isFullscreen) {
+        this.isFullscreen = false
+      }
     }
   }
 }
 </script>
 
 <style scoped>
+/* ============================================================
+ * spec-003 T16 + 优化轮：文件枢纽 Master-Detail 布局
+ * 父容器全屏铺满，左栏可拖拽 resize
+ * ============================================================ */
+/* 给定明确 viewport 高度，保证 flex chain 不坍缩。
+   祖先 v-main / router-view 高度不可控，直接用 calc(100vh - 主应用 chrome) 兜底。 */
+.fp-root {
+  width: 100%;
+  height: calc(100vh - 64px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.fp-root .research-container {
+  flex: 1;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.fp-page {
+  display: flex;
+  flex: 1;
+  width: 100%;
+  background: var(--gh-bg-0);
+  border-top: 1px solid var(--gh-border-subtle);
+  overflow: hidden;
+  font-family: var(--gh-font-sans);
+  min-height: 0;
+}
+
+.fp-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.fp-main__body {
+  flex: 1;
+  position: relative;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 全屏模式：左栏隐藏，main 占满 */
+.fp-page--fullscreen .fp-main {
+  flex: 1;
+}
+
 [v-cloak] {
   display: none;
 }
 
 .research-container {
   width: 100%;
-  max-width: 1000px;
+  max-width: 1280px;
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -2853,17 +2376,80 @@ export default {
   padding: 24px;
 }
 
-.v-list-item {
+/* ============================================================
+ * Vuetify v-list-item 是组件，渲染后带自己的 data-v 作用域，
+ * 父组件 scoped 样式必须用 :deep() 才能穿透生效。
+ * 强制三段式布局：prepend 左 → content 撑开 → append 右。
+ * ============================================================ */
+:deep(.v-list-item) {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box;
   border-radius: 8px;
   margin-bottom: 8px;
-  transition: all 0.3s ease;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+  text-align: left !important;
+  transition: background var(--gh-duration-normal) var(--gh-ease);
   animation: fadeInUp 0.5s ease-out forwards;
 }
 
-.v-list-item:hover {
+:deep(.v-list-item:hover) {
   background: rgba(var(--v-theme-surface-rgb), 0.8);
-  transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+/* 左侧 prepend slot */
+:deep(.v-list-item__prepend) {
+  margin-right: 16px;
+  flex-shrink: 0;
+}
+
+/* 中间内容区：撑满剩余空间，把 append 挤到最右 */
+:deep(.v-list-item__content) {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  text-align: left;
+  overflow: hidden;
+}
+
+/* 右侧 append slot：固定靠右 */
+:deep(.v-list-item__append) {
+  margin-left: auto !important;
+  flex-shrink: 0 !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+:deep(.v-list-item-title) {
+  text-align: left !important;
+  white-space: nowrap !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* subtitle 内的 chips 优雅换行（不影响外层左右布局） */
+:deep(.v-list-item-subtitle) {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  text-align: left !important;
+  white-space: normal !important;
+}
+
+:deep(.v-list-item-subtitle) .v-chip {
+  margin-left: 0 !important;
+}
+
+/* recycle-scroller 容器内的 item 强制铺满 */
+.file-scroller :deep(.vue-recycle-scroller__item-view),
+.file-scroller :deep(.vue-recycle-scroller__item-wrapper) {
+  width: 100%;
 }
 
 @keyframes fadeIn {
@@ -3064,7 +2650,7 @@ export default {
   color: #2c3e50 !important;
   font-size: 14px !important;
   line-height: 1.6 !important;
-  font-family: 'Roboto', sans-serif !important;
+  font-family: var(--gh-font-sans) !important;
 
   /* 横向滚动条，超出宽度时显示 */
   overflow-x: auto;
@@ -3135,15 +2721,16 @@ export default {
   background: #f6f8fa !important;
   padding: 2px 4px !important;
   border-radius: 4px !important;
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace !important;
+  font-family: var(--gh-font-mono) !important;
   color: #333 !important;
 }
 
 :deep(.markdown-preview) blockquote {
-  border-left: 4px solid #dfe2e5 !important;
-  padding-left: 16px !important;
+  background: var(--gh-bg-2) !important;
+  padding: var(--gh-space-4) !important;
+  border-radius: var(--gh-radius-md) !important;
   margin: 16px 0 !important;
-  color: #6a737d !important;
+  color: var(--gh-text-3) !important;
 }
 
 :deep(.markdown-preview) ul,
@@ -3205,9 +2792,8 @@ export default {
   }
 
   :deep(.markdown-preview) blockquote {
-    border-left-color: #666666 !important;
-    color: #cccccc !important;
     background-color: #2a2a2a !important;
+    color: #cccccc !important;
   }
 
   :deep(.markdown-preview) p,

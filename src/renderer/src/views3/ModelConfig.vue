@@ -283,17 +283,34 @@
             </v-row>
           </v-card-text>
         </v-card>
+
+        <!-- spec-006: 2. 向量引擎（介于"基础环境"与"模型配置"之间） -->
+        <v-card class="pa-4 mb-4" outlined>
+          <v-card-title
+            class="d-flex align-center dark-text-force"
+            style="background: var(--gh-brand-subtle); border-radius: var(--gh-radius-md);"
+          >
+            <v-icon color="primary" class="mr-2">mdi-vector-triangle</v-icon>
+            2. 向量引擎
+          </v-card-title>
+          <v-card-text class="text-compact pa-2">
+            <EngineConfigSection
+              @saved="onEngineSaved"
+              @error="onEngineError"
+            />
+          </v-card-text>
+        </v-card>
+
         <v-card class="pa-4 mb-4" outlined>
           <v-card-title
             class="d-flex align-center dark-text-force"
             style="
-              background: linear-gradient(90deg, #e3f2fd 60%, #fff 100%);
-              border-left: 6px solid #1976d2;
-              border-radius: 8px;
+              background: var(--gh-brand-subtle);
+              border-radius: var(--gh-radius-md);
             "
           >
             <v-icon color="primary" class="mr-2">mdi-alert-decagram</v-icon>
-            2. 模型配置
+            3. 模型配置
           </v-card-title>
           <v-card-text
             class="d-flex flex-wrap justify-space-between align-center"
@@ -2479,6 +2496,23 @@ import {
 import { getConfig, updateConfig, getFmConfig, updateFmConfig } from '../service/api.js'
 import draggable from 'vuedraggable'
 import TipBanner from '../components/TipBanner.vue'
+import EngineConfigSection from './sections/EngineConfigSection.vue'
+
+// spec-006: 向量引擎切换事件处理
+function onEngineSaved(payload) {
+  store.dispatch('snackbar/showSnackbar', {
+    message: `向量引擎已切换为 ${payload.engine}，索引服务已重启`,
+    color: 'success'
+  })
+}
+
+function onEngineError(result) {
+  const msg = result?.restart?.error || result?.error || '保存失败，请查看日志'
+  store.dispatch('snackbar/showSnackbar', {
+    message: `向量引擎切换失败: ${msg}`,
+    color: 'error'
+  })
+}
 
 const selectedTab = ref('env')
 
@@ -3077,6 +3111,15 @@ const logoutGithave = async () => {
   }
   try {
     localStorage.removeItem('githave_login_data')
+
+    // spec-005: 同步清 main 进程内存 + bin/config.yaml::api_token
+    try {
+      const { clearTokenInMain } = await import('../utils/githaveTokenSync.js')
+      await clearTokenInMain()
+    } catch (err) {
+      console.warn('[logoutGithave] clearTokenInMain failed:', err)
+    }
+
     isLoggedIn.value = false
     showToken.value = false
     Object.assign(githaveUser, {
@@ -3131,7 +3174,7 @@ const logoutGithave = async () => {
 }
 
 // 处理协议回调 - 基于GitHave App拉起回调协议
-const handleProtocolCallback = (data) => {
+const handleProtocolCallback = async (data) => {
   console.log('收到GitHave协议回调:', data)
 
   // 根据协议文档，回调格式为: githave://auth-success?route=auth&repo=success&token={token}&user_id={user_id}&username={username}&email={email}&timestamp={timestamp}&verified={verified}
@@ -3169,6 +3212,15 @@ const handleProtocolCallback = (data) => {
         verified: isVerified
       }
       localStorage.setItem('githave_login_data', JSON.stringify(loginData))
+
+      // spec-005: token → main 进程
+      try {
+        const { syncTokenToMain } = await import('../utils/githaveTokenSync.js')
+        await syncTokenToMain(token)
+      } catch (err) {
+        console.warn('[login callback] syncTokenToMain failed:', err)
+      }
+
       Object.assign(githaveUser, {
         user_id,
         username,
@@ -3581,7 +3633,7 @@ const saveModelConfig = async () => {
     // 步骤3: 停止索引服务
     restartProgress.value[2].status = 'running'
     try {
-      await window.electron.stopFmHttp()
+      await window.electron.ipcRenderer.invoke("stop-fm-serve")
       restartProgress.value[2].status = 'completed'
     } catch (error) {
       console.warn('停止索引服务失败，可能已经停止:', error)
@@ -3603,7 +3655,7 @@ const saveModelConfig = async () => {
     // 步骤5: 启动索引服务
     restartProgress.value[4].status = 'running'
     const fmConfigResp = await window.electron.fmConfig()
-    const startFmResult = await window.electron.startFmHttp(fmConfigResp.configPath)
+    const startFmResult = await window.electron.ipcRenderer.invoke("start-fm-serve")
     if (startFmResult.started) {
       restartProgress.value[4].status = 'completed'
     } else {
@@ -3794,7 +3846,7 @@ const saveFmConfig = async () => {
     // 步骤3: 停止索引服务
     restartProgress.value[2].status = 'running'
     try {
-      await window.electron.stopFmHttp()
+      await window.electron.ipcRenderer.invoke("stop-fm-serve")
       restartProgress.value[2].status = 'completed'
     } catch (error) {
       console.warn('停止索引服务失败，可能已经停止:', error)
@@ -3816,7 +3868,7 @@ const saveFmConfig = async () => {
     // 步骤5: 启动索引服务
     restartProgress.value[4].status = 'running'
     const fmConfigResp = await window.electron.fmConfig()
-    const startFmResult = await window.electron.startFmHttp(fmConfigResp.configPath)
+    const startFmResult = await window.electron.ipcRenderer.invoke("start-fm-serve")
     if (startFmResult.started) {
       restartProgress.value[4].status = 'completed'
     } else {
@@ -4325,7 +4377,7 @@ const saveAllCloudConfigs = async () => {
     // 步骤3: 停止索引服务
     restartProgress.value[2].status = 'running'
     try {
-      await window.electron.stopFmHttp()
+      await window.electron.ipcRenderer.invoke("stop-fm-serve")
       restartProgress.value[2].status = 'completed'
     } catch (error) {
       console.warn('停止索引服务失败，可能已经停止:', error)
@@ -4347,7 +4399,7 @@ const saveAllCloudConfigs = async () => {
     // 步骤5: 启动索引服务
     restartProgress.value[4].status = 'running'
     const fmConfigResp = await window.electron.fmConfig()
-    const startFmResult = await window.electron.startFmHttp(fmConfigResp.configPath)
+    const startFmResult = await window.electron.ipcRenderer.invoke("start-fm-serve")
     if (startFmResult.started) {
       restartProgress.value[4].status = 'completed'
     } else {
@@ -4866,7 +4918,7 @@ const executeModelSwitch = async (newValue) => {
     // 步骤3: 停止索引服务
     restartProgress.value[2].status = 'running'
     try {
-      await window.electron.stopFmHttp()
+      await window.electron.ipcRenderer.invoke("stop-fm-serve")
       restartProgress.value[2].status = 'completed'
     } catch (error) {
       console.warn('停止索引服务失败，可能已经停止:', error)
@@ -4888,7 +4940,7 @@ const executeModelSwitch = async (newValue) => {
     // 步骤5: 启动索引服务
     restartProgress.value[4].status = 'running'
     const fmConfigResp = await window.electron.fmConfig()
-    const startFmResult = await window.electron.startFmHttp(fmConfigResp.configPath)
+    const startFmResult = await window.electron.ipcRenderer.invoke("start-fm-serve")
     if (startFmResult.started) {
       restartProgress.value[4].status = 'completed'
     } else {
@@ -5202,7 +5254,7 @@ onBeforeUnmount(() => {
   background-color: #1e1e1e;
   border-radius: 4px;
   padding: 8px;
-  font-family: 'Courier New', monospace;
+  font-family: var(--gh-font-mono);
 }
 
 .install-logs-container {

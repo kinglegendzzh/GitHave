@@ -1,7 +1,13 @@
+/* ============================================================
+ * Markdown Content Styles
+ * Uses design tokens for all colors/spacing.
+ * Applied via .markdown-content wrapper class.
+ * ============================================================ */
+
 .markdown-content {
-  color: #2c3e50;
-  font-size: 14px;
-  line-height: 1.6;
+  color: var(--gh-text-2);
+  font-size: var(--gh-text-sm);
+  line-height: var(--gh-leading-normal);
 }
 
 .markdown-content h1,
@@ -10,97 +16,117 @@
 .markdown-content h4,
 .markdown-content h5,
 .markdown-content h6 {
-  color: #2c3e50 !important;
-  margin-top: 24px;
-  margin-bottom: 16px;
-  font-weight: 600;
-  text-shadow: none !important;
+  color: var(--gh-text-1);
+  margin-top: var(--gh-space-6);
+  margin-bottom: var(--gh-space-4);
+  font-weight: var(--gh-weight-semibold);
 }
 
 .markdown-content h1 {
-  font-size: 1.6em !important;
-  border-bottom: 1px solid #eaecef;
-  padding-bottom: 8px;
+  font-size: var(--gh-text-xl);
+  border-bottom: 1px solid var(--gh-border-subtle);
+  padding-bottom: var(--gh-space-2);
 }
 
 .markdown-content h2 {
-  font-size: 1.5em;
-  border-bottom: 1px solid #eaecef;
-  padding-bottom: 8px;
+  font-size: var(--gh-text-lg);
+  border-bottom: 1px solid var(--gh-border-subtle);
+  padding-bottom: var(--gh-space-2);
 }
 
 .markdown-content h3 {
-  font-size: 1.25em;
+  font-size: 1.125rem;
 }
 
 .markdown-content h4 {
-  font-size: 1.1em;
+  font-size: var(--gh-text-base);
 }
 
 .markdown-content a {
-  color: #667eea;
+  color: var(--gh-brand);
   text-decoration: none;
 }
 
+.markdown-content a:hover {
+  text-decoration: underline;
+}
+
 .markdown-content p {
-  margin-bottom: 16px;
+  margin-bottom: var(--gh-space-4);
 }
 
 .markdown-content img {
   max-width: 100%;
   height: auto;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  margin: 16px 0;
+  border-radius: var(--gh-radius-md);
+  box-shadow: var(--gh-shadow-sm);
+  margin: var(--gh-space-4) 0;
   display: block;
 }
 
 .markdown-content pre {
-  background: #f6f8fa;
-  border-radius: 8px;
-  padding: 16px;
+  background: var(--gh-bg-2);
+  border-radius: var(--gh-radius-md);
+  padding: var(--gh-space-4);
   overflow-x: auto;
-  margin: 16px 0;
+  margin: var(--gh-space-4) 0;
 }
 
 .markdown-content code {
-  background: #f6f8fa;
-  padding: 2px 4px;
-  border-radius: 4px;
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  background: var(--gh-bg-2);
+  padding: 2px var(--gh-space-1);
+  border-radius: var(--gh-radius-sm);
+  font-family: var(--gh-font-mono);
+  font-size: 0.9em;
+}
+
+/* Prevent double-bg on code inside pre */
+.markdown-content pre code {
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
 }
 
 .markdown-content blockquote {
-  border-left: 4px solid #dfe2e5;
-  padding-left: 16px;
-  margin: 16px 0;
-  color: #6a737d;
+  background: var(--gh-bg-2);
+  padding: var(--gh-space-4);
+  padding-left: var(--gh-space-5);
+  margin: var(--gh-space-4) 0;
+  border-radius: var(--gh-radius-md);
+  color: var(--gh-text-3);
 }
 
 .markdown-content ul,
 .markdown-content ol {
-  padding-left: 24px;
-  margin-bottom: 16px;
+  padding-left: var(--gh-space-6);
+  margin-bottom: var(--gh-space-4);
 }
 
 .markdown-content li {
-  margin-bottom: 8px;
+  margin-bottom: var(--gh-space-2);
 }
 
 .markdown-content table {
   border-collapse: collapse;
   width: 100%;
-  margin: 16px 0;
+  margin: var(--gh-space-4) 0;
 }
 
 .markdown-content th,
 .markdown-content td {
-  border: 1px solid #dfe2e5;
-  padding: 8px 12px;
+  border: 1px solid var(--gh-border);
+  padding: var(--gh-space-2) var(--gh-space-3);
   text-align: left;
 }
 
 .markdown-content th {
-  background: #f6f8fa;
-  font-weight: 600;
+  background: var(--gh-bg-2);
+  font-weight: var(--gh-weight-semibold);
+  color: var(--gh-text-1);
+}
+
+.markdown-content hr {
+  border: none;
+  border-top: 1px solid var(--gh-border-subtle);
+  margin: var(--gh-space-6) 0;
 }

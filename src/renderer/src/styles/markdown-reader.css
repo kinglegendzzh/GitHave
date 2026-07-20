@@ -1,0 +1,487 @@
+/* ============================================================
+ * Markdown Reader 主题样式
+ * spec-003 T02。
+ *
+ * 仅作用于 .fp-md 命名空间下，避免影响其他 markdown 渲染场景
+ * （如 ModuleGraphs / SpaceLens 节点详情走 markdown.css）。
+ *
+ * 字号 / 行高 / 行宽 / 配色全部走 --gh-md-* token，自动响应主题切换。
+ * ============================================================ */
+
+.fp-md {
+  font-family: var(--gh-font-sans);
+  font-size: var(--gh-md-body);
+  line-height: var(--gh-md-leading);
+  color: var(--gh-text-1);
+  max-width: var(--gh-md-width);
+  margin: 0 auto;
+  padding: 32px 24px 96px;
+  word-wrap: break-word;
+}
+
+/* ── 标题阶层 ──────────────────────────────────── */
+.fp-md h1,
+.fp-md h2,
+.fp-md h3,
+.fp-md h4,
+.fp-md h5,
+.fp-md h6 {
+  font-family: var(--gh-font-sans);
+  font-weight: var(--gh-weight-semibold);
+  color: var(--gh-text-1);
+  line-height: var(--gh-leading-tight);
+  letter-spacing: -0.01em;
+}
+
+.fp-md h1 {
+  font-size: var(--gh-md-h1);
+  margin: var(--gh-md-h1-mt) 0 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--gh-border-subtle);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.fp-md h2 {
+  font-size: var(--gh-md-h2);
+  margin: var(--gh-md-h2-mt) 0 12px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--gh-border-subtle);
+}
+
+.fp-md h3 {
+  font-size: var(--gh-md-h3);
+  margin: var(--gh-md-h3-mt) 0 12px;
+}
+
+.fp-md h4 {
+  font-size: var(--gh-md-h4);
+  margin: 20px 0 10px;
+}
+
+.fp-md h5 {
+  font-size: var(--gh-md-h5);
+  margin: 16px 0 8px;
+}
+
+.fp-md h6 {
+  font-size: var(--gh-md-h6);
+  margin: 16px 0 8px;
+  color: var(--gh-text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* 首个标题去掉顶部 margin */
+.fp-md > h1:first-child,
+.fp-md > h2:first-child,
+.fp-md > h3:first-child {
+  margin-top: 0;
+}
+
+/* ── 段落与文本 ──────────────────────────────────── */
+.fp-md p {
+  margin: 0 0 var(--gh-md-paragraph-mb);
+  color: var(--gh-text-2);
+}
+
+.fp-md strong {
+  color: var(--gh-text-1);
+  font-weight: var(--gh-weight-semibold);
+}
+
+.fp-md em {
+  font-style: italic;
+}
+
+.fp-md del {
+  color: var(--gh-text-4);
+  text-decoration: line-through;
+}
+
+/* ── 链接 ──────────────────────────────────────── */
+.fp-md a {
+  color: var(--gh-md-link);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: border-color var(--gh-duration-fast) var(--gh-ease);
+}
+
+.fp-md a:hover {
+  border-bottom-color: var(--gh-md-link);
+}
+
+/* ── 列表 ──────────────────────────────────────── */
+.fp-md ul,
+.fp-md ol {
+  margin: 0 0 var(--gh-md-paragraph-mb);
+  padding-left: 28px;
+}
+
+.fp-md li {
+  margin-bottom: 6px;
+  color: var(--gh-text-2);
+}
+
+.fp-md li > p {
+  margin-bottom: 6px;
+}
+
+.fp-md li > ul,
+.fp-md li > ol {
+  margin-top: 6px;
+  margin-bottom: 6px;
+}
+
+/* 任务列表 */
+.fp-md input[type='checkbox'] {
+  margin-right: 6px;
+  vertical-align: middle;
+  accent-color: var(--gh-brand);
+}
+
+/* ── 引用块 ──────────────────────────────────── */
+.fp-md blockquote {
+  margin: 16px 0;
+  padding: 12px 16px;
+  background: var(--gh-md-blockquote-bg);
+  border-left: 2px solid var(--gh-md-blockquote-border);
+  border-radius: 0 var(--gh-radius-md) var(--gh-radius-md) 0;
+  color: var(--gh-text-2);
+}
+
+.fp-md blockquote > p:last-child {
+  margin-bottom: 0;
+}
+
+.fp-md blockquote strong {
+  color: var(--gh-brand);
+}
+
+/* ── 行内代码 ──────────────────────────────────── */
+.fp-md code:not(pre code) {
+  font-family: var(--gh-font-mono);
+  font-size: 0.875em;
+  padding: 2px 6px;
+  background: var(--gh-md-code-bg);
+  color: var(--gh-md-code-text);
+  border-radius: var(--gh-radius-sm);
+  border: 1px solid var(--gh-md-code-border);
+}
+
+/* ── 代码块 ──────────────────────────────────── */
+.fp-md pre {
+  position: relative;
+  margin: 16px 0;
+  padding: 16px;
+  background: var(--gh-md-code-block-bg);
+  border: 1px solid var(--gh-md-code-border);
+  border-radius: var(--gh-radius-md);
+  overflow-x: auto;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.fp-md pre code {
+  font-family: var(--gh-font-mono);
+  background: transparent;
+  padding: 0;
+  border: 0;
+  color: var(--gh-md-code-text);
+  font-size: inherit;
+}
+
+/* 代码块复制按钮（由 utils/copyCodeBlock.js 注入） */
+.fp-md pre .fp-md-copy {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  background: var(--gh-bg-1);
+  border: 1px solid var(--gh-border-subtle);
+  border-radius: var(--gh-radius-sm);
+  font-family: var(--gh-font-sans);
+  font-size: var(--gh-text-xs);
+  color: var(--gh-text-3);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--gh-duration-fast) var(--gh-ease),
+              color var(--gh-duration-fast) var(--gh-ease);
+}
+
+.fp-md pre:hover .fp-md-copy {
+  opacity: 1;
+}
+
+.fp-md pre .fp-md-copy:hover {
+  color: var(--gh-text-1);
+}
+
+.fp-md pre .fp-md-copy[data-copied='true'] {
+  color: var(--gh-success);
+  opacity: 1;
+}
+
+/* ── highlight.js token 颜色（覆盖默认主题） ────────
+ * 接管 hljs 输出的 token class，按主题色板配色。
+ * 不引入额外 hljs theme css，独立控制。
+ */
+.fp-md pre code.hljs,
+.fp-md pre .hljs {
+  background: transparent;
+  color: var(--gh-md-code-text);
+}
+
+.fp-md .hljs-comment,
+.fp-md .hljs-quote {
+  color: var(--gh-text-4);
+  font-style: italic;
+}
+.fp-md .hljs-keyword,
+.fp-md .hljs-selector-tag,
+.fp-md .hljs-literal,
+.fp-md .hljs-type {
+  color: oklch(55% 0.18 290);  /* 紫蓝 */
+}
+.fp-md .hljs-string,
+.fp-md .hljs-meta-string,
+.fp-md .hljs-regexp {
+  color: oklch(55% 0.17 150);  /* 绿 */
+}
+.fp-md .hljs-number,
+.fp-md .hljs-symbol,
+.fp-md .hljs-bullet {
+  color: oklch(60% 0.18 50);   /* 橙 */
+}
+.fp-md .hljs-title,
+.fp-md .hljs-section,
+.fp-md .hljs-name,
+.fp-md .hljs-attr,
+.fp-md .hljs-attribute {
+  color: oklch(55% 0.20 250);  /* brand 蓝 */
+}
+.fp-md .hljs-built_in,
+.fp-md .hljs-builtin-name {
+  color: oklch(55% 0.18 30);   /* 暖红 */
+}
+.fp-md .hljs-variable,
+.fp-md .hljs-template-variable {
+  color: oklch(55% 0.18 350);  /* 粉 */
+}
+.fp-md .hljs-tag,
+.fp-md .hljs-selector-id,
+.fp-md .hljs-selector-class {
+  color: oklch(55% 0.20 250);
+}
+.fp-md .hljs-emphasis { font-style: italic; }
+.fp-md .hljs-strong { font-weight: var(--gh-weight-semibold); }
+
+/* 暗色主题下亮一档保对比 */
+[data-theme='dark'] .fp-md .hljs-keyword,
+.v-theme--dark .fp-md .hljs-keyword {
+  color: oklch(72% 0.20 290);
+}
+[data-theme='dark'] .fp-md .hljs-string,
+.v-theme--dark .fp-md .hljs-string {
+  color: oklch(72% 0.17 150);
+}
+[data-theme='dark'] .fp-md .hljs-number,
+.v-theme--dark .fp-md .hljs-number {
+  color: oklch(72% 0.18 50);
+}
+[data-theme='dark'] .fp-md .hljs-title,
+[data-theme='dark'] .fp-md .hljs-attr,
+.v-theme--dark .fp-md .hljs-title,
+.v-theme--dark .fp-md .hljs-attr {
+  color: oklch(72% 0.20 250);
+}
+[data-theme='dark'] .fp-md .hljs-built_in,
+.v-theme--dark .fp-md .hljs-built_in {
+  color: oklch(72% 0.18 30);
+}
+[data-theme='dark'] .fp-md .hljs-variable,
+.v-theme--dark .fp-md .hljs-variable {
+  color: oklch(72% 0.18 350);
+}
+
+/* ============================================================
+ * 表格 — 平衡「内容换行」与「单行最大字符」
+ *
+ * 设计目标（解决单元格大量文字时排版崩溃）：
+ * 1. 单元格 max-width 用 clamp() — 大屏宽容、小屏收紧
+ * 2. word-break + overflow-wrap 处理长 URL / 长英文 / 中文连续字符
+ * 3. 表头允许换行（长表头不再 nowrap 撑爆全列）
+ * 4. 第一列加 emphasis 但仍可换行（key/name 列符合直觉）
+ * 5. 行内 code 用 break-all 防独霸单元格
+ * 6. tabular-nums 让数字等宽对齐
+ * 7. line-height 1.55 比正文略紧，符合表格密度
+ * ============================================================ */
+.fp-md table {
+  border-collapse: collapse;
+  width: 100%;
+  max-width: 100%;
+  margin: 16px 0;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  table-layout: auto;
+  overflow: hidden;
+  border-radius: var(--gh-radius-md);
+  border: 1px solid var(--gh-border-subtle);
+}
+
+.fp-md thead {
+  background: var(--gh-md-table-header-bg);
+}
+
+/* 单元格公共参数：允许换行 + 任意处可断 + 等宽数字 */
+.fp-md th,
+.fp-md td {
+  padding: 10px 14px;
+  vertical-align: top;
+  line-height: 1.55;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.fp-md th {
+  text-align: left;
+  font-weight: var(--gh-weight-semibold);
+  color: var(--gh-text-1);
+  border-bottom: 1px solid var(--gh-border);
+  /* 表头允许换行（短表头自然 1 行，长表头自动 wrap） */
+  white-space: normal;
+  min-width: 80px;
+}
+
+.fp-md td {
+  color: var(--gh-text-2);
+  border-bottom: 1px solid var(--gh-border-subtle);
+  /* 单元格最大宽度 clamp：
+     · 小窗 < ~500px → 160px 上限
+     · 中等窗 ~1000px → 32vw ≈ 320px
+     · 大屏 → 480px 上限 */
+  max-width: clamp(160px, 32vw, 480px);
+  min-width: 80px;
+}
+
+/* 第一列加 emphasis（通常是 key/name 列），约束更紧 */
+.fp-md tbody td:first-child {
+  font-weight: 500;
+  color: var(--gh-text-1);
+  max-width: clamp(120px, 20vw, 280px);
+}
+
+/* 单元格内行内 code：不允许独霸宽度 */
+.fp-md td code,
+.fp-md th code {
+  word-break: break-all;
+  white-space: normal;
+  font-size: 0.875em;
+}
+
+/* 单元格内链接：长 URL 任意位置断 */
+.fp-md td a,
+.fp-md th a {
+  word-break: break-all;
+}
+
+/* 单元格内列表更紧凑 */
+.fp-md td ul,
+.fp-md td ol {
+  margin: 0;
+  padding-left: 20px;
+}
+.fp-md td li {
+  margin-bottom: 2px;
+}
+
+.fp-md tbody tr:nth-child(even) {
+  background: var(--gh-md-table-zebra-bg);
+}
+
+.fp-md tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.fp-md tbody tr:hover {
+  background: var(--gh-bg-2);
+}
+
+/* 表格外层 wrapper（markdown-it 注入时） */
+.fp-md-table-wrap {
+  margin: 16px 0;
+  overflow-x: auto;
+  border-radius: var(--gh-radius-md);
+}
+.fp-md-table-wrap table {
+  margin: 0;
+  border-radius: 0;
+}
+
+/* ── 水平分隔线 ──────────────────────────────── */
+.fp-md hr {
+  margin: 32px 0;
+  border: 0;
+  border-top: 1px solid var(--gh-border-subtle);
+}
+
+/* ── 图片 ──────────────────────────────────── */
+.fp-md img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 24px auto;
+  border-radius: var(--gh-radius-md);
+  box-shadow: var(--gh-shadow-md);
+  cursor: zoom-in;
+  transition: transform var(--gh-duration-fast) var(--gh-ease);
+}
+
+.fp-md img:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--gh-shadow-lg);
+}
+
+/* ── 键盘快捷键 <kbd> ──────────────────────── */
+.fp-md kbd {
+  display: inline-block;
+  padding: 2px 6px;
+  font-family: var(--gh-font-mono);
+  font-size: 0.85em;
+  color: var(--gh-text-1);
+  background: var(--gh-bg-2);
+  border: 1px solid var(--gh-border);
+  border-radius: var(--gh-radius-sm);
+  box-shadow: 0 1px 0 var(--gh-border);
+}
+
+/* ── 搜索高亮（保留原 md-search-* class 名兼容） ── */
+.fp-md .md-search-highlight {
+  background: var(--gh-warning-subtle);
+  color: var(--gh-warning);
+  padding: 0 2px;
+  border-radius: 2px;
+}
+.fp-md .md-search-current {
+  background: var(--gh-warning);
+  color: var(--gh-text-inverse, white);
+  padding: 0 2px;
+  border-radius: 2px;
+}
+
+/* ── 减少动效偏好 ──────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .fp-md a,
+  .fp-md img,
+  .fp-md pre .fp-md-copy {
+    transition: none;
+  }
+  .fp-md img:hover {
+    transform: none;
+  }
+}

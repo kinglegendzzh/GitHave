@@ -1,0 +1,137 @@
+{
+  "menu": {
+    "start": "Quick start",
+    "finder": "Code finder",
+    "moduleGraphs": "Module graphs",
+    "space": "Space lens",
+    "search": "Deep search",
+    "report": "File hub",
+    "commitsHistory": "Commit review",
+    "configGroup": "Configuration",
+    "repo": "Repositories",
+    "scan": "Context index",
+    "model": "Models & environment",
+    "agent": "Agents",
+    "sender": "Notifications",
+    "onboarding": "Onboarding",
+    "ide": "IDE",
+    "diffViewer": "Diff viewer"
+  },
+  "sideButtons": {
+    "envConfig": "Environment",
+    "coreService": "Core service",
+    "indexService": "Index service",
+    "reload": "Reload",
+    "restartAll": "Restart all services",
+    "toggleCompact": "Switch to compact layout",
+    "toggleStandard": "Switch to standard layout",
+    "github": "GitHub connection",
+    "console": "Open console",
+    "newVersion": "New version available: {version}"
+  },
+  "topbar": {
+    "noTabs": "No open pages",
+    "unknownPage": "Unknown page",
+    "back": "Back",
+    "forward": "Forward"
+  },
+  "bootstrap": {
+    "waiting": "Waiting for services to start…",
+    "hint": "Please wait for the core and index services to finish starting",
+    "restartHint": "Something wrong? Click to restart all services",
+    "coreService": "Core service",
+    "indexService": "Index service",
+    "envCheck": "Environment check",
+    "envPassed": "Passed",
+    "envChecking": "Checking",
+    "logsTitle": "Startup logs",
+    "logCoreTag": "core",
+    "logIndexTag": "index"
+  },
+  "envBanner": {
+    "needInit": "Environment unavailable. Initialization required — click to go to the configuration center."
+  },
+  "status": {
+    "started": "Running",
+    "stopped": "Stopped"
+  },
+  "dialogs": {
+    "common": { "close": "Close", "cancel": "Cancel" },
+    "coreService": {
+      "title": "Core service",
+      "desc": "The core service handles primary business logic and API requests.",
+      "start": "Start core service",
+      "stop": "Stop core service",
+      "restart": "Restart core service"
+    },
+    "indexService": {
+      "title": "Index service",
+      "desc": "The index service powers AI search and code analysis.",
+      "start": "Start index service",
+      "stop": "Stop index service",
+      "restart": "Restart index service"
+    },
+    "restart": {
+      "core": "Restarting core service",
+      "fm": "Restarting index service",
+      "both": "Restarting all services",
+      "default": "Restarting services",
+      "descCore": "Restarting the core service — it will stop and start again, please wait…",
+      "descFm": "Restarting the index service — it will stop and start again, please wait…",
+      "descBoth": "Restarting all services — both core and index will stop and start again, please wait…",
+      "descDefault": "Restarting services, please wait…",
+      "serviceLogs": "Service logs",
+      "listening": "Listening",
+      "stopped": "Stopped"
+    },
+    "import": {
+      "title": "Import index file",
+      "detected": "An index-file import request was detected",
+      "repoUrl": "Repository URL",
+      "file": "Index file",
+      "warningLabel": "Note:",
+      "warningBody": "This will overwrite the existing index of the target repository!",
+      "confirm": "Confirm import"
+    },
+    "clone": {
+      "title": "Clone repository",
+      "detected": "A repository clone request was detected",
+      "repoUrl": "Repository URL",
+      "repoName": "Repository name",
+      "branch": "Branch",
+      "description": "Description",
+      "modeQuick": "Quick clone (default directory)",
+      "modeCustom": "Custom directory",
+      "localPath": "Local path",
+      "chooseDir": "Choose a directory",
+      "clickToChoose": "Click to choose directory",
+      "fullPath": "Full path",
+      "confirm": "Confirm clone"
+    },
+    "progress": {
+      "title": "Operation in progress",
+      "downloadSpeed": "Download speed",
+      "networkInterface": "Network interface",
+      "hideBackground": "Hide and run in background"
+    },
+    "duplicate": {
+      "title": "Duplicate repository",
+      "alreadyCloned": "You have already cloned {url}",
+      "addOne": "Add another one anyway?",
+      "confirm": "Add anyway"
+    },
+    "repoSelect": {
+      "title": "Select target repository",
+      "alert": "Multiple repositories share this URL. Please choose the target for the index import.",
+      "id": "ID",
+      "path": "Path",
+      "createdAt": "Created",
+      "description": "Description",
+      "confirm": "Confirm selection"
+    },
+    "defaultClonePath": {
+      "windows": "your Documents folder",
+      "unix": "your home directory"
+    }
+  }
+}

@@ -18,28 +18,13 @@
 
           <v-spacer></v-spacer>
 
-          <!-- 中间路径选择 -->
-          <div class="toolbar-center">
-            <span class="text-caption mr-2">选择代码仓库: </span>
-            <a-select
-              v-model:value="newRootPath"
-              :options="pathSuggestions.map((item) => ({ label: item.title, value: item.value }))"
-              placeholder="选择代码仓库"
-              allow-clear
-              show-search
-              style="width: 500px"
-              :filter-option="
-                (input, option) => (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
-              "
-              @focus="loadPathSuggestions"
-              @change="onPathSelectionChanged"
-            />
-          </div>
+          <!-- Removed middle a-select repo selector (Moved to Welcome Screen) -->
 
           <v-spacer></v-spacer>
 
           <!-- 右侧操作区 -->
-          <div class="toolbar-right d-flex align-center">
+          <div class="toolbar-right d-flex align-center pr-2">
+
             <!-- 侧边栏控制按钮 -->
             <v-tooltip bottom>
               <template #activator="{ props }">
@@ -55,7 +40,7 @@
                   >
                 </v-btn>
               </template>
-              <span>{{ showLeftPanel ? '隐藏目录树' : '显示目录树' }}</span>
+              <span>{{ showLeftPanel ? $t('fileBrowser.tooltips.hideTree') : $t('fileBrowser.tooltips.showTree') }}</span>
             </v-tooltip>
 
             <v-tooltip bottom>
@@ -72,76 +57,11 @@
                   >
                 </v-btn>
               </template>
-              <span>{{ showRightPanel ? '隐藏索引列表' : '显示索引列表' }}</span>
+              <span>{{ showRightPanel ? $t('fileBrowser.tooltips.hideIndex') : $t('fileBrowser.tooltips.showIndex') }}</span>
             </v-tooltip>
 
-            <!-- 主题选择器 -->
-            <v-menu>
-              <template #activator="{ props }">
-                <v-btn
-                  v-if="1 === 2"
-                  text
-                  size="small"
-                  class="pa-1 ma-0 mr-2"
-                  title="切换代码高亮主题"
-                  v-bind="props"
-                >
-                  <v-icon size="small">mdi-palette</v-icon>
-                  主题
-                </v-btn>
-              </template>
-              <v-list density="compact">
-                <v-list-subheader>亮色主题</v-list-subheader>
-                <v-list-item
-                  v-for="theme in lightThemes"
-                  :key="theme.value"
-                  :title="theme.title"
-                  :active="highlightTheme === theme.value"
-                  @click="changeHighlightTheme(theme.value)"
-                >
-                  <template #prepend>
-                    <v-icon
-                      :color="highlightTheme === theme.value ? 'primary' : undefined"
-                      size="small"
-                    >
-                      {{ highlightTheme === theme.value ? 'mdi-check' : 'mdi-code-tags' }}
-                    </v-icon>
-                  </template>
-                </v-list-item>
-                <v-divider></v-divider>
-                <v-list-subheader>暗色主题</v-list-subheader>
-                <v-list-item
-                  v-for="theme in darkThemes"
-                  :key="theme.value"
-                  :title="theme.title"
-                  :active="highlightTheme === theme.value"
-                  @click="changeHighlightTheme(theme.value)"
-                >
-                  <template #prepend>
-                    <v-icon
-                      :color="highlightTheme === theme.value ? 'primary' : undefined"
-                      size="small"
-                    >
-                      {{ highlightTheme === theme.value ? 'mdi-check' : 'mdi-code-tags' }}
-                    </v-icon>
-                  </template>
-                </v-list-item>
-              </v-list>
-            </v-menu>
-            <v-tooltip bottom>
-              <template #activator="{ props }">
-                <v-btn
-                  icon
-                  size="small"
-                  class="pa-1 ma-0"
-                  v-bind="props"
-                  @click="changeHighlightTheme()"
-                >
-                  <v-icon size="small">mdi-palette</v-icon>
-                </v-btn>
-              </template>
-              <span>切换代码高亮主题</span>
-            </v-tooltip>
+            <!-- v2.8: 移除手动主题切换按钮，编辑器主题由 OS prefers-color-scheme 自动驱动 -->
+
 
             <v-tooltip bottom>
               <template #activator="{ props }">
@@ -149,7 +69,7 @@
                   <v-icon size="small">mdi-git</v-icon>
                 </v-btn>
               </template>
-              <span>更新代码</span>
+              <span>{{ $t('fileBrowser.tooltips.updateCode') }}</span>
             </v-tooltip>
 
             <v-tooltip bottom>
@@ -164,7 +84,7 @@
                   <v-icon size="small">mdi-folder-eye</v-icon>
                 </v-btn>
               </template>
-              <span>从文件夹打开</span>
+              <span>{{ $t('fileBrowser.tooltips.openFromFolder') }}</span>
             </v-tooltip>
 
             <v-tooltip bottom>
@@ -179,13 +99,67 @@
                   <v-icon size="small">mdi-file-search-outline</v-icon>
                 </v-btn>
               </template>
-              <span>从应用程序打开</span>
+              <span>{{ $t('fileBrowser.tooltips.openFromApp') }}</span>
+            </v-tooltip>
+
+            <!-- 在右上角加一个重新打开一个新项目的按钮（要比其他按钮图标醒目一些） -->
+            <v-tooltip bottom>
+              <template #activator="{ props }">
+                <v-btn
+                  color="primary"
+                  variant="outlined"
+                  size="small"
+                  class="ml-3 font-weight-bold"
+                  v-bind="props"
+                  @click="showWorkspaceDialog = true"
+                >
+                  <v-icon start size="small">mdi-folder-sync</v-icon>
+                  {{ $t('fileBrowser.tooltips.openNewProjectBtn') }}
+                </v-btn>
+              </template>
+              <span>{{ $t('fileBrowser.tooltips.openNewProjectTip') }}</span>
             </v-tooltip>
           </div>
         </v-toolbar>
       </div>
 
       <div class="content-container">
+        <!-- 欢迎/空白界面 (Pre-allocated placeholder for empty state) -->
+        <div v-if="!newRootPath" class="welcome-screen">
+          <div class="welcome-content">
+            <div class="welcome-logo">
+              <img src="../assets/banner_v3_low.png" style="height: 64px; width: auto; object-fit: contain;" class="mb-4" alt="GitHave Logo" />
+            </div>
+            <h1 class="welcome-title">GitHave</h1>
+            
+            <div class="welcome-actions">
+              <v-btn color="primary" block size="large" class="mb-3 empty-btn-primary" @click="showWorkspaceDialog = true">
+                <v-icon start>mdi-folder-outline</v-icon>
+                {{ $t('fileBrowser.welcome.openWorkspace') }}
+              </v-btn>
+            </div>
+
+            <div class="welcome-workspaces mt-5" v-if="pathSuggestions.length > 0">
+              <h3 class="workspaces-title mb-3">{{ $t('fileBrowser.welcome.recentWorkspaces') }}</h3>
+              <div class="workspace-list">
+                <div
+                  v-for="proj in pathSuggestions.slice(0, 5)"
+                  :key="proj.id"
+                  class="workspace-item"
+                  @click="(newRootPath = proj.value), onPathSelectionChanged(proj.value)"
+                >
+                  <div class="workspace-name">{{ proj.title || proj.name }}</div>
+                  <div class="workspace-path">{{ proj.value }}</div>
+                </div>
+              </div>
+              <div v-if="pathSuggestions.length > 5" class="text-center mt-3">
+                <a href="#" class="show-more-link" @click.prevent="showWorkspaceDialog = true">{{ $t('fileBrowser.welcome.more') }}</a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <template v-else>
         <!-- 左侧目录树 -->
         <div
           v-show="showLeftPanel"
@@ -197,7 +171,7 @@
             <div class="file-tree-search-container pa-2">
               <el-input
                 v-model="searchQuery"
-                placeholder="搜索文件..."
+                :placeholder="$t('fileBrowser.tree.searchPlaceholder')"
                 clearable
                 :prefix-icon="Search"
                 class="mb-2"
@@ -212,7 +186,7 @@
                   ></div>
                 </div>
                 <span class="search-progress-text">
-                  搜索中... {{ Math.round(searchConfig.searchProgress) }}%
+                  {{ $t('fileBrowser.tree.searchProgress', { percent: Math.round(searchConfig.searchProgress) }) }}
                 </span>
               </div>
 
@@ -243,7 +217,7 @@
               :expand-on-click-node="false"
               :default-expanded-keys="openNodes"
               node-key="path"
-              :empty-text="searchQuery ? '未找到匹配项' : '暂无文件'"
+              :empty-text="searchQuery ? $t('fileBrowser.tree.noMatch') : $t('fileBrowser.tree.empty')"
               @node-click="handleNodeClick"
               @node-expand="handleNodeExpand"
               @node-collapse="handleNodeCollapse"
@@ -346,11 +320,24 @@
                   <div class="d-flex justify-space-between align-center mb-2">
                     <!-- 原有的函数操作按钮 -->
                     <div style="display: flex; gap: 8px">
+                      <!-- Markdown 模式切换按钮 -->
+                      <a-button
+                        v-if="isMarkdown(selectedFileName)"
+                        size="small"
+                        type="text"
+                        @click="markdownMode = markdownMode === 'preview' ? 'edit' : 'preview'"
+                      >
+                        <template #icon>
+                          <file-text-outlined v-if="markdownMode === 'edit'" />
+                          <edit-outlined v-else />
+                        </template>
+                        {{ markdownMode === 'preview' ? '进入编辑模式' : '进入预览模式' }}
+                      </a-button>
+
                       <a-button
                         v-if="isCodeFile && codeIndex && codeIndex.functions"
                         size="small"
                         type="link"
-                        ghost
                       >
                         <template #icon>
                           <function-outlined />
@@ -359,7 +346,7 @@
                       </a-button>
                       <!-- 文件锁按钮 -->
                       <a-button
-                        v-if="isCodeFile"
+                        v-if="isCodeFile || isMarkdown(selectedFileName)"
                         size="small"
                         :danger="fileEditLocked"
                         @click="toggleFileLock"
@@ -372,10 +359,9 @@
                       </a-button>
                       <!-- 时间线按钮 -->
                       <a-button
-                        v-if="isCodeFile && !fileEditLocked"
+                        v-if="(isCodeFile || isMarkdown(selectedFileName)) && !fileEditLocked"
                         size="small"
                         type="text"
-                        ghost
                         @click="toggleTimeline"
                       >
                         <template #icon>
@@ -388,7 +374,7 @@
                       </a-button> -->
 
                       <!-- 编辑操作按钮组 -->
-                      <template v-if="isCodeFile && !fileEditLocked">
+                      <template v-if="(isCodeFile || isMarkdown(selectedFileName)) && !fileEditLocked">
                         <a-divider type="vertical" />
 
                         <!-- 保存按钮 -->
@@ -429,12 +415,12 @@
                   </div>
                   <!-- Markdown 预览 -->
                   <div
-                    v-else-if="isMarkdown(selectedFileName)"
+                    v-else-if="isMarkdown(selectedFileName) && markdownMode === 'preview'"
                     class="markdown-content pt-0 mt-0"
                     @click="handleLinkClick"
                     v-html="renderMarkdown(fileContent)"
                   ></div>
-                  <!-- 代码文件预览 -->
+                  <!-- 代码文件预览或 Markdown 编辑模式 -->
                   <!-- <div v-else-if="isCodeFile" class="monaco-container"> -->
                   <div v-else class="monaco-container">
                     <MonacoEditor
@@ -477,17 +463,10 @@
               :style="{ width: rightPanelWidth + 'px', maxWidth: rightPanelWidth + 'px' }"
             >
               <!-- 时间线面板 -->
-              <div v-if="showTimeline" class="timeline-panel" style="padding: 16px">
-                <div
-                  style="
-                    display: flex;
-                    align-items: center;
-                    justify-content: space-between;
-                    margin-bottom: 16px;
-                  "
-                >
-                  <div style="font-size: 16px; font-weight: 600; color: #1890ff">
-                    <history-outlined style="margin-right: 8px" />
+              <div v-if="showTimeline" class="timeline-panel">
+                <div class="timeline-header">
+                  <div class="timeline-title">
+                    <history-outlined class="timeline-title-icon" />
                     文件历史
                   </div>
                   <a-button size="small" type="text" @click="showTimeline = false">
@@ -500,14 +479,9 @@
                 <!-- 历史统计信息 -->
                 <div
                   v-if="historyStats"
-                  style="
-                    margin-bottom: 12px;
-                    padding: 8px;
-                    background: rgba(0, 0, 0, 0.02);
-                    border-radius: 4px;
-                  "
+                  class="timeline-stats"
                 >
-                  <div style="font-size: 12px; color: #666; margin-bottom: 4px">
+                  <div class="timeline-stats-text">
                     <strong>历史统计:</strong> 总计 {{ historyStats.totalVersions }} 个版本
                     <span v-if="historyStats.totalVersions > 0">
                       | 平均大小: {{ formatFileSize(historyStats.averageSize) }}
@@ -516,27 +490,27 @@
                 </div>
 
                 <!-- 历史版本列表 -->
-                <div class="timeline-list" style="max-height: 300px; overflow-y: auto">
+                <div class="timeline-list">
                   <a-list v-if="fileHistory.length > 0" size="small">
                     <a-list-item
                       v-for="(item, index) in fileHistory"
                       :key="item.id"
                       :class="{ 'ant-list-item-selected': index === currentHistoryIndex }"
-                      style="cursor: pointer; padding: 8px 12px"
+                      class="timeline-list-item"
                       @click="viewHistoryVersion(index)"
                     >
                       <a-list-item-meta>
                         <template #avatar>
-                          <file-text-outlined v-if="item.isCurrent" style="color: #52c41a" />
-                          <history-outlined v-else style="color: #1890ff" />
+                          <file-text-outlined v-if="item.isCurrent" class="timeline-icon-current" />
+                          <history-outlined v-else class="timeline-icon-history" />
                         </template>
                         <template #title>
-                          <span style="font-size: 12px">{{ item.description }}</span>
+                          <span class="timeline-item-title">{{ item.description }}</span>
                         </template>
                         <template #description>
-                          <div style="font-size: 12px; color: #666">
+                          <div class="timeline-item-desc">
                             {{ new Date(item.timestamp).toLocaleString() }}
-                            <a-tag size="small" style="margin-left: 8px">
+                            <a-tag size="small" class="timeline-size-tag">
                               {{ formatFileSize(item.size) }}
                             </a-tag>
                           </div>
@@ -544,7 +518,7 @@
                       </a-list-item-meta>
 
                       <template #actions>
-                        <div v-if="!item.isCurrent" style="display: flex; gap: 4px">
+                        <div v-if="!item.isCurrent" class="timeline-actions-row">
                           <a-tooltip title="恢复到此版本">
                             <a-button
                               size="small"
@@ -573,15 +547,15 @@
                     </a-list-item>
                   </a-list>
 
-                  <div v-else style="text-align: center; padding: 24px">
-                    <history-outlined style="font-size: 48px; color: #d9d9d9" />
-                    <p style="font-size: 12px; color: #999; margin-top: 8px">暂无历史记录</p>
+                  <div v-else class="timeline-empty">
+                    <history-outlined class="timeline-empty-icon" />
+                    <p class="timeline-empty-text">暂无历史记录</p>
                   </div>
                 </div>
 
                 <!-- 操作按钮 -->
-                <div style="display: flex; gap: 8px; margin-top: 16px">
-                  <a-button size="small" type="primary" ghost @click="restoreCurrentVersion">
+                <div class="timeline-footer-actions">
+                  <a-button size="small" type="primary" @click="restoreCurrentVersion">
                     <template #icon>
                       <file-text-outlined />
                     </template>
@@ -589,208 +563,217 @@
                   </a-button>
                 </div>
 
-                <a-divider style="margin: 12px 0" />
+                <a-divider class="timeline-divider" />
               </div>
 
-              <!-- 函数索引面板 -->
+              <!-- ═══ Intelligence Dashboard ═══ -->
               <div
                 v-if="codeIndex && Object.keys(codeIndex.functions || {}).length > 0"
-                class="pa-3"
+                class="fb-dashboard"
               >
-                <!-- AI 描述区域 -->
-                <div v-if="currentFileAiDescription" class="ai-description-section mb-3">
-                  <div class="d-flex align-center mb-2">
-                    <v-icon size="small" color="primary" class="mr-2">mdi-robot</v-icon>
-                    <span class="text-subtitle-2 font-weight-medium">AI 描述</span>
-                    <v-spacer></v-spacer>
-                    <v-btn
-                      v-if="isAiDescriptionOverflow"
-                      size="x-small"
-                      variant="text"
-                      color="primary"
-                      class="text-caption"
-                      @click="toggleAiDescription"
-                    >
-                      <v-icon size="small" class="mr-1">
-                        {{ aiDescriptionExpanded ? 'mdi-chevron-up' : 'mdi-chevron-down' }}
-                      </v-icon>
-                      {{ aiDescriptionExpanded ? '收起' : '展开' }}
-                    </v-btn>
-                  </div>
-                  <v-card
-                    variant="outlined"
-                    class="pa-3"
-                    style="background-color: rgba(var(--v-theme-primary), 0.05)"
-                  >
-                    <div
-                      ref="aiDescriptionRef"
-                      class="ai-description-content markdown-content"
-                      :class="{
-                        'ai-description-collapsed':
-                          !aiDescriptionExpanded && isAiDescriptionOverflow
-                      }"
-                      :style="{
-                        lineHeight: '1.5',
-                        height:
-                          !aiDescriptionExpanded && isAiDescriptionOverflow ? '200px' : 'auto',
-                        overflow:
-                          !aiDescriptionExpanded && isAiDescriptionOverflow ? 'hidden' : 'visible',
-                        textOverflow: 'unset',
-                        whiteSpace: 'normal',
-                        transition: 'height 0.3s ease-in-out'
-                      }"
-                      v-html="
-                        renderMarkdown(
-                          aiDescriptionExpanded
-                            ? currentFileAiDescription
-                            : currentFileAiDescription.substring(0, aiDescriptionMaxLength) + '...'
-                        )
-                      "
-                    ></div>
-                  </v-card>
-                </div>
-
-                <!-- 代码结构搜索框 -->
-                <div class="d-flex align-center mb-2" style="position: relative">
-                  <div class="code-search-container" :class="{ 'dark-theme': isDarkTheme }">
-                    <v-icon
-                      size="small"
-                      style="
-                        position: absolute;
-                        left: 22px;
-                        top: 50%;
-                        transform: translateY(-50%);
-                        z-index: 1;
-                      "
-                      >mdi-magnify</v-icon
-                    >
-                    <input
-                      v-model="codeStructureSearch"
-                      type="text"
-                      class="custom-search-input"
-                      :placeholder="'搜索函数...'"
-                      :style="{
-                        paddingLeft: '32px',
-                        width: '100%',
-                        height: '36px',
-                        border: '1px solid ' + (isDarkTheme ? '#4a5568' : '#d1d5db'),
-                        borderRadius: '6px',
-                        outline: 'none',
-                        color: isDarkTheme ? '#e2e8f0' : 'inherit',
-                        background: isDarkTheme ? '#1e1e1e' : 'white'
-                      }"
-                    />
-                    <v-icon
-                      v-if="codeStructureSearch"
-                      size="small"
-                      color="grey"
-                      style="
-                        position: absolute;
-                        right: 24px;
-                        top: 50%;
-                        transform: translateY(-50%);
-                        cursor: pointer;
-                        z-index: 2;
-                      "
-                      @click="codeStructureSearch = ''"
-                    >
-                      mdi-close-circle
-                    </v-icon>
+                <!-- Dashboard Header: stats bar -->
+                <div class="fb-dash-header">
+                  <div class="fb-dash-stats">
+                    <span class="fb-dash-stat">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                      {{ getDashboardStats(codeIndex.functions).total }} 个函数
+                    </span>
+                    <span class="fb-dash-stat">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                      复杂度 {{ getDashboardStats(codeIndex.functions).avgComplexity }}
+                    </span>
                   </div>
                 </div>
-                <v-divider class="mb-3"></v-divider>
 
-                <!-- 遍历每个文件 -->
-                <div v-for="(functions, filePath) in codeIndex.functions" :key="filePath">
-                  <div class="text-caption text-medium-emphasis mb-2">
-                    <v-icon size="small" class="mr-1">mdi-file-code</v-icon>
+                <!-- AI Description Area -->
+                <div v-if="currentFileAiDescription" class="fb-ai-desc">
+                  <div class="fb-ai-desc-header" @click="toggleAiDescription">
+                    <span class="fb-ai-desc-label">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                      AI 分析
+                    </span>
+                    <span class="fb-ai-desc-toggle">{{ aiDescriptionExpanded ? '▾' : '▸' }}</span>
+                  </div>
+                  <div
+                    ref="aiDescriptionRef"
+                    class="fb-ai-desc-body ai-description-content markdown-content"
+                    :class="{ 'fb-ai-desc-collapsed': !aiDescriptionExpanded && isAiDescriptionOverflow }"
+                    v-html="renderMarkdown(
+                      aiDescriptionExpanded
+                        ? currentFileAiDescription
+                        : currentFileAiDescription.substring(0, aiDescriptionMaxLength) + '...'
+                    )"
+                  ></div>
+                </div>
+
+                <!-- Search Box -->
+                <div class="fb-dash-search">
+                  <svg class="fb-dash-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  <input
+                    v-model="codeStructureSearch"
+                    type="text"
+                    class="fb-dash-search-input"
+                    placeholder="搜索函数..."
+                  />
+                  <svg
+                    v-if="codeStructureSearch"
+                    class="fb-dash-search-clear"
+                    width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    @click="codeStructureSearch = ''"
+                  ><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                </div>
+
+                <div class="fb-dash-divider"></div>
+
+                <!-- Function List: Compact Rows with Progressive Disclosure -->
+                <div v-for="(functions, filePath) in codeIndex.functions" :key="filePath" class="fb-fn-group">
+                  <div class="fb-fn-group-header">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
                     {{ filePath }}
                   </div>
 
-                  <!-- 遍历文件中的每个函数 (带搜索过滤) -->
                   <div
                     v-for="functionItem in filterFunctions(functions)"
                     :key="`${filePath}-${functionItem.name}`"
-                    class="mb-3"
+                    class="fb-fn-row"
+                    :class="{
+                      'fb-fn-row--hover': hoveredFunction === functionItem.name,
+                      'fb-fn-row--expanded': expandedFunctions.has(`${filePath}-${functionItem.name}`)
+                    }"
+                    @click="handleFunctionSelect(functionItem)"
+                    @mouseenter="
+                      hoveredFunction = functionItem.name;
+                      hoveredFilePath = filePath;
+                      handleFunctionMouseEnter($event, functionItem, filePath)
+                    "
+                    @mouseleave="
+                      hoveredFunction = null;
+                      hoveredFilePath = null;
+                      handleFunctionMouseLeave()
+                    "
                   >
-                    <v-card
-                      variant="outlined"
-                      class="pa-2 function-card"
-                      :class="{ 'elevation-2': hoveredFunction === functionItem.name }"
-                      style="cursor: pointer; transition: all 0.2s"
-                      @click="handleFunctionSelect(functionItem)"
-                      @mouseenter="
-                        ((hoveredFunction = functionItem.name),
-                        (hoveredFilePath = filePath),
-                        handleFunctionMouseEnter($event, functionItem, filePath))
-                      "
-                      @mouseleave="
-                        ((hoveredFunction = null),
-                        (hoveredFilePath = null),
-                        handleFunctionMouseLeave())
-                      "
+                    <!-- Compact row: chevron to expand details; click on row navigates -->
+                    <div class="fb-fn-row-main">
+                      <span class="fb-fn-expand-btn" @click.stop="toggleFunctionExpand(`${filePath}-${functionItem.name}`)">
+                        {{ expandedFunctions.has(`${filePath}-${functionItem.name}`) ? '▾' : '▸' }}
+                      </span>
+                      <svg class="fb-fn-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                      <span class="fb-fn-name">{{ functionItem.name }}</span>
+                      <span class="fb-fn-line">L{{ functionItem.start_line }}-{{ functionItem.end_line }}</span>
+                      <!-- Complexity Heatmap Bar -->
+                      <span class="fb-fn-heatbar" :title="'复杂度: ' + (functionItem.complexity || 0)">
+                        <span
+                          class="fb-fn-heatbar-fill"
+                          :class="'fb-fn-heatbar--' + getComplexityLevel(functionItem.complexity)"
+                          :style="{ width: getComplexityPercent(functionItem.complexity) + '%' }"
+                        ></span>
+                      </span>
+                    </div>
+
+                    <!-- Expanded Detail Panel (Progressive Disclosure) -->
+                    <div
+                      v-if="expandedFunctions.has(`${filePath}-${functionItem.name}`)"
+                      class="fb-fn-detail"
                     >
-                      <div class="d-flex align-center mb-1">
-                        <v-icon size="small" color="primary" class="mr-2"
-                          >mdi-function-variant</v-icon
-                        >
-                        <span class="font-weight-medium text-primary">{{ functionItem.name }}</span>
-                      </div>
-
-                      <div class="text-caption text-medium-emphasis mb-1">
-                        <v-icon size="x-small" class="mr-1">mdi-map-marker</v-icon>
-                        行 {{ functionItem.start_line }} - {{ functionItem.end_line }}
-                      </div>
-
-                      <!-- 函数描述 -->
-                      <template v-if="functionItem.description">
-                        <div
-                          v-if="getParsedDescription(functionItem.description).description"
-                          class="text-caption description-text mb-2"
-                        >
-                          <strong>描述：</strong>
+                      <!-- Description -->
+                      <div v-if="functionItem.description" class="fb-fn-detail-desc">
+                        <template v-if="getParsedDescription(functionItem.description).description">
                           {{ getParsedDescription(functionItem.description).description }}
-                        </div>
+                        </template>
+                      </div>
 
-                        <!-- 处理流程 -->
+                      <!-- Process steps -->
+                      <div
+                        v-if="getParsedDescription(functionItem.description || '').process && getParsedDescription(functionItem.description || '').process.length > 0"
+                        class="fb-fn-detail-process"
+                      >
                         <div
-                          v-if="
-                            getParsedDescription(functionItem.description).process &&
-                            getParsedDescription(functionItem.description).process.length > 0
-                          "
-                          class="text-caption process-text"
+                          v-for="(step, stepIdx) in getParsedDescription(functionItem.description).process"
+                          :key="stepIdx"
+                          class="fb-fn-detail-step"
                         >
-                          <strong>处理流程：</strong>
-                          <div
-                            v-for="(step, index) in getParsedDescription(functionItem.description)
-                              .process"
-                            :key="index"
-                            class="ml-2 mt-1"
-                          >
-                            <div class="d-flex">
-                              <div class="mr-1">{{ index + 1 }}.</div>
-                              <div>{{ step }}</div>
-                            </div>
-                          </div>
+                          <span class="fb-fn-detail-step-num">{{ stepIdx + 1 }}</span>
+                          <span>{{ step }}</span>
                         </div>
-                      </template>
+                      </div>
 
-                      <div v-if="functionItem.package" class="text-caption text-success mt-1">
-                        <v-icon size="x-small" class="mr-1">mdi-package-variant</v-icon>
+                      <!-- Metrics row -->
+                      <div class="fb-fn-detail-metrics">
+                        <span v-if="functionItem.complexity != null" class="fb-fn-metric">
+                          <span class="fb-fn-metric-label">复杂度</span>
+                          <span class="fb-fn-metric-val" :class="'fb-fn-metric--' + getComplexityLevel(functionItem.complexity)">{{ functionItem.complexity }}</span>
+                        </span>
+                        <span v-if="functionItem.depth != null" class="fb-fn-metric">
+                          <span class="fb-fn-metric-label">深度</span>
+                          <span class="fb-fn-metric-val">{{ functionItem.depth }}</span>
+                        </span>
+                        <span v-if="functionItem.fan_in != null" class="fb-fn-metric">
+                          <span class="fb-fn-metric-label">扇入</span>
+                          <span class="fb-fn-metric-val">{{ functionItem.fan_in }}</span>
+                        </span>
+                        <span v-if="functionItem.fan_out != null" class="fb-fn-metric">
+                          <span class="fb-fn-metric-label">扇出</span>
+                          <span class="fb-fn-metric-val">{{ functionItem.fan_out }}</span>
+                        </span>
+                      </div>
+
+                      <!-- Package -->
+                      <div v-if="functionItem.package" class="fb-fn-detail-pkg">
                         {{ functionItem.package }}
                       </div>
-                    </v-card>
+                    </div>
                   </div>
-                  <v-divider
-                    v-if="Object.keys(codeIndex.functions).length > 1"
-                    class="my-3"
-                  ></v-divider>
+
+                  <div v-if="Object.keys(codeIndex.functions).length > 1" class="fb-dash-divider"></div>
                 </div>
               </div>
             </v-card>
           </div>
         </div>
+        </template>
       </div>
+
+      <!-- 工作区弹窗 -->
+      <v-dialog v-model="showWorkspaceDialog" max-width="600" persistent>
+        <v-card class="pa-2">
+          <v-card-title class="d-flex align-center pb-2">
+            选择仓库
+            <v-spacer></v-spacer>
+            <v-btn icon="mdi-close" variant="text" size="small" @click="showWorkspaceDialog = false"></v-btn>
+          </v-card-title>
+          <v-card-text class="pa-2 pt-0">
+            <v-text-field
+              v-model="workspaceSearchQuery"
+              placeholder="搜索所有仓库..."
+              prepend-inner-icon="mdi-magnify"
+              density="compact"
+              variant="outlined"
+              hide-details
+              autofocus
+              class="mb-3"
+              clearable
+            ></v-text-field>
+            <v-list density="compact" class="workspace-dialog-list bg-transparent" max-height="350" style="overflow-y: auto;">
+              <div v-if="filteredWorkspaces.length === 0" class="text-center pa-4 text-medium-emphasis">
+                未找到匹配结果
+              </div>
+              <v-list-item
+                v-for="proj in filteredWorkspaces"
+                :key="proj.id"
+                class="workspace-item mb-2 rounded"
+                @click="
+                  newRootPath = proj.value;
+                  onPathSelectionChanged(proj.value);
+                  showWorkspaceDialog = false;
+                "
+              >
+                <div class="workspace-name">{{ proj.title || proj.name }}</div>
+                <div class="workspace-path">{{ proj.value }}</div>
+              </v-list-item>
+            </v-list>
+          </v-card-text>
+        </v-card>
+      </v-dialog>
 
       <!-- 悬停提示气泡 -->
       <div
@@ -1141,6 +1124,7 @@ import 'highlight.js/styles/default.css'
 import { ref, computed, onMounted, onUnmounted, onActivated, watch, nextTick, reactive } from 'vue'
 import * as monacoApi from 'monaco-editor/esm/vs/editor/editor.api'
 import { useStore } from 'vuex'
+import { useRouter } from 'vue-router'
 import { isFilePath } from '../service/file'
 import mammoth from 'mammoth'
 // 使用 window.electron.path 替代 path-browserify
@@ -1156,7 +1140,8 @@ import {
   FileTextOutlined,
   RedoOutlined,
   DeleteOutlined,
-  SaveOutlined
+  SaveOutlined,
+  EditOutlined
 } from '@ant-design/icons-vue'
 import MarkdownIt from 'markdown-it'
 import hljs from 'highlight.js'
@@ -1188,16 +1173,34 @@ const isAiDescriptionOverflow = computed(() => {
   return currentFileAiDescription.value.length > aiDescriptionMaxLength
 })
 
-// 主题检测和高亮样式管理
+// v2.8: 主题跟随 OS prefers-color-scheme，不再手动切换
 const isDarkTheme = ref(false)
 const highlightTheme = ref('github')
 
-// MonacoEditor 相关配置
-// 读取黑色主题偏好设置
-// 修复点1：合理的默认值逻辑（无偏好时默认日间）
-const savedHighlightPref = localStorage.getItem('fileBrowser.highlightDark')
-const highlightThemeDark = ref(savedHighlightPref === null ? false : savedHighlightPref === 'true')
-const currentTheme = ref(highlightThemeDark.value ? 'vs-dark' : 'vs-light') // Monaco编辑器主题
+// MonacoEditor 主题：监听系统 dark/light 自动切换
+const _prefersDark = typeof window !== 'undefined'
+  && window.matchMedia
+  && window.matchMedia('(prefers-color-scheme: dark)')
+const highlightThemeDark = ref(!!_prefersDark?.matches)
+const currentTheme = ref(highlightThemeDark.value ? 'vs-dark' : 'vs-light')
+
+// OS 主题切换 → 同步 Monaco
+if (_prefersDark) {
+  const onSchemeChange = (e) => {
+    highlightThemeDark.value = e.matches
+    currentTheme.value = e.matches ? 'vs-dark' : 'vs-light'
+    if (typeof monacoInstance !== 'undefined' && monacoInstance) {
+      try { monacoInstance.updateOptions({ theme: currentTheme.value }) } catch { /* noop */ }
+    }
+    try {
+      monacoBridge?.updateOptions?.({ theme: currentTheme.value })
+      monacoBridge?.ensureTheme?.(currentTheme.value)
+    } catch { /* noop */ }
+  }
+  // addEventListener 是新 API，老 Safari 用 addListener
+  if (_prefersDark.addEventListener) _prefersDark.addEventListener('change', onSchemeChange)
+  else if (_prefersDark.addListener) _prefersDark.addListener(onSchemeChange)
+}
 
 const monacoOptions = reactive({
   fontFamily: 'Menlo, Monaco, Consolas, "Courier New", monospace',
@@ -1728,6 +1731,8 @@ const props = defineProps({
 
 // 响应式数据
 const progressDialog = ref(false)
+const router = useRouter()
+const markdownMode = ref('preview') // 'preview' | 'edit'
 const progress = ref(0)
 const progressTitle = ref('')
 const progressMessage = ref('')
@@ -1814,13 +1819,91 @@ const renderedXlsx = ref('')
 const selectedFileUrl = ref('')
 const newRootPath = ref('')
 const pathSuggestions = ref([])
+
+const showWorkspaceDialog = ref(false)
+const workspaceSearchQuery = ref('')
+const filteredWorkspaces = computed(() => {
+  const q = workspaceSearchQuery.value ? workspaceSearchQuery.value.trim().toLowerCase() : ''
+  if (!q) return pathSuggestions.value
+  return pathSuggestions.value.filter(
+    (item) =>
+      (item.title && item.title.toLowerCase().includes(q)) ||
+      (item.name && item.name.toLowerCase().includes(q)) ||
+      (item.value && item.value.toLowerCase().includes(q))
+  )
+})
 const openNodes = ref([])
 // 初始化时目录树为空，不自动加载根目录
 const treeData = ref([])
 const codeIndex = ref(null)
 const hoveredFunction = ref(null)
-// 代码结构搜索
+// Code structure search
 const codeStructureSearch = ref('')
+// Intelligence Dashboard: expanded function rows (progressive disclosure)
+const expandedFunctions = ref(new Set())
+
+function toggleFunctionExpand(fnKey) {
+  if (expandedFunctions.value.has(fnKey)) {
+    expandedFunctions.value.delete(fnKey)
+  } else {
+    expandedFunctions.value.add(fnKey)
+  }
+  // Force reactivity update
+  expandedFunctions.value = new Set(expandedFunctions.value)
+}
+
+// 切换文件 / 索引刷新时默认展开所有函数行；用户后续手动收起仍生效，
+// 直到下次 codeIndex.functions 引用变化才再次重置。
+watch(
+  () => codeIndex.value && codeIndex.value.functions,
+  (functions) => {
+    if (!functions) {
+      expandedFunctions.value = new Set()
+      return
+    }
+    const keys = new Set()
+    for (const [filePath, fns] of Object.entries(functions)) {
+      if (!Array.isArray(fns)) continue
+      for (const fn of fns) {
+        const name = fn?.name
+        if (name) keys.add(`${filePath}-${name}`)
+      }
+    }
+    expandedFunctions.value = keys
+  },
+  { immediate: true }
+)
+
+// Complexity heatmap color mapping
+function getComplexityLevel(complexity) {
+  const val = Number(complexity) || 0
+  if (val <= 3) return 'low'
+  if (val <= 6) return 'mid'
+  if (val <= 9) return 'high'
+  return 'critical'
+}
+
+function getComplexityPercent(complexity) {
+  const val = Math.min(Number(complexity) || 0, 12)
+  return Math.round((val / 12) * 100)
+}
+
+// Dashboard stats computed
+function getDashboardStats(functions) {
+  if (!functions) return { total: 0, avgComplexity: 0 }
+  let total = 0
+  let sumComplexity = 0
+  Object.values(functions).forEach(fnList => {
+    if (Array.isArray(fnList)) {
+      total += fnList.length
+      fnList.forEach(fn => { sumComplexity += (Number(fn.complexity) || 0) })
+    }
+  })
+  return {
+    total,
+    avgComplexity: total > 0 ? (sumComplexity / total).toFixed(1) : 0
+  }
+}
 // AI 描述相关
 const currentFileAiDescription = ref('')
 const aiDescriptionCache = ref(new Map()) // 缓存 AI 描述，避免重复请求
@@ -2238,8 +2321,8 @@ async function initialize(initialPath) {
 }
 
 function resetRoot() {
+  loadPathSuggestions() // always load to populate welcome screen
   if (!newRootPath.value) return
-  loadPathSuggestions()
   resetTree(newRootPath.value).then(() => {
     handleNodeSelection([newRootPath.value])
     tabs.value = []
@@ -2265,6 +2348,8 @@ function onPathSelectionChanged(newPath) {
             detail: { title }
           })
         )
+        // 更新路由，以便刷新时保留路径
+        router.replace({ name: 'finder', params: { localPath: newPath } }).catch(() => {})
       }
     } catch {
       // 忽略错误
@@ -6238,10 +6323,15 @@ function closeAllTabs() {
 </script>
 
 <style scoped>
-.monaco-container {
-  width: 100%;
-  height: 100%;
-}
+/* ============================================================
+ * FileBrowser — IDE-Grade Token-Driven Stylesheet
+ * Zero !important. All colors via var(--gh-xxx) tokens.
+ * Dark theme auto-switches via tokens.css overrides.
+ * ============================================================ */
+
+/* ── Monaco Editor ── */
+.monaco-container { width: 100%; height: 100%; }
+
 .code-container {
   position: relative;
   width: 100%;
@@ -6252,1202 +6342,1235 @@ function closeAllTabs() {
 .code-table {
   width: 100%;
   border-collapse: collapse;
-  font-family: monospace;
+  font-family: var(--gh-font-mono);
 }
 
-.myLineHighlight {
-  background: rgba(25, 118, 210, 0.08);
-}
+.myLineHighlight { background: var(--gh-brand-subtle); }
+
 .line-number {
-  color: #999;
+  color: var(--gh-text-3);
   font-size: 0.85rem;
   line-height: 1.5;
-  padding: 0 0.5rem;
+  padding: 0 var(--gh-space-2);
   text-align: right;
   user-select: none;
-  background: rgb(var(--v-theme-on-tertiary));
-  border-right: 1px solid rgb(var(--v-theme-on-tertiary));
+  background: var(--gh-bg-2);
+  border-right: 1px solid var(--gh-border-subtle);
   min-width: 4rem;
   vertical-align: top;
   white-space: nowrap;
 }
 
-.code-line {
-  padding-left: 0.5rem;
-  white-space: pre;
-  width: 100%;
-}
-
-.code-line code {
-  display: block;
-  font-family: monospace;
-  min-height: 1.5em; /* 确保空白行也有最小高度 */
-}
+.code-line { padding-left: var(--gh-space-2); white-space: pre; width: 100%; }
+.code-line code { display: block; font-family: var(--gh-font-mono); min-height: 1.5em; }
 
 .highlighted-line {
-  background-color: rgba(255, 215, 0, 0.3);
-  font-weight: bold;
-  color: #333;
+  background-color: var(--gh-warning-subtle);
+  font-weight: var(--gh-weight-semibold);
+  color: var(--gh-text-1);
 }
 
-/* 搜索结果高亮 */
+/* ── Search Highlights ── */
 .search-highlight {
-  background-color: rgba(255, 165, 0, 0.4);
+  background-color: oklch(75% 0.15 60 / 0.4);
   border-radius: 2px;
   padding: 1px;
 }
 
 :deep(.monaco-editor .monaco-function-highlight) {
-  background-color: rgba(56, 189, 248, 0.25);
+  background-color: oklch(70% 0.12 200 / 0.25);
 }
-
-:deep(.v-theme--dark .monaco-editor .monaco-function-highlight) {
-  background-color: rgba(56, 189, 248, 0.35);
-}
-
 :deep(.monaco-editor .monaco-function-highlight-margin) {
-  border-left: 3px solid rgba(56, 189, 248, 0.9);
+  background: var(--gh-brand-subtle);
+  border-radius: 2px;
 }
 
-/* 搜索结果文件夹样式 */
+/* ── Search Result Folder ── */
 .search-result-folder {
-  background-color: rgba(64, 158, 255, 0.1);
-  border-radius: 4px;
-  padding: 2px 4px;
+  background-color: var(--gh-brand-subtle);
+  border-radius: var(--gh-radius-sm);
+  padding: 2px var(--gh-space-1);
   margin: 1px 0;
   cursor: pointer;
-  transition: background-color 0.2s;
+  transition: background-color var(--gh-duration-fast) var(--gh-ease);
 }
-
-.search-result-folder:hover {
-  background-color: rgba(64, 158, 255, 0.2);
-}
+.search-result-folder:hover { background-color: var(--gh-brand-muted); }
 
 .search-expand-hint {
-  color: #409eff;
-  font-size: 12px;
+  color: var(--gh-brand);
+  font-size: var(--gh-text-xs);
   opacity: 0.7;
-  transition: opacity 0.2s;
+  transition: opacity var(--gh-duration-fast) var(--gh-ease);
 }
+.search-result-folder:hover .search-expand-hint { opacity: 1; }
 
-.search-result-folder:hover .search-expand-hint {
-  opacity: 1;
-}
-
-/* 搜索进度样式 */
+/* ── Search Progress ── */
 .search-progress-container {
-  margin-top: 8px;
-  padding: 8px;
-  background-color: rgba(64, 158, 255, 0.05);
-  border-radius: 4px;
-  border: 1px solid rgba(64, 158, 255, 0.2);
+  margin-top: var(--gh-space-2);
+  padding: var(--gh-space-2);
+  background-color: var(--gh-brand-subtle);
+  border-radius: var(--gh-radius-sm);
+  border: 1px solid var(--gh-brand-muted);
 }
-
 .search-progress-bar {
   width: 100%;
   height: 4px;
-  background-color: rgba(64, 158, 255, 0.2);
+  background-color: var(--gh-brand-muted);
   border-radius: 2px;
   overflow: hidden;
-  margin-bottom: 4px;
+  margin-bottom: var(--gh-space-1);
 }
-
 .search-progress-fill {
   height: 100%;
-  background-color: #409eff;
+  background-color: var(--gh-brand);
   border-radius: 2px;
-  transition: width 0.3s ease;
+  transition: width 0.3s var(--gh-ease);
 }
-
 .search-progress-text {
-  font-size: 12px;
-  color: #409eff;
-  font-weight: 500;
+  font-size: var(--gh-text-xs);
+  color: var(--gh-brand);
+  font-weight: var(--gh-weight-medium);
 }
 
-/* AI 描述 markdown 样式 */
+/* ── AI Description ── */
+.ai-description-section { margin-bottom: var(--gh-space-4); }
+
 .ai-description-content {
-  font-family:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  line-height: 1.6;
-  color: inherit;
+  font-family: var(--gh-font-sans);
+  line-height: var(--gh-leading-normal);
+  color: var(--gh-text-2);
 }
-
 .ai-description-content h1,
 .ai-description-content h2,
 .ai-description-content h3,
-.ai-description-content h4,
-.ai-description-content h5,
-.ai-description-content h6 {
-  margin-top: 16px;
-  margin-bottom: 8px;
-  font-weight: 600;
-  line-height: 1.25;
-  color: inherit;
+.ai-description-content h4 {
+  margin-top: var(--gh-space-4);
+  margin-bottom: var(--gh-space-2);
+  font-weight: var(--gh-weight-semibold);
+  line-height: var(--gh-leading-tight);
+  color: var(--gh-text-1);
 }
-
-.ai-description-content h1 {
-  font-size: 1.5em;
-  border-bottom: 1px solid rgba(var(--v-theme-primary), 0.2);
-  padding-bottom: 0.3em;
-}
-
-.ai-description-content h2 {
-  font-size: 1.25em;
-  border-bottom: 1px solid rgba(var(--v-theme-primary), 0.2);
-  padding-bottom: 0.3em;
-}
-
-.ai-description-content h3 {
-  font-size: 1.1em;
-}
-
-.ai-description-content p {
-  margin-bottom: 12px;
-}
-
+.ai-description-content h1 { font-size: 1.5em; border-bottom: 1px solid var(--gh-border-subtle); padding-bottom: 0.3em; }
+.ai-description-content h2 { font-size: 1.25em; border-bottom: 1px solid var(--gh-border-subtle); padding-bottom: 0.3em; }
+.ai-description-content h3 { font-size: 1.1em; }
+.ai-description-content p { margin-bottom: var(--gh-space-3); }
 .ai-description-content ul,
-.ai-description-content ol {
-  margin-bottom: 12px;
-  padding-left: 20px;
-}
-
-.ai-description-content li {
-  margin-bottom: 4px;
-}
-
+.ai-description-content ol { margin-bottom: var(--gh-space-3); padding-left: var(--gh-space-5); }
+.ai-description-content li { margin-bottom: var(--gh-space-1); }
 .ai-description-content code {
-  background-color: rgba(var(--v-theme-primary), 0.1);
-  padding: 2px 4px;
+  background-color: var(--gh-brand-subtle);
+  padding: 2px var(--gh-space-1);
   border-radius: 3px;
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  font-family: var(--gh-font-mono);
   font-size: 0.9em;
 }
-
 .ai-description-content pre {
-  background-color: rgba(var(--v-theme-primary), 0.05);
-  padding: 12px;
-  border-radius: 6px;
+  background-color: var(--gh-bg-2);
+  padding: var(--gh-space-3);
+  border-radius: var(--gh-radius-md);
   overflow-x: auto;
-  margin-bottom: 12px;
+  margin-bottom: var(--gh-space-3);
 }
-
-.ai-description-content pre code {
-  background-color: transparent;
-  padding: 0;
-}
-
+.ai-description-content pre code { background-color: transparent; padding: 0; }
 .ai-description-content blockquote {
-  border-left: 4px solid rgba(var(--v-theme-primary), 0.3);
-  margin: 12px 0;
-  padding-left: 16px;
-  color: rgba(var(--v-theme-on-surface), 0.7);
+  background: var(--gh-bg-2);
+  margin: var(--gh-space-3) 0;
+  padding: var(--gh-space-4);
+  border-radius: var(--gh-radius-md);
+  color: var(--gh-text-3);
 }
+.ai-description-content a { color: var(--gh-brand); text-decoration: none; }
+.ai-description-content a:hover { text-decoration: underline; }
+.ai-description-collapsed { position: relative; }
 
-.ai-description-content a {
-  color: rgb(var(--v-theme-primary));
-  text-decoration: none;
-}
-
-.ai-description-content a:hover {
-  text-decoration: underline;
-}
-
-/* 悬停提示气泡样式 */
+/* ── Hover Tooltip ── */
 .hover-tooltip-card {
-  background-color: rgba(0, 0, 0, 0.9) !important;
-  color: white !important;
+  background-color: var(--gh-ide-tooltip-bg);
+  color: var(--gh-text-1);
+  border: 1px solid var(--gh-ide-tooltip-border);
+  box-shadow: var(--gh-ide-tooltip-shadow);
 }
-
-/* 日间模式下的悬停提示气泡样式 */
-.v-theme--light .hover-tooltip-card {
-  background-color: #f3f3f3 !important;
-  color: #616161 !important;
-}
-
-/* 悬停提示 markdown 样式 */
 .hover-tooltip-content {
-  font-family:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  line-height: 1.4;
-  color: white;
+  font-family: var(--gh-font-sans);
+  line-height: var(--gh-leading-snug);
+  color: var(--gh-text-2);
 }
-
 .hover-tooltip-content h1,
 .hover-tooltip-content h2,
 .hover-tooltip-content h3,
-.hover-tooltip-content h4,
-.hover-tooltip-content h5,
-.hover-tooltip-content h6 {
-  margin-top: 8px;
-  margin-bottom: 4px;
-  font-weight: 600;
-  line-height: 1.2;
-  color: white;
+.hover-tooltip-content h4 {
+  margin-top: var(--gh-space-2);
+  margin-bottom: var(--gh-space-1);
+  font-weight: var(--gh-weight-semibold);
+  line-height: var(--gh-leading-tight);
+  color: var(--gh-text-1);
   font-size: 0.9em;
 }
-
-/* 日间模式下的文字颜色 */
-.v-theme--light .hover-tooltip-content {
-  color: #616161 !important;
-}
-
-.v-theme--light .hover-tooltip-content h1,
-.v-theme--light .hover-tooltip-content h2,
-.v-theme--light .hover-tooltip-content h3,
-.v-theme--light .hover-tooltip-content h4,
-.v-theme--light .hover-tooltip-content h5,
-.v-theme--light .hover-tooltip-content h6 {
-  color: #616161 !important;
-}
-
-.hover-tooltip-content p {
-  margin-bottom: 6px;
-  font-size: 0.8em;
-}
-
+.hover-tooltip-content p { margin-bottom: var(--gh-space-1); font-size: 0.8em; }
 .hover-tooltip-content ul,
-.hover-tooltip-content ol {
-  margin-bottom: 6px;
-  padding-left: 16px;
-  font-size: 0.8em;
-}
-
-.hover-tooltip-content li {
-  margin-bottom: 2px;
-}
-
+.hover-tooltip-content ol { margin-bottom: var(--gh-space-1); padding-left: var(--gh-space-4); font-size: 0.8em; }
+.hover-tooltip-content li { margin-bottom: 2px; }
 .hover-tooltip-content code {
-  background-color: rgba(255, 255, 255, 0.2);
+  background-color: var(--gh-bg-3);
   padding: 1px 3px;
   border-radius: 2px;
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  font-family: var(--gh-font-mono);
   font-size: 0.75em;
 }
+.hover-tooltip-content a { color: var(--gh-brand); text-decoration: none; }
+.hover-tooltip-content a:hover { text-decoration: underline; }
 
-.hover-tooltip-content a {
-  color: #79c0ff;
-  text-decoration: none;
-}
-
-.hover-tooltip-content a:hover {
-  text-decoration: underline;
-}
-
-/* 日间模式下的代码块和链接颜色 */
-.v-theme--light .hover-tooltip-content code {
-  background-color: rgba(97, 97, 97, 0.15);
-  color: #616161;
-}
-
-.v-theme--light .hover-tooltip-content a {
-  color: #1976d2;
-}
-
-.v-theme--light .hover-tooltip-content a:hover {
-  color: #1565c0;
-}
-
-/* AI 描述折叠样式 */
-.ai-description-collapsed {
-  position: relative;
-}
-
-/* 修改tr被选中时的样式 */
-.code-table tr:hover {
-  background-color: rgba(var(--v-theme-primary), 0.05);
-}
+/* ── Code Table ── */
+.code-table tr:hover { background-color: var(--gh-bg-2); }
 
 .description-text {
   max-height: 100px;
   white-space: normal;
-  line-height: 1.4;
+  line-height: var(--gh-leading-snug);
   overflow-y: auto;
 }
-
 .process-text {
   max-height: 150px;
   overflow-y: auto;
   white-space: normal;
-  line-height: 1.4;
-  background-color: rgb(var(--v-theme-on-surface-variant));
-  color: rgb(var(--v-theme-surface-variant));
-  padding: 6px;
-  border-radius: 4px;
-  margin-top: 4px;
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.1);
+  line-height: var(--gh-leading-snug);
+  background-color: var(--gh-bg-2);
+  color: var(--gh-text-2);
+  padding: var(--gh-space-1);
+  border-radius: var(--gh-radius-sm);
+  margin-top: var(--gh-space-1);
+  border: 1px solid var(--gh-border-subtle);
 }
+
 pre {
   font-size: 0.9rem;
   white-space: pre-wrap;
   word-break: break-all;
   margin: 0;
 }
-:deep(.v-card) {
-  min-height: 200px;
+:deep(.v-card) { min-height: 200px; }
+:deep(.v-application) { height: 100%; }
+html, body { height: 100%; overflow: hidden; }
+
+/* ── el-tree: Token-unified dark theme ── */
+:deep(.el-tree) {
+  --el-tree-node-hover-bg-color: var(--gh-bg-2);
+  --el-tree-text-color: var(--gh-text-1);
+  --el-tree-expand-icon-color: var(--gh-text-3);
+  --el-fill-color-light: var(--gh-bg-2);
+  --el-fill-color-blank: var(--gh-bg-0);
+  background-color: var(--gh-bg-0);
+  color: var(--gh-text-1);
+  border-radius: var(--gh-radius-sm);
 }
-:deep(.v-application) {
-  height: 100%;
+:deep(.el-tree-node__content) { height: 28px; line-height: 28px; }
+:deep(.el-tree-node__content:hover) { background-color: var(--gh-bg-2); }
+:deep(.el-tree-node.is-current > .el-tree-node__content) {
+  background-color: var(--gh-brand-subtle);
+  color: var(--gh-brand);
 }
-html,
-body {
-  height: 100%;
-  overflow: hidden;
+:deep(.el-tree-node__expand-icon) { color: var(--gh-text-3); }
+:deep(.el-tree-node__label) { font-size: var(--gh-text-sm); color: var(--gh-text-1); }
+:deep(.el-tree__empty-block) { background-color: var(--gh-bg-0); border-radius: var(--gh-radius-sm); }
+
+:deep(.el-input) {
+  --el-input-bg-color: var(--gh-bg-0);
+  --el-input-text-color: var(--gh-text-1);
+  --el-input-border-color: var(--gh-border);
+  --el-input-hover-border-color: var(--gh-border-strong);
+  --el-input-focus-border-color: var(--gh-brand);
+  --el-input-placeholder-color: var(--gh-text-4);
+  --el-fill-color-blank: var(--gh-bg-0);
+  --el-text-color-regular: var(--gh-text-1);
+  color: var(--gh-text-1);
 }
-/* El-tree-v2 styles with theme support */
-@media (prefers-color-scheme: dark) {
-  :deep(.el-tree) {
-    --el-tree-node-hover-bg-color: rgba(255, 255, 255, 0.1);
-    --el-tree-text-color: rgb(235, 235, 235);
-    --el-tree-expand-icon-color: rgb(180, 180, 180);
-    --el-fill-color-light: rgba(255, 255, 255, 0.1);
-    --el-fill-color-blank: rgb(30, 30, 30);
-    background-color: rgb(30, 30, 30);
-    color: rgb(235, 235, 235);
-    border-radius: 4px;
-  }
-
-  :deep(.el-tree-v2) {
-    background-color: rgb(30, 30, 30);
-    color: rgb(235, 235, 235);
-  }
-
-  :deep(.el-input__wrapper) {
-    background-color: rgb(30, 30, 30);
-    color: rgb(235, 235, 235);
-  }
-
-  :deep(.el-tree-node__content) {
-    height: 28px;
-    line-height: 28px;
-  }
-
-  :deep(.el-tree-node__content:hover) {
-    background-color: rgba(255, 255, 255, 0.1) !important;
-  }
-
-  :deep(.el-tree-node.is-current > .el-tree-node__content) {
-    background-color: rgba(64, 158, 255, 0.2) !important;
-    color: #409eff !important;
-  }
-
-  :deep(.el-tree-node__expand-icon) {
-    color: rgb(180, 180, 180) !important;
-  }
-
-  :deep(.el-tree-node__label) {
-    font-size: 0.9rem;
-    color: rgb(235, 235, 235) !important;
-  }
-
-  :deep(.el-tree__empty-block) {
-    background-color: #111 !important;
-    border-radius: 4px;
-  }
-
-  :deep(.el-tree-node__content:hover) {
-    background-color: #111 !important;
-  }
+:deep(.el-input__wrapper) {
+  background-color: var(--gh-bg-0) !important;
+  color: var(--gh-text-1);
+  box-shadow: 0 0 0 1px var(--gh-border) inset !important;
 }
+:deep(.el-input__wrapper:hover) {
+  box-shadow: 0 0 0 1px var(--gh-border-strong) inset !important;
+}
+:deep(.el-input.is-focus .el-input__wrapper),
+:deep(.el-input__wrapper.is-focus) {
+  box-shadow: 0 0 0 1px var(--gh-brand) inset !important;
+}
+:deep(.el-input__inner) {
+  background-color: transparent !important;
+  color: var(--gh-text-1) !important;
+}
+:deep(.el-input__inner::placeholder) {
+  color: var(--gh-text-4);
+}
+:deep(.el-input__prefix),
+:deep(.el-input__suffix) {
+  color: var(--gh-text-3);
+}
+
+/* ── Breadcrumbs ── */
 .breadcrumb-container {
   overflow-x: auto;
   white-space: nowrap;
   -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
+  scrollbar-width: none;
   max-width: 100%;
+  padding: 2px var(--gh-space-2);
+  border-bottom: 1px solid var(--gh-border-subtle);
 }
-.breadcrumb-container::-webkit-scrollbar {
-  height: 0px;
-}
-.breadcrumb-container::-webkit-scrollbar-track {
-  background: #f1f1f1;
-}
-.breadcrumb-container::-webkit-scrollbar-thumb {
-  background: #888;
-  border-radius: 2px;
-}
-:deep(.v-breadcrumbs) {
-  flex-wrap: nowrap;
-  min-width: min-content;
-}
-/* 动态加载容器 */
-.loading-container {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  height: 100vh;
-}
+.breadcrumb-container::-webkit-scrollbar { height: 0; }
+:deep(.v-breadcrumbs) { flex-wrap: nowrap; min-width: min-content; }
+:deep(.v-breadcrumbs-item) { color: var(--gh-text-3); }
+:deep(.v-breadcrumbs-item:hover) { color: var(--gh-text-1); }
 
-/* 动态加载SVG（也可增加动画效果） */
-.loading-svg {
-  width: 80px;
-  height: auto;
-}
+/* ── Loading ── */
+.loading-container { display: flex; justify-content: center; align-items: center; height: 100vh; }
+.loading-svg { width: 80px; height: auto; }
 
-/* 文件浏览器主布局 */
+/* ═══ IDE-Grade Layout System ═══ */
 .file-browser-layout {
   display: flex;
   flex-direction: column;
   height: 94vh;
   overflow: hidden;
+  background: var(--gh-ide-panel-bg);
 }
 
-/* 工具栏容器 */
 .toolbar-container {
   flex: 0 0 auto;
+  border-bottom: 1px solid var(--gh-ide-panel-border);
 }
 
-/* 内容容器 */
 .content-container {
   display: flex;
   flex: 1;
   overflow: hidden;
-  height: calc(100vh - 48px);
+  height: calc(100vh - var(--gh-ide-toolbar-h));
 }
 
-/* 左侧文件树面板 */
+/* ── Left File Tree Panel ── */
 .file-tree-panel {
   flex: 0 0 auto;
   height: 100%;
   overflow: auto;
-  padding: 4px;
+  padding: 0;
+  border-right: 1px solid var(--gh-ide-panel-border);
+  background: var(--gh-ide-panel-bg);
+  color: var(--gh-text-1);
+  transition: width var(--gh-duration-normal) var(--gh-ease-smooth);
 }
 
-/* 拖拽分隔条 */
+.file-tree-search-container {
+  background: transparent;
+}
+
+/* ═══ Resizer: ultra-thin with hover reveal ═══ */
 .resizer {
-  width: 6px;
+  width: var(--gh-ide-resizer-w);
   cursor: col-resize;
   background: transparent;
   position: relative;
+  flex: 0 0 auto;
+  transition: background var(--gh-duration-fast) var(--gh-ease);
+  z-index: 10;
 }
 .resizer::after {
   content: '';
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 1px;
-  right: 1px;
-  border-left: 1px solid rgba(0, 0, 0, 0.06);
-  border-right: 1px solid rgba(0, 0, 0, 0.06);
+  top: 0; bottom: 0; left: 50%;
+  width: 1px;
+  transform: translateX(-50%);
+  background: var(--gh-ide-panel-border);
+  transition: all var(--gh-duration-fast) var(--gh-ease);
 }
 .resizer:hover::after,
 body.resizing .resizer::after {
-  border-left-color: rgba(0, 0, 0, 0.15);
-  border-right-color: rgba(0, 0, 0, 0.15);
+  width: 3px;
+  background: var(--gh-brand);
+  opacity: 0.6;
 }
-.resizer-left {
-  flex: 0 0 auto;
-}
-.resizer-right {
-  flex: 0 0 auto;
-}
+.resizer:active::after { opacity: 1; }
 
 .file-tree-card {
   height: 100%;
   overflow-y: hidden;
   overflow-x: auto;
+  background: var(--gh-ide-panel-bg);
+  color: var(--gh-text-1);
 }
 
-/* 右侧文件内容面板 */
+/* ── Right File Content Panel ── */
 .file-content-panel {
   width: 100%;
   height: 100%;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  padding: 4px;
+  padding: 0;
+  background: var(--gh-bg-0);
+  color: var(--gh-text-1);
 }
 
-/* 代码索引侧边栏 */
+/* ── Vuetify surface overrides: drive bg/color via gh tokens
+ *    so the file content panel matches dark/light theme exactly
+ *    instead of falling back to Vuetify's surface defaults. ── */
+.file-content-panel :deep(.v-toolbar),
+.file-content-panel :deep(.v-toolbar__content) {
+  background: transparent !important;
+  color: var(--gh-text-1);
+}
+
+.file-content-panel :deep(.v-tabs),
+.file-content-panel :deep(.v-slide-group),
+.file-content-panel :deep(.v-slide-group__content),
+.file-content-panel :deep(.v-tab) {
+  background: transparent !important;
+  color: var(--gh-text-2);
+}
+.file-content-panel :deep(.v-tab:hover) { color: var(--gh-text-1); }
+.file-content-panel :deep(.v-tab.v-tab--selected),
+.file-content-panel :deep(.v-tab[aria-selected="true"]) {
+  color: var(--gh-text-1);
+  background: var(--gh-bg-1) !important;
+}
+
+.file-content-panel :deep(.v-breadcrumbs),
+.file-content-panel :deep(.v-breadcrumbs-item),
+.file-content-panel :deep(.v-breadcrumbs-divider) {
+  background: transparent !important;
+  color: var(--gh-text-3);
+}
+
+.file-content-panel :deep(.v-card.main-preview),
+.file-content-panel :deep(.main-preview .v-card__overlay),
+.file-content-panel :deep(.main-preview .v-card__underlay) {
+  background: var(--gh-bg-0) !important;
+  background-color: var(--gh-bg-0) !important;
+  color: var(--gh-text-1);
+  box-shadow: none;
+}
+.file-content-panel :deep(.v-card-text) {
+  background: transparent !important;
+  color: var(--gh-text-1);
+}
+.file-content-panel :deep(.v-divider) {
+  border-color: var(--gh-border-subtle) !important;
+}
+
+/* Right-side code index sidebar: keep its own panel background */
+.file-content-panel :deep(.v-card.code-index-sidebar),
+.file-content-panel :deep(.code-index-sidebar .v-card__overlay),
+.file-content-panel :deep(.code-index-sidebar .v-card__underlay) {
+  background: var(--gh-ide-panel-bg) !important;
+  background-color: var(--gh-ide-panel-bg) !important;
+  color: var(--gh-text-1);
+}
+
+/* ── Code Index Sidebar (Intelligence Dashboard) ── */
 .code-index-sidebar {
   max-height: calc(100vh - 150px);
   overflow-y: auto;
-  padding: 8px;
+  padding: var(--gh-space-2);
   flex: 0 0 auto;
+  border-left: 1px solid var(--gh-ide-panel-border);
+  background: var(--gh-ide-panel-bg);
 }
 
-/* 文件预览卡片 */
 .file-preview-card {
   display: flex;
   flex-direction: column;
   height: calc(100vh - 150px);
   overflow: hidden;
 }
-
 .file-preview-container {
   height: 100%;
   overflow: hidden;
   display: flex;
   flex-direction: column;
 }
-:deep(.v-slide-group__container, .v-tabs) {
-  /* 确保标签栏不滚动 */
-  overflow: hidden;
-}
-/* El-tree-v2 selected node style */
+:deep(.v-slide-group__container, .v-tabs) { overflow: hidden; }
+
+/* ── el-tree selected ── */
 :deep(.el-tree-node.is-selected > .el-tree-node__content) {
-  background: rgb(var(--v-theme-on-surface-variant)) !important;
-  color: rgb(var(--v-theme-surface-variant)) !important;
+  background: var(--gh-bg-3);
+  color: var(--gh-text-1);
 }
-/* 默认（亮色模式）的样式 */
+
+/* ── Code Highlight (hljs) ── */
 .hljs {
-  background-color: #f5f5f5; /* 亮色背景 */
-  color: #333333; /* 亮色文本 */
+  background-color: var(--gh-bg-2);
+  color: var(--gh-text-1);
 }
 
-/* 暗黑模式的样式 */
-@media (prefers-color-scheme: dark) {
-  .hljs {
-    background-color: #000000; /* 暗色背景 */
-    color: #dcdcdc; /* 暗色文本 */
-  }
-}
-.preview-content {
-  height: 80vh;
-}
+.preview-content { height: 80vh; }
 .preview-content pre {
-  /* 保持原有空格格式，不自动换行 */
-  white-space: pre; /* 强制按照原始空白和换行显示 */
-  word-wrap: normal; /* 禁用单词换行 */
-  word-break: normal; /* 禁用任意字符换行 */
-
-  /* 横向滚动条，超出宽度时显示 */
+  white-space: pre;
+  word-wrap: normal;
+  word-break: normal;
   overflow-x: auto;
-  overflow-y: hidden; /* 可选：隐藏垂直滚动条 */
-
+  overflow-y: hidden;
   font-size: 0.8rem;
 }
-.preview-content code.hljs {
-  white-space: pre !important;
-}
-:deep(.v-input__control) {
-  height: 50px;
-  width: auto;
-}
+.preview-content code.hljs { white-space: pre; }
 
-/* 强制覆盖markdown内容样式 - 使用:deep()穿透 */
+:deep(.v-input__control) { height: 50px; width: auto; }
+
+/* ── Markdown Content ── */
 :deep(.markdown-content),
 :deep([v-html]) {
-  font-family:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif !important;
-  line-height: 1.6 !important;
-  color: inherit !important;
+  font-family: var(--gh-font-sans);
+  line-height: var(--gh-leading-normal);
+  color: var(--gh-text-1);
 }
-
 :deep(.markdown-content) h1,
 :deep(.markdown-content) h2,
 :deep(.markdown-content) h3,
 :deep(.markdown-content) h4,
-:deep(.markdown-content) h5,
-:deep(.markdown-content) h6,
 :deep([v-html]) h1,
 :deep([v-html]) h2,
 :deep([v-html]) h3,
-:deep([v-html]) h4,
-:deep([v-html]) h5,
-:deep([v-html]) h6 {
-  margin-top: 24px !important;
-  margin-bottom: 16px !important;
-  font-weight: 600 !important;
-  line-height: 1.25 !important;
-  color: inherit !important;
-}
-
-:deep(.markdown-content) h1,
-:deep([v-html]) h1 {
-  font-size: 2em !important;
-  border-bottom: 1px solid #eaecef !important;
-  padding-bottom: 0.3em !important;
-}
-
-:deep(.markdown-content) h2,
-:deep([v-html]) h2 {
-  font-size: 1.5em !important;
-  border-bottom: 1px solid #eaecef !important;
-  padding-bottom: 0.3em !important;
-}
-
-:deep(.markdown-content) h3,
-:deep([v-html]) h3 {
-  font-size: 1.25em !important;
-}
-
-:deep(.markdown-content) h4,
 :deep([v-html]) h4 {
-  font-size: 1em !important;
+  margin-top: var(--gh-space-6);
+  margin-bottom: var(--gh-space-4);
+  font-weight: var(--gh-weight-semibold);
+  line-height: var(--gh-leading-tight);
+  color: var(--gh-text-1);
 }
-
-:deep(.markdown-content) a,
-:deep([v-html]) a {
-  color: #0366d6 !important;
-  text-decoration: none !important;
+:deep(.markdown-content) h1, :deep([v-html]) h1 {
+  font-size: 2em;
+  border-bottom: 1px solid var(--gh-border-subtle);
+  padding-bottom: 0.3em;
 }
+:deep(.markdown-content) h2, :deep([v-html]) h2 {
+  font-size: 1.5em;
+  border-bottom: 1px solid var(--gh-border-subtle);
+  padding-bottom: 0.3em;
+}
+:deep(.markdown-content) h3, :deep([v-html]) h3 { font-size: 1.25em; }
+:deep(.markdown-content) h4, :deep([v-html]) h4 { font-size: 1em; }
+:deep(.markdown-content) a, :deep([v-html]) a { color: var(--gh-brand); text-decoration: none; }
+:deep(.markdown-content) a:hover, :deep([v-html]) a:hover { text-decoration: underline; }
 
 :deep(.markdown-content) p,
 :deep(.markdown-content) li,
 :deep(.markdown-content) td,
 :deep([v-html]) p,
 :deep([v-html]) li,
-:deep([v-html]) td {
-  margin-bottom: 16px !important;
-}
+:deep([v-html]) td { margin-bottom: var(--gh-space-4); }
 
 :deep(.markdown-content) th,
-:deep([v-html]) th {
-  background-color: #21262d !important;
-  color: #ffffff !important;
-}
+:deep([v-html]) th { background-color: var(--gh-bg-3); color: var(--gh-text-1); }
 
 :deep(.markdown-content) table,
-:deep([v-html]) table {
-  border-color: #30363d !important;
-}
-
+:deep([v-html]) table,
 :deep(.markdown-content) th,
 :deep(.markdown-content) td,
 :deep([v-html]) th,
-:deep([v-html]) td {
-  border-color: #30363d !important;
-}
+:deep([v-html]) td { border-color: var(--gh-border); }
 
-:deep(.markdown-content) a,
-:deep([v-html]) a {
-  color: #58a6ff !important;
-}
-
-:deep(.markdown-content) a:hover,
-:deep([v-html]) a:hover {
-  color: #79c0ff !important;
-}
 :deep(.markdown-content) img,
-:deep([v-html]) img {
-  max-width: 100% !important;
-}
-:deep(.v-field__input) {
-  font-size: 0.8em !important;
-  padding-top: 0 !important;
-  padding-bottom: 0 !important;
-  margin-top: 4px !important;
-}
-:deep(.v-autocomplete__selection) {
-  padding-top: 0 !important;
-  padding-bottom: 0 !important;
-}
-.tab-item {
-  max-width: 300px !important;
-}
-.tabs-wrapper {
-  overflow-x: auto !important;
-}
+:deep([v-html]) img { max-width: 100%; }
 
-/* Code search container styles */
+:deep(.v-field__input) {
+  font-size: 0.8em;
+  padding-top: 0;
+  padding-bottom: 0;
+  margin-top: var(--gh-space-1);
+}
+:deep(.v-autocomplete__selection) { padding-top: 0; padding-bottom: 0; }
+
+/* ═══ Tab System: Flat, IDE-grade ═══ */
+.tab-item {
+  max-width: 300px;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: var(--gh-weight-normal);
+  min-width: 0;
+  padding: 0 var(--gh-space-3);
+  font-size: var(--gh-text-xs);
+}
+.tab-item[aria-selected="true"] { font-weight: var(--gh-weight-medium); }
+.tabs-wrapper {
+  overflow-x: auto;
+  border-bottom: 1px solid var(--gh-border-subtle);
+}
+:deep(.v-tabs .v-tab__slider) { height: 2px; }
+
+/* ═══ Code Search Container ═══ */
 .code-search-container {
   position: fixed;
   top: 80px;
   right: 36px;
-  z-index: 20;
+  z-index: var(--gh-z-dropdown);
   width: 250px;
   height: 40px;
-  background: rgba(255, 255, 255, 0.97);
-  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.13);
-  border-radius: 8px;
+  background: var(--gh-bg-1);
+  box-shadow: var(--gh-shadow-md);
+  border-radius: var(--gh-radius-sm);
   padding: 14px 18px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--gh-border-subtle);
   display: flex;
   align-items: center;
+  backdrop-filter: blur(12px);
+  transition: width var(--gh-duration-normal) var(--gh-ease),
+              border-color var(--gh-duration-normal) var(--gh-ease);
+}
+.code-search-container:focus-within {
+  width: 280px;
+  border-color: var(--gh-brand);
 }
 
-.code-search-container.dark-theme {
-  background: rgba(30, 30, 30, 0.99) !important;
-  border: 1px solid #383838 !important;
-  color: #e2e8f0 !important;
-}
-
-/* 右键菜单样式 */
+/* ═══ Context Menu: Native macOS feel ═══ */
 .context-menu {
   position: fixed;
-  background: rgba(var(--v-theme-surface), 1);
-  border: 1px solid rgba(var(--v-theme-outline), 0.2);
-  border-radius: 8px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+  background: var(--gh-ide-ctx-bg);
+  border: 1px solid var(--gh-ide-ctx-border);
+  border-radius: var(--gh-radius-md);
+  box-shadow: var(--gh-ide-ctx-shadow);
   z-index: 10000;
   min-width: 200px;
-  padding: 4px 0;
-  backdrop-filter: blur(8px);
+  padding: var(--gh-space-1) 0;
+  backdrop-filter: blur(20px) saturate(1.5);
 }
-
 .context-menu-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  top: 0; left: 0; right: 0; bottom: 0;
   z-index: 9999;
   background: transparent;
 }
-
 .context-menu-option {
   display: flex;
   align-items: center;
-  padding: 8px 16px;
+  padding: var(--gh-space-2) var(--gh-space-4);
   cursor: pointer;
-  transition: background-color 0.2s ease;
+  transition: background-color var(--gh-duration-fast) var(--gh-ease);
   font-size: 13px;
-  color: rgba(var(--v-theme-on-surface), 0.87);
+  color: var(--gh-text-1);
 }
-
-.context-menu-option:hover:not(.disabled) {
-  background: rgba(var(--v-theme-primary), 0.1);
-}
-
-.context-menu-option.disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.context-menu-icon {
-  width: 16px;
-  height: 16px;
-  margin-right: 12px;
-  flex-shrink: 0;
-}
-
-.menu-icon {
-  width: 100%;
-  height: 100%;
-  fill: currentColor;
-}
-
-.context-menu-text {
-  flex: 1;
-  white-space: nowrap;
-}
-
+.context-menu-option:hover:not(.disabled) { background: var(--gh-ide-ctx-hover); }
+.context-menu-option.disabled { opacity: 0.5; cursor: not-allowed; }
+.context-menu-icon { width: 16px; height: 16px; margin-right: var(--gh-space-3); flex-shrink: 0; }
+.menu-icon { width: 100%; height: 100%; fill: currentColor; }
+.context-menu-text { flex: 1; white-space: nowrap; }
 .context-menu-shortcut {
   font-size: 11px;
-  color: rgba(var(--v-theme-on-surface), 0.6);
-  margin-left: 16px;
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  color: var(--gh-text-3);
+  margin-left: var(--gh-space-4);
+  font-family: var(--gh-font-mono);
 }
-
 .context-menu-separator {
   height: 1px;
-  background: rgba(var(--v-theme-outline), 0.1);
-  margin: 4px 0;
+  background: var(--gh-border-subtle);
+  margin: var(--gh-space-1) 0;
 }
 
-/* Ant Design 组件深度样式覆盖 */
+/* ═══ Ant Design Token Bridge ═══
+ * Instead of 300 lines of !important overrides,
+ * we inject CSS variables that Ant Design reads natively.
+ */
 :deep(.ant-select-selector) {
-  transition: all 0.3s ease !important;
+  transition: all var(--gh-duration-normal) var(--gh-ease);
+  background-color: var(--gh-bg-0);
+  border-color: var(--gh-border);
+  color: var(--gh-text-1);
 }
-
-/* 暗色主题下的 Ant Design 选择器样式 */
-.v-theme--dark :deep(.ant-select-selector) {
-  background-color: #1e1e1e !important;
-  border-color: #4a5568 !important;
-  color: #e2e8f0 !important;
+:deep(.ant-select-selector:hover) { border-color: var(--gh-border-strong); }
+:deep(.ant-select-selector:focus) {
+  border-color: var(--gh-brand);
+  box-shadow: 0 0 0 2px var(--gh-brand-subtle);
 }
-
-.v-theme--dark :deep(.ant-select-selector:hover) {
-  border-color: #6b7280 !important;
+:deep(.ant-btn) {
+  background-color: var(--gh-bg-0);
+  border-color: var(--gh-border);
+  color: var(--gh-text-1);
+  transition: all var(--gh-duration-fast) var(--gh-ease);
 }
-
-.v-theme--dark :deep(.ant-select-selector:focus) {
-  border-color: #3b82f6 !important;
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2) !important;
+:deep(.ant-btn:hover) {
+  background-color: var(--gh-bg-2);
+  border-color: var(--gh-border-strong);
+  color: var(--gh-text-1);
 }
-
-/* 暗色主题下的下拉框样式 */
-.v-theme--dark :deep(.ant-select-dropdown) {
-  background-color: #1e1e1e !important;
-  border-color: #4a5568 !important;
+:deep(.ant-btn-primary) {
+  background-color: var(--gh-brand);
+  border-color: var(--gh-brand);
+  color: #fff;
 }
-
-.v-theme--dark :deep(.ant-select-item) {
-  color: #e2e8f0 !important;
-  background-color: transparent !important;
+:deep(.ant-btn-primary:hover) {
+  background-color: var(--gh-brand-hover);
+  border-color: var(--gh-brand-hover);
 }
-
-.v-theme--dark :deep(.ant-select-item:hover) {
-  background-color: #374151 !important;
+:deep(.ant-btn-text) {
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--gh-text-2);
 }
-
-.v-theme--dark :deep(.ant-select-item-option-selected) {
-  background-color: #3b82f6 !important;
-  color: white !important;
+:deep(.ant-btn-text:hover) {
+  background-color: var(--gh-bg-2);
+  color: var(--gh-text-1);
 }
-
-/* 亮色主题下的 Ant Design 选择器样式 */
-.v-theme--light :deep(.ant-select-selector) {
-  background-color: white !important;
-  border-color: #d1d5db !important;
-  color: inherit !important;
+:deep(.ant-btn.ant-btn-dangerous) {
+  background-color: transparent;
+  border-color: var(--gh-error);
+  color: var(--gh-error);
 }
-
-.v-theme--light :deep(.ant-select-selector:hover) {
-  border-color: #9ca3af !important;
+:deep(.ant-btn.ant-btn-dangerous:hover) {
+  background-color: var(--gh-error-subtle);
 }
-
-.v-theme--light :deep(.ant-select-selector:focus) {
-  border-color: #3b82f6 !important;
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2) !important;
+:deep(.ant-list) {
+  background-color: var(--gh-bg-0);
+  color: var(--gh-text-1);
 }
-
-/* 亮色主题下的下拉框样式 */
-.v-theme--light :deep(.ant-select-dropdown) {
-  background-color: white !important;
-  border-color: #d1d5db !important;
+:deep(.ant-list-item) {
+  border-bottom-color: var(--gh-border-subtle);
+  color: var(--gh-text-1);
 }
-
-.v-theme--light :deep(.ant-select-item) {
-  color: inherit !important;
-  background-color: transparent !important;
+:deep(.ant-list-item:hover) { background-color: var(--gh-bg-2); }
+:deep(.ant-list-item-meta-title) { color: var(--gh-text-1); }
+:deep(.ant-list-item-meta-description) { color: var(--gh-text-3); }
+:deep(.ant-tag) {
+  background-color: var(--gh-bg-2);
+  border-color: var(--gh-border);
+  color: var(--gh-text-2);
 }
-
-.v-theme--light :deep(.ant-select-item:hover) {
-  background-color: #f3f4f6 !important;
+:deep(.ant-divider) { border-color: var(--gh-border-subtle); }
+:deep(.ant-input) {
+  background-color: var(--gh-bg-0);
+  border-color: var(--gh-border);
+  color: var(--gh-text-1);
 }
-
-.v-theme--light :deep(.ant-select-item-option-selected) {
-  background-color: #3b82f6 !important;
-  color: white !important;
+:deep(.ant-input:hover) { border-color: var(--gh-border-strong); }
+:deep(.ant-input:focus) {
+  border-color: var(--gh-brand);
+  box-shadow: 0 0 0 2px var(--gh-brand-subtle);
 }
+:deep(.anticon) { color: inherit; }
 
-/* 图标禁用状态样式 */
+/* ── Icon disabled state ── */
 .icon-disabled {
-  opacity: 0.4 !important;
-  filter: grayscale(100%) !important;
+  opacity: 0.4;
+  filter: grayscale(100%);
 }
 
-/* 时间线相关样式 */
-.ant-list-item-selected {
-  background-color: rgba(24, 144, 255, 0.1) !important;
-  border-left: 3px solid #1890ff;
-}
-
-.v-theme--dark .ant-list-item-selected {
-  background-color: rgba(24, 144, 255, 0.15) !important;
-}
-
+/* ═══ Timeline Panel System ═══ */
 .timeline-panel {
-  background: rgba(var(--v-theme-surface), 1);
-  border-radius: 8px;
-  border: 1px solid rgba(var(--v-theme-outline), 0.2);
+  padding: var(--gh-space-4);
+  background: var(--gh-ide-panel-bg);
+  border-radius: var(--gh-radius-sm);
+  border: 1px solid var(--gh-ide-panel-border);
+}
+.timeline-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--gh-space-4);
+}
+.timeline-title {
+  font-size: var(--gh-text-sm);
+  font-weight: var(--gh-weight-semibold);
+  color: var(--gh-brand);
+  display: flex;
+  align-items: center;
+  gap: var(--gh-space-2);
+}
+.timeline-title-icon { font-size: 16px; }
+.timeline-stats {
+  margin-bottom: var(--gh-space-3);
+  padding: var(--gh-space-2);
+  background: var(--gh-bg-2);
+  border-radius: var(--gh-radius-sm);
+}
+.timeline-stats-text {
+  font-size: var(--gh-text-xs);
+  color: var(--gh-text-3);
+  margin-bottom: var(--gh-space-1);
+}
+.timeline-list { max-height: 300px; overflow-y: auto; }
+.timeline-list::-webkit-scrollbar { width: 3px; }
+.timeline-list::-webkit-scrollbar-thumb {
+  background: var(--gh-border-subtle);
+  border-radius: 2px;
+}
+.timeline-list::-webkit-scrollbar-track { background: transparent; }
+.timeline-list-item {
+  cursor: pointer;
+  padding: var(--gh-space-2) var(--gh-space-3);
+  transition: background var(--gh-duration-fast) var(--gh-ease);
+}
+.timeline-list-item:hover { background: var(--gh-bg-2); }
+.ant-list-item-selected { background-color: var(--gh-brand-subtle); }
+
+.timeline-icon-current { color: var(--gh-success); }
+.timeline-icon-history { color: var(--gh-brand); }
+.timeline-item-title { font-size: var(--gh-text-xs); color: var(--gh-text-1); }
+.timeline-item-desc { font-size: var(--gh-text-xs); color: var(--gh-text-3); }
+.timeline-size-tag { margin-left: var(--gh-space-2); }
+.timeline-actions-row { display: flex; gap: var(--gh-space-1); }
+.timeline-empty { text-align: center; padding: var(--gh-space-6); }
+.timeline-empty-icon { font-size: 36px; color: var(--gh-text-4); opacity: 0.5; }
+.timeline-empty-text { font-size: var(--gh-text-xs); color: var(--gh-text-3); margin-top: var(--gh-space-2); }
+.timeline-footer-actions { display: flex; gap: var(--gh-space-2); margin-top: var(--gh-space-4); }
+.timeline-divider { margin: var(--gh-space-3) 0; }
+
+/* ═══ Function Card: Intelligence Dashboard Mode ═══ */
+.function-card {
+  background: var(--gh-ide-fn-bg);
+  border: 1px solid var(--gh-ide-fn-border);
+  border-radius: var(--gh-radius-md);
+  padding: var(--gh-space-2) var(--gh-space-3);
+  cursor: pointer;
+  transition: background var(--gh-duration-fast) var(--gh-ease),
+              border-color var(--gh-duration-fast) var(--gh-ease),
+              box-shadow var(--gh-duration-fast) var(--gh-ease);
+}
+.function-card:hover {
+  background: var(--gh-ide-fn-bg-hover);
+  border-color: var(--gh-ide-fn-border-hover);
+  box-shadow: var(--gh-shadow-sm);
 }
 
-/* 编辑按钮组样式适配 */
-.v-theme--dark :deep(.ant-btn) {
-  background-color: #1f1f1f !important;
-  border-color: #434343 !important;
-  color: #e0e0e0 !important;
-}
-
-.v-theme--dark :deep(.ant-btn:hover) {
-  background-color: #2a2a2a !important;
-  border-color: #595959 !important;
-  color: #ffffff !important;
-}
-
-.v-theme--dark :deep(.ant-btn-primary) {
-  background-color: #1890ff !important;
-  border-color: #1890ff !important;
-  color: #ffffff !important;
-}
-
-.v-theme--dark :deep(.ant-btn-primary:hover) {
-  background-color: #40a9ff !important;
-  border-color: #40a9ff !important;
-}
-
-.v-theme--dark :deep(.ant-btn-primary.ant-btn-ghost) {
-  background-color: transparent !important;
-  border-color: #1890ff !important;
-  color: #1890ff !important;
-}
-
-.v-theme--dark :deep(.ant-btn-primary.ant-btn-ghost:hover) {
-  background-color: rgba(24, 144, 255, 0.1) !important;
-  border-color: #40a9ff !important;
-  color: #40a9ff !important;
-}
-
-.v-theme--dark :deep(.ant-btn.ant-btn-dangerous) {
-  background-color: transparent !important;
-  border-color: #ff4d4f !important;
-  color: #ff4d4f !important;
-}
-
-.v-theme--dark :deep(.ant-btn.ant-btn-dangerous:hover) {
-  background-color: rgba(255, 77, 79, 0.1) !important;
-  border-color: #ff7875 !important;
-  color: #ff7875 !important;
-}
-
-/* 时间线列表深色主题适配 */
-.v-theme--dark :deep(.ant-list) {
-  background-color: #1f1f1f !important;
-  color: #e0e0e0 !important;
-}
-
-.v-theme--dark :deep(.ant-list-item) {
-  border-bottom-color: #434343 !important;
-  color: #e0e0e0 !important;
-}
-
-.v-theme--dark :deep(.ant-list-item:hover) {
-  background-color: #2a2a2a !important;
-}
-
-.v-theme--dark :deep(.ant-list-item-meta-title) {
-  color: #ffffff !important;
-}
-
-.v-theme--dark :deep(.ant-list-item-meta-description) {
-  color: #a0a0a0 !important;
-}
-
-.v-theme--dark :deep(.ant-tag) {
-  background-color: #434343 !important;
-  border-color: #595959 !important;
-  color: #e0e0e0 !important;
-}
-
-.v-theme--dark :deep(.ant-divider) {
-  border-color: #434343 !important;
-}
-
-.v-theme--dark :deep(.ant-tooltip) {
-  background-color: #1f1f1f !important;
-}
-
-.v-theme--dark :deep(.ant-tooltip .ant-tooltip-inner) {
-  background-color: #1f1f1f !important;
-  color: #e0e0e0 !important;
-}
-
-.v-theme--dark :deep(.ant-tooltip .ant-tooltip-arrow::before) {
-  background-color: #1f1f1f !important;
-}
-
-/* 编辑按钮组的特殊状态样式 */
-.v-theme--dark .edit-button-group .ant-btn {
-  background-color: #2a2a2a !important;
-  border-color: #434343 !important;
-  color: #e0e0e0 !important;
-}
-
-.v-theme--dark .edit-button-group .ant-btn:hover {
-  background-color: #3a3a3a !important;
-  border-color: #595959 !important;
-  color: #ffffff !important;
-}
-
-.v-theme--dark .edit-button-group .ant-btn-primary {
-  background-color: #1890ff !important;
-  border-color: #1890ff !important;
-  color: #ffffff !important;
-}
-
-.v-theme--dark .edit-button-group .ant-btn-primary:hover {
-  background-color: #40a9ff !important;
-  border-color: #40a9ff !important;
-}
-
-/* 保存状态指示器 */
-.v-theme--dark .edit-button-group .save-button-unsaved {
-  background-color: #1890ff !important;
-  border-color: #1890ff !important;
-  color: #ffffff !important;
-  box-shadow: 0 0 6px rgba(24, 144, 255, 0.3) !important;
-}
-
-.v-theme--dark .edit-button-group .save-button-saving {
-  background-color: #52c41a !important;
-  border-color: #52c41a !important;
-  color: #ffffff !important;
-}
-
-/* 函数详情气泡浮窗样式 */
+/* ── Function Tooltip Popover ── */
 .function-tooltip {
   position: fixed;
   z-index: 10000;
   pointer-events: none;
-  animation: fadeIn 0.2s ease-in-out;
+  animation: fbFadeIn var(--gh-duration-normal) var(--gh-ease);
+}
+@keyframes fbFadeIn {
+  from { opacity: 0; transform: translateY(-5px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(-5px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+/* ── Unsaved Changes Pulse ── */
+@keyframes fbPulse {
+  0% { box-shadow: 0 0 0 0 var(--gh-warning-subtle); }
+  70% { box-shadow: 0 0 0 8px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
 }
 
-/* 深色主题下的时间线和编辑按钮增强样式 */
-.v-theme--dark :deep(.ant-btn-text) {
-  background-color: transparent !important;
-  border-color: transparent !important;
-  color: #e0e0e0 !important;
+/* ═══ Scrollbar System: Thin & Hidden until hover ═══ */
+.file-tree-panel::-webkit-scrollbar,
+.code-index-sidebar::-webkit-scrollbar { width: 4px; height: 4px; }
+.file-tree-panel::-webkit-scrollbar-thumb,
+.code-index-sidebar::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 2px;
+  transition: background var(--gh-duration-fast);
+}
+.file-tree-panel:hover::-webkit-scrollbar-thumb,
+.code-index-sidebar:hover::-webkit-scrollbar-thumb {
+  background: var(--gh-border-subtle);
+}
+.file-tree-panel::-webkit-scrollbar-track,
+.code-index-sidebar::-webkit-scrollbar-track { background: transparent; }
+
+/* ── Misc polish ── */
+.main-preview { border-radius: 0; box-shadow: none; }
+:deep(.v-toolbar) { box-shadow: none; }
+
+/* ═══ Welcome Screen ═══ */
+.welcome-screen {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background-color: var(--gh-bg-0);
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
 }
 
-.v-theme--dark :deep(.ant-btn-text:hover) {
-  background-color: rgba(255, 255, 255, 0.1) !important;
-  border-color: transparent !important;
+.welcome-content {
+  width: 100%;
+  max-width: 500px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--gh-space-8) 0;
+}
+
+.welcome-logo {
+  margin-bottom: var(--gh-space-2);
+}
+
+.welcome-title {
+  font-family: var(--gh-font-sans);
+  font-size: 24px;
+  font-weight: 500;
+  color: var(--gh-text-1);
+  margin-bottom: var(--gh-space-8);
+}
+
+.welcome-actions {
+  width: 100%;
+}
+
+.empty-btn-primary {
+  background-color: var(--gh-brand) !important;
   color: #ffffff !important;
+  text-transform: none;
+  font-weight: 500;
+  letter-spacing: normal;
 }
 
-/* 时间线标题和操作按钮 */
-.v-theme--dark .timeline-panel {
-  background-color: #1f1f1f !important;
-  border-color: #434343 !important;
+.empty-btn-secondary {
+  background-color: var(--gh-bg-2) !important;
+  color: var(--gh-text-1) !important;
+  text-transform: none;
+  font-weight: 500;
+  letter-spacing: normal;
 }
 
-.v-theme--dark .timeline-panel > div:first-child {
-  color: #e0e0e0 !important;
+.welcome-workspaces {
+  width: 100%;
+  text-align: left;
 }
 
-/* 编辑按钮组容器 */
-.v-theme--dark .edit-buttons-container {
-  background-color: transparent !important;
+.workspaces-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--gh-text-2);
 }
 
-/* 保存按钮在有未保存更改时的样式 */
-.v-theme--dark :deep(.ant-btn-primary.save-button-changed) {
-  background-color: #ff9500 !important;
-  border-color: #ff9500 !important;
-  color: #ffffff !important;
-  animation: pulse 1.5s infinite;
+.workspace-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gh-space-2);
 }
 
-@keyframes pulse {
-  0% {
-    box-shadow: 0 0 0 0 rgba(255, 149, 0, 0.7);
-  }
-  70% {
-    box-shadow: 0 0 0 10px rgba(255, 149, 0, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(255, 149, 0, 0);
-  }
+.workspace-item {
+  border: 1px solid var(--gh-border);
+  border-radius: var(--gh-radius-sm);
+  padding: 12px 16px;
+  cursor: pointer;
+  background-color: var(--gh-bg-0);
+  transition: all var(--gh-duration-fast) var(--gh-ease);
 }
 
-/* 功能按钮图标适配 */
-.v-theme--dark :deep(.anticon) {
-  color: inherit !important;
+.workspace-item:hover {
+  background-color: var(--gh-bg-1);
+  border-color: var(--gh-border-hover);
 }
 
-/* 历史统计信息区域 */
-.v-theme--dark .history-stats {
-  background-color: rgba(255, 255, 255, 0.05) !important;
-  border: 1px solid #434343 !important;
-  color: #a0a0a0 !important;
+.workspace-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--gh-text-1);
+  margin-bottom: 4px;
 }
 
-/* 历史版本项hover效果增强 */
-.v-theme--dark :deep(.ant-list-item:hover) {
-  background-color: rgba(255, 255, 255, 0.08) !important;
-  border-radius: 4px;
-  transition: background-color 0.2s ease;
+.workspace-path {
+  font-size: 12px;
+  color: var(--gh-text-3);
+  font-family: var(--gh-font-mono);
 }
 
-/* 时间线面板分隔线 */
-.v-theme--dark .timeline-panel :deep(.ant-divider-horizontal) {
-  border-top-color: #434343 !important;
+.show-more-link {
+  color: var(--gh-text-3);
+  text-decoration: none;
+  transition: color var(--gh-duration-fast) var(--gh-ease);
+}
+.show-more-link:hover {
+  color: var(--gh-text-1);
 }
 
-/* 操作按钮组 */
-.v-theme--dark .timeline-actions {
-  border-top: 1px solid #434343 !important;
-  padding-top: 12px !important;
+/* ═══ Intelligence Dashboard ═══ */
+.fb-dashboard {
+  padding: var(--gh-space-3);
 }
 
-/* 确保Ant Design表单控件在深色主题下的可见性 */
-.v-theme--dark :deep(.ant-input) {
-  background-color: #1f1f1f !important;
-  border-color: #434343 !important;
-  color: #e0e0e0 !important;
+/* ── Dashboard Header ── */
+.fb-dash-header {
+  margin-bottom: var(--gh-space-3);
+}
+.fb-dash-stats {
+  display: flex;
+  gap: var(--gh-space-4);
+  flex-wrap: wrap;
+}
+.fb-dash-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gh-space-1);
+  font-size: var(--gh-text-xs);
+  font-weight: var(--gh-weight-medium);
+  color: var(--gh-text-2);
+  padding: var(--gh-space-1) var(--gh-space-2);
+  background: var(--gh-bg-2);
+  border-radius: var(--gh-radius-sm);
+}
+.fb-dash-stat svg { color: var(--gh-brand); flex-shrink: 0; }
+
+/* ── AI Description ── */
+.fb-ai-desc {
+  margin-bottom: var(--gh-space-3);
+  border: 1px solid var(--gh-border-subtle);
+  border-radius: var(--gh-radius-md);
+  overflow: hidden;
+}
+.fb-ai-desc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--gh-space-2) var(--gh-space-3);
+  background: var(--gh-bg-2);
+  cursor: pointer;
+  transition: background var(--gh-duration-fast) var(--gh-ease);
+  user-select: none;
+}
+.fb-ai-desc-header:hover { background: var(--gh-bg-3); }
+.fb-ai-desc-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gh-space-1);
+  font-size: var(--gh-text-xs);
+  font-weight: var(--gh-weight-medium);
+  color: var(--gh-brand);
+}
+.fb-ai-desc-toggle {
+  font-size: var(--gh-text-xs);
+  color: var(--gh-text-3);
+}
+.fb-ai-desc-body {
+  padding: var(--gh-space-3);
+  font-size: var(--gh-text-xs);
+  line-height: var(--gh-leading-normal);
+  color: var(--gh-text-2);
+  transition: max-height var(--gh-duration-slow) var(--gh-ease);
+}
+.fb-ai-desc-collapsed {
+  max-height: 160px;
+  overflow: hidden;
+  position: relative;
+}
+.fb-ai-desc-collapsed::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 40px;
+  background: linear-gradient(transparent, var(--gh-bg-1));
+  pointer-events: none;
 }
 
-.v-theme--dark :deep(.ant-input:hover) {
-  border-color: #595959 !important;
+/* ── Dashboard Search ── */
+.fb-dash-search {
+  position: relative;
+  margin-bottom: var(--gh-space-3);
+}
+.fb-dash-search-icon {
+  position: absolute;
+  left: var(--gh-space-2);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--gh-text-3);
+  pointer-events: none;
+}
+.fb-dash-search-input {
+  width: 100%;
+  height: 32px;
+  padding: 0 var(--gh-space-8) 0 var(--gh-space-8);
+  font-size: var(--gh-text-xs);
+  font-family: var(--gh-font-sans);
+  color: var(--gh-text-1);
+  background: var(--gh-bg-0);
+  border: 1px solid var(--gh-border);
+  border-radius: var(--gh-radius-sm);
+  outline: none;
+  transition: border-color var(--gh-duration-fast) var(--gh-ease),
+              box-shadow var(--gh-duration-fast) var(--gh-ease);
+}
+.fb-dash-search-input::placeholder { color: var(--gh-text-4); }
+.fb-dash-search-input:focus {
+  border-color: var(--gh-brand);
+  box-shadow: 0 0 0 2px var(--gh-brand-subtle);
+}
+.fb-dash-search-clear {
+  position: absolute;
+  right: var(--gh-space-2);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--gh-text-3);
+  cursor: pointer;
+  transition: color var(--gh-duration-fast) var(--gh-ease);
+}
+.fb-dash-search-clear:hover { color: var(--gh-text-1); }
+
+.fb-dash-divider {
+  height: 1px;
+  background: var(--gh-border-subtle);
+  margin: var(--gh-space-2) 0;
 }
 
-.v-theme--dark :deep(.ant-input:focus) {
-  border-color: #1890ff !important;
-  box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2) !important;
+/* ── Function Group ── */
+.fb-fn-group { margin-bottom: var(--gh-space-2); }
+.fb-fn-group-header {
+  display: flex;
+  align-items: center;
+  gap: var(--gh-space-1);
+  font-size: 11px;
+  font-family: var(--gh-font-mono);
+  color: var(--gh-text-3);
+  padding: var(--gh-space-1) 0;
+  margin-bottom: var(--gh-space-1);
 }
 
-/* 时间线列表选中项优化 */
-.v-theme--dark .ant-list-item-selected {
-  background-color: rgba(24, 144, 255, 0.2) !important;
-  border-left-color: #40a9ff !important;
-  border-radius: 0 4px 4px 0;
+/* ── Function Row (Compact) ── */
+.fb-fn-row {
+  border-radius: var(--gh-radius-sm);
+  margin-bottom: 1px;
+  transition: background var(--gh-duration-fast) var(--gh-ease);
+}
+.fb-fn-row--hover { background: var(--gh-bg-2); }
+.fb-fn-row--expanded { background: var(--gh-bg-2); }
+
+.fb-fn-row-main {
+  display: flex;
+  align-items: center;
+  gap: var(--gh-space-1);
+  height: 32px;
+  padding: 0 var(--gh-space-2);
+  cursor: pointer;
+  transition: background var(--gh-duration-fast) var(--gh-ease);
+  border-left: 2px solid transparent;
+}
+.fb-fn-row--hover .fb-fn-row-main,
+.fb-fn-row-main:hover {
+  border-left-color: var(--gh-brand);
 }
 
-/* 按钮加载状态 */
-.v-theme--dark :deep(.ant-btn-loading) {
-  color: #e0e0e0 !important;
+.fb-fn-expand-btn {
+  width: 16px;
+  font-size: 10px;
+  color: var(--gh-text-3);
+  cursor: pointer;
+  flex-shrink: 0;
+  text-align: center;
+  transition: color var(--gh-duration-fast) var(--gh-ease);
+}
+.fb-fn-expand-btn:hover { color: var(--gh-text-1); }
+
+.fb-fn-icon {
+  color: var(--gh-brand);
+  flex-shrink: 0;
+}
+.fb-fn-name {
+  font-size: var(--gh-text-xs);
+  font-weight: var(--gh-weight-semibold);
+  color: var(--gh-text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+  min-width: 0;
+}
+.fb-fn-line {
+  font-size: 10px;
+  font-family: var(--gh-font-mono);
+  color: var(--gh-text-4);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
-.v-theme--dark :deep(.ant-btn-loading .anticon) {
-  color: #e0e0e0 !important;
+/* ── Complexity Heatmap Bar ── */
+.fb-fn-heatbar {
+  width: 40px;
+  height: 4px;
+  background: var(--gh-bg-3);
+  border-radius: 2px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.fb-fn-heatbar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  transition: width var(--gh-duration-entrance) var(--gh-ease-smooth);
+}
+.fb-fn-heatbar--low { background: var(--gh-ide-fn-complexity-low); }
+.fb-fn-heatbar--mid { background: var(--gh-ide-fn-complexity-mid); }
+.fb-fn-heatbar--high { background: var(--gh-ide-fn-complexity-high); }
+.fb-fn-heatbar--critical { background: var(--gh-ide-fn-complexity-critical); }
+
+/* ── Function Detail (Expanded) ── */
+.fb-fn-detail {
+  padding: var(--gh-space-2) var(--gh-space-3) var(--gh-space-3) var(--gh-space-8);
+  animation: fbDetailSlide var(--gh-duration-normal) var(--gh-ease);
+}
+@keyframes fbDetailSlide {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
-/* 差异编辑器容器适配 */
-.v-theme--dark .monaco-container {
-  border: 1px solid #434343 !important;
-  border-radius: 4px;
+.fb-fn-detail-desc {
+  font-size: var(--gh-text-xs);
+  color: var(--gh-text-2);
+  line-height: var(--gh-leading-snug);
+  margin-bottom: var(--gh-space-2);
+}
+.fb-fn-detail-process {
+  margin-bottom: var(--gh-space-2);
+  padding: var(--gh-space-2);
+  background: var(--gh-bg-3);
+  border-radius: var(--gh-radius-sm);
+  font-size: 11px;
+  color: var(--gh-text-2);
+  line-height: var(--gh-leading-snug);
+}
+.fb-fn-detail-step {
+  display: flex;
+  gap: var(--gh-space-1);
+  margin-bottom: 2px;
+}
+.fb-fn-detail-step-num {
+  color: var(--gh-brand);
+  font-weight: var(--gh-weight-semibold);
+  flex-shrink: 0;
+  width: 14px;
+  text-align: right;
 }
 
-/* 确保所有文本在深色主题下可见 */
-.v-theme--dark .timeline-panel,
-.v-theme--dark .timeline-panel * {
-  color: #e0e0e0 !important;
+/* ── Metrics Row ── */
+.fb-fn-detail-metrics {
+  display: flex;
+  gap: var(--gh-space-2);
+  flex-wrap: wrap;
+  margin-bottom: var(--gh-space-2);
 }
-
-.v-theme--dark .timeline-panel strong {
-  color: #ffffff !important;
+.fb-fn-metric {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  padding: 2px var(--gh-space-2);
+  background: var(--gh-bg-0);
+  border: 1px solid var(--gh-border-subtle);
+  border-radius: var(--gh-radius-full);
 }
-
-/* 面包屑导航深色适配 */
-.v-theme--dark :deep(.v-breadcrumbs) {
-  color: #e0e0e0 !important;
+.fb-fn-metric-label {
+  color: var(--gh-text-3);
+  font-weight: var(--gh-weight-normal);
 }
-
-.v-theme--dark :deep(.v-breadcrumbs-item) {
-  color: #a0a0a0 !important;
+.fb-fn-metric-val {
+  font-weight: var(--gh-weight-semibold);
+  color: var(--gh-text-1);
+  font-family: var(--gh-font-mono);
 }
+.fb-fn-metric--low .fb-fn-metric-val,
+.fb-fn-metric--low { color: var(--gh-ide-fn-complexity-low); }
+.fb-fn-metric--mid .fb-fn-metric-val,
+.fb-fn-metric--mid { color: var(--gh-ide-fn-complexity-mid); }
+.fb-fn-metric--high .fb-fn-metric-val,
+.fb-fn-metric--high { color: var(--gh-ide-fn-complexity-high); }
+.fb-fn-metric--critical .fb-fn-metric-val,
+.fb-fn-metric--critical { color: var(--gh-ide-fn-complexity-critical); }
 
-.v-theme--dark :deep(.v-breadcrumbs-item:hover) {
-  color: #ffffff !important;
-}
-
-/* 代码搜索框深色适配 */
-.v-theme--dark .code-search-container .custom-search-input {
-  background-color: #1f1f1f !important;
-  border-color: #434343 !important;
-  color: #e0e0e0 !important;
-}
-
-.v-theme--dark .code-search-container .custom-search-input:focus {
-  border-color: #1890ff !important;
-  box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2) !important;
-}
-
-/* Monaco 编辑器主题同步 */
-.v-theme--dark .monaco-editor {
-  background-color: #1e1e1e !important;
-}
-
-/* 确保所有图标在深色主题下可见 */
-.v-theme--dark .timeline-panel .anticon {
-  color: #a0a0a0 !important;
-}
-
-.v-theme--dark .timeline-panel .anticon:hover {
-  color: #ffffff !important;
+.fb-fn-detail-pkg {
+  font-size: 10px;
+  font-family: var(--gh-font-mono);
+  color: var(--gh-success);
+  padding: 2px var(--gh-space-2);
+  background: var(--gh-success-subtle);
+  border-radius: var(--gh-radius-sm);
+  display: inline-block;
 }
 </style>
+

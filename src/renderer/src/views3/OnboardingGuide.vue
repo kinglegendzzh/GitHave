@@ -10,9 +10,9 @@
       </div>
       <!-- 跳过按钮 -->
       <div class="skip-button no-drag">
-        <a-button type="text" size="small" class="wt-btn" @click="skipOnboarding">
+        <a-button type="text" size="small"  @click="skipOnboarding">
           <template #icon><FastForwardOutlined /></template>
-          跳过
+          {{ $t('onboarding.progress.skip') }}
         </a-button>
       </div>
     </div>
@@ -24,17 +24,17 @@
         <div class="welcome-icon">
           <img :src="bannerSvg" alt="GitHave Logo" class="logo-banner" />
         </div>
-        <h1 class="welcome-title">欢迎使用 GitHave</h1>
-        <p class="welcome-subtitle">让我们花几分钟时间来设置您的环境</p>
+        <h1 class="welcome-title">{{ $t('onboarding.welcome.title') }}</h1>
+        <p class="welcome-subtitle">{{ $t('onboarding.welcome.subtitle') }}</p>
       </div>
 
       <!-- 步骤2: 环境检测 -->
       <div v-if="currentStep === 2" class="step-content env-check-step">
         <h2 class="step-title">
           <SafetyCertificateOutlined class="mr-2" style="color: #1890ff" />
-          环境检测
+          {{ $t('onboarding.envCheck.title') }}
         </h2>
-        <p class="step-description">检查您的系统是否具备运行 GitHave 所需的基础环境</p>
+        <p class="step-description">{{ $t('onboarding.envCheck.description') }}</p>
 
         <!-- 环境检测卡片 -->
         <div class="env-cards">
@@ -52,16 +52,16 @@
             <div class="env-card-status">
               <template v-if="pythonInstalled === null">
                 <a-spin size="small" />
-                <span>检测中...</span>
+                <span>{{ $t('onboarding.envCheck.detecting') }}</span>
               </template>
               <template v-else-if="pythonInstalled">
                 <CheckCircleOutlined style="color: #52c41a" />
-                <span>已安装</span>
+                <span>{{ $t('onboarding.envCheck.installed') }}</span>
               </template>
               <template v-else-if="pythonInstalling">
                 <a-spin size="small" />
                 <div class="installing-info">
-                  <span>安装中 ({{ pythonProgress }}%)</span>
+                  <span>{{ $t('onboarding.envCheck.installing', { percent: pythonProgress }) }}</span>
                   <div v-if="networkSpeed.downloadSpeedFormatted !== '0 B/s'" class="network-speed">
                     <div class="speed-item">
                       <DownloadOutlined style="font-size: 14px; color: #1890ff" />
@@ -75,12 +75,12 @@
               </template>
               <template v-else>
                 <CloseCircleOutlined style="color: #ff4d4f" />
-                <span>未安装</span>
-                <a-button size="small" type="default" class="blk-btn" @click="openPythonWebsite"
-                  >前往官网安装</a-button
+                <span>{{ $t('onboarding.envCheck.notInstalled') }}</span>
+                <a-button size="small" type="default"  @click="openPythonWebsite"
+                  >{{ $t('onboarding.envCheck.visitWebsite') }}</a-button
                 >
                 <a-button size="small" type="primary" @click="installSinglePackage('python')">{{
-                  isWindows ? '打开微软商店' : '一键安装'
+                  isWindows ? $t('onboarding.envCheck.winStore') : $t('onboarding.envCheck.oneClick')
                 }}</a-button>
               </template>
             </div>
@@ -97,16 +97,16 @@
             <div class="env-card-status">
               <template v-if="gitInstalled === null">
                 <a-spin size="small" />
-                <span>检测中...</span>
+                <span>{{ $t('onboarding.envCheck.detecting') }}</span>
               </template>
               <template v-else-if="gitInstalled">
                 <CheckCircleOutlined style="color: #52c41a" />
-                <span>已安装</span>
+                <span>{{ $t('onboarding.envCheck.installed') }}</span>
               </template>
               <template v-else-if="gitInstalling">
                 <a-spin size="small" />
                 <div class="installing-info">
-                  <span>安装中 ({{ gitProgress }}%)</span>
+                  <span>{{ $t('onboarding.envCheck.installing', { percent: gitProgress }) }}</span>
                   <div v-if="networkSpeed.downloadSpeedFormatted !== '0 B/s'" class="network-speed">
                     <div class="speed-item">
                       <DownloadOutlined style="font-size: 14px; color: #1890ff" />
@@ -120,12 +120,12 @@
               </template>
               <template v-else>
                 <CloseCircleOutlined style="color: #ff4d4f" />
-                <span>未安装</span>
-                <a-button size="small" type="default" class="blk-btn" @click="openGitWebsite"
-                  >前往官网安装</a-button
+                <span>{{ $t('onboarding.envCheck.notInstalled') }}</span>
+                <a-button size="small" type="default"  @click="openGitWebsite"
+                  >{{ $t('onboarding.envCheck.visitWebsite') }}</a-button
                 >
                 <a-button size="small" type="primary" @click="installSinglePackage('git')"
-                  >一键安装</a-button
+                  >{{ $t('onboarding.envCheck.oneClick') }}</a-button
                 >
               </template>
             </div>
@@ -145,16 +145,16 @@
             <div class="env-card-status">
               <template v-if="pandocInstalled === null">
                 <a-spin size="small" />
-                <span>检测中...</span>
+                <span>{{ $t('onboarding.envCheck.detecting') }}</span>
               </template>
               <template v-else-if="pandocInstalled">
                 <CheckCircleOutlined style="color: #52c41a" />
-                <span>已安装</span>
+                <span>{{ $t('onboarding.envCheck.installed') }}</span>
               </template>
               <template v-else-if="pandocInstalling">
                 <a-spin size="small" />
                 <div class="installing-info">
-                  <span>安装中 ({{ pandocProgress }}%)</span>
+                  <span>{{ $t('onboarding.envCheck.installing', { percent: pandocProgress }) }}</span>
                   <div v-if="networkSpeed.downloadSpeedFormatted !== '0 B/s'" class="network-speed">
                     <div class="speed-item">
                       <DownloadOutlined style="font-size: 14px; color: #1890ff" />
@@ -168,12 +168,12 @@
               </template>
               <template v-else>
                 <CloseCircleOutlined style="color: #ff4d4f" />
-                <span>未安装</span>
-                <a-button size="small" type="default" class="blk-btn" @click="openPandocWebsite"
-                  >前往官网安装</a-button
+                <span>{{ $t('onboarding.envCheck.notInstalled') }}</span>
+                <a-button size="small" type="default"  @click="openPandocWebsite"
+                  >{{ $t('onboarding.envCheck.visitWebsite') }}</a-button
                 >
                 <a-button size="small" type="primary" @click="installSinglePackage('pandoc')"
-                  >一键安装</a-button
+                  >{{ $t('onboarding.envCheck.oneClick') }}</a-button
                 >
               </template>
             </div>
@@ -195,17 +195,17 @@
             <div class="env-card-status">
               <template v-if="brewInstalled === null">
                 <a-spin size="small" />
-                <span>检测中...</span>
+                <span>{{ $t('onboarding.envCheck.detecting') }}</span>
               </template>
               <template v-else-if="brewInstalled">
                 <CheckCircleOutlined style="color: #52c41a" />
-                <span>已安装</span>
+                <span>{{ $t('onboarding.envCheck.installed') }}</span>
               </template>
               <template v-else>
                 <CloseCircleOutlined style="color: #ff4d4f" />
-                <span>未安装</span>
-                <a-button size="small" type="primary" class="blk-btn" @click="openHomeBrewWebsite"
-                  >前往官网安装</a-button
+                <span>{{ $t('onboarding.envCheck.notInstalled') }}</span>
+                <a-button size="small" type="primary"  @click="openHomeBrewWebsite"
+                  >{{ $t('onboarding.envCheck.visitWebsite') }}</a-button
                 >
               </template>
             </div>
@@ -217,7 +217,7 @@
           <a-alert type="warning" show-icon class="mb-4">
             <div class="d-flex align-center">
               <div class="install-info">
-                <span>检测到 {{ needsInstallCount }} 个依赖未安装</span>
+                <span>{{ $t('onboarding.envCheck.needsInstall', { count: needsInstallCount }) }}</span>
                 <div
                   v-if="isInstallingDeps && networkSpeed.downloadSpeedFormatted !== '0 B/s'"
                   class="network-speed mt-2"
@@ -238,7 +238,7 @@
                 :disabled="isInstallingDeps || (!isMacOS && !brewInstalled)"
                 @click="installRequiredPackages"
               >
-                一键安装所有依赖
+                {{ $t('onboarding.envCheck.oneClickAll') }}
               </a-button>
             </div>
           </a-alert>
@@ -250,11 +250,11 @@
             <template #title>
               <div class="d-flex align-center">
                 <FileTextOutlined class="mr-2" style="color: #1890ff" />
-                安装日志
+                {{ $t('onboarding.envCheck.installLogs') }}
                 <div style="flex: 1"></div>
                 <a-button size="small" type="text" @click="installLogs = []">
                   <template #icon><DeleteOutlined /></template>
-                  清空
+                  {{ $t('onboarding.envCheck.clearLogs') }}
                 </a-button>
               </div>
             </template>
@@ -293,7 +293,7 @@
       <!-- 步骤3: 核心服务检查 -->
       <div v-if="currentStep === 3" class="step-content">
         <div class="step-header">
-          <h2>核心服务检查</h2>
+          <h2>{{ $t('onboarding.coreService.title') }}</h2>
         </div>
 
         <div class="service-check-container">
@@ -301,90 +301,86 @@
             <div class="service-info">
               <div class="service-icon">🔧</div>
               <div class="service-details">
-                <div class="service-name">核心服务</div>
-                <div class="service-description">GitHave主要功能服务</div>
+                <div class="service-name">{{ $t('onboarding.coreService.name') }}</div>
+                <div class="service-description">{{ $t('onboarding.coreService.desc') }}</div>
               </div>
             </div>
 
             <div class="service-status">
               <div v-if="coreServiceStatus === null" class="status-checking">
                 <a-spin size="small" />
-                <span class="status-text">检测中...</span>
+                <span class="status-text">{{ $t('onboarding.coreService.detecting') }}</span>
               </div>
               <div v-else-if="coreServiceStatus === true" class="status-success">
                 <CheckCircleOutlined style="color: #52c41a" />
-                <span class="status-text">已启动</span>
+                <span class="status-text">{{ $t('onboarding.coreService.started') }}</span>
               </div>
               <div v-else-if="coreServiceStarting" class="status-checking">
                 <a-spin size="small" />
-                <span class="status-text">启动中...</span>
+                <span class="status-text">{{ $t('onboarding.coreService.starting') }}</span>
               </div>
               <div v-else class="status-error">
                 <a-button type="primary" size="small" class="start-btn" @click="startCoreService">
                   <template #icon><PlayCircleOutlined /></template>
-                  启动
+                  {{ $t('onboarding.coreService.startBtn') }}
                 </a-button>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- 服务日志显示 -->
+        <!-- Service startup logs — terminal-style native div, no a-card [distill, clarify, fixing-accessibility] -->
         <div
           v-if="showServiceLogs && (coreServiceStarting || serviceLogListening)"
-          class="service-logs-container"
+          class="terminal-log-panel"
         >
-          <a-card class="service-logs-card">
-            <template #title>
-              <div class="service-logs-header">
-                <CodeOutlined class="logs-icon" />
-                <span class="logs-title">服务启动日志</span>
-                <div style="flex: 1"></div>
-                <a-tag :color="serviceLogListening ? 'success' : 'default'" size="small">
-                  <template #icon>
-                    <PlayCircleOutlined v-if="serviceLogListening" />
-                    <StopOutlined v-else />
-                  </template>
-                  {{ serviceLogListening ? '监听中' : '已停止' }}
-                </a-tag>
-              </div>
-            </template>
-            <div class="service-logs-content">
-              <div class="logs-list">
-                <div
-                  v-for="log in serviceLogs"
-                  :key="log.id"
-                  class="log-entry"
-                  :class="`log-${log.type}`"
-                >
-                  <div class="log-time">{{ log.timestamp }}</div>
-                  <div class="log-icon">
-                    <ExclamationCircleOutlined v-if="log.type === 'error'" style="color: #ff4d4f" />
-                    <CheckCircleOutlined
-                      v-else-if="log.type === 'success'"
-                      style="color: #52c41a"
-                    />
-                    <WarningOutlined v-else-if="log.type === 'warning'" style="color: #faad14" />
-                    <InfoCircleOutlined v-else style="color: #1890ff" />
-                  </div>
-                  <div class="log-message">{{ log.message }}</div>
-                </div>
-              </div>
+          <!-- Terminal title bar -->
+          <div class="terminal-titlebar">
+            <div class="terminal-dots">
+              <span class="dot dot-red"></span>
+              <span class="dot dot-yellow"></span>
+              <span class="dot dot-green"></span>
             </div>
-          </a-card>
+            <span class="terminal-label">{{ $t('onboarding.coreService.logsTitle') }}</span>
+            <div class="terminal-status">
+              <span class="terminal-badge" :class="serviceLogListening ? 'badge-live' : 'badge-idle'">
+                <span class="badge-pulse" v-if="serviceLogListening"></span>
+                {{ serviceLogListening ? 'LIVE' : 'IDLE' }}
+              </span>
+            </div>
+          </div>
+          <!-- Log stream [aria-live for screen readers] -->
+          <div
+            ref="coreLogScrollRef"
+            class="terminal-body"
+            role="log"
+            aria-live="polite"
+            :aria-label="$t('onboarding.coreService.logsAria')"
+          >
+            <div
+              v-for="log in serviceLogs"
+              :key="log.id"
+              class="tlog-line"
+              :class="`tlog-${log.type}`"
+            >
+              <span class="tlog-ts">{{ log.timestamp }}</span>
+              <span class="tlog-prefix">{{ log.type === 'error' ? '✗' : log.type === 'success' ? '✓' : log.type === 'warning' ? '!' : '›' }}</span>
+              <span class="tlog-msg">{{ log.message }}</span>
+            </div>
+            <div v-if="!serviceLogs.length" class="tlog-empty">Waiting for output…</div>
+          </div>
         </div>
       </div>
 
       <!-- 步骤4: 索引服务检查 -->
       <div v-if="currentStep === 4" class="step-content">
         <div class="step-header">
-          <h2>索引服务检查</h2>
+          <h2>{{ $t('onboarding.indexService.title') }}</h2>
           <div v-if="indexServiceFirstTime" class="first-time-notice">
-            <div class="notice-icon">⚠️</div>
+            <div class="notice-icon"><WarningOutlined style="font-size:14px; color: var(--gh-warning)" /></div>
             <div class="notice-text">
-              <strong>首次启动提示：</strong>
-              索引服务首次启动需要下载基础包，请确保网络连接正常。
-              此过程可能需要几分钟时间，请耐心等待。
+              <strong>{{ $t('onboarding.indexService.firstTimeLabel') }}</strong>
+              {{ $t('onboarding.indexService.firstTimeHint') }}
             </div>
           </div>
         </div>
@@ -394,8 +390,8 @@
             <div class="service-info">
               <DatabaseOutlined class="service-icon" />
               <div class="service-details">
-                <div class="service-name">索引服务</div>
-                <div class="service-description">负责代码索引和向量搜索功能</div>
+                <div class="service-name">{{ $t('onboarding.indexService.name') }}</div>
+                <div class="service-description">{{ $t('onboarding.indexService.desc') }}</div>
               </div>
             </div>
             <div class="service-status">
@@ -404,14 +400,14 @@
                 class="status-checking"
               >
                 <a-spin size="small" />
-                <span class="status-text">检测中...</span>
+                <span class="status-text">{{ $t('onboarding.indexService.detecting') }}</span>
               </div>
               <div
                 v-else-if="indexServiceStatus === true && faissServiceStatus === true"
                 class="status-success"
               >
-                <CheckCircleOutlined style="color: #52c41a" />
-                <span class="status-text">已启动</span>
+                <CheckCircleOutlined style="color: var(--gh-success)" />
+                <span class="status-text">{{ $t('onboarding.indexService.started') }}</span>
               </div>
               <div v-else-if="indexServiceStarting || faissServiceStarting" class="status-starting">
                 <div class="starting-animation">
@@ -421,7 +417,7 @@
                   <DownloadOutlined class="starting-icon" />
                 </div>
                 <div class="starting-content">
-                  <div class="starting-text">正在安装基础包...</div>
+                  <div class="starting-text">{{ $t('onboarding.indexService.installingBase') }}</div>
                   <div class="progress-container">
                     <!-- 网络速度显示 -->
                     <div
@@ -429,7 +425,7 @@
                       class="network-speed"
                     >
                       <div class="speed-item">
-                        <DownloadOutlined style="font-size: 14px; color: #52c41a" />
+                        <DownloadOutlined style="font-size: 14px; color: var(--gh-success)" />
                         <span>{{ networkSpeed.downloadSpeedFormatted }}</span>
                       </div>
                       <div class="interface-name">{{ networkSpeed.interfaceName }}</div>
@@ -440,88 +436,66 @@
               <div v-else class="status-error">
                 <a-button type="primary" size="small" class="start-btn" @click="startIndexService">
                   <template #icon><PlayCircleOutlined /></template>
-                  启动
+                  {{ $t('onboarding.indexService.startBtn') }}
                 </a-button>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- 服务日志显示 -->
+        <!-- Index service logs — same terminal-style native panel [distill] -->
         <div
-          v-if="
-            showServiceLogs && (indexServiceStarting || faissServiceStarting || serviceLogListening)
-          "
-          class="service-logs-container"
+          v-if="showServiceLogs && (indexServiceStarting || faissServiceStarting || serviceLogListening)"
+          class="terminal-log-panel"
         >
-          <a-card class="service-logs-card">
-            <template #title>
-              <div class="service-logs-header">
-                <CodeOutlined class="logs-icon" />
-                <span class="logs-title">服务启动日志</span>
-                <div style="flex: 1"></div>
-                <a-tag :color="serviceLogListening ? 'success' : 'default'" size="small">
-                  <template #icon>
-                    <PlayCircleOutlined v-if="serviceLogListening" />
-                    <StopOutlined v-else />
-                  </template>
-                  {{ serviceLogListening ? '监听中' : '已停止' }}
-                </a-tag>
-              </div>
-            </template>
-            <div class="service-logs-content">
-              <div class="logs-list">
-                <div
-                  v-for="log in serviceLogs"
-                  :key="log.id"
-                  class="log-entry"
-                  :class="`log-${log.type}`"
-                >
-                  <div class="log-time">{{ log.timestamp }}</div>
-                  <div class="log-icon">
-                    <v-icon
-                      size="small"
-                      :color="
-                        log.type === 'error'
-                          ? 'error'
-                          : log.type === 'success'
-                            ? 'success'
-                            : log.type === 'warning'
-                              ? 'warning'
-                              : 'info'
-                      "
-                    >
-                      {{
-                        log.type === 'error'
-                          ? 'mdi-alert-circle'
-                          : log.type === 'success'
-                            ? 'mdi-check-circle'
-                            : log.type === 'warning'
-                              ? 'mdi-alert'
-                              : 'mdi-information'
-                      }}
-                    </v-icon>
-                  </div>
-                  <div class="log-message">{{ log.message }}</div>
-                </div>
-              </div>
+          <div class="terminal-titlebar">
+            <div class="terminal-dots">
+              <span class="dot dot-red"></span>
+              <span class="dot dot-yellow"></span>
+              <span class="dot dot-green"></span>
             </div>
-          </a-card>
+            <span class="terminal-label">{{ $t('onboarding.indexService.logsTitle') }}</span>
+            <div class="terminal-status">
+              <span class="terminal-badge" :class="serviceLogListening ? 'badge-live' : 'badge-idle'">
+                <span class="badge-pulse" v-if="serviceLogListening"></span>
+                {{ serviceLogListening ? 'LIVE' : 'IDLE' }}
+              </span>
+            </div>
+          </div>
+          <div
+            ref="indexLogScrollRef"
+            class="terminal-body"
+            role="log"
+            aria-live="polite"
+            :aria-label="$t('onboarding.indexService.logsAria')"
+          >
+            <div
+              v-for="log in serviceLogs"
+              :key="log.id"
+              class="tlog-line"
+              :class="`tlog-${log.type}`"
+            >
+              <span class="tlog-ts">{{ log.timestamp }}</span>
+              <span class="tlog-prefix">{{ log.type === 'error' ? '✗' : log.type === 'success' ? '✓' : log.type === 'warning' ? '!' : '›' }}</span>
+              <span class="tlog-msg">{{ log.message }}</span>
+            </div>
+            <div v-if="!serviceLogs.length" class="tlog-empty">Waiting for output…</div>
+          </div>
         </div>
 
         <div v-if="indexServiceStarting && indexServiceFirstTime" class="installation-progress">
           <div class="progress-header">
-            <div class="progress-icon">📦</div>
+            <div class="progress-icon"><InboxOutlined style="font-size:20px; color: var(--gh-brand)" /></div>
             <div class="progress-text">
-              <h4>正在安装基础包...</h4>
-              <p>首次启动需要下载必要的依赖包，请保持网络连接</p>
+              <h4>{{ $t('onboarding.indexService.installingTitle') }}</h4>
+              <p>{{ $t('onboarding.indexService.installingDesc') }}</p>
             </div>
             <div class="progress-2-text">{{ faissServiceProgressText }}</div>
             <div class="progress-2-percentage">{{ Math.round(faissServiceProgress) }}%</div>
             <!-- 网络速度显示 -->
             <div v-if="networkSpeed.downloadSpeedFormatted !== '0 B/s'" class="network-speed">
               <div class="speed-item">
-                <DownloadOutlined style="font-size: 14px; color: #52c41a" />
+                <DownloadOutlined style="font-size: 14px; color: var(--gh-success)" />
                 <span>{{ networkSpeed.downloadSpeedFormatted }}</span>
               </div>
               <div class="interface-name">{{ networkSpeed.interfaceName }}</div>
@@ -531,7 +505,7 @@
             <div class="progress-container">
               <a-progress
                 :percent="faissServiceProgress"
-                stroke-color="#52c41a"
+                stroke-color="var(--gh-success)"
                 trail-color="#f0f0f0"
                 :show-info="false"
                 class="progress-bar"
@@ -545,9 +519,9 @@
       <div v-if="currentStep === 5" class="step-content model-select-step">
         <h2 class="step-title">
           <BulbOutlined class="mr-2" style="color: #1890ff" />
-          选择 AI 模型
+          {{ $t('onboarding.modelSelect.title') }}
         </h2>
-        <p class="step-description">选择您偏好的 AI 模型类型，稍后可以在设置中更改</p>
+        <p class="step-description">{{ $t('onboarding.modelSelect.description') }}</p>
 
         <div class="model-options">
           <!-- GitHave AI 订阅选项 -->
@@ -561,21 +535,21 @@
                 <img :src="bannerSvg" alt="GitHave" style="width: 40px; height: 40px" />
               </div>
               <h3>GitHave AI</h3>
-              <a-tag color="gold" size="small" class="ml-2">推荐</a-tag>
+              <a-tag color="gold" size="small" class="ml-2">{{ $t('onboarding.modelSelect.recommend') }}</a-tag>
             </div>
             <div class="model-option-content">
-              <p>GitHave 官方 AI 服务，专为代码分析优化</p>
+              <p>{{ $t('onboarding.modelSelect.official.desc') }}</p>
               <ul>
-                <li>登录即赠送十万tokens</li>
-                <li>专业代码分析能力</li>
-                <li>无需配置，一键使用</li>
+                <li>{{ $t('onboarding.modelSelect.official.b1') }}</li>
+                <li>{{ $t('onboarding.modelSelect.official.b2') }}</li>
+                <li>{{ $t('onboarding.modelSelect.official.b3') }}</li>
               </ul>
               <div class="githave-status">
                 <template v-if="!isLoggedIn">
                   <div class="login-section">
                     <a-button type="primary" @click="loginToGithave">
                       <template #icon><LoginOutlined /></template>
-                      登录GitHave
+                      {{ $t('onboarding.modelSelect.official.login') }}
                     </a-button>
                   </div>
                 </template>
@@ -583,7 +557,7 @@
                   <div class="logged-in-section">
                     <div class="user-info">
                       <CheckCircleOutlined style="color: #52c41a" />
-                      <span>{{ githaveUser.username || '已登录' }}</span>
+                      <span>{{ githaveUser.username || $t('onboarding.modelSelect.official.loggedInFallback') }}</span>
                       <v-btn
                         color="success"
                         variant="outlined"
@@ -592,7 +566,7 @@
                         @click="openGithaveConsole"
                       >
                         <v-icon small class="mr-1">mdi-console-line</v-icon>
-                        访问控制台
+                        {{ $t('onboarding.modelSelect.official.console') }}
                       </v-btn>
                       <v-btn
                         color="error"
@@ -600,11 +574,11 @@
                         size="small"
                         class="ml-2"
                         @click.stop="logoutGithave"
-                        >退出登录</v-btn
+                        >{{ $t('onboarding.modelSelect.official.logout') }}</v-btn
                       >
                     </div>
                     <div class="model-selection">
-                      <span class="selection-label">选择模型：</span>
+                      <span class="selection-label">{{ $t('onboarding.modelSelect.official.selectModel') }}</span>
                       <a-select
                         v-model:value="selectedGithaveModel"
                         size="small"
@@ -628,18 +602,18 @@
           >
             <div class="model-option-header">
               <CloudOutlined style="font-size: 40px; color: #1890ff" />
-              <h3>其他云端模型</h3>
+              <h3>{{ $t('onboarding.modelSelect.cloud.title') }}</h3>
             </div>
             <div class="model-option-content">
-              <p>使用第三方 AI 服务，需要自行配置</p>
+              <p>{{ $t('onboarding.modelSelect.cloud.desc') }}</p>
               <ul>
-                <li>支持多种AI供应商</li>
-                <li>需要API密钥配置</li>
-                <li>灵活性更高</li>
+                <li>{{ $t('onboarding.modelSelect.cloud.b1') }}</li>
+                <li>{{ $t('onboarding.modelSelect.cloud.b2') }}</li>
+                <li>{{ $t('onboarding.modelSelect.cloud.b3') }}</li>
               </ul>
               <div class="model-status">
                 <InfoCircleOutlined style="color: #1890ff" />
-                <span>已配置的云端模型API：{{ cloudApiCount }}</span>
+                <span>{{ $t('onboarding.modelSelect.cloud.configured', { count: cloudApiCount }) }}</span>
               </div>
             </div>
           </div>
@@ -651,34 +625,34 @@
           >
             <div class="model-option-header">
               <HddOutlined style="font-size: 40px; color: #1890ff" />
-              <h3>本地模型</h3>
+              <h3>{{ $t('onboarding.modelSelect.local.title') }}</h3>
             </div>
             <div class="model-option-content">
-              <p>在本地运行 AI 模型，数据更安全</p>
+              <p>{{ $t('onboarding.modelSelect.local.desc') }}</p>
               <ul>
-                <li>数据完全本地化</li>
-                <li>无需网络连接</li>
-                <li>需要下载模型文件</li>
+                <li>{{ $t('onboarding.modelSelect.local.b1') }}</li>
+                <li>{{ $t('onboarding.modelSelect.local.b2') }}</li>
+                <li>{{ $t('onboarding.modelSelect.local.b3') }}</li>
               </ul>
               <div class="model-status">
                 <template v-if="ollamaInstalled === null || ollamaRunning === null">
                   <a-spin size="small" />
-                  <span>检测中...</span>
+                  <span>{{ $t('onboarding.modelSelect.local.checking') }}</span>
                 </template>
                 <template v-else-if="ollamaInstalled && ollamaRunning">
                   <CheckCircleOutlined style="color: #52c41a" />
-                  <span>Ollama 运行中</span>
+                  <span>{{ $t('onboarding.modelSelect.local.running') }}</span>
                 </template>
                 <template v-else-if="ollamaInstalled && !ollamaRunning">
                   <ExclamationCircleOutlined style="color: #faad14" />
-                  <span>Ollama 已安装但未运行</span>
-                  <a-button type="primary" size="small" @click="retryOllama">启动</a-button>
+                  <span>{{ $t('onboarding.modelSelect.local.installedNotRunning') }}</span>
+                  <a-button type="primary" size="small" @click="retryOllama">{{ $t('onboarding.modelSelect.local.startBtn') }}</a-button>
                 </template>
                 <template v-else>
                   <CloseCircleOutlined style="color: #ff4d4f" />
-                  <span>Ollama 未安装</span>
-                  <a-button type="primary" size="small" class="blk-btn" @click="openOllamaWebsite"
-                    >前往官网安装</a-button
+                  <span>{{ $t('onboarding.modelSelect.local.notInstalled') }}</span>
+                  <a-button type="primary" size="small"  @click="openOllamaWebsite"
+                    >{{ $t('onboarding.modelSelect.local.visitWebsite') }}</a-button
                   >
                 </template>
               </div>
@@ -692,15 +666,15 @@
         <div class="complete-icon">
           <CheckCircleOutlined style="font-size: 80px; color: #52c41a" />
         </div>
-        <h2 class="complete-title">设置完成！</h2>
-        <p class="complete-description">您的 GitHave 基础环境已经准备就绪</p>
+        <h2 class="complete-title">{{ $t('onboarding.complete.title') }}</h2>
+        <p class="complete-description">{{ $t('onboarding.complete.description') }}</p>
       </div>
     </div>
 
     <!-- 底部导航 -->
     <div class="navigation-footer">
-      <a-button v-if="currentStep > 1" type="default" ghost @click="previousStep">
-        上一步
+      <a-button v-if="currentStep > 1" type="default" @click="previousStep">
+        {{ $t('onboarding.nav.previous') }}
       </a-button>
       <div style="flex: 1"></div>
       <a-button
@@ -710,56 +684,56 @@
         :loading="currentStep === 5 && isApplyingModelConfig"
         @click="nextStep"
       >
-        {{ currentStep === 5 && isApplyingModelConfig ? '应用配置中...' : '下一步' }}
+        {{ currentStep === 5 && isApplyingModelConfig ? $t('onboarding.nav.applying') : $t('onboarding.nav.next') }}
       </a-button>
-      <a-button v-else type="primary" @click="completeOnboarding"> 开始使用 </a-button>
+      <a-button v-else type="primary" @click="completeOnboarding">{{ $t('onboarding.nav.start') }}</a-button>
     </div>
 
     <!-- 模型切换确认对话框 -->
     <a-modal
       v-model:open="showSwitchConfirmDialog"
-      title="切换模型使用模式确认"
+      :title="$t('onboarding.switchDialog.title')"
       :closable="false"
       width="600px"
     >
       <template #title>
         <div class="d-flex align-center">
           <ExclamationCircleOutlined style="color: #faad14" class="mr-2" />
-          切换模型使用模式确认
+          {{ $t('onboarding.switchDialog.title') }}
         </div>
       </template>
 
       <a-alert type="warning" show-icon class="mb-4">
         <template #message>
-          <div class="font-weight-bold mb-2">⚠️ 重要提醒</div>
+          <div class="font-weight-bold mb-2">{{ $t('onboarding.switchDialog.alertHead') }}</div>
           <div class="mb-2">
-            切换模型使用模式将会重启所有核心服务，这可能会影响以下正在运行的功能：
+            {{ $t('onboarding.switchDialog.alertBody') }}
           </div>
           <ul class="ml-4">
-            <li>代码分析和搜索任务</li>
-            <li>AI对话和问答服务</li>
-            <li>文档生成和处理</li>
-            <li>其他依赖AI模型的功能</li>
+            <li>{{ $t('onboarding.switchDialog.li1') }}</li>
+            <li>{{ $t('onboarding.switchDialog.li2') }}</li>
+            <li>{{ $t('onboarding.switchDialog.li3') }}</li>
+            <li>{{ $t('onboarding.switchDialog.li4') }}</li>
           </ul>
         </template>
       </a-alert>
 
       <div class="mb-3">
-        <span class="font-weight-bold">即将切换到：</span>
+        <span class="font-weight-bold">{{ $t('onboarding.switchDialog.aboutTo') }}</span>
         <a-tag :color="pendingSwitchValue ? 'blue' : 'green'" class="ml-2">
-          {{ pendingSwitchValue ? '云端模型' : '本地模型' }}
+          {{ pendingSwitchValue ? $t('onboarding.switchDialog.cloud') : $t('onboarding.switchDialog.local') }}
         </a-tag>
       </div>
 
       <div class="text-body-2 text-grey-darken-1">
-        请确保当前没有重要任务正在进行，然后点击确认继续。
+        {{ $t('onboarding.switchDialog.ensure') }}
       </div>
 
       <template #footer>
         <div style="text-align: right">
-          <a-button variant="outlined" style="color: #000" @click="cancelSwitch"> 取消 </a-button>
+          <a-button variant="outlined" style="color: #000" @click="cancelSwitch">{{ $t('onboarding.switchDialog.cancel') }}</a-button>
           <a-button type="primary" style="margin-left: 8px" @click="confirmSwitch">
-            确认切换
+            {{ $t('onboarding.switchDialog.confirm') }}
           </a-button>
         </div>
       </template>
@@ -776,17 +750,17 @@
       <template #title>
         <div class="d-flex align-center">
           <SyncOutlined style="color: #1677ff" class="mr-2" />
-          重启服务中
+          {{ $t('onboarding.restartDialog.title') }}
         </div>
       </template>
 
-      <a-alert type="info" show-icon class="mb-3" message="正在重启核心服务和索引服务，请稍候..." />
+      <a-alert type="info" show-icon class="mb-3" :message="$t('onboarding.restartDialog.info')" />
 
       <a-steps direction="vertical" size="small">
         <a-step
           v-for="step in restartProgress"
           :key="step.step"
-          :title="`${step.step}. ${step.text}`"
+          :title="`${step.step}. ${$t('onboarding.restartDialog.steps.' + step.key)}`"
           :status="antStepStatusMap[step.status]"
         >
           <template #icon>
@@ -815,38 +789,39 @@
       </div>
 
       <div v-if="!isRestarting" style="text-align: right; margin-top: 8px">
-        <a-button type="link" @click="showRestartDialog = false">关闭</a-button>
+        <a-button type="link" @click="showRestartDialog = false">{{ $t('onboarding.restartDialog.close') }}</a-button>
       </div>
   </a-modal>
   <!-- 登录信息弹窗：展示账户信息（Ant Design） -->
   <a-modal v-model:open="showLoginInfoModal" :footer="null" width="520px">
     <template #title>
       <div class="d-flex align-center">
-        <CheckCircleOutlined style="color:#52c41a" class="mr-2" /> 登录成功
+        <CheckCircleOutlined style="color:#52c41a" class="mr-2" /> {{ $t('onboarding.loginInfoModal.title') }}
       </div>
     </template>
     <a-descriptions size="small" :column="1">
-      <a-descriptions-item label="用户名">{{ githaveUser.username || '—' }}</a-descriptions-item>
-      <a-descriptions-item label="邮箱">{{ githaveUser.email || '—' }}</a-descriptions-item>
-      <a-descriptions-item label="登录时间">{{ formattedLoginTime }}</a-descriptions-item>
-      <a-descriptions-item label="过期时间">{{ formattedExpireTime }}</a-descriptions-item>
-      <a-descriptions-item label="API Key">
+      <a-descriptions-item :label="$t('onboarding.loginInfoModal.username')">{{ githaveUser.username || '—' }}</a-descriptions-item>
+      <a-descriptions-item :label="$t('onboarding.loginInfoModal.email')">{{ githaveUser.email || '—' }}</a-descriptions-item>
+      <a-descriptions-item :label="$t('onboarding.loginInfoModal.loginTime')">{{ formattedLoginTime }}</a-descriptions-item>
+      <a-descriptions-item :label="$t('onboarding.loginInfoModal.expireTime')">{{ formattedExpireTime }}</a-descriptions-item>
+      <a-descriptions-item :label="$t('onboarding.loginInfoModal.apiKey')">
         <span style="word-break: break-all">{{ maskedToken }}</span>
-        <a-button size="small" type="link" @click="modalShowToken = !modalShowToken">{{ modalShowToken ? '隐藏' : '显示' }}</a-button>
-        <a-button size="small" type="link" @click="copyToClipboard(githaveUser.token)">复制</a-button>
+        <a-button size="small" type="link" @click="modalShowToken = !modalShowToken">{{ modalShowToken ? $t('onboarding.loginInfoModal.hide') : $t('onboarding.loginInfoModal.show') }}</a-button>
+        <a-button size="small" type="link" @click="copyToClipboard(githaveUser.token)">{{ $t('onboarding.loginInfoModal.copy') }}</a-button>
       </a-descriptions-item>
     </a-descriptions>
     <div style="text-align:right; margin-top: 8px">
-      <a-button type="primary" @click="showLoginInfoModal = false">知道了</a-button>
+      <a-button type="primary" @click="showLoginInfoModal = false">{{ $t('onboarding.loginInfoModal.got') }}</a-button>
     </div>
   </a-modal>
 </div>
 </template>
 
 <script>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { useStore } from 'vuex'
+import { useI18n } from 'vue-i18n'
 import {
   CheckCircleOutlined,
   CloseCircleOutlined,
@@ -869,7 +844,8 @@ import {
   LoadingOutlined,
   CheckCircleTwoTone,
   CloseCircleTwoTone,
-  LoginOutlined
+  LoginOutlined,
+  InboxOutlined
 } from '@ant-design/icons-vue'
 import bannerSvg from '../assets/banner_v3_low.png'
 import titleSvg from '../assets/title.svg'
@@ -907,16 +883,25 @@ export default {
     SyncOutlined,
     LoadingOutlined,
     CheckCircleTwoTone,
-    CloseCircleTwoTone
+    CloseCircleTwoTone,
+    InboxOutlined
   },
   setup() {
     const router = useRouter()
     const store = useStore()
+    const { t } = useI18n()
 
     // 步骤管理
     const currentStep = ref(1)
     const totalSteps = 6
-    const stepTitles = ['欢迎', '环境检测', '核心服务', '索引服务', '模型选择', '完成设置']
+    const stepTitles = computed(() => [
+      t('onboarding.stepTitles.welcome'),
+      t('onboarding.stepTitles.envCheck'),
+      t('onboarding.stepTitles.coreService'),
+      t('onboarding.stepTitles.indexService'),
+      t('onboarding.stepTitles.modelSelect'),
+      t('onboarding.stepTitles.complete')
+    ])
 
     // 环境检测状态
     const pythonInstalled = ref(null)
@@ -978,12 +963,12 @@ export default {
     const showRestartDialog = ref(false)
     const isRestarting = ref(false)
     const restartProgress = ref([
-      { step: 1, text: '保存配置', status: 'pending' },
-      { step: 2, text: '停止核心服务', status: 'pending' },
-      { step: 3, text: '停止索引服务', status: 'pending' },
-      { step: 4, text: '启动核心服务', status: 'pending' },
-      { step: 5, text: '启动索引服务', status: 'pending' },
-      { step: 6, text: '完成', status: 'pending' }
+      { step: 1, key: 'saveConfig', status: 'pending' },
+      { step: 2, key: 'stopCore',   status: 'pending' },
+      { step: 3, key: 'stopIndex',  status: 'pending' },
+      { step: 4, key: 'startCore',  status: 'pending' },
+      { step: 5, key: 'startIndex', status: 'pending' },
+      { step: 6, key: 'done',       status: 'pending' }
     ])
 
     // Ant Design Steps 状态映射与进度条
@@ -1026,10 +1011,10 @@ export default {
     if (!text) return
     try {
       await navigator.clipboard.writeText(text)
-      store.dispatch('snackbar/showSnackbar', { message: '已复制到剪贴板', color: 'success' })
+      store.dispatch('snackbar/showSnackbar', { message: t('onboarding.snackbar.copied'), color: 'success' })
     } catch (e) {
       console.error('复制失败:', e)
-      store.dispatch('snackbar/showSnackbar', { message: '复制失败，请重试', color: 'error' })
+      store.dispatch('snackbar/showSnackbar', { message: t('onboarding.snackbar.copyFailed'), color: 'error' })
     }
   }
 
@@ -1069,6 +1054,9 @@ export default {
 
     // 实时服务日志相关数据
     const serviceLogs = ref([])
+    // Refs for auto-scrolling terminal panels
+    const coreLogScrollRef = ref(null)
+    const indexLogScrollRef = ref(null)
     const maxServiceLogEntries = 50 // 最大服务日志条数
     const showServiceLogs = ref(false) // 是否显示服务日志
     const serviceLogListening = ref(false) // 是否正在监听服务日志
@@ -1112,7 +1100,7 @@ export default {
       }
 
       // 启用服务日志监听
-      window.electron.startServiceLog()
+      Promise.resolve({ success: true })
 
       // 监听服务日志事件
       serviceLogListener = window.electron.onServiceLog((logData) => {
@@ -1135,7 +1123,7 @@ export default {
       }
 
       // 停用服务日志监听
-      window.electron.stopServiceLog()
+      Promise.resolve({ success: true })
 
       addServiceLogEntry('info', '停止监听服务日志')
     }
@@ -1361,7 +1349,7 @@ export default {
       if (isMacOS.value) {
         const hasHomebrew = await checkBrewInstalled()
         if (!hasHomebrew) {
-          alert('请先安装 Homebrew，然后再尝试一键安装。\n可访问 https://brew.sh 获取安装指南。')
+          alert(t('onboarding.alerts.needBrew'))
           return
         }
       }
@@ -1379,13 +1367,13 @@ export default {
 
         // 显示安装结果
         if (result.success) {
-          alert('所有依赖安装完成！请重启应用以使更改生效。')
+          alert(t('onboarding.alerts.installAllDone'))
         } else {
-          alert(`安装过程中出现问题: ${result.message}`)
+          alert(t('onboarding.alerts.installAllError', { message: result.message }))
         }
       } catch (error) {
         console.error('安装依赖失败:', error)
-        alert(`安装失败: ${error.message || '未知错误'}`)
+        alert(t('onboarding.alerts.installFailed', { message: error.message || t('onboarding.alerts.unknownError') }))
       } finally {
         isInstallingDeps.value = false
         // 停止网络监控
@@ -1398,7 +1386,7 @@ export default {
       if (isMacOS.value) {
         const hasHomebrew = await checkBrewInstalled()
         if (!hasHomebrew) {
-          alert('请先安装 Homebrew，然后再尝试安装。\n可访问 https://brew.sh 获取安装指南。')
+          alert(t('onboarding.alerts.needBrewPkg'))
           return
         }
       }
@@ -1420,13 +1408,13 @@ export default {
 
         // 显示安装结果
         if (result.success) {
-          alert(`${packageName} 安装完成！请重启应用以使更改生效。`)
+          alert(t('onboarding.alerts.pkgDone', { name: packageName }))
         } else {
-          alert(`${packageName} 安装过程中出现问题: ${result.message}， 请前往官网尝试手动安装。`)
+          alert(t('onboarding.alerts.pkgError', { name: packageName, message: result.message }))
         }
       } catch (error) {
         console.error(`安装 ${packageName} 失败:`, error)
-        alert(`安装失败: ${error.message || '未知错误'}`)
+        alert(t('onboarding.alerts.installFailed', { message: error.message || t('onboarding.alerts.unknownError') }))
       } finally {
         // 重置安装状态
         if (packageName === 'python') pythonInstalling.value = false
@@ -1744,11 +1732,11 @@ export default {
           await new Promise((resolve) => setTimeout(resolve, 3000))
           await checkCoreService()
         } else {
-          alert('核心服务启动失败，请检查系统配置')
+          alert(t('onboarding.alerts.coreStartFail'))
         }
       } catch (error) {
         console.error('启动核心服务失败:', error)
-        alert(`启动核心服务失败: ${error.message || '未知错误'}`)
+        alert(t('onboarding.alerts.coreStartFailWithErr', { message: error.message || t('onboarding.alerts.unknownError') }))
       } finally {
         coreServiceStarting.value = false
         // 延迟停止日志监听，让用户看到完整的启动过程
@@ -1798,7 +1786,7 @@ export default {
               indexServiceFirstTime.value = false
               // 完成进度
               faissServiceProgress.value = 100
-              faissServiceProgressText.value = '安装完成'
+              faissServiceProgressText.value = t('onboarding.virtualProgress.installComplete')
               clearInterval(progressInterval)
               break
             }
@@ -1808,16 +1796,16 @@ export default {
 
           if (retryCount >= maxRetries) {
             clearInterval(progressInterval)
-            alert('服务启动超时，请检查网络连接或稍后重试')
+            alert(t('onboarding.alerts.serviceStartTimeout'))
           }
         } else {
           clearInterval(progressInterval)
-          alert('服务启动失败，请检查系统配置')
+          alert(t('onboarding.alerts.serviceStartFail'))
         }
       } catch (error) {
         clearInterval(progressInterval)
         console.error('启动服务失败:', error)
-        alert(`启动服务失败: ${error.message || '未知错误'}`)
+        alert(t('onboarding.alerts.serviceStartFailWithErr', { message: error.message || t('onboarding.alerts.unknownError') }))
       } finally {
         indexServiceStarting.value = false
         faissServiceStarting.value = false
@@ -1835,13 +1823,13 @@ export default {
     // 虚拟进度条逻辑
     const startVirtualProgress = () => {
       const progressSteps = [
-        { progress: 15, text: '正在下载基础依赖包...', duration: 5000 },
-        { progress: 30, text: '正在安装向量计算库...', duration: 8000 },
-        { progress: 45, text: '正在配置索引引擎...', duration: 12000 },
-        { progress: 60, text: '正在初始化向量空间...', duration: 18000 },
-        { progress: 75, text: '正在加载预训练模型...', duration: 25000 },
-        { progress: 90, text: '正在优化搜索参数...', duration: 35000 },
-        { progress: 95, text: '正在完成最后配置...', duration: 38000 }
+        { progress: 15, text: t('onboarding.virtualProgress.step1'), duration: 5000 },
+        { progress: 30, text: t('onboarding.virtualProgress.step2'), duration: 8000 },
+        { progress: 45, text: t('onboarding.virtualProgress.step3'), duration: 12000 },
+        { progress: 60, text: t('onboarding.virtualProgress.step4'), duration: 18000 },
+        { progress: 75, text: t('onboarding.virtualProgress.step5'), duration: 25000 },
+        { progress: 90, text: t('onboarding.virtualProgress.step6'), duration: 35000 },
+        { progress: 95, text: t('onboarding.virtualProgress.step7'), duration: 38000 }
       ]
 
       let currentStepIndex = 0
@@ -2113,7 +2101,7 @@ export default {
     }
 
     // 处理协议回调
-    const handleProtocolCallback = (data) => {
+    const handleProtocolCallback = async (data) => {
       console.log('收到GitHave协议回调:', data)
 
       // 根据协议文档，回调格式为: githave://auth-success?route=auth&repo=success&token={token}&user_id={user_id}&username={username}&email={email}&timestamp={timestamp}&verified={verified}
@@ -2151,6 +2139,15 @@ export default {
             verified: isVerified
           }
           localStorage.setItem('githave_login_data', JSON.stringify(loginData))
+
+          // spec-005: token → main 进程，便于 fm_http spawn 时拿到 env.API_TOKEN
+          try {
+            const { syncTokenToMain } = await import('../utils/githaveTokenSync.js')
+            await syncTokenToMain(token)
+          } catch (err) {
+            console.warn('[login callback] syncTokenToMain failed:', err)
+          }
+
           Object.assign(githaveUser.value, {
             user_id,
             username,
@@ -2211,7 +2208,18 @@ export default {
       }
     }
 
-    // 生命周期
+    // Auto-scroll terminal log panels when new entries arrive [polish, P3]
+    watch(serviceLogs, async () => {
+      await nextTick()
+      if (coreLogScrollRef.value) {
+        coreLogScrollRef.value.scrollTop = coreLogScrollRef.value.scrollHeight
+      }
+      if (indexLogScrollRef.value) {
+        indexLogScrollRef.value.scrollTop = indexLogScrollRef.value.scrollHeight
+      }
+    }, { deep: true })
+
+    // Lifecycle
     onMounted(async () => {
       // 初始化检测所有环境
       await Promise.all([
@@ -2313,6 +2321,9 @@ export default {
       indexServiceStarting,
       faissServiceStarting,
       indexServiceFirstTime,
+      // Terminal scroll refs
+      coreLogScrollRef,
+      indexLogScrollRef,
 
       // FAISS服务进度相关变量
       faissServiceProgress,
@@ -2388,13 +2399,7 @@ export default {
 </script>
 
 <style scoped>
-button,
-[type='button'],
-[type='reset'],
-[type='submit'],
-[role='button'] {
-  color: #fff;
-}
+
 .onboarding-container {
   min-height: 100vh;
   background: linear-gradient(135deg, #1e3a8a 0%, #0891b2 100%);
@@ -2724,10 +2729,9 @@ button,
 
 /* 底部导航样式 */
 .navigation-footer {
-  background: rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(10px);
+  background: var(--gh-bg-1);
   padding: 20px;
-  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  border-top: 1px solid var(--gh-border);
   display: flex;
   align-items: center;
   gap: 20px;
@@ -2826,25 +2830,7 @@ h3 {
   font-size: 20px;
 }
 
-.start-btn {
-  background: #9c27b0;
-  color: white;
-  border: none;
-  padding: 8px 16px;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 14px;
-  transition: background 0.3s ease;
-}
 
-.start-btn:hover {
-  background: #7b1fa2;
-}
-
-.start-btn:disabled {
-  background: #ccc;
-  cursor: not-allowed;
-}
 
 .loading-spinner {
   width: 16px;
@@ -3049,7 +3035,7 @@ h3 {
   position: relative;
   z-index: 1;
   color: rgb(var(--v-theme-primary));
-  animation: bounce 1s ease-in-out infinite;
+  animation: gh-float 2s var(--gh-ease-smooth) infinite;
 }
 
 @keyframes pulse {
@@ -3063,19 +3049,12 @@ h3 {
   }
 }
 
-@keyframes bounce {
-  0%,
-  20%,
-  50%,
-  80%,
-  100% {
+@keyframes gh-float {
+  0%, 100% {
     transform: translateY(0);
   }
-  40% {
-    transform: translateY(-8px);
-  }
-  60% {
-    transform: translateY(-4px);
+  50% {
+    transform: translateY(-6px);
   }
 }
 
@@ -3160,7 +3139,7 @@ h3 {
   position: relative;
   z-index: 1;
   color: rgb(var(--v-theme-primary));
-  animation: bounce 1s ease-in-out infinite;
+  animation: gh-float 2s var(--gh-ease-smooth) infinite;
 }
 
 @keyframes pulse {
@@ -3174,19 +3153,12 @@ h3 {
   }
 }
 
-@keyframes bounce {
-  0%,
-  20%,
-  50%,
-  80%,
-  100% {
+@keyframes gh-float {
+  0%, 100% {
     transform: translateY(0);
   }
-  40% {
-    transform: translateY(-8px);
-  }
-  60% {
-    transform: translateY(-4px);
+  50% {
+    transform: translateY(-6px);
   }
 }
 
@@ -3251,7 +3223,7 @@ h3 {
   align-items: flex-start;
   gap: 8px;
   padding: 4px 0;
-  font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+  font-family: var(--gh-font-mono);
   font-size: 12px;
   line-height: 1.4;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
@@ -3337,10 +3309,9 @@ h3 {
   gap: 8px;
   padding: 8px 12px;
   margin-bottom: 4px;
-  border-radius: 6px;
-  background: rgba(0, 0, 0, 0.02);
-  border-left: 3px solid transparent;
-  transition: all 0.2s ease;
+  border-radius: var(--gh-radius-sm);
+  background: var(--gh-bg-2);
+  transition: background var(--gh-duration-normal) var(--gh-ease);
 }
 
 .log-entry:hover {
@@ -3348,26 +3319,26 @@ h3 {
 }
 
 .log-entry.log-info {
-  border-left-color: #2196f3;
+  background: var(--gh-info-subtle);
 }
 
 .log-entry.log-success {
-  border-left-color: #4caf50;
+  background: var(--gh-success-subtle);
 }
 
 .log-entry.log-warning {
-  border-left-color: #ff9800;
+  background: var(--gh-warning-subtle);
 }
 
 .log-entry.log-error {
-  border-left-color: #f44336;
+  background: var(--gh-error-subtle);
 }
 
 .log-time {
   font-size: 11px;
   color: #666;
   min-width: 60px;
-  font-family: 'Courier New', monospace;
+  font-family: var(--gh-font-mono);
 }
 
 .log-icon {
@@ -3481,10 +3452,724 @@ h3 {
 }
 
 /* a-button 自定义样式 */
-.blk-btn {
-  color: #3f3f3f !important;
+/* a-button 自定义样式 (Removed) */
+
+/* =========================================================
+   Onboarding Premium UIUX Overrides (V2 — Full Bleed)
+   Skills: [distill] [quieter] [minimalist-ui] [layout]
+           [high-end-visual-design] [typeset] [baseline-ui]
+           [animate] [overdrive] [clarify] [polish] [adapt]
+   ========================================================= */
+
+/* ── 1. ROOT CANVAS [distill, quieter, minimalist-ui] ── */
+.onboarding-container {
+  background: var(--gh-bg-0) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 100vh !important;
+  padding: 0 !important;
 }
-.wt-btn {
+
+/* ── 2. STEP INDICATOR BAR [layout, polish, high-end-visual-design] ── */
+.progress-header {
+  background: var(--gh-bg-1) !important;
+  border-bottom: 1px solid var(--gh-border-subtle) !important;
+  backdrop-filter: blur(20px) saturate(1.2) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(1.2) !important;
+  padding: 24px var(--gh-space-8) 8px 80px !important; /* Mac window controls padding */
+  min-height: 44px !important;
+  height: auto !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: var(--gh-space-4) !important;
+  position: sticky !important;
+  top: 0 !important;
+  z-index: var(--gh-z-sticky) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.progress-bar-top {
+  flex: 1 !important;
+  height: 2px !important;
+  max-width: none !important;
+  width: auto !important;
+  background: var(--gh-bg-3) !important;
+  border-radius: 1px !important;
+  overflow: hidden !important;
+  margin: 0 !important;
+}
+.progress-fill {
+  height: 100% !important;
+  background: var(--gh-brand) !important;
+  border-radius: 1px !important;
+  transition: width 0.5s var(--gh-ease-smooth) !important;
+}
+.progress-text {
+  color: var(--gh-text-3) !important;
+  font-family: var(--gh-font-mono) !important;
+  font-size: var(--gh-text-xs) !important;
+  letter-spacing: 0.04em !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+.skip-button {
+  position: static !important;
+  flex-shrink: 0 !important;
+  margin-left: auto !important;
+}
+
+/* ── 3. CONTENT AREA — FULL BLEED [layout, adapt] ── */
+.content-area {
+  flex: 1 !important;
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  padding: var(--gh-space-10) var(--gh-space-8) !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  max-width: none !important;
+  margin: 0 !important;
+  overflow-y: auto !important;
+}
+.step-content {
+  background: transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  max-width: 680px !important;
+  width: 100% !important;
+  padding: 0 !important;
+  max-height: none !important;
+  overflow-y: visible !important;
+  animation: onb-enter 0.5s var(--gh-ease-smooth) both !important;
+}
+@keyframes onb-enter {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── 4. TYPOGRAPHY [typeset, baseline-ui] ── */
+.welcome-title,
+.step-title,
+.complete-title,
+.step-header h2 {
+  font-family: var(--gh-font-sans) !important;
+  font-weight: var(--gh-weight-semibold) !important;
+  letter-spacing: -0.025em !important;
+  color: var(--gh-text-1) !important;
+  font-size: var(--gh-text-2xl) !important;
+  line-height: var(--gh-leading-tight) !important;
+  margin-bottom: var(--gh-space-2) !important;
+}
+.welcome-subtitle,
+.step-description,
+.step-header p {
+  color: var(--gh-text-3) !important;
+  font-weight: var(--gh-weight-normal) !important;
+  font-size: var(--gh-text-sm) !important;
+  line-height: var(--gh-leading-normal) !important;
+}
+
+/* ── 5. ENV CHECK CARDS [clarify, distill, polish] ── */
+.env-cards {
+  gap: var(--gh-space-3) !important;
+  margin-bottom: var(--gh-space-6) !important;
+}
+.env-card {
+  background: var(--gh-bg-1) !important;
+  border: 1px solid var(--gh-border-subtle) !important;
+  border-radius: var(--gh-radius-lg) !important;
+  padding: var(--gh-space-4) !important;
+  box-shadow: none !important;
+  transition: border-color var(--gh-duration-normal) var(--gh-ease),
+              background var(--gh-duration-normal) var(--gh-ease) !important;
+}
+.env-card:hover {
+  border-color: var(--gh-border) !important;
+  background: var(--gh-bg-2) !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+.env-card-success {
+  border-color: var(--gh-success) !important;
+  border-left: 3px solid var(--gh-success) !important;
+  background: var(--gh-success-subtle) !important;
+}
+.env-card-error {
+  border-color: var(--gh-error) !important;
+  border-left: 3px solid var(--gh-error) !important;
+  background: var(--gh-error-subtle) !important;
+}
+.env-card-header {
+  border-bottom: none !important;
+  background: transparent !important;
+  margin-bottom: var(--gh-space-2) !important;
+}
+
+/* ── 6. SERVICE CHECK PAGES [layout, clarify, distill] ── */
+.service-check-container {
+  color: var(--gh-text-2) !important;
+  gap: var(--gh-space-3) !important;
+  margin: var(--gh-space-6) 0 !important;
+}
+.service-item {
+  background: var(--gh-bg-1) !important;
+  border: 1px solid var(--gh-border-subtle) !important;
+  border-radius: var(--gh-radius-lg) !important;
+  padding: var(--gh-space-5) var(--gh-space-6) !important;
+  transition: border-color var(--gh-duration-normal) var(--gh-ease) !important;
+}
+.service-item:hover {
+  border-color: var(--gh-border) !important;
+  background: var(--gh-bg-1) !important;
+  box-shadow: none !important;
+}
+.service-icon {
+  font-size: 24px !important;
+  width: 40px !important;
+  height: 40px !important;
+  background: var(--gh-bg-2) !important;
+  border-radius: var(--gh-radius-md) !important;
+  box-shadow: none !important;
+  color: var(--gh-text-2) !important;
+}
+.service-name {
+  font-size: var(--gh-text-sm) !important;
+  font-weight: var(--gh-weight-semibold) !important;
+  color: var(--gh-text-1) !important;
+}
+.service-description {
+  font-size: var(--gh-text-xs) !important;
+  color: var(--gh-text-3) !important;
+}
+.status-text {
+  font-size: var(--gh-text-sm) !important;
+}
+.status-checking {
+  color: var(--gh-text-3) !important;
+}
+.status-success {
+  color: var(--gh-success) !important;
+}
+.status-error {
+  color: var(--gh-error) !important;
+}
+
+/* ── 7. FIRST-TIME NOTICE [clarify] ── */
+.first-time-notice {
+  background: var(--gh-warning-subtle) !important;
+  border: 1px solid var(--gh-warning) !important;
+  border-left: 3px solid var(--gh-warning) !important;
+  border-radius: var(--gh-radius-md) !important;
+  padding: var(--gh-space-3) var(--gh-space-4) !important;
+  margin: var(--gh-space-4) 0 !important;
+}
+.notice-text {
+  font-size: var(--gh-text-xs) !important;
+  color: var(--gh-text-2) !important;
+  line-height: var(--gh-leading-snug) !important;
+}
+
+/* ── 8. TERMINAL-STYLE LOGS [high-end-visual-design, overdrive] ── */
+.service-logs-container {
+  margin-top: var(--gh-space-4) !important;
+}
+.service-logs-card {
+  background: oklch(14% 0.008 250) !important;
+  border: 1px solid oklch(22% 0.01 250) !important;
+  border-radius: var(--gh-radius-lg) !important;
+  box-shadow: var(--gh-shadow-md) !important;
+  overflow: hidden !important;
+}
+.service-logs-card .ant-card-head {
+  background: oklch(12% 0.008 250) !important;
+  border-bottom: 1px solid oklch(20% 0.008 250) !important;
+  padding: var(--gh-space-2) var(--gh-space-4) !important;
+  min-height: 36px !important;
+}
+.service-logs-header {
+  display: flex !important;
+  align-items: center !important;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+}
+.logs-icon {
+  color: oklch(65% 0.15 150) !important;
+  font-size: 14px !important;
+}
+.logs-title {
+  color: oklch(75% 0.005 250) !important;
+  font-family: var(--gh-font-mono) !important;
+  font-size: var(--gh-text-xs) !important;
+  font-weight: var(--gh-weight-medium) !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+}
+.service-logs-content {
+  padding: 0 !important;
+  max-height: 240px !important;
+  overflow-y: auto !important;
+  background: oklch(14% 0.008 250) !important;
+}
+.logs-list {
+  padding: var(--gh-space-1) 0 !important;
+}
+/* Each log line: terminal-style continuous flow, no card blocks */
+.log-entry {
+  display: flex !important;
+  align-items: baseline !important;
+  gap: var(--gh-space-2) !important;
+  padding: 2px var(--gh-space-4) !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  font-family: var(--gh-font-mono) !important;
+  font-size: 12px !important;
+  line-height: 1.65 !important;
+  border-bottom: none !important;
+  transition: background var(--gh-duration-fast) var(--gh-ease) !important;
+}
+.log-entry:hover {
+  background: oklch(17% 0.01 250) !important;
+}
+.log-entry.log-info,
+.log-entry.log-success,
+.log-entry.log-warning,
+.log-entry.log-error {
+  background: transparent !important;
+}
+.log-entry.log-info:hover,
+.log-entry.log-success:hover,
+.log-entry.log-warning:hover,
+.log-entry.log-error:hover {
+  background: oklch(17% 0.01 250) !important;
+}
+.log-time {
+  color: oklch(45% 0.005 250) !important;
+  font-size: 11px !important;
+  min-width: 56px !important;
+  font-family: var(--gh-font-mono) !important;
+  flex-shrink: 0 !important;
+}
+.log-icon {
+  margin-top: 0 !important;
+  flex-shrink: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+}
+.log-message {
+  color: oklch(78% 0.005 250) !important;
+  font-size: 12px !important;
+  font-family: var(--gh-font-mono) !important;
+  line-height: 1.65 !important;
+}
+.log-info .log-message   { color: oklch(68% 0.005 250) !important; }
+.log-success .log-message { color: oklch(72% 0.14 150) !important; }
+.log-warning .log-message { color: oklch(78% 0.12 80) !important; }
+.log-error .log-message   { color: oklch(68% 0.18 25) !important; }
+
+/* Terminal scrollbar */
+.service-logs-content::-webkit-scrollbar {
+  width: 4px !important;
+}
+.service-logs-content::-webkit-scrollbar-track {
+  background: transparent !important;
+}
+.service-logs-content::-webkit-scrollbar-thumb {
+  background: oklch(30% 0.008 250) !important;
+  border-radius: 2px !important;
+}
+
+/* Install logs: same terminal style */
+.install-logs-card {
+  background: oklch(14% 0.008 250) !important;
+  border: 1px solid oklch(22% 0.01 250) !important;
+  border-radius: var(--gh-radius-lg) !important;
+}
+.install-logs-content {
+  padding: 0 !important;
+}
+.logs-container {
+  background: oklch(14% 0.008 250) !important;
+  max-height: 240px !important;
+  padding: var(--gh-space-1) 0 !important;
+  border-radius: 0 !important;
+}
+
+/* ── 9. INSTALL PROGRESS SECTION [layout, polish] ── */
+.installation-progress {
+  background: var(--gh-bg-1) !important;
+  border: 1px solid var(--gh-border-subtle) !important;
+  border-radius: var(--gh-radius-lg) !important;
+  padding: var(--gh-space-4) var(--gh-space-5) !important;
+  margin-top: var(--gh-space-4) !important;
+}
+.installation-progress .progress-header {
+  position: static !important;
+  background: transparent !important;
+  border: none !important;
+  height: auto !important;
+  padding: 0 !important;
+  margin-bottom: var(--gh-space-3) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.progress-2-text {
+  color: var(--gh-text-2) !important;
+  font-size: var(--gh-text-xs) !important;
+  font-family: var(--gh-font-mono) !important;
+}
+.progress-2-percentage {
+  color: var(--gh-brand) !important;
+  font-size: var(--gh-text-sm) !important;
+  font-weight: var(--gh-weight-semibold) !important;
+  font-family: var(--gh-font-mono) !important;
+}
+
+/* ── 10. MODEL CARDS [layout, polish, high-end-visual-design] ── */
+.model-options {
+  gap: var(--gh-space-4) !important;
+}
+.model-option {
+  border-radius: var(--gh-radius-lg) !important;
+  border: 1px solid var(--gh-border-subtle) !important;
+  background: var(--gh-bg-1) !important;
+  transition: border-color var(--gh-duration-normal) var(--gh-ease),
+              box-shadow var(--gh-duration-normal) var(--gh-ease) !important;
+  box-shadow: none !important;
+  padding: var(--gh-space-5) !important;
+}
+.model-option:hover {
+  border-color: var(--gh-border-strong) !important;
+  box-shadow: var(--gh-shadow-sm) !important;
+}
+.model-option-selected {
+  border-color: var(--gh-brand) !important;
+  background: var(--gh-brand-subtle) !important;
+  box-shadow: 0 0 0 1px var(--gh-brand) !important;
+}
+.model-option-content {
+  border-top: none !important;
+  background: transparent !important;
+}
+.model-option-header h3 {
+  font-size: var(--gh-text-base) !important;
+  font-weight: var(--gh-weight-semibold) !important;
+  color: var(--gh-text-1) !important;
+}
+.model-option-content p {
+  color: var(--gh-text-3) !important;
+  font-size: var(--gh-text-sm) !important;
+}
+.model-option-content li {
+  color: var(--gh-text-2) !important;
+  font-size: var(--gh-text-sm) !important;
+}
+.model-option-content li:before {
+  color: var(--gh-success) !important;
+}
+.model-status {
+  color: var(--gh-text-3) !important;
+  font-size: var(--gh-text-xs) !important;
+}
+
+/* GitHave AI card override */
+.githave-option {
+  border: 1px solid var(--gh-brand) !important;
+  background: var(--gh-brand-subtle) !important;
+}
+.githave-option.model-option-selected {
+  background: var(--gh-brand-muted) !important;
+  box-shadow: 0 0 0 1px var(--gh-brand),
+              var(--gh-shadow-md) !important;
+}
+
+/* ── 11. FOOTER NAV [layout, polish] ── */
+.navigation-footer {
+  background: var(--gh-bg-1) !important;
+  border-top: 1px solid var(--gh-border-subtle) !important;
+  padding: var(--gh-space-4) var(--gh-space-8) !important;
+  box-shadow: none !important;
+}
+
+/* ── 12. ANT DESIGN BUTTON OVERRIDES [high-end-visual-design] ── */
+:deep(.ant-btn) {
+  border-radius: var(--gh-radius-md) !important;
+  box-shadow: none !important;
+  font-weight: var(--gh-weight-medium) !important;
+  font-size: var(--gh-text-sm) !important;
+  transition: all var(--gh-duration-normal) var(--gh-ease) !important;
+}
+:deep(.ant-btn-primary) {
+  background-color: var(--gh-brand) !important;
+  border-color: var(--gh-brand) !important;
   color: #fff !important;
 }
+:deep(.ant-btn-primary:not(:disabled):hover) {
+  background-color: var(--gh-brand-hover) !important;
+  border-color: var(--gh-brand-hover) !important;
+}
+:deep(.ant-btn-default:not(.ant-btn-primary):not(:disabled):hover) {
+  background: var(--gh-bg-2) !important;
+  border-color: var(--gh-border) !important;
+}
+
+/* ── 13. COMPLETE STEP [delight, animate] ── */
+.complete-step {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 300px !important;
+}
+.complete-icon {
+  animation: onb-scale-in 0.6s var(--gh-ease-smooth) both !important;
+}
+@keyframes onb-scale-in {
+  from { opacity: 0; transform: scale(0.6); }
+  to   { opacity: 1; transform: scale(1); }
+}
+.complete-title {
+  font-size: var(--gh-text-xl) !important;
+}
+.complete-description {
+  color: var(--gh-text-3) !important;
+  font-size: var(--gh-text-sm) !important;
+}
+
+/* ── 14. COLOR OVERRIDES [clarify] ── */
+h3 {
+  color: var(--gh-text-1) !important;
+}
+.env-card-header {
+  color: var(--gh-text-1) !important;
+}
+.env-card-status {
+  color: var(--gh-text-2) !important;
+}
+.install-section {
+  color: var(--gh-text-2) !important;
+}
+
+/* ── 15. STARTING ANIMATION [animate, overdrive] ── */
+.status-starting {
+  gap: var(--gh-space-4) !important;
+}
+.starting-text {
+  font-size: var(--gh-text-sm) !important;
+  color: var(--gh-brand) !important;
+  font-weight: var(--gh-weight-medium) !important;
+}
+
+/* ── 16. NETWORK SPEED [polish] ── */
+.network-speed {
+  font-size: var(--gh-text-xs) !important;
+  color: var(--gh-text-3) !important;
+}
+.interface-name {
+  font-size: 10px !important;
+  color: var(--gh-text-4) !important;
+  background: var(--gh-bg-2) !important;
+  border-radius: var(--gh-radius-sm) !important;
+  padding: 1px 6px !important;
+}
+
+/* ── 17. WELCOME STEP [layout] ── */
+.welcome-step {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 360px !important;
+}
+.welcome-title {
+  font-size: var(--gh-text-2xl) !important;
+  margin-bottom: var(--gh-space-2) !important;
+}
+.welcome-subtitle {
+  margin-bottom: var(--gh-space-8) !important;
+}
+
+/* ── 18. RESTART DIALOG [polish] ── */
+:deep(.ant-modal-content) {
+  border-radius: var(--gh-radius-lg) !important;
+}
+
+/* ── RESPONSIVE [adapt] ── */
+@media (max-width: 768px) {
+  .content-area {
+    padding: var(--gh-space-6) var(--gh-space-4) !important;
+  }
+  .step-content {
+    max-width: 100% !important;
+  }
+  .progress-header {
+    padding: 0 var(--gh-space-4) !important;
+  }
+  .navigation-footer {
+    padding: var(--gh-space-4) !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   Terminal Log Panel System
+   Skills: [distill] [high-end-visual-design]
+          [overdrive] [clarify] [fixing-accessibility]
+   ═══════════════════════════════════════════════════ */
+
+/* P0: Natively built panel — zero a-card, zero Vuetify */
+.terminal-log-panel {
+  margin-top: var(--gh-space-4);
+  border-radius: var(--gh-radius-lg);
+  overflow: hidden;
+  border: 1px solid oklch(22% 0.01 250);
+  box-shadow: var(--gh-shadow-lg);
+}
+
+/* Title bar: macOS-style dark chrome */
+.terminal-titlebar {
+  display: flex;
+  align-items: center;
+  gap: var(--gh-space-3);
+  padding: 0 var(--gh-space-4);
+  height: 34px;
+  background: oklch(11% 0.006 250);
+  border-bottom: 1px solid oklch(20% 0.008 250);
+  user-select: none;
+}
+.terminal-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.dot-red    { background: oklch(60% 0.18 25); }
+.dot-yellow { background: oklch(72% 0.15 80); }
+.dot-green  { background: oklch(62% 0.17 150); }
+.terminal-label {
+  flex: 1;
+  text-align: center;
+  font-family: var(--gh-font-mono);
+  font-size: 11px;
+  color: oklch(50% 0.005 250);
+  letter-spacing: 0.04em;
+}
+.terminal-status {
+  display: flex;
+  align-items: center;
+}
+.terminal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--gh-font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  padding: 2px 7px;
+  border-radius: 3px;
+}
+.badge-live {
+  color: oklch(72% 0.14 150);
+  background: oklch(20% 0.05 150);
+}
+.badge-idle {
+  color: oklch(48% 0.005 250);
+  background: oklch(18% 0.006 250);
+}
+.badge-pulse {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: oklch(72% 0.14 150);
+  animation: badge-blink 1.4s ease-in-out infinite;
+  flex-shrink: 0;
+}
+@keyframes badge-blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.3; }
+}
+
+/* Log body: pure dark terminal */
+.terminal-body {
+  background: oklch(13% 0.007 250);
+  max-height: 220px;
+  overflow-y: auto;
+  padding: var(--gh-space-2) 0;
+  scroll-behavior: smooth;
+}
+.terminal-body::-webkit-scrollbar { width: 3px; }
+.terminal-body::-webkit-scrollbar-thumb {
+  background: oklch(28% 0.008 250);
+  border-radius: 2px;
+}
+.terminal-body::-webkit-scrollbar-track { background: transparent; }
+
+/* Each log line: compact terminal row */
+.tlog-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--gh-space-2);
+  padding: 1px var(--gh-space-4);
+  font-family: var(--gh-font-mono);
+  font-size: 12px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-all;
+  transition: background var(--gh-duration-fast) var(--gh-ease);
+}
+.tlog-line:hover {
+  background: oklch(20% 0.005 250);
+}
+/* Timestamp */
+.tlog-ts {
+  color: oklch(60% 0.005 250); /* Brighter for readability */
+  min-width: 64px;
+  flex-shrink: 0;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+/* Level prefix character: ›  ✓  ✗  ! */
+.tlog-prefix {
+  flex-shrink: 0;
+  width: 14px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+.tlog-info    .tlog-prefix { color: oklch(65% 0.08 250); }
+.tlog-success .tlog-prefix { color: oklch(75% 0.16 150); }
+.tlog-warning .tlog-prefix { color: oklch(80% 0.14 78); }
+.tlog-error   .tlog-prefix { color: oklch(72% 0.2 25); }
+/* Message */
+.tlog-msg {
+  flex: 1;
+  color: oklch(90% 0.005 250); /* Almost white for very high contrast */
+  font-weight: 400;
+}
+.tlog-info    .tlog-msg { color: oklch(85% 0.005 250); }
+.tlog-success .tlog-msg { color: oklch(88% 0.1 150); }
+.tlog-warning .tlog-msg { color: oklch(88% 0.1 80); }
+.tlog-error   .tlog-msg { color: oklch(88% 0.15 25); }
+/* Empty placeholder */
+.tlog-empty {
+  padding: var(--gh-space-4);
+  font-family: var(--gh-font-mono);
+  font-size: 12px;
+  color: oklch(50% 0.005 250);
+  font-style: italic;
+}
+
+
+
 </style>

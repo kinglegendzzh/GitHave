@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=GitHave Light
+Comment=GitHave - Lightweight AI Programming Assistant
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/local/bin/githave-light %u
+Terminal=false
+Type=Application
+Icon=githave-light
+Categories=Utility;
+StartupWMClass=githave-light
+
+ 

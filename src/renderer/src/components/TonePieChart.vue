@@ -11,8 +11,8 @@
         <v-col cols="12" md="6">
           <!-- 选项卡导航 -->
           <v-tabs v-model="activeTab" background-color="primary" dark>
-            <v-tab value="0">比例信息</v-tab>
-            <v-tab value="1">调整滑块</v-tab>
+            <v-tab value="0">{{ $t('subviews.tonePie.tabRatio') }}</v-tab>
+            <v-tab value="1">{{ $t('subviews.tonePie.tabSlider') }}</v-tab>
           </v-tabs>
 
           <!-- 选项卡内容区域，利用 v-window 实现切换效果 -->
@@ -33,7 +33,7 @@
                 </v-list>
                 <v-row justify="center" class="mt-4">
                   <v-btn color="primary" @click="randomizeThresholds">
-                    随机AI语气
+                    {{ $t('subviews.tonePie.randomAi') }}
                   </v-btn>
                 </v-row>
               </v-card-text>

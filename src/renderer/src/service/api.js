@@ -1,5 +1,8 @@
 // api.js
 import axios from 'axios'
+import { readBearerOrEmpty } from '../utils/authHeader'
+import { mergeAuthFields, AUTH_FIELD_WHITELIST } from '../utils/configAuthMerge'
+import { getCurrentEngine } from '../composables/useEngineConfig.js'
 
 // 创建一个 axios 实例
 const instance = axios.create({
@@ -17,25 +20,71 @@ const instance_med = axios.create({
   timeout: 2 * 60 * 1000
 })
 
+// fm_http 监听 *:5566 (IPv6 socket)，faiss 同理。Chromium 对 "127.0.0.1" 字面量
+// 只走 IPv4，遇到只接受 IPv6 路径的 socket 会直接 ERR_CONNECTION_REFUSED；
+// "localhost" 会解析出 IPv4 + IPv6 都尝试，可靠性更高。app (19151) 是 IPv4 socket
+// 所以那边保持原样无碍。
 const fm = axios.create({
-  baseURL: 'http://127.0.0.1:5532/api',
+  baseURL: 'http://localhost:5566/api',
   timeout: 15000
 })
 
 const fm_long = axios.create({
-  baseURL: 'http://127.0.0.1:5532/api',
+  baseURL: 'http://localhost:5566/api',
   timeout: 6 * 60 * 60 * 1000
 })
 
-const fm_config = axios.create({
-  baseURL: 'http://127.0.0.1:5532/c',
+export const fm_config = axios.create({
+  baseURL: 'http://localhost:5566/c',
   timeout: 10000
 })
 
 const faiss = axios.create({
-  baseURL: 'http://127.0.0.1:5533',
+  baseURL: 'http://localhost:5533',
   timeout: 10000
 })
+
+// ── spec-005 B1：fm 系 axios 注入 Authorization ─────────────────
+// flashmemory 新版 fm_http 鉴权来源优先级：
+//   1. inbound Authorization: Bearer <token>  ← 这里注入
+//   2. env API_TOKEN                          ← main 进程 spawn 时注入
+//   3. config.yaml::api_token                 ← apiTokenStore 持久化兜底
+// token 来自 localStorage.githave_login_data，由 authHeader.js helper 读取。
+function attachGithaveAuthInterceptor(client) {
+  client.interceptors.request.use((cfg) => {
+    const bearer = readBearerOrEmpty()
+    if (bearer) {
+      cfg.headers = cfg.headers || {}
+      if (!cfg.headers.Authorization) {
+        cfg.headers.Authorization = bearer
+      }
+    }
+    return cfg
+  })
+  client.interceptors.response.use(
+    (resp) => resp,
+    (err) => {
+      const status = err?.response?.status
+      if (status === 401) {
+        try {
+          // 让 UI 层有机会感知登录过期，但不在这里直接清 localStorage —
+          // 由订阅方决定（避免 race condition / 重复刷新）
+          window.dispatchEvent(
+            new CustomEvent('githave-login-expired', {
+              detail: { source: 'fm-axios', url: err?.config?.url }
+            })
+          )
+        } catch {
+          /* ignore (e.g. SSR / no window) */
+        }
+      }
+      return Promise.reject(err)
+    }
+  )
+}
+attachGithaveAuthInterceptor(fm)
+attachGithaveAuthInterceptor(fm_long)
+attachGithaveAuthInterceptor(fm_config)
 
 // 工具函数：将路径转换为Unix格式
 const toUnixPath = (path) => {
@@ -81,9 +130,26 @@ export function getConfig() {
   return instance.get('/config')
 }
 
-// 更新配置（PUT /config）
-export function updateConfig(data) {
-  return instance.put('/config', data)
+/**
+ * spec-005 T22：PUT 前从 server 回填鉴权字段，避免 caller 漏字段把
+ * 后端已写入的 api_token 等抹平。基于白名单 AUTH_FIELD_WHITELIST，
+ * 仅 4 个字段参与回填。
+ */
+async function mergeAuthFieldsBeforePut(localData, fetcher) {
+  try {
+    const resp = await fetcher()
+    const serverData = resp?.data || {}
+    return mergeAuthFields(localData, serverData)
+  } catch {
+    // server GET 失败时退化为透传，避免阻塞写
+    return localData
+  }
+}
+
+// 更新配置（PUT /config）—— D3：自动回填鉴权字段
+export async function updateConfig(data) {
+  const merged = await mergeAuthFieldsBeforePut(data, getConfig)
+  return instance.put('/config', merged)
 }
 
 /**
@@ -143,12 +209,13 @@ export function clearCommitsCache(repoID) {
  * @param limit
  */
 export function searchCode(project_dir, query, search_mode, limit, strict = false) {
+  // spec-006: engine 来自 fm.yaml 单一真相（useEngineConfig store）
   return fm_long.post('/search', {
     project_dir: project_dir,
     query: query,
     search_mode: search_mode,
     limit: limit,
-    faiss: true,
+    engine: getCurrentEngine(),
     strict: strict
   })
 }
@@ -172,10 +239,11 @@ export function listFunctions(project_dir, scan = false) {
  */
 export function buildIndex(project_dir, relative_dir) {
   relative_dir = toUnixPath(relative_dir)
+  // spec-006: engine 来自 fm.yaml 单一真相
   return fm_long.post('/index', {
     project_dir: project_dir,
     relative_dir: relative_dir,
-    faiss: true
+    engine: getCurrentEngine()
   })
 }
 
@@ -263,11 +331,12 @@ export function listGraph(project_dir, sub_path = '') {
  * @param commit
  */
 export function incrementalIndex(project_dir, branch, commit) {
+  // spec-006: engine 来自 fm.yaml 单一真相
   return fm_long.post('/index/incremental', {
     project_dir: project_dir,
     branch: branch,
     commit: commit,
-    faiss: true
+    engine: getCurrentEngine()
   })
 }
 
@@ -288,9 +357,14 @@ export function getFmConfig() {
   return fm_config.get('/config')
 }
 
-export function updateFmConfig(data) {
-  return fm_config.put('/config', data)
+// 更新 fm 配置（PUT /config）—— D3：自动回填鉴权字段
+export async function updateFmConfig(data) {
+  const merged = await mergeAuthFieldsBeforePut(data, getFmConfig)
+  return fm_config.put('/config', merged)
 }
+
+// 暴露白名单常量，方便 UI 层做调试展示（不要在 production console.log token）
+export { AUTH_FIELD_WHITELIST }
 
 /* -------------------------- AI服务 -------------------------- */
 

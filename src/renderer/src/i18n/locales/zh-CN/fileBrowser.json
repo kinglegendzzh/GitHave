@@ -1,0 +1,69 @@
+{
+  "title": "代码视窗",
+  "tooltips": {
+    "hideTree": "隐藏目录树",
+    "showTree": "显示目录树",
+    "hideIndex": "隐藏索引列表",
+    "showIndex": "显示索引列表",
+    "updateCode": "更新代码",
+    "openFromFolder": "从文件夹打开",
+    "openFromApp": "从应用程序打开",
+    "openNewProjectBtn": "打开新项目",
+    "openNewProjectTip": "切换或打开新的代码仓库"
+  },
+  "welcome": {
+    "openWorkspace": "打开工作区",
+    "recentWorkspaces": "最近工作区",
+    "more": "更多…"
+  },
+  "tree": {
+    "searchPlaceholder": "搜索文件…",
+    "searchProgress": "搜索中… {percent}%",
+    "pathPlaceholder": "输入路径…",
+    "noMatch": "未找到匹配项",
+    "empty": "暂无文件"
+  },
+  "tab": {
+    "closeTitle": "关闭 {name} (Ctrl+W)"
+  },
+  "editor": {
+    "previewMode": "进入预览模式",
+    "editMode": "进入编辑模式",
+    "indexCount": "{count} 个索引",
+    "readOnly": "只读模式",
+    "editing": "编辑模式",
+    "timeline": "时间线",
+    "ideEdit": "从 IDE 编辑",
+    "saveTitle": "保存文件 (Ctrl+S)",
+    "saving": "保存中…",
+    "saveDirty": "保存*",
+    "save": "保存",
+    "loadingDocx": "加载 DOCX 中…",
+    "loadingXlsx": "加载 XLSX 中…"
+  },
+  "timeline": {
+    "title": "文件历史",
+    "statsLabel": "历史统计:",
+    "statsTotal": "总计 {count} 个版本",
+    "statsAvgSize": "平均大小: {size}",
+    "restore": "恢复到此版本",
+    "delete": "删除此版本",
+    "empty": "暂无历史记录",
+    "current": "当前版本"
+  },
+  "dashboard": {
+    "functionsCount": "{count} 个函数",
+    "complexity": "复杂度 {value}",
+    "aiAnalyze": "AI 分析",
+    "searchPlaceholder": "搜索函数…",
+    "complexityTip": "复杂度: {value}",
+    "metricComplexity": "复杂度",
+    "metricDepth": "深度",
+    "metricFanIn": "扇入",
+    "metricFanOut": "扇出"
+  },
+  "workspaceDialog": {
+    "title": "选择仓库",
+    "searchPlaceholder": "搜索所有仓库…"
+  }
+}

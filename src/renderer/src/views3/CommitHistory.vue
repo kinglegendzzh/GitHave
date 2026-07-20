@@ -10,7 +10,7 @@
               :items="repos"
               :item-title="formatRepoTitle"
               item-value="id"
-              label="仓库"
+              :label="$t('commitHistory.filter.repo')"
               :disabled="repos.length === 0"
               density="compact"
               hide-details
@@ -20,10 +20,10 @@
 
           <v-col cols="12" sm="6" md="3">
             <v-select
-              placeholder="branch 名称"
+              :placeholder="$t('commitHistory.filter.branchPlaceholder')"
               v-model="filter.branch"
               :items="branchOptions"
-              label="分支 / Branch"
+              :label="$t('commitHistory.filter.branchLabel')"
               density="compact"
               variant="outlined"
               hide-details
@@ -33,7 +33,7 @@
           <v-col cols="12" sm="6" md="3">
             <v-text-field
               v-model="filter.start"
-              label="开始时间"
+              :label="$t('commitHistory.filter.startTime')"
               type="datetime-local"
               density="compact"
               hide-details
@@ -43,7 +43,7 @@
           <v-col cols="12" sm="6" md="3">
             <v-text-field
               v-model="filter.end"
-              label="结束时间"
+              :label="$t('commitHistory.filter.endTime')"
               type="datetime-local"
               density="compact"
               hide-details
@@ -53,8 +53,8 @@
           <v-col cols="12" sm="6" md="3">
             <v-text-field
               v-model="filter.author"
-              label="作者"
-              placeholder="author 名称"
+              :label="$t('commitHistory.filter.author')"
+              :placeholder="$t('commitHistory.filter.authorPlaceholder')"
               density="compact"
               hide-details
             />
@@ -68,7 +68,7 @@
               color="primary"
               variant="outlined"
             >
-              搜索
+              {{ $t('commitHistory.filter.search') }}
             </v-btn>
             <v-btn
               class="mr-4"
@@ -76,7 +76,7 @@
               @click="resetFilter"
               variant="outlined"
             >
-              重置
+              {{ $t('commitHistory.filter.reset') }}
             </v-btn>
           </v-col>
         </v-row>
@@ -91,7 +91,7 @@
             density="compact"
             variant="outlined"
           >
-            生成综合报告
+            {{ $t('commitHistory.actions.report') }}
           </v-btn>
         </v-col>
         <v-col cols="auto">
@@ -102,7 +102,7 @@
             density="compact"
             variant="outlined"
           >
-            生成综合明细
+            {{ $t('commitHistory.actions.details') }}
           </v-btn>
         </v-col>
         <v-col cols="auto">
@@ -114,7 +114,7 @@
             density="compact"
             variant="outlined"
           >
-            生成仓库报刊
+            {{ $t('commitHistory.actions.weekly') }}
           </v-btn>
         </v-col>
         <v-col cols="auto">
@@ -126,7 +126,7 @@
             density="compact"
             variant="outlined"
           >
-            生成仓库提交贡献榜
+            {{ $t('commitHistory.actions.contributors') }}
           </v-btn>
         </v-col>
         <v-col cols="auto">
@@ -138,7 +138,7 @@
             density="compact"
             variant="outlined"
           >
-            生成提交活跃度·热力图
+            {{ $t('commitHistory.actions.heatmap') }}
           </v-btn>
         </v-col>
         <v-col cols="auto">
@@ -155,7 +155,7 @@
               >
               </v-btn>
             </template>
-            <span>设置提交作者马甲</span>
+            <span>{{ $t('commitHistory.actions.authorMapping') }}</span>
           </v-tooltip>
         </v-col>
         <v-col cols="auto">
@@ -173,7 +173,7 @@
               >
               </v-btn>
             </template>
-            <span>清理该仓库的提交缓存（如果查询出现异常可尝试清理）</span>
+            <span>{{ $t('commitHistory.actions.clearCache') }}</span>
           </v-tooltip>
         </v-col>
       </v-row>
@@ -183,7 +183,7 @@
         :headers="headers"
         :items="commits"
         :items-per-page="filter.pageSize"
-        items-per-page-text="每页显示行数"
+        :items-per-page-text="$t('commitHistory.table.perPage')"
         :items-per-page-options="[20, 30, 50, 100, 150]"
         disable-items-per-page="false"
         class="elevation-1"
@@ -238,26 +238,26 @@
             <v-tooltip bottom>
               <template #activator="{ props }">
                 <v-btn v-bind="props" small variant="outlined"  color="success" class="mr-2" @click="checkCode(item)" density="compact" :loading="isCheckingCode === item.hash" :disabled="!!isCheckingCode && isCheckingCode !== item.hash">
-                  查看代码
+                  {{ $t('commitHistory.table.viewCode') }}
                 </v-btn>
               </template>
-              <span>查看并审查代码提交记录</span>
+              <span>{{ $t('commitHistory.table.viewCodeTip') }}</span>
             </v-tooltip>
             <v-tooltip bottom>
               <template #activator="{ props }">
                 <v-btn v-bind="props" small variant="outlined" color="primary" class="mr-2" @click="openReportDialog(item)" density="compact">
-                  生成报告
+                  {{ $t('commitHistory.table.genReport') }}
                 </v-btn>
               </template>
-              <span>生成提交记录分析报告，在 文件枢纽 中查看</span>
+              <span>{{ $t('commitHistory.table.genReportTip') }}</span>
             </v-tooltip>
             <v-tooltip bottom>
               <template #activator="{ props }">
                 <v-btn v-bind="props" small variant="outlined" color="secondary" @click="openDetailDialog(item)" density="compact">
-                  导出明细
+                  {{ $t('commitHistory.table.exportDetails') }}
                 </v-btn>
               </template>
-              <span>导出提交记录明细，在 文件枢纽 中查看</span>
+              <span>{{ $t('commitHistory.table.exportDetailsTip') }}</span>
             </v-tooltip>
           </div>
         </template> <!-- 新增 -->
@@ -266,7 +266,7 @@
         <template #no-data>
           <div v-if="isLoading">
             <v-row class="mt-4" justify="center" style="display: block">
-              <span class="text-grey text-h6">正在加载</span>
+              <span class="text-grey text-h6">{{ $t('commitHistory.table.loading') }}</span>
               <v-skeleton-loader
                 type="list-item-three-line, list-item-three-line, list-item-three-line"
                 style="width: 80%"
@@ -275,7 +275,7 @@
           </div>
           <div v-else>
             <v-row class="mt-4" justify="center" style="display: block; min-height: 100px;">
-              <span class="text-grey text-h6">暂无数据</span>
+              <span class="text-grey text-h6">{{ $t('commitHistory.table.noData') }}</span>
             </v-row>
           </div>
         </template>
@@ -284,15 +284,14 @@
       <!-- **** 批量确认对话框 **** -->
       <v-dialog v-model="confirmCombined" max-width="400">
         <v-card>
-          <v-card-title class="text-h6">确认操作</v-card-title>
+          <v-card-title class="text-h6">{{ $t('commitHistory.confirm.title') }}</v-card-title>
           <v-card-text>
-            确定要为 <strong>{{ selectedCommits.length }}</strong> 条提交记录生成
-            分析报告和修改明细吗？
+            {{ $t('commitHistory.confirm.batchReport', { count: selectedCommits.length }) }}
           </v-card-text>
           <v-card-actions>
             <v-spacer/>
-            <v-btn text @click="confirmCombined = false">取消</v-btn>
-            <v-btn color="primary" text @click="handleCombinedConfirm">确认</v-btn>
+            <v-btn text @click="confirmCombined = false">{{ $t('commitHistory.confirm.cancel') }}</v-btn>
+            <v-btn color="primary" text @click="handleCombinedConfirm">{{ $t('commitHistory.confirm.confirm') }}</v-btn>
           </v-card-actions>
         </v-card>
       </v-dialog>
@@ -300,14 +299,14 @@
       <!-- **** 单条报告确认对话框 **** -->
       <v-dialog v-model="confirmReport" max-width="400">
         <v-card>
-          <v-card-title class="text-h6">确认操作</v-card-title>
+          <v-card-title class="text-h6">{{ $t('commitHistory.confirm.title') }}</v-card-title>
           <v-card-text>
-            确定要为提交 <strong>{{ currentItem?.message }}</strong> 生成分析报告吗？
+            {{ $t('commitHistory.confirm.singleReport', { msg: currentItem?.message }) }}
           </v-card-text>
           <v-card-actions>
             <v-spacer/>
-            <v-btn text @click="confirmReport = false">取消</v-btn>
-            <v-btn color="primary" text @click="handleReportConfirm">确认</v-btn>
+            <v-btn text @click="confirmReport = false">{{ $t('commitHistory.confirm.cancel') }}</v-btn>
+            <v-btn color="primary" text @click="handleReportConfirm">{{ $t('commitHistory.confirm.confirm') }}</v-btn>
           </v-card-actions>
         </v-card>
       </v-dialog>
@@ -315,14 +314,14 @@
       <!-- **** 单条明细确认对话框 **** -->
       <v-dialog v-model="confirmDetail" max-width="400">
         <v-card>
-          <v-card-title class="text-h6">确认操作</v-card-title>
+          <v-card-title class="text-h6">{{ $t('commitHistory.confirm.title') }}</v-card-title>
           <v-card-text>
-            确定要为提交 <strong>{{ currentItem?.message }}</strong> 生成修改明细吗？
+            {{ $t('commitHistory.confirm.singleDetail', { msg: currentItem?.message }) }}
           </v-card-text>
           <v-card-actions>
             <v-spacer/>
-            <v-btn text @click="confirmDetail = false">取消</v-btn>
-            <v-btn color="primary" text @click="handleDetailConfirm">确认</v-btn>
+            <v-btn text @click="confirmDetail = false">{{ $t('commitHistory.confirm.cancel') }}</v-btn>
+            <v-btn color="primary" text @click="handleDetailConfirm">{{ $t('commitHistory.confirm.confirm') }}</v-btn>
           </v-card-actions>
         </v-card>
       </v-dialog>
@@ -330,7 +329,7 @@
       <!-- **** 生成仓库报刊对话框 **** -->
       <v-dialog v-model="showWeeklyReportDialog" max-width="500">
         <v-card>
-          <v-card-title class="text-h6">生成仓库报刊</v-card-title>
+          <v-card-title class="text-h6">{{ $t('commitHistory.weeklyDialog.title') }}</v-card-title>
           <v-card-text>
             <v-select
               v-model="weeklyReportTimeRange"
@@ -346,8 +345,8 @@
           </v-card-text>
           <v-card-actions>
             <v-spacer/>
-            <v-btn text @click="closeWeeklyReportDialog">取消</v-btn>
-            <v-btn color="primary" text @click="generateWeeklyReportConfirm" :loading="isGeneratingWeeklyReport">确认生成</v-btn>
+            <v-btn text @click="closeWeeklyReportDialog">{{ $t('commitHistory.weeklyDialog.cancel') }}</v-btn>
+            <v-btn color="primary" text @click="generateWeeklyReportConfirm" :loading="isGeneratingWeeklyReport">{{ $t('commitHistory.weeklyDialog.confirm') }}</v-btn>
           </v-card-actions>
         </v-card>
       </v-dialog>
@@ -355,15 +354,14 @@
       <!-- **** 批量明细确认对话框 **** -->
       <v-dialog v-model="confirmCombinedDetail" max-width="400">
         <v-card>
-          <v-card-title class="text-h6">确认操作</v-card-title>
+          <v-card-title class="text-h6">{{ $t('commitHistory.confirm.title') }}</v-card-title>
           <v-card-text>
-            确定要为 <strong>{{ selectedCommits.length }}</strong> 条提交记录生成
-            综合修改明细吗？
+            {{ $t('commitHistory.confirm.batchDetail', { count: selectedCommits.length }) }}
           </v-card-text>
           <v-card-actions>
             <v-spacer/>
-            <v-btn text @click="confirmCombinedDetail = false">取消</v-btn>
-            <v-btn color="primary" text @click="handleCombinedDetailConfirm">确认</v-btn>
+            <v-btn text @click="confirmCombinedDetail = false">{{ $t('commitHistory.confirm.cancel') }}</v-btn>
+            <v-btn color="primary" text @click="handleCombinedDetailConfirm">{{ $t('commitHistory.confirm.confirm') }}</v-btn>
           </v-card-actions>
         </v-card>
       </v-dialog>
@@ -373,7 +371,7 @@
         <v-card>
           <v-card-title class="text-h6 d-flex align-center">
             <v-icon class="mr-2">mdi-account-edit</v-icon>
-            提交作者马甲设置
+            {{ $t('commitHistory.authorMapping.title') }}
           </v-card-title>
           <v-card-text>
             <div class="mb-4">
@@ -381,16 +379,16 @@
                 <v-col cols="5">
                   <v-text-field
                     v-model="newAuthorMapping.original"
-                    label="原始作者名"
+                    :label="$t('commitHistory.authorMapping.origName')"
                     density="compact"
                     variant="outlined"
-                    placeholder="输入原始作者名"
+                    :placeholder="$t('commitHistory.authorMapping.origPlaceholder')"
                   />
                 </v-col>
                 <v-col cols="5">
                   <v-text-field
                     v-model="newAuthorMapping.alias"
-                    label="马甲名称"
+                    :label="$t('commitHistory.authorMapping.vestName')"
                     density="compact"
                     variant="outlined"
                     placeholder="输入马甲名称"
@@ -404,7 +402,7 @@
                     density="compact"
                     variant="outlined"
                   >
-                    添加
+                    {{ $t('commitHistory.authorMapping.addBtn') }}
                   </v-btn>
                 </v-col>
               </v-row>
@@ -413,7 +411,7 @@
             <v-divider class="mb-4"></v-divider>
 
             <div v-if="Object.keys(authorNameMap).length === 0" class="text-center text-grey py-4">
-              暂无作者马甲设置
+              {{ $t('commitHistory.authorMapping.emptyText') }}
             </div>
 
             <div v-else>
@@ -452,8 +450,8 @@
           </v-card-text>
           <v-card-actions>
             <v-spacer/>
-            <v-btn text @click="closeAuthorMapDialog">取消</v-btn>
-            <v-btn color="primary" text @click="saveAuthorMap" :loading="isSavingAuthorMap">保存</v-btn>
+            <v-btn text @click="closeAuthorMapDialog">{{ $t('commitHistory.authorMapping.cancel') }}</v-btn>
+            <v-btn color="primary" text @click="saveAuthorMap" :loading="isSavingAuthorMap">{{ $t('commitHistory.authorMapping.save') }}</v-btn>
           </v-card-actions>
         </v-card>
       </v-dialog>
@@ -461,11 +459,11 @@
       <!-- **** 编辑作者马甲对话框 **** -->
       <v-dialog v-model="showEditAuthorDialog" max-width="400">
         <v-card>
-          <v-card-title class="text-h6">编辑作者马甲</v-card-title>
+          <v-card-title class="text-h6">{{ $t('commitHistory.authorMapping.editTitle') }}</v-card-title>
           <v-card-text>
             <v-text-field
               v-model="editingAuthor.original"
-              label="原始作者名"
+              :label="$t('commitHistory.authorMapping.origName')"
               density="compact"
               variant="outlined"
               readonly
@@ -473,15 +471,15 @@
             />
             <v-text-field
               v-model="editingAuthor.alias"
-              label="马甲名称"
+              :label="$t('commitHistory.authorMapping.vestName')"
               density="compact"
               variant="outlined"
-              placeholder="输入新的马甲名称"
+              :placeholder="$t('commitHistory.authorMapping.newVestPlaceholder')"
             />
           </v-card-text>
           <v-card-actions>
             <v-spacer/>
-            <v-btn text @click="showEditAuthorDialog = false">取消</v-btn>
+            <v-btn text @click="showEditAuthorDialog = false">{{ $t('commitHistory.authorMapping.cancel') }}</v-btn>
             <v-btn color="primary" text @click="updateAuthorMapping" :disabled="!editingAuthor.alias">更新</v-btn>
           </v-card-actions>
         </v-card>
@@ -502,7 +500,7 @@
                 color="primary"
               ></v-radio>
               <v-radio
-                label="生成指定提交人的热力图"
+                :label="$t('commitHistory.heatmap.labelPicker')"
                 value="selected"
                 color="primary"
               ></v-radio>
@@ -536,7 +534,7 @@
                   density="compact"
                   class="mb-4"
                 >
-                  请选择至少一个作者
+                  {{ $t('commitHistory.heatmap.pickAtLeastOne') }}
                 </v-alert>
 
                 <v-alert
@@ -546,14 +544,14 @@
                   density="compact"
                   class="mb-4"
                 >
-                  已选择 {{ selectedHeatmapAuthors.length }} 个作者：{{ selectedHeatmapAuthors.map(author => authorNameMap[author] || author).join('、') }}
+                  {{ $t('commitHistory.heatmap.selectedSummary', { count: selectedHeatmapAuthors.length, names: selectedHeatmapAuthors.map(author => authorNameMap[author] || author).join('、') }) }}
                 </v-alert>
               </div>
             </v-expand-transition>
           </v-card-text>
           <v-card-actions>
             <v-spacer/>
-            <v-btn text @click="closeHeatmapDialog">取消</v-btn>
+            <v-btn text @click="closeHeatmapDialog">{{ $t('commitHistory.heatmap.cancel') }}</v-btn>
             <v-btn
               color="primary"
               text
@@ -561,7 +559,7 @@
               :disabled="heatmapType === 'selected' && selectedHeatmapAuthors.length === 0"
               :loading="isGeneratingHeatmap"
             >
-              生成热力图
+              {{ $t('commitHistory.heatmap.generate') }}
             </v-btn>
           </v-card-actions>
         </v-card>
@@ -570,36 +568,36 @@
       <!-- **** 仓库报刊确认对话框 **** -->
       <v-dialog v-model="showWeeklyReportDialog" max-width="500">
         <v-card>
-          <v-card-title class="text-h6">生成仓库报刊</v-card-title>
+          <v-card-title class="text-h6">{{ $t('commitHistory.weeklyDialog.title') }}</v-card-title>
           <v-card-text>
             <div class="mb-4">
               <v-alert type="info" class="mb-3">
-                当前仓库：{{ getCurrentRepoName() }}
+                {{ $t('commitHistory.weeklyDialog.currentRepo', { name: getCurrentRepoName() }) }}
               </v-alert>
 
-              <v-radio-group v-model="weeklyReportTimeRange" label="选择时间范围">
+              <v-radio-group v-model="weeklyReportTimeRange" :label="$t('commitHistory.weeklyDialog.rangeLabel')">
                 <v-radio
-                  label="当前筛选的日期范围"
+                  :label="$t('commitHistory.weeklyDialog.rangeCurrentFilter')"
                   value="current"
                   :disabled="!filter.start || !filter.end"
                 >
                   <template #label>
-                    <span>当前筛选的日期范围</span>
+                    <span>{{ $t('commitHistory.weeklyDialog.rangeCurrentFilter') }}</span>
                     <span v-if="filter.start && filter.end" class="text-grey ml-2">
-                      ({{ filter.start }} 至 {{ filter.end }})
+                      {{ $t('commitHistory.weeklyDialog.rangeFilterFmt', { start: filter.start, end: filter.end }) }}
                     </span>
-                    <span v-else class="text-red ml-2">(请先设置筛选日期范围)</span>
+                    <span v-else class="text-red ml-2">{{ $t('commitHistory.weeklyDialog.rangePickFilter') }}</span>
                   </template>
                 </v-radio>
-                <v-radio label="近一周" value="week"></v-radio>
-                <v-radio label="近一个月" value="month"></v-radio>
+                <v-radio :label="$t('commitHistory.weeklyDialog.rangeWeek')" value="week"></v-radio>
+                <v-radio :label="$t('commitHistory.weeklyDialog.rangeMonth')" value="month"></v-radio>
               </v-radio-group>
             </div>
           </v-card-text>
           <v-card-actions>
             <v-spacer/>
-            <v-btn text @click="closeWeeklyReportDialog">取消</v-btn>
-            <v-btn color="success" text @click="generateWeeklyReportConfirm">确认生成</v-btn>
+            <v-btn text @click="closeWeeklyReportDialog">{{ $t('commitHistory.weeklyDialog.cancel') }}</v-btn>
+            <v-btn color="success" text @click="generateWeeklyReportConfirm">{{ $t('commitHistory.weeklyDialog.confirm') }}</v-btn>
           </v-card-actions>
         </v-card>
       </v-dialog>
@@ -612,7 +610,7 @@
       v-model="showAnalysisModal"
       :repo-i-d="analysisRepoID || String(filter.repoID)"
       :target-path="analysisTargetPath || ''"
-      :scope-text="analysisScopeText || `提交记录 ${analysisCommitRecord?.[0]?.Hash?.substring(0, 8)} 分析报告`"
+      :scope-text="analysisScopeText || t('commitHistory.analysisScopeFallback', { hash: analysisCommitRecord?.[0]?.Hash?.substring(0, 8) })"
       :whole-repo="analysisWholeRepo !== undefined ? analysisWholeRepo : false"
       :api="analysisApi || 'commitsResearch'"
       :count="analysisCount || (analysisCommitRecord?.[0]?.FileDiffs?.length || 0)"
@@ -634,7 +632,10 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { listRepos, filterCommits, listBranches, enrichFileDiffs, clearCommitsCache, exportCommitDetails, generateHeatmap, generateContributionChart, getConfig, updateConfig, generateWeeklyReport } from "../service/api.js";
+
+const { t } = useI18n()
 import {
   VCard,
   VForm,
@@ -868,11 +869,11 @@ watch(() => filter.branch, (newBranch, oldBranch) => {
 const totalPages = computed(() => Math.ceil(total.value / filter.pageSize))
 
 const headers = [
-  { title: '哈希', key: 'hash', width: '7%' },
-  { title: '时间', key: 'time', width: '13%' },
-  { title: '作者', key: 'authorName', width: '10%' },
-  { title: '信息', key: 'message', width: '52%' },
-  { title: '操作', key: 'actions', width: '28%' }, // 新增
+  { title: t('commitHistory.table.colHash'), key: 'hash', width: '7%' },
+  { title: t('commitHistory.table.colTime'), key: 'time', width: '13%' },
+  { title: t('commitHistory.table.colAuthor'), key: 'authorName', width: '10%' },
+  { title: t('commitHistory.table.colMessage'), key: 'message', width: '52%' },
+  { title: t('commitHistory.table.colActions'), key: 'actions', width: '28%' },
 ]
 
 /**
@@ -952,27 +953,27 @@ function openDetailDialog(item) {
 
 async function openMap1Dialog() {
   if (filter.repoID == null) {
-    showLocalSnackbar('请先选择仓库', 'warning')
+    showLocalSnackbar(t('commitHistory.snackbar.pickRepo'), 'warning')
     return
   }
 
   isGeneratingChart.value = true
   try {
-    if (!confirm(`确定要生成该仓库的提交贡献榜吗？（需要一点时间）`)) {
+    if (!confirm(t('commitHistory.confirm.genContributors'))) {
       return
     }
-    showLocalSnackbar('正在生成仓库提交贡献榜...', 'info')
+    showLocalSnackbar(t('commitHistory.snackbar.genContribStart'), 'info')
     const startTime = filter.start ? new Date(filter.start).toISOString().split('T')[0] : undefined
     const endTime = filter.end ? new Date(filter.end).toISOString().split('T')[0] : undefined
     const res = await generateContributionChart(filter.repoID!, startTime || '', endTime || '')
     if (res.status === 200) {
-      showLocalSnackbar('仓库提交贡献榜生成成功，请在文件枢纽中查看', 'success')
+      showLocalSnackbar(t('commitHistory.snackbar.genContribOk'), 'success')
     } else {
-      showLocalSnackbar('生成贡献榜失败', 'error')
+      showLocalSnackbar(t('commitHistory.snackbar.genContribFail'), 'error')
     }
   } catch (e: any) {
     console.error('生成贡献榜失败:', e)
-    showLocalSnackbar(`生成贡献榜失败：${e.response?.data?.message || e.message || '未知错误'}`, 'error')
+    showLocalSnackbar(t('commitHistory.snackbar.genContribFailWithErr', { message: e.response?.data?.message || e.message || t('commitHistory.snackbar.unknownError') }), 'error')
   } finally {
     isGeneratingChart.value = false
   }
@@ -980,13 +981,13 @@ async function openMap1Dialog() {
 
 async function openMap2Dialog() {
   if (filter.repoID == null) {
-    showLocalSnackbar('请先选择仓库', 'warning')
+    showLocalSnackbar(t('commitHistory.snackbar.pickRepo'), 'warning')
     return
   }
 
   // 检查是否已有作者列表，如果没有则提示用户先加载提交记录
   if (heatmapAuthors.value.length === 0) {
-    showLocalSnackbar('请先加载提交记录以获取作者列表', 'warning')
+    showLocalSnackbar(t('commitHistory.snackbar.loadCommitsFirst'), 'warning')
     return
   }
 
@@ -1001,24 +1002,24 @@ async function openMap2Dialog() {
 // ========= 清理缓存功能 =========
 async function clearCache() {
   if (filter.repoID == null) {
-    showLocalSnackbar('请先选择仓库', 'warning')
+    showLocalSnackbar(t('commitHistory.snackbar.pickRepo'), 'warning')
     return
   }
 
   // 二次确认
-  const confirmed = confirm('确定要清理该仓库的提交缓存吗？\n\n清理后将重新从远程获取提交记录，可能需要一些时间。')
+  const confirmed = confirm(t('commitHistory.confirm.cleanCache'))
   if (!confirmed) {
     return
   }
 
   try {
-    showLocalSnackbar('正在清理缓存...', 'info')
+    showLocalSnackbar(t('commitHistory.snackbar.cleanCacheStart'), 'info')
     await clearCommitsCache(filter.repoID)
-    showLocalSnackbar('缓存清理成功，正在重新查询...', 'success')
+    showLocalSnackbar(t('commitHistory.snackbar.cleanCacheOk'), 'success')
     // 清理缓存后重新查询
     await fetchCommits()
   } catch (e: any) {
-    showLocalSnackbar(`清理缓存失败：${e.response?.data || e}`, 'error')
+    showLocalSnackbar(t('commitHistory.snackbar.cleanCacheFail', { message: e.response?.data || e }), 'error')
   }
 }
 
@@ -1064,12 +1065,12 @@ async function generateAnalysisReport(item: typeof commits.value[0]) {
     analysisEndTime.value = undefined
     showAnalysisModal.value = true
   } catch (e: any) {
-    showLocalSnackbar(`加载提交详情失败：${e.response?.data || e}`, 'error')
+    showLocalSnackbar(t('commitHistory.snackbar.loadDetailFail', { message: e.response?.data || e }), 'error')
   }
 }
 async function generateDetailReport(item: typeof commits.value[0]) {
   try {
-    showLocalSnackbar('正在生成提交明细...', 'info')
+    showLocalSnackbar(t('commitHistory.snackbar.exportingDetail'), 'info')
 
     const payload = {
       Hash: item.hash,
@@ -1106,11 +1107,11 @@ async function generateDetailReport(item: typeof commits.value[0]) {
     // document.body.removeChild(link)
     // window.URL.revokeObjectURL(url)
 
-    showLocalSnackbar('提交明细已生成并下载，请前往文件枢纽查看', 'success')
+    showLocalSnackbar(t('commitHistory.snackbar.exportDetailOk'), 'success')
 
 
   } catch (e: any) {
-    showLocalSnackbar(`生成提交明细失败：${e.response?.data || e}`, 'error')
+    showLocalSnackbar(t('commitHistory.snackbar.exportDetailFail', { message: e.response?.data || e }), 'error')
   }
 }
 async function generateCombinedReport() {
@@ -1122,7 +1123,7 @@ async function generateCombinedReport() {
     Time: item.time,
   }))
   try {
-    showLocalSnackbar('正在加载提交详情...', 'info')
+    showLocalSnackbar(t('commitHistory.snackbar.loadingDetails'), 'info')
     // 并行获取所有选中提交的完整 commitRecords
     const promises = commitsPayload.map(c =>
       enrichFileDiffs(filter.repoID!, c)
@@ -1144,10 +1145,10 @@ async function generateCombinedReport() {
     analysisEndTime.value = undefined
     showAnalysisModal.value = true
 
-    showLocalSnackbar(`已加载 ${commitRecords.length} 条提交记录，正在生成分析报告...`, 'success')
+    showLocalSnackbar(t('commitHistory.snackbar.batchReportLoaded', { count: commitRecords.length }), 'success')
   } catch (error) {
     console.error('生成综合报告失败:', error)
-    showLocalSnackbar('生成综合报告失败', 'error')
+    showLocalSnackbar(t('commitHistory.snackbar.batchReportFail'), 'error')
   }
 }
 async function generateCombinedDetail() {
@@ -1159,7 +1160,7 @@ async function generateCombinedDetail() {
     Time: item.time,
   }))
   try {
-    showLocalSnackbar('正在加载提交详情...', 'info')
+    showLocalSnackbar(t('commitHistory.snackbar.loadingDetails'), 'info')
     // 并行获取所有选中提交的完整 commitRecords
     const promises = commitsPayload.map(c =>
       enrichFileDiffs(filter.repoID!, c)
@@ -1171,10 +1172,10 @@ async function generateCombinedDetail() {
     // 调用导出接口生成综合明细
     const exportRes = await exportCommitDetails(commitRecords)
 
-    showLocalSnackbar(`已生成 ${commitRecords.length} 条提交记录的综合明细，请前往文件枢纽查看`, 'success')
+    showLocalSnackbar(t('commitHistory.snackbar.batchDetailGen', { count: commitRecords.length }), 'success')
   } catch (error) {
     console.error('生成综合明细失败:', error)
-    showLocalSnackbar('生成综合明细失败', 'error')
+    showLocalSnackbar(t('commitHistory.snackbar.batchDetailFail'), 'error')
   }
 }
 async function checkCode(item: typeof commits.value[0]) {
@@ -1191,7 +1192,7 @@ async function checkCode(item: typeof commits.value[0]) {
     diffCommitRecord.value = res.data.data
     showDiffViewer.value = true    // ← 打开弹窗
   } catch (e: any) {
-    showLocalSnackbar(`加载提交详情失败：${e.response?.data || e}`, 'error')
+    showLocalSnackbar(t('commitHistory.snackbar.loadDetailFail', { message: e.response?.data || e }), 'error')
   } finally {
     isCheckingCode.value = null
   }
@@ -1257,7 +1258,7 @@ async function fetchRepos() {
     }
   } catch (err: any) {
     // 捕获接口错误并弹出提示
-    snackbar.message = `加载仓库列表失败：${err.response.data || err}`
+    snackbar.message = t('commitHistory.snackbar.repoListFail', { message: err.response.data || err })
     snackbar.show = true
   }
 }
@@ -1307,7 +1308,7 @@ async function fetchCommits() {
     }
   } catch (err: any) {
     // 捕获 500 / 其他错误
-    snackbar.message = `加载提交记录失败：${err.response?.status || ''} ${err.response.data || err}`
+    snackbar.message = t('commitHistory.snackbar.commitListFail', { status: err.response?.status || '', message: err.response.data || err })
     snackbar.show = true
     heatmapAuthors.value = [] // 出错时清理作者列表
   } finally {
@@ -1340,7 +1341,7 @@ async function loadAuthorNameMap() {
     }
   } catch (error) {
     console.error('加载作者马甲配置失败:', error)
-    showLocalSnackbar('加载作者马甲配置失败', 'error')
+    showLocalSnackbar(t('commitHistory.snackbar.authorMapLoadFail'), 'error')
   }
 }
 
@@ -1360,12 +1361,12 @@ function closeAuthorMapDialog() {
 // 添加作者马甲映射
 function addAuthorMapping() {
   if (!newAuthorMapping.original || !newAuthorMapping.alias) {
-    showLocalSnackbar('请填写完整的作者名和马甲名称', 'warning')
+    showLocalSnackbar(t('commitHistory.snackbar.fillAuthorMapping'), 'warning')
     return
   }
 
   if (authorNameMap.value[newAuthorMapping.original]) {
-    showLocalSnackbar('该作者已存在马甲设置，请使用编辑功能', 'warning')
+    showLocalSnackbar(t('commitHistory.snackbar.authorAlreadyMapped'), 'warning')
     return
   }
 
@@ -1375,7 +1376,7 @@ function addAuthorMapping() {
   newAuthorMapping.original = ''
   newAuthorMapping.alias = ''
 
-  showLocalSnackbar('添加成功', 'success')
+  showLocalSnackbar(t('commitHistory.snackbar.addOk'), 'success')
 }
 
 // 编辑作者马甲映射
@@ -1388,7 +1389,7 @@ function editAuthorMapping(original: string, alias: string) {
 // 更新作者马甲映射
 function updateAuthorMapping() {
   if (!editingAuthor.alias) {
-    showLocalSnackbar('请填写马甲名称', 'warning')
+    showLocalSnackbar(t('commitHistory.snackbar.fillVestName'), 'warning')
     return
   }
 
@@ -1399,13 +1400,13 @@ function updateAuthorMapping() {
   editingAuthor.original = ''
   editingAuthor.alias = ''
 
-  showLocalSnackbar('更新成功', 'success')
+  showLocalSnackbar(t('commitHistory.snackbar.updateOk'), 'success')
 }
 
 // 删除作者马甲映射
 function deleteAuthorMapping(original: string) {
   delete authorNameMap.value[original]
-  showLocalSnackbar('删除成功', 'success')
+  showLocalSnackbar(t('commitHistory.snackbar.deleteOk'), 'success')
 }
 
 // 保存作者马甲配置
@@ -1430,10 +1431,10 @@ async function saveAuthorMap() {
     const response = await updateConfig(updatedConfig)
 
     if (response.status === 200) {
-      showLocalSnackbar('保存成功', 'success')
+      showLocalSnackbar(t('commitHistory.snackbar.saveOk'), 'success')
       closeAuthorMapDialog()
     } else {
-      showLocalSnackbar('保存失败', 'error')
+      showLocalSnackbar(t('commitHistory.snackbar.saveFail'), 'error')
     }
   } catch (error) {
     console.error('保存作者马甲配置失败:', error)
@@ -1457,12 +1458,12 @@ async function loadHeatmapAuthors() {
 // 生成热力图
 async function generateHeatmapWithOptions() {
   if (filter.repoID == null) {
-    showLocalSnackbar('请先选择仓库', 'warning')
+    showLocalSnackbar(t('commitHistory.snackbar.pickRepo'), 'warning')
     return
   }
 
   if (heatmapType.value === 'selected' && selectedHeatmapAuthors.value.length === 0) {
-    showLocalSnackbar('请选择至少一个作者', 'warning')
+    showLocalSnackbar(t('commitHistory.heatmap.pickAtLeastOne'), 'warning')
     return
   }
 
@@ -1517,7 +1518,7 @@ function closeHeatmapDialog() {
 // 打开仓库报刊确认对话框
 function openWeeklyReportDialog() {
   if (filter.repoID == null) {
-    showLocalSnackbar('请先选择仓库', 'warning')
+    showLocalSnackbar(t('commitHistory.snackbar.pickRepo'), 'warning')
     return
   }
 
@@ -1548,7 +1549,7 @@ function getCurrentRepoName() {
 // 确认生成仓库报刊
 async function generateWeeklyReportConfirm() {
   if (filter.repoID == null) {
-    showLocalSnackbar('请先选择仓库', 'warning')
+    showLocalSnackbar(t('commitHistory.snackbar.pickRepo'), 'warning')
     return
   }
 

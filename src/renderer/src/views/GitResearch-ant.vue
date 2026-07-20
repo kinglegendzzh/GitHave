@@ -2975,7 +2975,7 @@ export default {
   color: #2c3e50 !important;
   font-size: 14px !important;
   line-height: 1.6 !important;
-  font-family: 'Roboto', sans-serif !important;
+  font-family: var(--gh-font-sans) !important;
 
   /* 横向滚动条，超出宽度时显示 */
   overflow-x: auto;
@@ -3046,15 +3046,16 @@ export default {
   background: #f6f8fa !important;
   padding: 2px 4px !important;
   border-radius: 4px !important;
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace !important;
+  font-family: var(--gh-font-mono) !important;
   color: #333 !important;
 }
 
 :deep(.markdown-preview) blockquote {
-  border-left: 4px solid #dfe2e5 !important;
-  padding-left: 16px !important;
+  background: var(--gh-bg-2) !important;
+  padding: var(--gh-space-4) !important;
+  border-radius: var(--gh-radius-md) !important;
   margin: 16px 0 !important;
-  color: #6a737d !important;
+  color: var(--gh-text-3) !important;
 }
 
 :deep(.markdown-preview) ul,
@@ -3116,9 +3117,8 @@ export default {
   }
 
   :deep(.markdown-preview) blockquote {
-    border-left-color: #666666 !important;
-    color: #cccccc !important;
     background-color: #2a2a2a !important;
+    color: #cccccc !important;
   }
 
   :deep(.markdown-preview) p,

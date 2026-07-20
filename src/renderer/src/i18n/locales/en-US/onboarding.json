@@ -1,0 +1,175 @@
+{
+  "progress": {
+    "skip": "Skip"
+  },
+  "stepTitles": {
+    "welcome": "Welcome",
+    "envCheck": "Environment",
+    "coreService": "Core service",
+    "indexService": "Index service",
+    "modelSelect": "Model selection",
+    "complete": "All set"
+  },
+  "welcome": {
+    "title": "Welcome to GitHave",
+    "subtitle": "Let's take a few minutes to set up your environment"
+  },
+  "envCheck": {
+    "title": "Environment check",
+    "description": "Check whether your system meets the requirements to run GitHave",
+    "detecting": "Checking…",
+    "installed": "Installed",
+    "installing": "Installing ({percent}%)",
+    "notInstalled": "Not installed",
+    "visitWebsite": "Open official site",
+    "oneClick": "One-click install",
+    "winStore": "Open Microsoft Store",
+    "needsInstall": "{count} dependency(ies) not installed",
+    "oneClickAll": "Install all dependencies",
+    "installLogs": "Install logs",
+    "clearLogs": "Clear"
+  },
+  "coreService": {
+    "title": "Core service check",
+    "name": "Core service",
+    "desc": "GitHave's main feature service",
+    "detecting": "Checking…",
+    "started": "Running",
+    "starting": "Starting…",
+    "startBtn": "Start",
+    "logsTitle": "Service startup logs",
+    "logsAria": "Core service startup logs"
+  },
+  "indexService": {
+    "title": "Index service check",
+    "firstTimeLabel": "First-time notice:",
+    "firstTimeHint": "First-time startup of the index service needs to download base packages — please make sure your network connection is stable. This may take a few minutes, please be patient.",
+    "name": "Index service",
+    "desc": "Handles code indexing and vector search",
+    "detecting": "Checking…",
+    "started": "Running",
+    "installingBase": "Installing base packages…",
+    "startBtn": "Start",
+    "logsTitle": "Index service startup logs",
+    "logsAria": "Index service startup logs",
+    "installingTitle": "Installing base packages…",
+    "installingDesc": "First-time startup downloads required dependencies — please keep your network connected"
+  },
+  "modelSelect": {
+    "title": "Choose an AI model",
+    "description": "Pick your preferred AI model type. You can change it later in settings.",
+    "recommend": "Recommended",
+    "official": {
+      "name": "GitHave AI",
+      "desc": "Official GitHave AI service, optimized for code analysis",
+      "b1": "Get 100,000 free tokens when you sign in",
+      "b2": "Professional code-analysis capability",
+      "b3": "No configuration, one-click to use",
+      "login": "Sign in to GitHave",
+      "loggedInFallback": "Signed in",
+      "console": "Open console",
+      "logout": "Sign out",
+      "selectModel": "Choose model:"
+    },
+    "cloud": {
+      "title": "Other cloud models",
+      "desc": "Use third-party AI services — you bring your own configuration",
+      "b1": "Supports many AI providers",
+      "b2": "Requires API key configuration",
+      "b3": "More flexibility",
+      "configured": "Configured cloud-model APIs: {count}"
+    },
+    "local": {
+      "title": "Local models",
+      "desc": "Run AI models locally — your data stays safe",
+      "b1": "Data stays fully local",
+      "b2": "No network connection needed",
+      "b3": "Requires downloading model files",
+      "checking": "Checking…",
+      "running": "Ollama is running",
+      "installedNotRunning": "Ollama is installed but not running",
+      "notInstalled": "Ollama is not installed",
+      "visitWebsite": "Open official site",
+      "startBtn": "Start"
+    }
+  },
+  "complete": {
+    "title": "Setup complete!",
+    "description": "Your GitHave environment is ready to go"
+  },
+  "nav": {
+    "previous": "Previous",
+    "next": "Next",
+    "applying": "Applying configuration…",
+    "start": "Get started"
+  },
+  "switchDialog": {
+    "title": "Confirm model-mode switch",
+    "alertHead": "⚠️ Important",
+    "alertBody": "Switching the model mode will restart all core services, which may affect the following:",
+    "li1": "Code analysis and search tasks",
+    "li2": "AI chat and Q&A service",
+    "li3": "Document generation and processing",
+    "li4": "Other features that depend on the AI model",
+    "aboutTo": "About to switch to:",
+    "cloud": "Cloud models",
+    "local": "Local models",
+    "ensure": "Please make sure no important tasks are in progress, then click Confirm to continue.",
+    "cancel": "Cancel",
+    "confirm": "Confirm switch"
+  },
+  "restartDialog": {
+    "title": "Restarting services",
+    "info": "Restarting the core service and the index service, please wait…",
+    "close": "Close",
+    "steps": {
+      "saveConfig": "Save configuration",
+      "stopCore": "Stop core service",
+      "stopIndex": "Stop index service",
+      "startCore": "Start core service",
+      "startIndex": "Start index service",
+      "done": "Done"
+    }
+  },
+  "loginInfoModal": {
+    "title": "Signed in",
+    "username": "Username",
+    "email": "Email",
+    "loginTime": "Sign-in time",
+    "expireTime": "Expires at",
+    "apiKey": "API Key",
+    "hide": "Hide",
+    "show": "Show",
+    "copy": "Copy",
+    "got": "Got it"
+  },
+  "snackbar": {
+    "copied": "Copied to clipboard",
+    "copyFailed": "Copy failed — please try again"
+  },
+  "alerts": {
+    "needBrew": "Please install Homebrew first before using one-click install.\nVisit https://brew.sh for installation instructions.",
+    "installAllDone": "All dependencies installed! Please restart the app to take effect.",
+    "installAllError": "Installation problem: {message}",
+    "installFailed": "Install failed: {message}",
+    "unknownError": "Unknown error",
+    "needBrewPkg": "Please install Homebrew first before installing.\nVisit https://brew.sh for installation instructions.",
+    "pkgDone": "{name} installed! Please restart the app to take effect.",
+    "pkgError": "{name} installation problem: {message}. Please try installing manually from the official site.",
+    "coreStartFail": "Failed to start the core service. Please check your system configuration.",
+    "coreStartFailWithErr": "Failed to start core service: {message}",
+    "serviceStartTimeout": "Service startup timed out. Please check your network or retry later.",
+    "serviceStartFail": "Service startup failed. Please check your system configuration.",
+    "serviceStartFailWithErr": "Failed to start service: {message}"
+  },
+  "virtualProgress": {
+    "step1": "Downloading base dependencies…",
+    "step2": "Installing vector-computing library…",
+    "step3": "Configuring the index engine…",
+    "step4": "Initializing vector space…",
+    "step5": "Loading pre-trained model…",
+    "step6": "Optimizing search parameters…",
+    "step7": "Finalizing configuration…",
+    "installComplete": "Install complete"
+  }
+}

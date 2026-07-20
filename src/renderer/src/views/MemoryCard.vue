@@ -47,19 +47,9 @@
         <!-- 已登录或登录过期状态 -->
         <v-card
           v-if="isLoggedIn || loginExpired"
-          outlined
-          class="elevation-2 pa-3 mb-4 githave-user-card"
-          :style="
-            isLoggedIn
-              ? {
-                  border: '2px solid #3CB371',
-                  background: 'linear-gradient(90deg, #fff 10%, #E6FFED 100%)'
-                }
-              : {
-                  border: '2px solid #FFD700',
-                  background: 'linear-gradient(90deg, #FFFACD 60%, #fff 100%)'
-                }
-          "
+          variant="outlined"
+          class="pa-4 mb-4 gh-user-card"
+          :class="isLoggedIn ? 'gh-user-card-authed' : 'gh-user-card-expired'"
         >
           <div class="d-flex align-center">
             <v-icon v-if="!isLoggedIn" color="warning" class="mr-2" size="24">mdi-alert-circle</v-icon>
@@ -119,12 +109,8 @@
         <!-- 未登录状态的GitHave AI索引库推广卡片 -->
         <v-card
           v-else
-          outlined
-          class="elevation-4 pa-4 mb-4 githave-subscription-card"
-          :style="{
-            border: '2px solid #FFD700',
-            background: 'linear-gradient(90deg, #FFFACD 60%, #fff 100%)'
-          }"
+          variant="outlined"
+          class="pa-4 mb-4 gh-sub-card"
         >
           <v-card-title class="d-flex align-center githave-subscription-title">
             <v-icon color="primary" class="mr-2" size="28">mdi-star-circle</v-icon>
@@ -185,9 +171,8 @@
         <v-row>
           <v-col cols="12" md="6">
             <v-card
-              outlined
-              class="elevation-2 pa-3 function-card import-card"
-              style="border: 2px solid #4CAF50; background: linear-gradient(135deg, #E8F5E8 0%, #fff 100%); cursor: pointer;"
+              variant="outlined"
+              class="pa-4 function-card gh-import-card"
               @click="importIndexFromGithave"
             >
               <div class="d-flex align-center mb-2">
@@ -207,9 +192,8 @@
 
           <v-col cols="12" md="6">
             <v-card
-              outlined
-              class="elevation-2 pa-3 function-card upload-card"
-              style="border: 2px solid #FF9800; background: linear-gradient(135deg, #FFF3E0 0%, #fff 100%); cursor: pointer;"
+              variant="outlined"
+              class="pa-4 function-card gh-upload-card"
               @click="uploadIndexToGithave"
             >
               <div class="d-flex align-center mb-2">
@@ -902,7 +886,12 @@ import { loadRepoProgress, removeRepoProgress, RepoProgress, saveRepoProgress } 
 
 const normalizeApiUrl = (url) => {
   if (!url) return url
-  return url.replace(/^http:\/\/(api\.githave\.com)/i, 'https://$1')
+  const normalized = url.replace(/^http:\/\/(api\.githave\.com)/i, 'https://$1')
+  // Dev 模式下经 Vite 代理走同源，避开 api.githave.com 的 CORS 限制
+  if (import.meta.env.DEV) {
+    return normalized.replace(/^https?:\/\/api\.githave\.com/i, '/githave-api')
+  }
+  return normalized
 }
 import TipBanner from "../components/TipBanner.vue";
 // 对话框相关状态
@@ -1813,6 +1802,15 @@ const logoutGithave = async () => {
 
     // 1. 清理本地状态
     localStorage.removeItem('githave_login_data')
+
+    // spec-005: 同步清 main 进程内存 + bin/config.yaml::api_token
+    try {
+      const { clearTokenInMain } = await import('../utils/githaveTokenSync.js')
+      await clearTokenInMain()
+    } catch (err) {
+      console.warn('[logoutGithave] clearTokenInMain failed:', err)
+    }
+
     isLoggedIn.value = false
     showToken.value = false
     Object.assign(githaveUser, {
@@ -1863,16 +1861,46 @@ const logoutGithave = async () => {
     })
 
     if (window.electron) {
-      await window.electron.stopApp()
-      await window.electron.stopFmHttp()
-      // 等待一点时间确保端口释放
-      await new Promise(resolve => setTimeout(resolve, 2000))
-      
-      const sysConfigResp = await window.electron.sysConfig()
-      await window.electron.startApp(sysConfigResp.configPath)
+      // 关闭核心服务（app）
+      try {
+        await window.electron.stopApp()
+      } catch (e) {
+        console.warn('[logoutGithave] stopApp 失败，继续后续步骤:', e)
+      }
 
-      const fmConfigResp = await window.electron.fmConfig()
-      await window.electron.startFmHttp(fmConfigResp.configPath)
+      // 关闭索引服务（fm_http）。preload 暴露的是 stopFmHttp，不是 ipcRenderer.invoke
+      try {
+        if (typeof window.electron.stopFmHttp === 'function') {
+          await window.electron.stopFmHttp()
+        } else if (typeof window.electron.invoke === 'function') {
+          await window.electron.invoke('stop-fm_http')
+        }
+      } catch (e) {
+        console.warn('[logoutGithave] stopFmHttp 失败，继续后续步骤:', e)
+      }
+
+      // 等待一点时间确保端口释放
+      await new Promise((resolve) => setTimeout(resolve, 2000))
+
+      // 重启核心服务（app）
+      try {
+        const sysConfigResp = await window.electron.sysConfig()
+        await window.electron.startApp(sysConfigResp.configPath)
+      } catch (e) {
+        console.error('[logoutGithave] startApp 失败:', e)
+      }
+
+      // 重启索引服务（fm_http）
+      try {
+        const fmConfigResp = await window.electron.fmConfig()
+        if (typeof window.electron.startFmHttp === 'function') {
+          await window.electron.startFmHttp(fmConfigResp.configPath)
+        } else if (typeof window.electron.invoke === 'function') {
+          await window.electron.invoke('start-fm_http', fmConfigResp.configPath)
+        }
+      } catch (e) {
+        console.error('[logoutGithave] startFmHttp 失败:', e)
+      }
     }
 
     // 退出登录后跳转至模型配置页面
@@ -2504,6 +2532,15 @@ const handleProtocolCallback = async (event: any) => {
 
       localStorage.setItem('githave_login_data', JSON.stringify(userData))
 
+      // spec-005: 把 token 同步到 main 进程内存 + bin/config.yaml::api_token
+      // 供 fm_http 启动时通过 env API_TOKEN 拿到
+      try {
+        const { syncTokenToMain } = await import('../utils/githaveTokenSync.js')
+        await syncTokenToMain(userData.token)
+      } catch (err) {
+        console.warn('[login callback] syncTokenToMain failed:', err)
+      }
+
       // 强制刷新登录状态
       console.log('登录成功，开始更新组件状态...')
 
@@ -2817,46 +2854,42 @@ onBeforeUnmount(() => {
   padding: 0;
 }
 
-/* GitHave AI 用户信息卡片样式 */
-.githave-user-card {
-  border-radius: 12px;
-  transition: all 0.3s ease;
+/* ============================================================
+ * GitHave Holographic Cards (User / Subscription / Utilities)
+ * ============================================================ */
+.gh-user-card, .gh-sub-card, .function-card {
+  border-radius: var(--gh-radius-lg);
+  background-color: var(--gh-bg-1);
+  border: 1px solid var(--gh-border);
+  transition: all var(--gh-duration-normal) var(--gh-ease);
+  position: relative;
+  overflow: hidden;
 }
 
-.githave-user-card:hover {
+/* User Card specific states */
+.gh-user-card-authed {
+  border-left: 3px solid var(--gh-success);
+}
+.gh-user-card-expired {
+  border-left: 3px solid var(--gh-warning);
+}
+
+/* Hover effects */
+.gh-user-card:hover, .gh-sub-card:hover, .function-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 8px 24px var(--gh-overlay);
+  border-color: var(--gh-border-hover);
+  background-color: var(--gh-bg-2);
 }
 
-.githave-user-card .a-tag {
-  margin: 2px;
-  border-radius: 6px;
+.gh-sub-card:hover {
+  border-color: var(--gh-brand);
 }
 
-.githave-user-card .a-button {
-  border-radius: 6px;
-}
-
-/* 夜间模式适配 - GitHave AI 用户卡片 */
-.v-theme--dark .githave-user-card {
-  background: linear-gradient(90deg, rgba(33, 37, 41, 0.8) 10%, rgba(46, 125, 50, 0.15) 100%) !important;
-  border-color: rgba(76, 175, 80, 0.6) !important;
-}
-
-.v-theme--dark .githave-user-card:hover {
-  box-shadow: 0 4px 12px rgba(76, 175, 80, 0.2);
-}
-
-/* GitHave AI 索引库推广卡片样式 */
-.githave-subscription-card {
-  border-radius: 16px;
-  transition: all 0.3s ease;
-  box-shadow: 0 6px 20px rgba(255, 215, 0, 0.2);
-}
-
-.githave-subscription-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 8px 25px rgba(255, 215, 0, 0.3);
+/* Custom internal typography for cards */
+.gh-user-card .a-tag, .gh-user-card .v-chip {
+  font-family: var(--gh-font-mono);
+  letter-spacing: 0.5px;
 }
 
 .githave-subscription-title {
@@ -2865,94 +2898,28 @@ onBeforeUnmount(() => {
 
 .githave-subscription-title .title-text {
   font-size: 1.1rem;
-  color: #1976d2;
+  font-weight: var(--gh-weight-semibold);
+  color: var(--gh-text-1);
 }
 
-.githave-subscription-card .gap-2 {
+.gh-sub-card .gap-2 {
   gap: 8px;
 }
-
-.githave-subscription-card .a-button {
-  border-radius: 8px;
-  font-weight: 500;
+.gh-sub-card .a-button {
+  border-radius: var(--gh-radius-md);
+  font-weight: var(--gh-weight-medium);
 }
 
-/* 夜间模式适配 - GitHave AI 推广卡片 */
-.v-theme--dark .githave-subscription-card {
-  background: linear-gradient(90deg, rgba(255, 193, 7, 0.1) 60%, rgba(33, 37, 41, 0.8) 100%) !important;
-  border-color: rgba(255, 193, 7, 0.6) !important;
-  box-shadow: 0 6px 20px rgba(255, 193, 7, 0.15);
+/* Function Cards (Import/Upload) micro-effects */
+.gh-import-card:hover {
+  border-left: 3px solid var(--gh-success);
 }
-
-.v-theme--dark .githave-subscription-card:hover {
-  box-shadow: 0 8px 25px rgba(255, 193, 7, 0.25);
-}
-
-.v-theme--dark .githave-subscription-title .title-text {
-  color: #90CAF9 !important;
-}
-
-/* 功能卡片样式 */
-.function-card {
-  border-radius: 12px;
-  transition: all 0.3s ease;
-  position: relative;
-  overflow: hidden;
-}
-
-.function-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+.gh-upload-card:hover {
+  border-left: 3px solid var(--gh-warning);
 }
 
 .function-card:active {
-  transform: translateY(-2px);
-}
-
-.import-card:hover {
-  box-shadow: 0 8px 25px rgba(76, 175, 80, 0.3);
-}
-
-.upload-card:hover {
-  box-shadow: 0 8px 25px rgba(255, 152, 0, 0.3);
-}
-
-.function-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(205, 205, 205, 0.3), transparent);
-  transition: left 0.5s;
-}
-
-.function-card:hover::before {
-  left: 100%;
-}
-
-/* 夜间模式适配 - 功能卡片 */
-.v-theme--dark .function-card::before {
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
-}
-
-.v-theme--dark .import-card {
-  background: linear-gradient(135deg, rgba(46, 125, 50, 0.2) 0%, rgba(33, 37, 41, 0.8) 100%) !important;
-  border-color: rgba(76, 175, 80, 0.6) !important;
-}
-
-.v-theme--dark .upload-card {
-  background: linear-gradient(135deg, rgba(255, 152, 0, 0.2) 0%, rgba(33, 37, 41, 0.8) 100%) !important;
-  border-color: rgba(255, 152, 0, 0.6) !important;
-}
-
-.v-theme--dark .import-card:hover {
-  box-shadow: 0 8px 25px rgba(76, 175, 80, 0.25);
-}
-
-.v-theme--dark .upload-card:hover {
-  box-shadow: 0 8px 25px rgba(255, 152, 0, 0.25);
+  transform: translateY(-1px);
 }
 
 /* 导入索引弹窗样式 */

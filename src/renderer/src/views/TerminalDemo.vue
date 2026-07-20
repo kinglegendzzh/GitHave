@@ -148,7 +148,7 @@ export default {
   padding: 20px;
   max-width: 1200px;
   margin: 0 auto;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--gh-font-sans);
 }
 
 .demo-header {
@@ -299,10 +299,9 @@ export default {
 }
 
 .demo-info {
-  background: #f8f9fa;
+  background: var(--gh-bg-2);
   padding: 30px;
-  border-radius: 8px;
-  border-left: 4px solid #3498db;
+  border-radius: var(--gh-radius-lg);
 }
 
 .demo-info h3 {

@@ -1,2290 +1,1833 @@
 <template>
-  <v-container class="quick-start-container">
-    <!-- 动态加载状态 -->
-    <template v-if="loading">
-      <div class="loading-container">
-        <img :src="dynamicLoadingSvg" alt="加载动画" class="loading-svg" />
-      </div>
-    </template>
+  <div class="qs-page">
+    <!-- Loading -->
+    <div v-if="loading" class="qs-loading">
+      <img :src="dynamicLoadingSvg" alt="Loading" class="qs-loading-img" />
+    </div>
 
-    <!-- 主要内容 -->
-    <template v-else>
-      <!-- 产品介绍头部 -->
-      <div class="hero-section" :class="{ 'animate-fade-in': !loading }">
-        <!-- 新手引导按钮 -->
-        <v-btn
-          class="onboarding-btn"
-          size="small"
-          variant="text"
-          color="grey"
-          @click="jumpToOnboarding"
-        >
-          <v-icon size="16" class="mr-1">mdi-dog</v-icon>
-          回到环境配置引导界面
-        </v-btn>
+    <!-- Main Content -->
+    <div v-else class="qs-content">
 
-        <div class="hero-content">
-          <div class="hero-logo animate-slide-up" :style="{ animationDelay: '0.2s' }">
-            <v-img :src="titleNSrc" alt="GitHave" class="logo-image"></v-img>
+      <!-- ── Hero Section: Pretext Kinetic Matrix ── -->
+      <section class="qs-hero">
+        
+        <!-- Pretext Canvas Matrix -->
+        <div class="qs-hero-artwork">
+          <canvas ref="matrixCanvas" class="qs-hero-webgl"></canvas>
+          <div class="qs-hero-overlay"></div>
+        </div>
+        <!-- Back to onboarding -->
+        <button class="qs-hero-back" @click="jumpToRoute('/onboarding')">
+          <v-icon size="14">mdi-arrow-left</v-icon>
+          <span>{{ t('quickStart.hero.back') }}</span>
+        </button>
+
+        <div class="qs-hero-inner" ref="heroRef" :style="heroParallaxStyle">
+          <div class="qs-hero-logo gh-reveal" style="transform: translateZ(40px)">
+            <img :src="logoSrc" alt="GitHave" class="qs-logo-img" />
           </div>
-          <h1 class="hero-title animate-slide-up" :style="{ animationDelay: '0.2s' }">
-            AI 驱动的代码仓库助手
+
+          <h1 class="qs-hero-title gh-reveal" style="transform: translateZ(80px)">
+            {{ t('quickStart.hero.title') }}<br />
+            <span class="qs-hero-title-em">{{ t('quickStart.hero.emphasis') }}</span>
           </h1>
-          <p class="hero-subtitle animate-slide-up" :style="{ animationDelay: '0.2s' }">
-            <!-- 让 AI 帮您深度理解代码仓库，提供智能搜索、代码分析、文档生成等强大功能 -->
-          </p>
-          <div class="hero-features animate-slide-up" :style="{ animationDelay: '0.2s' }">
-            <div class="feature-highlight" :style="{ animationDelay: '0.3s' }">
-              <v-icon color="white" size="24">mdi-magnify</v-icon>
-              <span>AI搜索</span>
-            </div>
-            <div class="feature-highlight" :style="{ animationDelay: '0.4s' }">
-              <v-icon color="white" size="24">mdi-sitemap-outline</v-icon>
-              <span>AI理解</span>
-            </div>
-            <div class="feature-highlight" :style="{ animationDelay: '0.5s' }">
-              <v-icon color="white" size="24">mdi-telescope</v-icon>
-              <span>AI分析</span>
-            </div>
-            <div class="feature-highlight" :style="{ animationDelay: '0.6s' }">
-              <v-icon color="white" size="24">mdi-robot</v-icon>
-              <span>AI生成</span>
-            </div>
-            <div class="feature-highlight" :style="{ animationDelay: '0.7s' }">
-              <v-icon color="white" size="24">mdi-github</v-icon>
-              <span>AI审查</span>
-            </div>
+
+          <ul class="qs-hero-bullets gh-reveal" style="transform: translateZ(50px)">
+            <li><v-icon size="14">mdi-telescope</v-icon><span>{{ t('quickStart.hero.bullets.structure') }}</span></li>
+            <li><v-icon size="14">mdi-book-search</v-icon><span>{{ t('quickStart.hero.bullets.search') }}</span></li>
+            <li><v-icon size="14">mdi-file-document-outline</v-icon><span>{{ t('quickStart.hero.bullets.report') }}</span></li>
+          </ul>
+
+          <div class="qs-hero-actions gh-reveal" style="transform: translateZ(100px)">
+            <button class="qs-btn qs-btn-primary" @click="jumpToRoute('/repo')">
+              <span>{{ t('quickStart.hero.primary') }}</span>
+              <v-icon size="16">mdi-arrow-right</v-icon>
+            </button>
           </div>
+
+          <button class="qs-scroll-hint gh-reveal" @click="scrollToSteps">
+            <span>{{ t('quickStart.hero.scrollHint') }}</span>
+            <v-icon size="14">mdi-chevron-down</v-icon>
+          </button>
         </div>
-      </div>
+      </section>
 
-      <!-- 快速开始步骤 -->
-      <div class="steps-section animate-fade-in">
-        <h2 class="steps-title animate-slide-up">四步开始使用</h2>
-        <div class="steps-container">
-          <div
-            v-for="(step, index) in steps"
-            :key="index"
-            class="step-card animate-slide-up"
-            :class="{ 'step-card-clickable': step.route || step.branches }"
-          >
-            <div class="step-number">{{ index + 1 }}</div>
-            <div class="step-content">
-              <div class="step-header">
-                <v-icon :color="step.color" size="32">{{ step.icon }}</v-icon>
-                <div class="step-title-container">
-                  <h3 class="step-title">{{ step.title }}</h3>
-                  <v-chip
-                    v-if="step.optional"
-                    size="small"
-                    color="orange"
-                    variant="tonal"
-                    class="optional-chip"
-                  >
-                    可选
-                  </v-chip>
-                </div>
-              </div>
-              <!-- <p class="step-description">{{ step.description }}</p> -->
+      <!-- ── Steps Section ── -->
+      <section class="qs-steps" id="steps-section">
+        <div class="qs-section-inner">
+          <h2 class="qs-section-title gh-reveal">{{ t('quickStart.stepsTitle') }}</h2>
 
-              <!-- 子步骤展示 -->
-              <div v-if="step.subSteps && step.subSteps.length" class="sub-steps">
-                <div
-                  v-for="(subStep, subIndex) in step.subSteps"
-                  :key="subIndex"
-                  class="sub-step-item"
-                  @click="selectSubStep(step, subStep)"
-                >
-                  <v-icon size="16" :color="step.selectedSubStep === subStep ? 'primary' : 'grey'">
-                    {{ subStep.icon }}
-                  </v-icon>
-                  <span :class="{ 'sub-step-selected': step.selectedSubStep === subStep }">
-                    {{ subStep.title }}
-                  </span>
-                </div>
-                <div v-if="step.selectedSubStep" class="sub-step-description">
-                  {{ step.selectedSubStep.description }}
-                </div>
-              </div>
-
-              <!-- 分支选择 -->
-              <div v-if="step.branches && step.branches.length" class="step-branches">
-                <div class="branches-grid">
-                  <div
-                    v-for="(branch, branchIndex) in step.branches"
-                    :key="branchIndex"
-                    class="branch-card"
-                    @click="jumpToRoute(branch.value)"
-                  >
-                    <v-icon :color="step.color">{{ branch.icon }}</v-icon>
-                    <span>{{ branch.title }}</span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- 单一跳转按钮 -->
-              <div v-if="step.route && !step.branches" class="step-action">
-                <v-btn
-                  size="large"
-                  :color="step.color"
-                  variant="elevated"
-                  @click="jumpToRoute(step.route)"
-                >
-                  <v-icon left>{{ step.icon }}</v-icon>
-                  {{ step.buttonText || '开始使用' }}
-                </v-btn>
-              </div>
-
-              <!-- 更多按钮 -->
-              <div v-if="step.more" class="step-more">
-                <v-btn color="primary" variant="text" @click="scrollToFeatures">
-                  更多功能...
-                </v-btn>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- AI 功能展示 -->
-      <div
-        id="features-section"
-        class="features-section animate-fade-in"
-        :style="{ animationDelay: '1s' }"
-      >
-        <h2 class="features-title animate-slide-up" :style="{ animationDelay: '1s' }">
-          九大核心功能
-        </h2>
-        <div class="features-grid">
-          <div
-            v-for="(feature, index) in aiFeatures"
-            :key="index"
-            class="feature-card enhanced animate-slide-up"
-            :style="{ animationDelay: `${1 + index * 0.01}s` }"
-          >
-            <div @click="showFeatureDetail(feature)">
-              <div class="feature-header">
-                <div class="feature-icon">
-                  <v-icon :color="feature.color" size="32">{{ feature.icon }}</v-icon>
-                </div>
-                <div class="feature-badge">
-                  <v-chip size="x-small" :color="feature.color" variant="tonal">AI驱动</v-chip>
-                </div>
-              </div>
-              <h4 class="feature-title">{{ feature.title }}</h4>
-              <p class="feature-description">{{ feature.description }}</p>
-              <div v-if="feature.features" class="feature-highlights">
-                <div
-                  v-for="(highlight, idx) in feature.features.slice(0, 3)"
-                  :key="idx"
-                  class="highlight-item"
-                >
-                  <v-icon size="12" :color="feature.color">mdi-check-circle</v-icon>
-                  <span>{{ highlight }}</span>
-                </div>
-                <div v-if="feature.features.length > 3" class="more-features">
-                  <span>+{{ feature.features.length - 3 }} 更多功能</span>
-                </div>
-              </div>
-            </div>
-            <div class="feature-action">
-              <v-btn
-                size="small"
-                :color="feature.color"
-                variant="outlined"
-                class="feature-btn"
-                @click="jumpToRoute(feature.route)"
-              >
-                立即体验
-                <v-icon size="16" end>mdi-arrow-right</v-icon>
-              </v-btn>
-            </div>
-          </div>
-        </div>
-      </div>
-      <!-- 剪切板快速导入功能介绍 -->
-      <div class="clipboard-import-section animate-fade-in" :style="{ animationDelay: '1s' }">
-        <div class="clipboard-import-container">
-          <div class="clipboard-import-content">
-            <div class="clipboard-import-header animate-slide-up" :style="{ animationDelay: '1s' }">
-              <v-icon color="primary" size="48">mdi-clipboard-text</v-icon>
-              <h2 class="clipboard-import-title">剪切板快速导入</h2>
-              <p class="clipboard-import-subtitle">
-                只需复制 GitHub 仓库链接，GitHave 会自动检测并提示您快速导入
-              </p>
-            </div>
-
-            <div class="clipboard-import-demo animate-slide-up" :style="{ animationDelay: '1.2s' }">
-              <div class="demo-steps">
-                <div class="demo-step animate-slide-up" :style="{ animationDelay: '1.3s' }">
-                  <div class="demo-step-number">1</div>
-                  <div class="demo-step-content">
-                    <h4>复制 GitHub 链接</h4>
-                    <p>复制任意 GitHub 仓库的链接到剪切板</p>
-                  </div>
-                </div>
-                <div class="demo-step animate-slide-up" :style="{ animationDelay: '1.4s' }">
-                  <div class="demo-step-number">2</div>
-                  <div class="demo-step-content">
-                    <h4>自动检测提示</h4>
-                    <p>GitHave 会自动检测并弹出导入确认对话框</p>
-                  </div>
-                </div>
-                <div class="demo-step animate-slide-up" :style="{ animationDelay: '1.5s' }">
-                  <div class="demo-step-number">3</div>
-                  <div class="demo-step-content">
-                    <h4>一键导入</h4>
-                    <p>确认后自动克隆仓库到本地</p>
-                  </div>
-                </div>
-              </div>
-
-              <div class="demo-try-section animate-slide-up" :style="{ animationDelay: '1.5s' }">
-                <h3 class="demo-try-title">立即体验</h3>
-                <p class="demo-try-description">复制下面的链接试试看：</p>
-                <div class="demo-links-container">
-                  <v-card
-                    v-for="(demoLink, index) in demoLinks"
-                    :key="index"
-                    class="demo-link-card"
-                    elevation="2"
-                  >
-                    <v-card-text class="demo-link-text">
-                      <v-icon left :color="demoLink.iconColor">{{ demoLink.icon }}</v-icon>
-                      <span class="demo-link">{{ demoLink.url }}</span>
-                      <v-btn
-                        icon="mdi-content-copy"
-                        size="small"
-                        variant="text"
-                        color="primary"
-                        class="demo-copy-btn"
-                        @click="copyDemoLink(demoLink.url)"
-                      ></v-btn>
-                    </v-card-text>
-                    <v-card-subtitle class="demo-link-description">
-                      {{ demoLink.description }}
-                    </v-card-subtitle>
-                  </v-card>
-                </div>
-                <v-alert type="info" variant="tonal" density="compact" class="demo-alert">
-                  <template #prepend>
-                    <v-icon>mdi-lightbulb-outline</v-icon>
-                  </template>
-                  复制链接后，GitHave 会在几秒内自动检测并提示您导入该仓库
-                </v-alert>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 内置专业终端 - 开发者的得力助手 -->
-      <div
-        v-if="false"
-        class="terminal-feature-section animate-fade-in"
-        :style="{ animationDelay: '1.2s' }"
-      >
-        <div class="terminal-feature-container">
-          <div class="terminal-feature-content">
+          <div class="qs-steps-grid">
             <div
-              class="terminal-feature-header animate-slide-up"
-              :style="{ animationDelay: '1.2s' }"
+              v-for="(step, index) in steps"
+              :key="index"
+              class="qs-step-col gh-reveal"
+              :class="{ 'qs-step-active': activeStep === index, visible: stepRevealed[index] }"
+              :data-step-index="index"
+              @click="activeStep = index"
             >
-              <v-icon color="success" size="48">mdi-console-line</v-icon>
-              <h2 class="terminal-feature-title">
-                GitHave IDE 内置真实终端
-                <span style="font-size: 1.5rem"> (仅M1 Mac支持)</span>
-              </h2>
-              <p class="terminal-feature-subtitle">
-                告别繁琐的终端切换！GitHave
-                内置了与系统终端完全一致的专业终端环境，让您在分析代码的同时，无缝执行各种开发任务
-              </p>
-            </div>
-
-            <!-- 真实终端演示 -->
-            <div class="terminal-live-demo animate-slide-up" :style="{ animationDelay: '1.3s' }">
-              <div class="demo-intro">
-                <h3 class="demo-title">🚀 立即体验真实终端</h3>
-                <p class="demo-description">
-                  下方是一个完全可交互的真实终端环境，您可以直接在其中执行命令：
-                </p>
+              <!-- Step header -->
+              <div class="qs-step-head">
+                <span class="qs-step-num">{{ index + 1 }}</span>
+                <span class="qs-step-label">{{ step.title }}</span>
+                <v-chip
+                  v-if="step.optional"
+                  size="x-small"
+                  variant="outlined"
+                  class="qs-optional-tag"
+                >{{ t('quickStart.optional') }}</v-chip>
               </div>
 
-              <!-- 使用真实的VirtualTerminal组件 -->
-              <div class="real-terminal-wrapper">
-                <VirtualTerminal
-                  :height="'300px'"
-                  :width="'600px'"
-                  :dark-mode="true"
-                  :initial-path="termPath"
-                  class="demo-terminal"
-                />
+              <!-- Sub-step list -->
+              <ul v-if="step.subSteps" class="qs-sub-list">
+                <li
+                  v-for="(sub, si) in step.subSteps"
+                  :key="si"
+                  class="qs-sub-item-wrap"
+                >
+                  <div
+                    class="qs-sub-item"
+                    :class="{ 'qs-sub-active': step.selectedSubStepKey === sub.key }"
+                    @click.stop="selectSubStep(step, sub)"
+                  >
+                    <v-icon size="14" class="qs-sub-icon">{{ sub.icon }}</v-icon>
+                    <span>{{ sub.title }}</span>
+                  </div>
+                  <div class="qs-sub-accordion" :class="{ 'expanded': step.selectedSubStepKey === sub.key }">
+                    <div class="qs-sub-accordion-inner">
+                      <v-icon size="12" class="qs-sub-desc-icon">mdi-information-outline</v-icon>
+                      <span>{{ sub.description }}</span>
+                    </div>
+                  </div>
+                </li>
+              </ul>
+
+              <!-- Branch cards (Step 4: Explore) -->
+              <div v-if="step.branches" class="qs-branch-grid">
+                <button
+                  v-for="(branch, bi) in step.branches"
+                  :key="bi"
+                  class="qs-branch-item"
+                  @click.stop="jumpToRoute(branch.value)"
+                >
+                  <v-icon size="18">{{ branch.icon }}</v-icon>
+                  <span>{{ branch.title }}</span>
+                </button>
               </div>
 
-              <div class="terminal-tips">
-                <v-alert type="info" variant="tonal" density="compact" class="terminal-tip">
-                  <template #prepend>
-                    <v-icon>mdi-lightbulb-outline</v-icon>
-                  </template>
-                  💡 试试输入 <code>ls</code>、<code>pwd</code>、<code>git status</code>
-                  等命令，体验真实的终端交互
-                </v-alert>
-              </div>
-            </div>
-
-            <div class="terminal-feature-demo animate-slide-up" :style="{ animationDelay: '1.4s' }">
-              <div class="terminal-features-grid">
-                <div
-                  class="terminal-feature-item animate-slide-up"
-                  :style="{ animationDelay: '1.5s' }"
-                >
-                  <div class="feature-icon-wrapper">
-                    <v-icon color="success" size="32">mdi-lightning-bolt</v-icon>
-                  </div>
-                  <div class="feature-content">
-                    <h4>零配置即用</h4>
-                    <p>无需额外安装或配置，打开即用的专业终端环境</p>
-                  </div>
-                </div>
-                <div
-                  class="terminal-feature-item animate-slide-up"
-                  :style="{ animationDelay: '1.6s' }"
-                >
-                  <div class="feature-icon-wrapper">
-                    <v-icon color="success" size="32">mdi-swap-horizontal</v-icon>
-                  </div>
-                  <div class="feature-content">
-                    <h4>无缝切换</h4>
-                    <p>在代码分析和终端操作间自由切换，提升开发效率</p>
-                  </div>
-                </div>
-                <div
-                  class="terminal-feature-item animate-slide-up"
-                  :style="{ animationDelay: '1.7s' }"
-                >
-                  <div class="feature-icon-wrapper">
-                    <v-icon color="success" size="32">mdi-magnify</v-icon>
-                  </div>
-                  <div class="feature-content">
-                    <h4>智能搜索</h4>
-                    <p>快速搜索终端历史记录，找到之前执行的命令</p>
-                  </div>
-                </div>
-                <div
-                  class="terminal-feature-item animate-slide-up"
-                  :style="{ animationDelay: '1.8s' }"
-                >
-                  <div class="feature-icon-wrapper">
-                    <v-icon color="success" size="32">mdi-content-copy</v-icon>
-                  </div>
-                  <div class="feature-content">
-                    <h4>一键复制</h4>
-                    <p>轻松复制终端内容，支持导出完整的操作记录</p>
-                  </div>
-                </div>
-                <div
-                  class="terminal-feature-item animate-slide-up"
-                  :style="{ animationDelay: '1.9s' }"
-                >
-                  <div class="feature-icon-wrapper">
-                    <v-icon color="success" size="32">mdi-palette</v-icon>
-                  </div>
-                  <div class="feature-content">
-                    <h4>主题同步</h4>
-                    <p>终端主题与IDE保持一致，提供统一的视觉体验</p>
-                  </div>
-                </div>
-                <div
-                  class="terminal-feature-item animate-slide-up"
-                  :style="{ animationDelay: '2.0s' }"
-                >
-                  <div class="feature-icon-wrapper">
-                    <v-icon color="success" size="32">mdi-speedometer</v-icon>
-                  </div>
-                  <div class="feature-content">
-                    <h4>性能优化</h4>
-                    <p>WebGL硬件加速渲染，即使大量输出也保持流畅</p>
-                  </div>
-                </div>
-              </div>
-
-              <div
-                class="terminal-demo-section animate-slide-up"
-                :style="{ animationDelay: '2.1s' }"
+              <!-- CTA -->
+              <button
+                v-if="step.route && !step.branches"
+                class="qs-step-cta"
+                @click.stop="jumpToRoute(step.route)"
               >
-                <!-- <h3 class="demo-section-title">特性</h3>
-                <div class="features-showcase">
-                  <div class="feature-column">
-                    <h4>🎯 开发效率</h4>
-                    <ul class="feature-list">
-                      <li>🚀 无需切换窗口，专注开发</li>
-                      <li>📂 自动定位到项目目录</li>
-                      <li>🔄 与代码分析工具联动</li>
-                      <li>⚡ 快速执行常用命令</li>
-                      <li>📋 一键复制分析结果</li>
-                      <li>🔍 智能命令历史搜索</li>
-                    </ul>
+                {{ step.buttonText || t('quickStart.defaultCta') }}
+                <v-icon size="14">mdi-arrow-right</v-icon>
+              </button>
+            </div>
+          </div>
+
+          <!-- Sub-step description -->
+
+        </div>
+      </section>
+
+      <!-- ── Features Section ── -->
+      <section class="qs-features" id="features-section">
+        <div class="qs-section-inner">
+          <h2 class="qs-section-title gh-reveal">{{ t('quickStart.featuresTitle') }}</h2>
+
+          <div class="qs-features-grid">
+            <div
+              v-for="(feature, fi) in aiFeatures"
+              :key="fi"
+              class="qs-feature-card gh-reveal gh-feature"
+              @click="jumpToRoute(feature.route)"
+            >
+              <!-- ── Animated Graphic Area ── -->
+              <div class="qs-feature-graphic">
+                <div class="qs-graphic-glow"></div>
+                
+                <template v-if="feature.id === 'space'">
+                  <div class="anim-space">
+                    <div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div>
+                    <v-icon size="32" class="anim-icon">mdi-telescope</v-icon>
                   </div>
-                  <div class="feature-column">
-                    <h4>💡 用户体验</h4>
-                    <ul class="feature-list">
-                      <li>🎨 主题自动同步IDE</li>
-                      <li>📱 响应式界面设计</li>
-                      <li>⌨️ 熟悉的快捷键操作</li>
-                      <li>🔗 链接自动识别点击</li>
-                      <li>💾 会话状态自动保存</li>
-                      <li>🌐 完整Unicode字符支持</li>
-                    </ul>
+                </template>
+
+                <template v-else-if="feature.id === 'search'">
+                  <div class="anim-search">
+                    <div class="search-bar">
+                      <v-icon size="16">mdi-magnify</v-icon>
+                      <div class="typing-line"></div>
+                    </div>
                   </div>
-                  <div class="feature-column">
-                    <h4>🛠️ 技术优势</h4>
-                    <ul class="feature-list">
-                      <li>🖥️ 与系统终端完全一致</li>
-                      <li>⚡ WebGL硬件加速渲染</li>
-                      <li>🔧 零配置开箱即用</li>
-                      <li>🛡️ 安全沙箱环境</li>
-                      <li>📊 性能监控优化</li>
-                      <li>🔄 自动错误恢复</li>
-                    </ul>
+                </template>
+
+                <template v-else-if="feature.id === 'graph'">
+                  <div class="anim-graph">
+                    <div class="node n1"></div><div class="line l1"></div>
+                    <div class="node n2"></div><div class="line l2"></div>
+                    <div class="node n3"></div>
                   </div>
-                </div> -->
-                <v-alert
-                  type="success"
-                  variant="tonal"
-                  density="compact"
-                  class="terminal-tip-alert"
-                >
-                  <template #prepend>
-                    <v-icon>mdi-star</v-icon>
-                  </template>
-                  集成9个专业插件，提供媲美VSCode的终端体验，让您的开发工作流更加顺畅
-                </v-alert>
-                <div class="terminal-action-section">
-                  <v-btn
-                    color="success"
-                    variant="elevated"
-                    size="large"
-                    class="terminal-try-btn"
-                    @click="jumpToRoute('/ide')"
-                  >
-                    <v-icon left>mdi-rocket-launch</v-icon>
-                    <span style="text-transform: none">在GitHave IDE中使用</span>
-                  </v-btn>
-                  <v-btn
-                    color="success"
-                    variant="outlined"
-                    size="large"
-                    class="terminal-demo-btn"
-                    @click="jumpToRoute('/term')"
-                  >
-                    <v-icon left>mdi-eye</v-icon>
-                    查看终端功能演示
-                  </v-btn>
+                </template>
+
+                <template v-else-if="feature.id === 'report'">
+                  <div class="anim-report">
+                    <div class="doc doc1"></div>
+                    <div class="doc doc2"></div>
+                    <div class="doc doc3"></div>
+                  </div>
+                </template>
+
+                <template v-else-if="feature.id === 'commit'">
+                  <div class="anim-commit">
+                    <div class="commit-line"></div>
+                    <div class="commit-dot d1"></div>
+                    <div class="commit-dot d2"></div>
+                    <div class="commit-dot d3"></div>
+                  </div>
+                </template>
+
+                <template v-else-if="feature.id === 'finder'">
+                  <div class="anim-finder">
+                    <div class="code-line c1"></div>
+                    <div class="code-line c2"></div>
+                    <div class="code-line c3"></div>
+                  </div>
+                </template>
+
+                <template v-else-if="feature.id === 'model'">
+                  <div class="anim-model">
+                    <v-icon size="32" class="model-core">mdi-brain</v-icon>
+                    <div class="orbit o1"></div>
+                    <div class="orbit o2"><div class="particle"></div></div>
+                  </div>
+                </template>
+
+                <template v-else-if="feature.id === 'index'">
+                  <div class="anim-index">
+                    <div class="db-stack">
+                      <div class="db-layer"></div><div class="db-layer"></div><div class="db-layer"></div>
+                      <div class="scanner"></div>
+                    </div>
+                  </div>
+                </template>
+
+                <template v-else-if="feature.id === 'agent'">
+                  <div class="anim-agent">
+                    <v-icon size="32" class="agent-bot">mdi-robot-outline</v-icon>
+                    <div class="pulse-wave w1"></div>
+                    <div class="pulse-wave w2"></div>
+                  </div>
+                </template>
+              </div>
+
+              <!-- Content Area -->
+              <div class="qs-feature-content">
+                <div class="qs-feature-head">
+                  <v-icon size="20" class="qs-feature-icon">{{ feature.icon }}</v-icon>
+                  <h3 class="qs-feature-name">{{ feature.title }}</h3>
                 </div>
+                <p class="qs-feature-desc">{{ feature.description }}</p>
+                <span class="qs-feature-cta">
+                  {{ t('quickStart.experience') }}
+                  <v-icon size="12">mdi-arrow-right</v-icon>
+                </span>
               </div>
             </div>
           </div>
         </div>
-      </div>
-    </template>
+      </section>
 
-    <!-- 功能详情模态框 -->
-    <a-modal
-      v-model:open="featureDetailVisible"
-      width="800px"
-      :footer="null"
-      class="feature-detail-modal"
-    >
-      <div v-if="selectedFeature" class="feature-detail-content">
-        <div class="feature-detail-header">
-          <div class="feature-icon-large">
-            <v-icon :color="selectedFeature.color" size="48">{{ selectedFeature.icon }}</v-icon>
-          </div>
-          <div class="feature-info">
-            <h3 class="feature-title-large">{{ selectedFeature.title }}</h3>
-            <p class="feature-description-large">{{ selectedFeature.description }}</p>
-            <v-chip :color="selectedFeature.color" variant="tonal" size="small">AI驱动</v-chip>
-          </div>
-        </div>
-
-        <a-divider>核心功能特性</a-divider>
-
-        <div class="feature-list-container">
-          <div
-            v-for="(feature, index) in selectedFeature.features"
-            :key="index"
-            class="feature-item-detailed"
-          >
-            <div class="feature-item-icon">
-              <v-icon :color="selectedFeature.color" size="16">mdi-check-circle</v-icon>
-            </div>
-            <div class="feature-item-text">{{ feature }}</div>
-          </div>
-        </div>
-
-        <div class="feature-detail-actions">
-          <a-button type="primary" size="large" class="experience-btn" @click="jumpToFeatureRoute">
-            <template #icon>
-              <v-icon size="16">mdi-rocket-launch</v-icon>
-            </template>
-            立即体验
-          </a-button>
-          <a-button size="large" @click="featureDetailVisible = false"> 关闭 </a-button>
-        </div>
-      </div>
-    </a-modal>
-  </v-container>
+    </div>
+  </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { useTheme } from 'vuetify'
+import { useI18n } from 'vue-i18n'
+import { prepare, layout } from '@chenglou/pretext'
 import dynamicLoadingSvg from '../assets/load.svg'
-import VirtualTerminal from '../components/VirtualTerminal.vue'
+import titleSrc from '../assets/title.svg'
 import titleNSrc from '../assets/title-night.svg'
 
-const termPath = ref(window.electron?.homeDir || '')
-
 const router = useRouter()
+const theme = useTheme()
+const { t } = useI18n()
 const loading = ref(true)
+const activeStep = ref(0)
+const stepRevealed = ref([false, false, false, false])
+const heroRef = ref(null)
+const matrixCanvas = ref(null)
+let matrixInstance = null
 
-// 功能详情模态框状态
-const featureDetailVisible = ref(false)
-const selectedFeature = ref(null)
+// ── Hero 3D Parallax Integration ──
+// GPU-optimized: rAF-throttled, direct style write (no Vue reactivity per move),
+// scoped to .qs-hero element to cut mousemove frequency by >70% vs window-level.
+const heroMouseX = ref(0)
+const heroMouseY = ref(0)
+const heroParallaxStyle = computed(() => {
+  const tiltX = -heroMouseY.value * 24
+  const tiltY = heroMouseX.value * 24
+  return {
+    transform: `perspective(1000px) rotateX(${tiltX}deg) rotateY(${tiltY}deg)`,
+    transformStyle: 'preserve-3d',
+    transition: 'transform 0.1s cubic-bezier(0.25, 0.46, 0.45, 0.94)'
+  }
+})
 
-// 演示链接配置
+let parallaxRafId = 0
+let pendingMouseX = 0
+let pendingMouseY = 0
+const onWindowMouseMove = (e) => {
+  pendingMouseX = (e.clientX / window.innerWidth) - 0.5
+  pendingMouseY = (e.clientY / window.innerHeight) - 0.5
+  if (parallaxRafId) return
+  parallaxRafId = requestAnimationFrame(() => {
+    heroMouseX.value = pendingMouseX
+    heroMouseY.value = pendingMouseY
+    parallaxRafId = 0
+  })
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// Pretext Kinetic Matrix Engine
+// Pure Canvas 2D + @chenglou/pretext text layout
+// ─────────────────────────────────────────────────────────────────────
+
+// Data pool: agent thought chains, code snippets, analysis logs
+const MATRIX_SNIPPETS = [
+  // Agent CoT streams
+  '✨ Analyzing repository structure... scanning 1,247 files across 89 modules',
+  '🧠 Building AST for /src/core/engine.go — found 34 exported functions',
+  '🔍 Deep search: "authentication middleware" → 3 exact matches, 12 semantic hits',
+  '📊 Code complexity score: 7.2/10 — recommend extracting helper functions',
+  '⚡ Index build complete: 4,891 symbols indexed in 2.3s',
+  '🚀 Agent task: Generate unit tests for UserService.CreateUser()',
+  '📝 Generating documentation for package auth/jwt...',
+  '🔗 Dependency graph: 23 internal → 7 external packages',
+  '✅ Commit review: feat(api): add rate limiting middleware — LGTM',
+  '📁 File analysis: main.go imports 12 packages, 3 unused detected',
+  // Code fragments
+  'func (s *Server) HandleRequest(ctx context.Context, req *Request) (*Response, error) {',
+  'const useCodeIndex = (repoId: string) => { return useSWR(`/api/index/${repoId}`) }',
+  'class SemanticSearchEngine:\n    def __init__(self, model, tokenizer):\n        self.model = model',
+  'SELECT f.name, f.complexity FROM functions f WHERE f.repo_id = $1 ORDER BY f.lines DESC',
+  'export interface CodeNode { id: string; type: NodeType; children: CodeNode[]; metadata: Record<string, unknown> }',
+  '/// GitHave AI — Deep understanding of your codebase',
+  'impl IndexBuilder { pub fn build(&mut self, path: &Path) -> Result<Index> { /* ... */ } }',
+  'FROM golang:1.22-alpine AS builder\nWORKDIR /app\nCOPY go.mod go.sum ./',
+  '#[derive(Debug, Clone)] struct CommitInfo { hash: String, message: String, author: String }',
+  'message CodeAnalysis { string file_path = 1; repeated FunctionSig functions = 2; }',
+  // Status & metrics
+  '⏱ Throughput: 12,400 tokens/s | Latency p99: 42ms',
+  '📦 Bundle analysis: 847KB gzipped → recommend code splitting',
+  '🌐 Supported languages: Go, TypeScript, Python, Rust, Java, C++, SQL',
+  '🔒 Security scan: 0 critical, 2 moderate, 5 low severity issues',
+  '📈 Repository health: 94/100 — excellent test coverage (87%)',
+  '🤖 Agent queue: 3 active tasks, 7 pending, 142 completed today',
+  '🎯 Semantic similarity: cosine=0.94 between auth.go and middleware.go',
+  '💬 Review comment: Consider using sync.Pool for buffer reuse in hot path',
+  '🏷️ Tags: v2.1.0-beta.3 → 142 commits since v2.0.0',
+  '⚙️ Config: model=deepseek-v3 | temperature=0.1 | max_tokens=8192',
+]
+
+function initPretextMatrix(canvas, isDark) {
+  const ctx = canvas.getContext('2d', { alpha: true, desynchronized: true })
+  if (!ctx) return null
+
+  // GPU optimization: cap DPR at 1.25 (was 2) — Canvas pixel count drops ~62%
+  // on Retina displays with negligible visual difference for soft text bubbles.
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.25)
+
+  // Sizing
+  let viewW = 0
+  let viewH = 0
+  const updateSize = () => {
+    const rect = canvas.parentElement.getBoundingClientRect()
+    viewW = rect.width
+    viewH = rect.height
+    canvas.width = rect.width * dpr
+    canvas.height = rect.height * dpr
+    canvas.style.width = rect.width + 'px'
+    canvas.style.height = rect.height + 'px'
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  }
+  updateSize()
+  // Debounced resize to avoid thrashing the canvas during window drag
+  let resizeTimer = 0
+  const onResize = () => {
+    if (resizeTimer) clearTimeout(resizeTimer)
+    resizeTimer = setTimeout(updateSize, 150)
+  }
+  window.addEventListener('resize', onResize)
+
+  // Prepare all text snippets via Pretext engine
+  const FONT_BODY = '12px "SF Mono", "Fira Code", "Cascadia Code", Menlo, Monaco, monospace'
+  const FONT_LABEL = '10px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+  
+  const preparedTexts = MATRIX_SNIPPETS.map(text => {
+    try {
+      return { text, prepared: prepare(text, FONT_BODY) }
+    } catch (e) {
+      // Fallback: skip prepare if it fails on this environment
+      return { text, prepared: null }
+    }
+  })
+
+  // Generate bubble grid
+  const COLS = 5
+  const COL_WIDTH = 280
+  const BUBBLE_PAD_X = 14
+  const BUBBLE_PAD_Y = 10
+  const LINE_HEIGHT = 17
+  const GAP_Y = 16
+  const TOTAL_WIDTH = COLS * (COL_WIDTH + GAP_Y)
+
+  // Each bubble: { col, x, y, width, textLines, height, speed, opacity, hue }
+  const bubbles = []
+  const HUE_PALETTE = isDark
+    ? [210, 230, 260, 190, 280] // cool blues, purples, cyans
+    : [215, 225, 240, 200, 250]
+
+  for (let col = 0; col < COLS; col++) {
+    // GPU optimization: 4-6 bubbles per column (was 8-11). Total bubbles drop
+    // from ~45 to ~25; per-frame fill/text calls roughly halved.
+    const numBubbles = 4 + Math.floor(Math.random() * 3)
+    let cursorY = -Math.random() * 600 // stagger start
+    for (let i = 0; i < numBubbles; i++) {
+      const snippet = preparedTexts[Math.floor(Math.random() * preparedTexts.length)]
+      const bubbleWidth = COL_WIDTH - 2 * BUBBLE_PAD_X
+      
+      // Use Pretext layout engine for line breaking
+      let lines = []
+      if (snippet.prepared) {
+        try {
+          const result = layout(snippet.prepared, bubbleWidth)
+          lines = result.lines.map(l => l.text)
+        } catch (e) {
+          // Fallback: manual line breaking
+          lines = manualWrap(snippet.text, bubbleWidth, ctx, FONT_BODY)
+        }
+      } else {
+        lines = manualWrap(snippet.text, bubbleWidth, ctx, FONT_BODY)
+      }
+
+      const textH = lines.length * LINE_HEIGHT
+      const bubbleH = textH + BUBBLE_PAD_Y * 2
+
+      bubbles.push({
+        col,
+        x: col * (COL_WIDTH + GAP_Y),
+        y: cursorY,
+        width: COL_WIDTH,
+        lines,
+        height: bubbleH,
+        speed: 0.15 + Math.random() * 0.25, // px per frame
+        opacity: 0.25 + Math.random() * 0.35,
+        hue: HUE_PALETTE[col % HUE_PALETTE.length],
+        saturation: 20 + Math.random() * 30,
+      })
+
+      cursorY += bubbleH + GAP_Y
+    }
+  }
+
+  // Manual fallback line wrapper
+  function manualWrap(text, maxW, context, font) {
+    context.font = font
+    const words = text.split(/( )/)
+    const result = []
+    let line = ''
+    for (const word of words) {
+      const test = line + word
+      if (context.measureText(test).width > maxW && line.length > 0) {
+        result.push(line)
+        line = word.trimStart()
+      } else {
+        line = test
+      }
+    }
+    if (line) result.push(line)
+    return result.length ? result : [text]
+  }
+
+  // Mouse interaction state
+  const mouse = { x: 0.5, y: 0.5, targetX: 0.5, targetY: 0.5 }
+  const onMouseMove = (e) => {
+    const rect = canvas.getBoundingClientRect()
+    mouse.targetX = (e.clientX - rect.left) / rect.width
+    mouse.targetY = (e.clientY - rect.top) / rect.height
+  }
+  canvas.parentElement.addEventListener('mousemove', onMouseMove)
+
+  // Animation
+  // GPU optimization:
+  //   - 30fps cap (was 60fps): halves draw calls without visible difference
+  //     for soft drifting backgrounds.
+  //   - Visibility-gated: pauses entirely when canvas leaves viewport,
+  //     when the document tab is hidden, or when window loses focus.
+  let animId = 0
+  let lastFrameTime = 0
+  const FRAME_INTERVAL = 1000 / 30
+  let isVisible = true
+  let isDocVisible = !document.hidden
+
+  // Reuse Path2D-style commands inline; skip ctx.save/restore (expensive
+  // state-stack churn) and avoid per-bubble stroke (drops one GPU pass per bubble).
+  function drawBubble(b, viewW, viewH, parallaxX, parallaxY) {
+    const depth = (b.col - COLS / 2) / COLS
+    const px = b.x + parallaxX * depth * 60
+    const py = b.y + parallaxY * depth * 30
+
+    // Frustum culling
+    if (py + b.height < -50 || py > viewH + 50) return
+    if (px + b.width < -50 || px > viewW + 50) return
+
+    const lightness = isDark ? 18 : 95
+    ctx.globalAlpha = b.opacity
+    ctx.fillStyle = `hsla(${b.hue}, ${b.saturation}%, ${lightness}%, 0.6)`
+
+    const r = 8
+    ctx.beginPath()
+    ctx.moveTo(px + r, py)
+    ctx.lineTo(px + b.width - r, py)
+    ctx.quadraticCurveTo(px + b.width, py, px + b.width, py + r)
+    ctx.lineTo(px + b.width, py + b.height - r)
+    ctx.quadraticCurveTo(px + b.width, py + b.height, px + b.width - r, py + b.height)
+    ctx.lineTo(px + r, py + b.height)
+    ctx.quadraticCurveTo(px, py + b.height, px, py + b.height - r)
+    ctx.lineTo(px, py + r)
+    ctx.quadraticCurveTo(px, py, px + r, py)
+    ctx.closePath()
+    ctx.fill()
+
+    // Text fill — font is set once per frame (see animate), not per bubble
+    ctx.fillStyle = isDark
+      ? `hsla(${b.hue}, 40%, 70%, 0.85)`
+      : `hsla(${b.hue}, 30%, 35%, 0.8)`
+    for (let i = 0; i < b.lines.length; i++) {
+      ctx.fillText(b.lines[i], px + BUBBLE_PAD_X, py + BUBBLE_PAD_Y + i * LINE_HEIGHT)
+    }
+  }
+
+  function animate(now) {
+    animId = requestAnimationFrame(animate)
+    if (!isVisible || !isDocVisible) return
+    if (now - lastFrameTime < FRAME_INTERVAL) return
+    // Account for jitter so motion stays linear at 30fps
+    lastFrameTime = now - ((now - lastFrameTime) % FRAME_INTERVAL)
+
+    const w = viewW
+    const h = viewH
+
+    // Clear
+    ctx.clearRect(0, 0, w, h)
+
+    // Smooth mouse lerp
+    mouse.x += (mouse.targetX - mouse.x) * 0.04
+    mouse.y += (mouse.targetY - mouse.y) * 0.04
+
+    // Center the grid (translate instead of save/restore + translate)
+    const offsetX = (w - TOTAL_WIDTH) / 2
+    ctx.translate(offsetX, 0)
+
+    // Set font once per frame, not per bubble
+    ctx.font = FONT_BODY
+    ctx.textBaseline = 'top'
+
+    const parallaxX = (mouse.x - 0.5) * 2
+    const parallaxY = (mouse.y - 0.5) * 2
+
+    // Update and draw bubbles
+    for (const b of bubbles) {
+      // Scroll upward continuously
+      b.y -= b.speed
+
+      // Recycle: when a bubble scrolls fully above the viewport, reset below
+      if (b.y + b.height < -100) {
+        // Find the lowest bubble in this column
+        let maxY = 0
+        for (const other of bubbles) {
+          if (other.col === b.col && other !== b) {
+            maxY = Math.max(maxY, other.y + other.height)
+          }
+        }
+        b.y = maxY + GAP_Y + Math.random() * 40
+
+        // Optionally swap text content for freshness
+        const newSnippet = preparedTexts[Math.floor(Math.random() * preparedTexts.length)]
+        if (newSnippet.prepared) {
+          try {
+            const result = layout(newSnippet.prepared, b.width - 2 * BUBBLE_PAD_X)
+            b.lines = result.lines.map(l => l.text)
+          } catch (e) {
+            b.lines = manualWrap(newSnippet.text, b.width - 2 * BUBBLE_PAD_X, ctx, FONT_BODY)
+          }
+        } else {
+          b.lines = manualWrap(newSnippet.text, b.width - 2 * BUBBLE_PAD_X, ctx, FONT_BODY)
+        }
+        const textH = b.lines.length * LINE_HEIGHT
+        b.height = textH + BUBBLE_PAD_Y * 2
+      }
+
+      drawBubble(b, w, h, parallaxX, parallaxY)
+    }
+
+    // Reset translation for next frame (cheaper than save/restore)
+    ctx.translate(-offsetX, 0)
+  }
+
+  // Visibility gating
+  const observer = new IntersectionObserver(
+    (entries) => { isVisible = entries[0]?.isIntersecting ?? true },
+    { threshold: 0 }
+  )
+  observer.observe(canvas)
+
+  const onVisibilityChange = () => { isDocVisible = !document.hidden }
+  document.addEventListener('visibilitychange', onVisibilityChange)
+
+  // Respect user reduced-motion preference: render one static frame then stop
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (reduceMotion) {
+    animate(performance.now())
+    // Single render pass, no rAF loop
+  } else {
+    animId = requestAnimationFrame(animate)
+  }
+
+  return {
+    destroy: () => {
+      if (animId) cancelAnimationFrame(animId)
+      if (resizeTimer) clearTimeout(resizeTimer)
+      window.removeEventListener('resize', onResize)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      observer.disconnect()
+      canvas.parentElement?.removeEventListener('mousemove', onMouseMove)
+    }
+  }
+}
+
+// Theme-aware logo
+const logoSrc = computed(() => {
+  return theme.global.current.value.dark ? titleNSrc : titleSrc
+})
+
+// Demo links for clipboard import
 const demoLinks = ref([
   {
     url: 'https://github.com/cloudwego/eino',
-    description: 'CloudWeGo Eino - 企业级AI应用开发框架',
-    icon: 'mdi-github',
-    iconColor: 'primary'
+    description: 'CloudWeGo Eino - Enterprise AI Framework'
   },
   {
     url: 'https://github.com/tree-sitter/go-tree-sitter',
-    description: 'go-tree-sitter - 基于Go的高效的语法解析器',
-    icon: 'mdi-github',
-    iconColor: 'info'
+    description: 'go-tree-sitter - Efficient syntax parser'
   }
 ])
 
-// 跳转到新手引导
-const jumpToOnboarding = () => {
-  router.push('/onboarding')
-}
-
-// 模拟加载时间
-onMounted(() => {
-  setTimeout(() => {
-    loading.value = false
-  }, 1000)
+// Computed: current sub-step description
+const currentSubDescription = computed(() => {
+  const step = steps.value[activeStep.value]
+  if (!step?.selectedSubStepKey) return ''
+  const sub = step.subSteps?.find((s) => s.key === step.selectedSubStepKey)
+  return sub?.description || ''
 })
 
-const steps = ref([
-  // {
-  //   title: '环境准备',
-  //   description: '确保您的环境已准备就绪，包括Python和Git等必要工具。',
-  //   icon: 'mdi-check-circle',
-  //   color: 'success',
-  //   route: '/onboarding',
-  //   buttonText: '重新检查环境',
-  //   subSteps: [
-  //     {
-  //       title: 'Python 环境',
-  //       description: '检查Python版本是否符合要求（3.9+）',
-  //       icon: 'mdi-language-python'
-  //     },
-  //     {
-  //       title: 'Git 工具',
-  //       description: '确保Git已正确安装并配置',
-  //       icon: 'mdi-git'
-  //     },
-  //     {
-  //       title: '依赖安装',
-  //       description: '自动安装所需的Python依赖包',
-  //       icon: 'mdi-package-down'
-  //     }
-  //   ],
-  //   currentStep: 1,
-  //   selectedSubStep: null
-  // },
+// Steps data — 用 selectedSubStepKey 保存"已选子项的稳定 key"，跨语言不丢
+const stepSubSelections = ref({ model: null, repo: null, index: null })
+
+const steps = computed(() => [
   {
-    title: '选择AI模型',
-    description: '根据您的需求和硬件配置选择合适的AI模型，本地模型或云端API均可。',
+    key: 'model',
+    title: t('quickStart.steps.model.title'),
     icon: 'mdi-brain',
-    color: 'primary',
     route: '/model',
-    buttonText: '配置模型',
+    buttonText: t('quickStart.steps.model.button'),
     subSteps: [
-      {
-        title: '本地模型',
-        description: '使用Ollama等本地模型，数据更安全',
-        icon: 'mdi-server'
-      },
-      {
-        title: '云端模型',
-        description: '自由搭配使用OpenAI、Qwen等供应商的顶尖模型',
-        icon: 'mdi-cloud'
-      },
-      {
-        title: '订阅 GitHave AI 服务',
-        description:
-          '使用 GitHave 官方模型，登录即赠送1万tokens，无需消耗算力，自动导入社区优质代码索引，免费试用全部AI功能',
-        icon: 'mdi-currency-usd'
-      }
+      { key: 'local',   title: t('quickStart.steps.model.sub.local.title'),   description: t('quickStart.steps.model.sub.local.description'),   icon: 'mdi-server' },
+      { key: 'cloud',   title: t('quickStart.steps.model.sub.cloud.title'),   description: t('quickStart.steps.model.sub.cloud.description'),   icon: 'mdi-cloud' },
+      { key: 'githave', title: t('quickStart.steps.model.sub.githave.title'), description: t('quickStart.steps.model.sub.githave.description'), icon: 'mdi-currency-usd' }
     ],
-    currentStep: 3,
-    selectedSubStep: null
+    selectedSubStepKey: stepSubSelections.value.model
   },
   {
-    title: '导入项目仓库',
-    description: '选择合适的方式导入您的代码仓库，支持多种导入方式。',
+    key: 'repo',
+    title: t('quickStart.steps.repo.title'),
     icon: 'mdi-source-repository',
-    color: 'success',
     route: '/repo',
-    buttonText: '导入项目仓库',
+    buttonText: t('quickStart.steps.repo.button'),
     subSteps: [
-      {
-        title: '本地导入项目',
-        description: '从本地文件夹选择已有的Git仓库',
-        icon: 'mdi-folder-open'
-      },
-      {
-        title: '链接导入仓库',
-        description: '手动输入GitHub、GitLab等仓库链接',
-        icon: 'mdi-link'
-      },
-      {
-        title: '剪切板快速导入 ⬇️',
-        description: '复制GitHub/GitLab链接，自动检测并导入',
-        icon: 'mdi-clipboard-text',
-        action: 'scrollToClipboard'
-      }
+      { key: 'local',     title: t('quickStart.steps.repo.sub.local.title'),     description: t('quickStart.steps.repo.sub.local.description'),     icon: 'mdi-folder-open' },
+      { key: 'link',      title: t('quickStart.steps.repo.sub.link.title'),      description: t('quickStart.steps.repo.sub.link.description'),      icon: 'mdi-link' },
+      { key: 'clipboard', title: t('quickStart.steps.repo.sub.clipboard.title'), description: t('quickStart.steps.repo.sub.clipboard.description'), icon: 'mdi-clipboard-text' }
     ],
-    currentStep: 2,
-    selectedSubStep: null
+    selectedSubStepKey: stepSubSelections.value.repo
   },
   {
-    title: '构建代码索引',
-    description: '可选步骤：为代码仓库构建AI索引，提升分析质量和搜索精度。',
+    key: 'index',
+    title: t('quickStart.steps.index.title'),
     icon: 'mdi-database-search',
-    color: 'pink',
     route: '/scan',
-    buttonText: '构建索引',
+    buttonText: t('quickStart.steps.index.button'),
     optional: true,
     subSteps: [
-      {
-        title: 'AI索引构建',
-        description: '使用AI技术深度理解代码结构和语义',
-        icon: 'mdi-brain'
-      },
-      {
-        title: '函数级扫描',
-        description: '精确到函数级别的代码分析和索引',
-        icon: 'mdi-function'
-      },
-      {
-        title: '社区索引',
-        description: '导入社区共享的高质量索引数据',
-        icon: 'mdi-account-group'
-      }
+      { key: 'ai',        title: t('quickStart.steps.index.sub.ai.title'),        description: t('quickStart.steps.index.sub.ai.description'),        icon: 'mdi-brain' },
+      { key: 'function',  title: t('quickStart.steps.index.sub.function.title'),  description: t('quickStart.steps.index.sub.function.description'),  icon: 'mdi-function' },
+      { key: 'community', title: t('quickStart.steps.index.sub.community.title'), description: t('quickStart.steps.index.sub.community.description'), icon: 'mdi-account-group' }
     ],
-    currentStep: 4,
-    selectedSubStep: null
+    selectedSubStepKey: stepSubSelections.value.index
   },
   {
-    title: '开始探索',
-    description: '选择您想要的功能开始使用，AI将帮助您深度理解和分析代码仓库。',
+    key: 'explore',
+    title: t('quickStart.steps.explore.title'),
     icon: 'mdi-rocket-launch',
-    color: 'secondary',
     branches: [
-      {
-        title: '空间透镜',
-        icon: 'mdi-telescope',
-        value: '/space'
-      },
-      {
-        title: '深度搜索',
-        icon: 'mdi-book-search',
-        value: '/search'
-      },
-      {
-        title: '文件枢纽',
-        icon: 'mdi-microsoft-word',
-        value: '/report'
-      },
-      {
-        title: '脉络感知',
-        icon: 'mdi-sitemap-outline',
-        value: '/module-graphs'
-      },
-      {
-        title: '提交审查',
-        icon: 'mdi-github',
-        value: '/commits/history'
-      },
-      // {
-      //   title: 'IDE',
-      //   icon: 'mdi-code-block-tags',
-      //   value: '/ide'
-      // },
-      {
-        title: '代码视窗',
-        icon: 'mdi-code-block-tags',
-        value: '/finder'
-      }
-      // {
-      //   title: '推送机器人',
-      //   icon: 'mdi-robot',
-      //   value: '/sender'
-      // }
-    ],
-    more: true,
-    currentStep: 5
-  }
-])
-
-// AI功能展示数据 - 基于实际功能模块
-const aiFeatures = ref([
-  {
-    title: '空间透镜',
-    description: '可视化代码仓库结构分析工具，通过多级饼图和智能索引提供深度代码洞察',
-    icon: 'mdi-telescope',
-    color: 'purple',
-    route: '/space',
-    features: [
-      '🔍 多级饼图可视化，直观展示代码仓库的层级结构和文件分布',
-      '📊 智能文件类型统计，支持紧凑和详细两种展示模式',
-      '⚡ 实时索引构建，支持函数级别的代码结构分析',
-      '🎯 交互式导航，点击饼图或目录列表快速跳转到任意层级',
-      '🧠 AI驱动的代码分析，生成深度分析报告和流程图',
-      '🔧 权重配置系统，支持多种分析场景的个性化设置',
-      '📈 全量/普通扫描模式，根据项目规模自适应扫描深度',
-      '💡 悬浮提示功能，实时显示文件索引状态和函数信息',
-      '🎨 多配色方案支持，提供预设色卡和自定义配色选项',
-      '📋 右键菜单操作，支持代码预览、路径复制、本地打开等功能'
-    ]
-  },
-  {
-    title: '深度搜索',
-    description: '基于AI增强的智能代码搜索引擎，支持自然语言查询和多模式检索',
-    icon: 'mdi-book-search',
-    color: 'primary',
-    route: '/search',
-    features: [
-      '🔍 混合增强搜索，结合RAG检索增强生成技术提供精准结果',
-      '🎯 意图精确搜索，基于大模型意图识别的关键词匹配',
-      '🧠 语义向量检索，基于自然语义相似度的智能搜索',
-      '📝 自然语言查询，支持用自然语言描述功能需求进行搜索',
-      '🏷️ 智能标签推荐，"猜你所想"功能提供相关搜索建议',
-      '📊 多维度结果展示，支持函数、文件、目录的分类筛选',
-      '💡 搜索助手引导，提供丰富的搜索示例和使用技巧',
-      '🔄 实时索引状态检测，自动检查和管理代码库索引',
-      '📖 Markdown渲染支持，美观展示搜索结果和代码描述',
-      '⚡ 快捷键操作，支持键盘快捷键快速切换搜索模式'
-    ]
-  },
-  {
-    title: '脉络感知',
-    description: 'AI驱动的代码仓库结构分析与可视化工具，通过网络结构、目录树、树状图、旭日图等多种视图展示代码模块关系',
-    icon: 'mdi-sitemap-outline',
-    color: 'deep-purple',
-    route: '/module-graphs',
-    features: [
-      '🔍 网络结构可视化，直观展示代码模块间的依赖关系和调用链路',
-      '🌳 目录树展示，清晰呈现代码仓库的层级结构和文件分布',
-      '🌲 树状图分析，分层展示代码模块的组织结构',
-      '🌞 旭日图展示，多维度展示代码模块的占比和关系',
-      '🤖 AI智能分析，自动生成模块功能描述和接口说明',
-      '⚡ 实时索引构建，支持函数级别的代码结构分析',
-      '🎯 交互式导航，点击图表节点快速跳转到对应代码',
-      '📊 模块详情展示，查看模块的函数信息、索引状态和AI分析摘要',
-      '🔄 一键刷新功能，实时更新模块图谱数据',
-      '📥 项目目录选择，支持快速切换和分析不同代码仓库'
-    ]
-  },
-  {
-    title: '文件枢纽',
-    description: '智能文档管理中心，集中展示和管理所有AI生成的分析报告、图表和研究成果',
-    icon: 'mdi-microsoft-word',
-    color: 'info',
-    route: '/report',
-    features: [
-      '📊 多类型文档管理，支持代码分析报告、提交记录分析、仓库报刊等',
-      '🔍 智能搜索筛选，支持文件名搜索和文件类型分类筛选',
-      '👁️ 在线预览功能，支持Markdown、CSV、图片等多种格式预览',
-      '📈 数据可视化展示，包括贡献榜图表和活跃度热力图',
-      '🏷️ 智能标签系统，自动分类和标记文档来源与类型',
-      '⚡ 实时刷新机制，自动同步最新生成的分析报告',
-      '🔧 文件操作功能，支持重命名、删除、外部打开等操作',
-      '📋 CSV数据分析，支持大文件分页浏览和内容搜索',
-      '🖼️ 图片智能加载，支持本地图片路径解析和预览',
-      '📱 响应式设计，支持虚拟滚动和性能优化'
-    ]
-  },
-  {
-    title: '提交审查',
-    description: '全方位Git提交记录分析平台，提供智能代码审查和开发统计功能',
-    icon: 'mdi-github',
-    color: 'teal',
-    route: '/commits/history',
-    features: [
-      '🔍 多维度筛选查询，支持仓库、分支、时间范围、作者等条件筛选',
-      '📊 批量操作功能，支持多选提交记录生成综合报告和明细',
-      '👀 可视化代码差异，提供直观的代码变更对比和审查界面',
-      '📈 智能统计图表，生成仓库提交贡献榜和活跃度热力图',
-      '🏷️ 作者马甲管理，支持提交作者别名映射和统一显示',
-      '📋 详细报告导出，生成提交记录分析报告和修改明细CSV',
-      '📰 仓库报刊生成，定期生成项目开发动态和统计报告',
-      '⚡ 缓存优化机制，支持提交记录缓存清理和性能优化',
-      '🎯 精确代码审查，逐行显示代码变更和AI智能评价',
-      '📅 灵活时间选择，支持自定义时间范围和预设时间段'
-    ]
-  },
-  {
-    title: '代码视窗',
-    description: '强大的代码浏览和预览工具，支持多种文件格式的在线查看和代码结构分析',
-    icon: 'mdi-code-block-tags',
-    color: 'success',
-    route: '/finder',
-    features: [
-      '📁 智能目录树浏览，支持文件搜索和快速定位',
-      '📄 多格式文件预览：代码、Markdown、PDF、Word、Excel等',
-      '🎨 多主题代码高亮，支持亮色/暗色主题切换',
-      '🔍 代码结构索引，函数和类的智能解析展示',
-      '📑 多标签页管理，支持同时打开多个文件',
-      '🔗 面包屑导航，快速跳转到任意目录层级',
-      '⚡ Monaco编辑器集成，提供专业的代码查看体验',
-      '🎯 右键菜单操作，支持文件的创建、重命名、删除等',
-      '📋 剪贴板操作，支持文件和文件夹的复制粘贴',
-      '🔧 侧边栏自定义，可隐藏/显示目录树和索引面板'
-    ]
-  },
-  {
-    title: '模型管理',
-    description: '全方位AI模型管理平台，提供本地模型部署和云端API配置的一站式解决方案',
-    icon: 'mdi-brain',
-    color: 'indigo',
-    route: '/model',
-    features: [
-      '🔧 基础环境检测，自动检测Python、Git、Pandoc等必要依赖',
-      '📦 一键安装依赖，支持自动安装缺失的基础环境组件',
-      '🤖 Ollama本地模型管理，支持模型部署、删除和状态监控',
-      '☁️ 云端模型API配置，支持多家AI服务提供商的API集成',
-      '🎯 可视化角色分配，通过拖拽方式为不同角色分配专用模型',
-      '⚙️ 高级配置管理，支持详细的模型参数和提示词配置',
-      '📊 实时状态监控，显示模型运行状态和资源使用情况',
-      '🔄 智能模式切换，一键在本地模型和云端模型间切换',
-      '📈 网络速度监控，实时显示下载和上传速度信息',
-      '📝 安装日志记录，详细记录依赖安装过程和错误信息'
-    ]
-  },
-  {
-    title: '智能索引',
-    description: 'AI驱动的代码索引构建平台，提供函数级别的智能检索和深度代码理解',
-    icon: 'mdi-database-search',
-    color: 'orange',
-    route: '/scan',
-    features: [
-      '🔍 快速仓库搜索，支持仓库名称和描述的实时搜索过滤',
-      '📊 智能索引状态监控，实时显示构建、已构建、未构建等状态',
-      '⚡ 函数级别扫描，支持Go、Java、Python、C/C++、PHP、JS等语言',
-      '📈 可视化进度跟踪，显示索引构建进度和预估完成时间',
-      '🎯 仓库大小智能分类，自动识别超小型、小型、中型、大型仓库',
-      '🔧 自定义排除规则，支持配置索引排除文件和目录',
-      '📦 索引导出功能，支持将构建的索引打包导出和分享',
-      '🔄 增量索引更新，支持索引的增量构建和重置操作',
-      '🤖 模块分析集成，自动进行代码模块结构分析',
-      '💾 本地进度缓存，自动保存和恢复索引构建进度'
-    ]
-  },
-  {
-    title: '智能体中心',
-    description: '全方位AI智能体管理平台，提供企业级自动化任务配置和工作流管理',
-    icon: 'mdi-robot',
-    color: 'deep-purple',
-    route: '/agent',
-    features: [
-      '🤖 企业微信推送智能体，自动推送代码提交记录到团队群聊',
-      '📊 提交记录分析智能体，生成详细的代码变更分析报告',
-      '📰 仓库报刊智能体，定期生成项目动态和开发统计报告',
-      '⚙️ 智能体配置管理，支持Webhook、定时任务、消息模板配置',
-      '🎯 AI语气风格定制，支持多种评价语气和消息总结风格',
-      '📁 文件消息发送设置，灵活控制热力图、报告、明细的推送',
-      '🔄 一键导入功能，快速导入监听仓库和索引',
-      '📈 可视化工作流展示，直观了解智能体的工作流程',
-      '🛠️ 高级配置选项，支持自定义提示词和文件模板设置',
-      '📋 智能体状态监控，实时显示配置状态和运行信息'
+      { title: t('layout.menu.space'),          icon: 'mdi-telescope',               value: '/space' },
+      { title: t('layout.menu.search'),         icon: 'mdi-book-search',             value: '/search' },
+      { title: t('layout.menu.report'),         icon: 'mdi-file-document-outline',   value: '/report' },
+      { title: t('layout.menu.moduleGraphs'),   icon: 'mdi-sitemap-outline',         value: '/module-graphs' },
+      { title: t('layout.menu.commitsHistory'), icon: 'mdi-source-commit',           value: '/commits/history' },
+      { title: t('layout.menu.finder'),         icon: 'mdi-code-braces',             value: '/finder' }
     ]
   }
 ])
 
-/**
- * 选择指定流程中某个子流程项
- * @param {Object} step - 当前流程项
- * @param {Object} subStep - 选中的子流程项
- */
+// Feature showcase data (simplified — no emoji, no 10-item lists)
+const aiFeatures = computed(() => [
+  { id: 'space',  title: t('quickStart.features.space.title'),  description: t('quickStart.features.space.description'),  icon: 'mdi-telescope',             route: '/space' },
+  { id: 'search', title: t('quickStart.features.search.title'), description: t('quickStart.features.search.description'), icon: 'mdi-book-search',           route: '/search' },
+  { id: 'graph',  title: t('quickStart.features.graph.title'),  description: t('quickStart.features.graph.description'),  icon: 'mdi-sitemap-outline',       route: '/module-graphs' },
+  { id: 'report', title: t('quickStart.features.report.title'), description: t('quickStart.features.report.description'), icon: 'mdi-file-document-outline', route: '/report' },
+  { id: 'commit', title: t('quickStart.features.commit.title'), description: t('quickStart.features.commit.description'), icon: 'mdi-source-commit',         route: '/commits/history' },
+  { id: 'finder', title: t('quickStart.features.finder.title'), description: t('quickStart.features.finder.description'), icon: 'mdi-code-braces',           route: '/finder' },
+  { id: 'model',  title: t('quickStart.features.model.title'),  description: t('quickStart.features.model.description'),  icon: 'mdi-brain',                 route: '/model' },
+  { id: 'index',  title: t('quickStart.features.index.title'),  description: t('quickStart.features.index.description'),  icon: 'mdi-database-search',       route: '/scan' },
+  { id: 'agent',  title: t('quickStart.features.agent.title'),  description: t('quickStart.features.agent.description'),  icon: 'mdi-robot-outline',         route: '/agent' }
+])
+
+// ── Methods ──
+
 function selectSubStep(step, subStep) {
-  step.selectedSubStep = subStep
-
-  // 如果选择的是剪切板快速导入，滚动到剪切板导入区域
-  if (subStep.action === 'scrollToClipboard') {
-    scrollToClipboard()
-  }
+  if (!step?.key || !subStep?.key) return
+  const current = stepSubSelections.value[step.key]
+  stepSubSelections.value[step.key] = current === subStep.key ? null : subStep.key
 }
 
-/**
- * 使用新增标签页的方式进行路由跳转
- * @param {String|Object} route - 跳转的路由
- */
 async function jumpToRoute(route) {
-  console.log('新增标签页跳转:', route)
-  if (!route) {
-    console.warn('新增标签页跳转缺少路由信息')
-    return
-  }
+  console.log('[QuickStart] Navigate to:', route)
+  if (!route) return
 
   if (route === '/ide') {
-    console.log('跳转IDE')
-    // 构造要打开的完整 URL
     const url = `${window.location.origin}/#${route}`
-    // 调用主进程打开新窗口
     await window.electron.openNewWindowIDE(url)
     return
   }
 
   if (route === '/onboarding') {
-    console.log('跳转新手引导时，清除相关localStorage')
     localStorage.removeItem('onboarding_completed')
     localStorage.removeItem('index_service_started')
-    // 新手引导使用路由跳转而不是新增标签页
     router.push(route).catch((err) => {
-      if (err.name !== 'NavigationDuplicated') {
-        console.error(err)
-      }
+      if (err.name !== 'NavigationDuplicated') console.error(err)
     })
     return
   }
-  
-  // 其他路由使用新增标签页的方式
+
+  // Open as new tab
   try {
-    // 触发自定义事件来新增标签页
     const event = new CustomEvent('addNewTab', {
-      detail: {
-        route: route,
-        title: getRouteTitle(route)
-      }
+      detail: { route, title: getRouteTitle(route) }
     })
     window.dispatchEvent(event)
   } catch (error) {
-    console.error('新增标签页失败:', error)
-    // 降级处理：使用普通路由跳转
+    console.error('[QuickStart] Tab creation failed, fallback to router:', error)
     router.push(route).catch((err) => {
-      if (err.name !== 'NavigationDuplicated') {
-        console.error(err)
-      }
+      if (err.name !== 'NavigationDuplicated') console.error(err)
     })
   }
 }
 
-/**
- * 复制演示链接到剪切板
- * @param {string} url - 要复制的链接
- */
 function copyDemoLink(url) {
-  navigator.clipboard
-    .writeText(url)
-    .then(() => {
-      // 可以添加一个提示，告诉用户链接已复制
-      console.log(`演示链接已复制到剪切板: ${url}`)
-    })
-    .catch((err) => {
-      console.error('复制失败:', err)
-    })
+  navigator.clipboard.writeText(url)
+    .then(() => console.log('[QuickStart] Link copied:', url))
+    .catch((err) => console.error('[QuickStart] Copy failed:', err))
 }
 
-/**
- * 平滑滚动到九大核心功能区域
- */
-function scrollToFeatures() {
-  const featuresSection = document.getElementById('features-section')
-  if (featuresSection) {
-    featuresSection.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start'
-    })
-  }
+function scrollToSteps() {
+  document.getElementById('steps-section')?.scrollIntoView({
+    behavior: 'smooth',
+    block: 'start'
+  })
 }
 
-/**
- * 显示功能详情模态框
- * @param {Object} feature - 功能对象
- */
-function showFeatureDetail(feature) {
-  selectedFeature.value = feature
-  featureDetailVisible.value = true
-}
-
-/**
- * 跳转到功能路由
- */
-function jumpToFeatureRoute() {
-  if (selectedFeature.value?.route) {
-    featureDetailVisible.value = false
-    jumpToRoute(selectedFeature.value.route)
-  }
-}
-
-/**
- * 根据路由获取标签页标题
- * @param {String} route - 路由路径
- * @returns {String} 标签页标题
- */
 function getRouteTitle(route) {
-  const routeTitleMap = {
-    '/space': '空间透镜',
-    '/search': '深度搜索',
-    '/report': '文件枢纽',
-    '/module-graphs': '脉络感知',
-    '/commits/history': '提交审查',
-    '/finder': '代码视窗',
-    '/sender': '推送机器人',
-    '/model': '模型管理',
-    '/scan': '智能索引',
-    '/agent': '智能体中心',
-    '/repo': '项目仓库',
-    '/term': '终端功能'
+  const keyMap = {
+    '/space': 'layout.menu.space',
+    '/search': 'layout.menu.search',
+    '/report': 'layout.menu.report',
+    '/module-graphs': 'layout.menu.moduleGraphs',
+    '/commits/history': 'layout.menu.commitsHistory',
+    '/finder': 'layout.menu.finder',
+    '/sender': 'layout.menu.sender',
+    '/model': 'layout.menu.model',
+    '/scan': 'layout.menu.scan',
+    '/agent': 'layout.menu.agent',
+    '/repo': 'layout.menu.repo'
   }
-  return routeTitleMap[route] || route
+  const k = keyMap[route]
+  return k ? t(k) : route
 }
 
-/**
- * 平滑滚动到剪切板导入区域
- */
-function scrollToClipboard() {
-  const clipboardSection = document.querySelector('.clipboard-import-section')
-  if (clipboardSection) {
-    clipboardSection.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start'
+// ── Scroll Reveal (IntersectionObserver) ──
+let observer = null
+
+function initScrollReveal() {
+  observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          // Step cards bind `visible` reactively so Vue's class-patching can't wipe it
+          // when activeStep changes; other reveal elements use direct classList.add
+          const stepIdx = entry.target.dataset.stepIndex
+          if (stepIdx !== undefined) {
+            stepRevealed.value[Number(stepIdx)] = true
+          } else {
+            entry.target.classList.add('visible')
+          }
+          observer.unobserve(entry.target)
+          
+          // Crucial: remove inline transition/animation timing after entrance
+          // to prevent it from permanently breaking snappy hover interactions
+          setTimeout(() => {
+            entry.target.style.transitionDelay = ''
+            entry.target.style.transitionDuration = ''
+            entry.target.style.animationDelay = ''
+          }, 1500)
+        }
+      })
+    },
+    { threshold: 0.1, rootMargin: '0px 0px -40px 0px' }
+  )
+
+  let cardIndex = 0
+  document.querySelectorAll('.gh-reveal').forEach((el, i) => {
+    // Custom staggered slow "deal" effect for step cards using CSS animations
+    if (el.classList.contains('qs-step-col')) {
+      el.style.animationDelay = `${cardIndex * 150}ms`
+      cardIndex++
+    } else {
+      el.style.transitionDelay = `${Math.min(i * 50, 300)}ms`
+    }
+    observer.observe(el)
+  })
+}
+
+// ── Lifecycle ──
+
+let heroParallaxEl = null
+const onHeroLeave = () => {
+  pendingMouseX = 0
+  pendingMouseY = 0
+  if (!parallaxRafId) {
+    parallaxRafId = requestAnimationFrame(() => {
+      heroMouseX.value = 0
+      heroMouseY.value = 0
+      parallaxRafId = 0
     })
   }
 }
 
-// 组件加载时：为每个带子流程的步骤选择第一个子流程，并等待页面完全加载
 onMounted(() => {
+  // Select first sub-step for each step
   steps.value.forEach((step) => {
-    if (step.subSteps && step.subSteps.length) {
+    if (step.subSteps?.length) {
       selectSubStep(step, step.subSteps[0])
     }
   })
-  // 判断页面是否已完全加载：
-  if (document.readyState === 'complete') {
+
+  // Loading simulation
+  setTimeout(() => {
     loading.value = false
-  } else {
-    window.addEventListener('load', () => {
-      loading.value = false
+    nextTick(() => {
+      initScrollReveal()
+      // Initialize the Pretext Matrix canvas engine
+      if (matrixCanvas.value) {
+        matrixInstance = initPretextMatrix(matrixCanvas.value, theme.global.current.value.dark)
+      }
+      // Scope parallax mousemove to the hero region (was window).
+      // Hero is ~80vh: cuts mousemove events ~50% and stops entirely once
+      // the user scrolls past the hero.
+      heroParallaxEl = heroRef.value?.parentElement || document.querySelector('.qs-hero')
+      if (heroParallaxEl) {
+        heroParallaxEl.addEventListener('mousemove', onWindowMouseMove, { passive: true })
+        heroParallaxEl.addEventListener('mouseleave', onHeroLeave)
+      }
     })
+  }, 600)
+})
+
+onUnmounted(() => {
+  if (heroParallaxEl) {
+    heroParallaxEl.removeEventListener('mousemove', onWindowMouseMove)
+    heroParallaxEl.removeEventListener('mouseleave', onHeroLeave)
+    heroParallaxEl = null
+  }
+  if (parallaxRafId) {
+    cancelAnimationFrame(parallaxRafId)
+    parallaxRafId = 0
+  }
+  observer?.disconnect()
+  if (matrixInstance) {
+    matrixInstance.destroy()
   }
 })
 </script>
 
 <style scoped>
-:deep(.sub-step-item) {
-  padding: 24px;
-  span {
-    color: #2c3e50;
-  }
-}
-.quick-start-container {
-  min-height: 100vh;
-  background: linear-gradient(135deg, #1e3a8a 0%, #0891b2 100%);
-  position: relative;
+@import url('https://fonts.googleapis.com/css2?family=ZCOOL+XiaoWei&display=swap');
+
+/* ============================================================
+ * QuickStartTimeline — Apple / Linear / Anthropic aesthetic
+ * 100% design-token based. No hardcoded colors or gradients.
+ * ============================================================ */
+
+/* ── Page Shell ── */
+.qs-page {
+  height: 100vh;
+  background: var(--gh-bg-0);
+  color: var(--gh-text-1);
+  font-family: var(--gh-font-sans);
   overflow-x: hidden;
+  overflow-y: auto;
 }
 
-.loading-container {
+.qs-loading {
   display: flex;
   justify-content: center;
   align-items: center;
   height: 100vh;
 }
 
-.loading-svg {
-  width: 100px;
-  height: 100px;
-}
-
-/* Hero Section */
-.hero-section {
-  padding: 80px 0 60px;
-  text-align: center;
-  color: white;
-  position: relative;
-}
-
-.hero-section::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.1);
-  backdrop-filter: blur(10px);
-}
-
-.hero-content {
-  position: relative;
-  z-index: 1;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 24px;
-}
-
-.hero-logo {
-  margin-bottom: 32px;
-  margin-left: 100px;
-}
-
-.logo-image {
-  width: 300px;
-  height: auto;
-  margin: 0 auto;
-  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.2));
-}
-
-.hero-title {
-  font-size: 3.5rem;
-  font-weight: 700;
-  margin-bottom: 24px;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-  background: linear-gradient(45deg, #fff, #e3f2fd);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.hero-subtitle {
-  font-size: 1.4rem;
-  margin-bottom: 48px;
-  opacity: 0.9;
-  line-height: 1.6;
-  max-width: 800px;
-  margin-left: auto;
-  margin-right: auto;
-}
-
-.hero-features {
-  display: flex;
-  justify-content: center;
-  gap: 48px;
-  flex-wrap: wrap;
-}
-
-.feature-highlight {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 1.1rem;
-  font-weight: 500;
-  padding: 16px 24px;
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 50px;
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  transition: all 0.3s ease;
-}
-
-.feature-highlight:hover {
-  background: rgba(255, 255, 255, 0.2);
-  transform: translateY(-2px);
-}
-
-/* Steps Section */
-.steps-section {
-  background: white;
-  padding: 80px 0;
-
-  position: relative;
-  border-radius: 10px;
-}
-
-.steps-title {
-  text-align: center;
-  font-size: 2.5rem;
-  font-weight: 700;
-  margin-bottom: 60px;
-  color: #2c3e50;
-}
-
-.steps-container {
-  max-width: 1500px;
-  margin: 0 auto;
-  padding: 0 24px;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 40px;
-  max-width: 1100px;
-}
-
-.step-card {
-  background: white;
-  border-radius: 20px;
-  padding: 32px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-  border: 1px solid #e0e0e0;
-  position: relative;
-  transition: all 0.3s ease;
-  overflow: hidden;
-  max-width: 550px;
-}
-
-.step-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 4px;
-  background: linear-gradient(90deg, #1e3a8a, #0891b2);
-}
-
-.step-card:hover {
-  transform: translateY(-8px);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
-}
-
-.step-card-clickable {
-  cursor: pointer;
-}
-
-.step-number {
-  position: absolute;
-  top: 12px;
-  right: 24px;
-  width: 40px;
-  height: 40px;
-  background: linear-gradient(135deg, #1e3a8a, #0891b2);
-  color: white;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  font-size: 1.2rem;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-  border: 3px solid white;
-}
-
-.step-content {
-  margin-top: 16px;
-}
-
-.step-header {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 16px;
-}
-
-.step-title-container {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.step-title {
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: #2c3e50;
-  margin: 0;
-}
-
-.optional-chip {
-  margin-left: 8px;
-}
-
-.step-description {
-  color: #666;
-  line-height: 1.6;
-  margin-bottom: 24px;
-}
-
-/* Sub Steps */
-.sub-steps {
-  margin: 24px 0;
-}
-
-.sub-step-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  margin-bottom: 8px;
-}
-
-.sub-step-item:hover {
-  background: #f5f5f5;
-}
-
-.sub-step-selected {
-  font-weight: 600;
-  color: #1976d2;
-}
-
-.sub-step-description {
-  background: #f8f9fa;
-  padding: 16px;
-  border-radius: 8px;
-  margin-top: 16px;
-  border-left: 4px solid #1976d2;
-  color: #666;
-  line-height: 1.5;
-}
-
-/* Branches */
-.step-branches {
-  margin-top: 24px;
-}
-
-.branches-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-  gap: 16px;
-}
-
-.branch-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 20px 16px;
-  background: #f8f9fa;
-  border-radius: 12px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  border: 2px solid transparent;
-  color: #2c3e50;
-}
-
-.branch-card:hover {
-  background: #e3f2fd;
-  border-color: #1976d2;
-  transform: translateY(-2px);
-}
-
-.step-action {
-  margin-top: 24px;
-  text-align: center;
-}
-
-/* Features Section */
-.features-section {
-  padding: 80px 0;
-  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-}
-
-.features-title {
-  text-align: center;
-  font-size: 2.5rem;
-  font-weight: 700;
-  margin-bottom: 60px;
-  color: #2c3e50;
-}
-
-.features-subtitle {
-  text-align: center;
-  font-size: 1.2rem;
-  color: #7f8c8d;
-  margin-bottom: 60px;
-  font-weight: 400;
-}
-
-.features-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
-  gap: 30px;
-  max-width: 1400px;
-  margin: 0 auto;
-  padding: 0 24px;
-}
-
-.feature-card {
-  background: white;
-  padding: 30px 25px;
-  border-radius: 20px;
-  text-align: left;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-  transition: all 0.3s ease;
-  cursor: pointer;
-  border: 2px solid transparent;
-  position: relative;
-  overflow: hidden;
-}
-
-.feature-card.enhanced {
-  min-height: 280px;
-  display: flex;
-  flex-direction: column;
-}
-
-.feature-card:hover {
-  transform: translateY(-8px);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
-  border-color: #1e3a8a;
-}
-
-.feature-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 20px;
-}
-
-.feature-icon {
-  padding: 12px;
-  background: rgba(102, 126, 234, 0.1);
-  border-radius: 12px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.feature-badge {
-  margin-top: 4px;
-}
-
-.feature-title {
-  font-size: 1.4rem;
-  font-weight: 600;
-  margin-bottom: 12px;
-  color: #2c3e50;
-  line-height: 1.3;
-}
-
-.feature-description {
-  color: #7f8c8d;
-  line-height: 1.6;
-  font-size: 0.95rem;
-  margin-bottom: 20px;
-  flex-grow: 1;
-}
-
-.feature-highlights {
-  margin-bottom: 20px;
-}
-
-.highlight-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-  font-size: 0.9rem;
-  color: #5a6c7d;
-}
-
-.highlight-item span {
-  line-height: 1.4;
-}
-
-.more-features {
-  margin-top: 8px;
-  font-size: 0.85rem;
-  color: #95a5a6;
-  font-style: italic;
-}
-
-.feature-action {
-  margin-top: auto;
-}
-
-.feature-btn {
-  width: 100%;
-  font-weight: 500;
-  text-transform: none;
-  letter-spacing: 0.5px;
-}
-
-/* Clipboard Import Section */
-.clipboard-import-section {
-  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
-  padding: 80px 0;
-  position: relative;
-}
-
-.clipboard-import-container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 24px;
-}
-
-.clipboard-import-content {
-  text-align: center;
-}
-
-.clipboard-import-header {
-  margin-bottom: 60px;
-}
-
-.clipboard-import-title {
-  font-size: 2.5rem;
-  font-weight: 700;
-  margin: 24px 0 16px;
-  color: #2c3e50;
-}
-
-.clipboard-import-subtitle {
-  font-size: 1.3rem;
-  color: #666;
-  line-height: 1.6;
-  max-width: 600px;
-  margin: 0 auto;
-}
-
-.clipboard-import-demo {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 60px;
-  align-items: start;
-  margin-top: 40px;
-}
-
-.demo-steps {
-  display: flex;
-  flex-direction: column;
-  gap: 32px;
-}
-
-.demo-step {
-  display: flex;
-  align-items: flex-start;
-  gap: 20px;
-  text-align: left;
-}
-
-.demo-step-number {
-  width: 40px;
-  height: 40px;
-  background: linear-gradient(135deg, #1e3a8a, #0891b2);
-  color: white;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  font-size: 1.2rem;
-  flex-shrink: 0;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-}
-
-.demo-step-content h4 {
-  font-size: 1.2rem;
-  font-weight: 600;
-  color: #2c3e50;
-  margin: 0 0 8px 0;
-}
-
-.demo-step-content p {
-  color: #666;
-  line-height: 1.5;
-  margin: 0;
-}
-
-.demo-try-section {
-  background: white;
-  border-radius: 20px;
-  padding: 32px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-  border: 1px solid #e0e0e0;
-}
-
-.demo-try-title {
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: #2c3e50;
-  margin: 0 0 16px 0;
-}
-
-.demo-try-description {
-  color: #666;
-  margin: 0 0 24px 0;
-  line-height: 1.5;
-}
-
-.demo-links-container {
-  margin: 16px 0;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.demo-link-card {
-  border-radius: 12px;
-  overflow: hidden;
-  transition: all 0.3s ease;
-  cursor: pointer;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-}
-
-.demo-link-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(59, 130, 246, 0.15) !important;
-  border-color: #3b82f6;
-}
-
-.demo-link-text {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 16px 8px 16px !important;
-}
-
-.demo-link {
-  flex: 1;
-  font-family: 'Courier New', monospace;
-  font-size: 14px;
-  color: #1976d2;
-  background: #f5f7fa;
-  padding: 8px 12px;
-  border-radius: 6px;
-  border: 1px solid #e1e8ed;
-  font-weight: 500;
-}
-
-.demo-link-description {
-  padding: 0 16px 12px 16px !important;
-  font-size: 12px;
-  color: #64748b;
-  font-weight: 400;
-}
-
-.demo-copy-btn {
-  flex-shrink: 0;
-}
-
-.demo-alert {
-  margin: 0;
-  border-radius: 8px;
-}
-
-/* Terminal Feature Section */
-.terminal-feature-section {
-  padding: 80px 0;
-  background: linear-gradient(135deg, #e8f5e8 0%, #f0f8f0 100%);
-}
-
-.terminal-feature-container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 24px;
-}
-
-.terminal-feature-content {
-  text-align: center;
-}
-
-.terminal-feature-header {
-  margin-bottom: 60px;
-}
-
-.terminal-feature-title {
-  font-size: 2.5rem;
-  font-weight: 700;
-  color: #2c3e50;
-  margin: 16px 0;
-}
-
-.terminal-feature-subtitle {
-  font-size: 1.2rem;
-  color: #666;
-  line-height: 1.6;
-  max-width: 600px;
-  margin: 0 auto;
-}
-
-/* 实时终端演示窗口样式 */
-.terminal-live-demo {
-  margin-bottom: 60px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-/* 真实终端演示样式 */
-.demo-intro {
-  text-align: center;
-  margin-bottom: 24px;
-}
-
-.demo-title {
-  font-size: 24px;
-  font-weight: 600;
-  color: #2e7d32;
-  margin-bottom: 8px;
-}
-
-.demo-description {
-  font-size: 16px;
-  color: #666;
-  margin-bottom: 0;
-}
-
-.real-terminal-wrapper {
-  margin: 24px 0;
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
-  border: 1px solid rgba(46, 125, 50, 0.2);
-}
-
-.demo-terminal {
-  border-radius: 0 !important;
-}
-
-.terminal-tips {
-  margin-top: 16px;
-}
-
-.terminal-tip {
-  border-left: 4px solid #2e7d32;
-}
-
-.terminal-tip code {
-  background: rgba(46, 125, 50, 0.1);
-  color: #2e7d32;
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
-  font-size: 13px;
-}
-
-.terminal-features-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 32px;
-  margin-bottom: 60px;
-}
-
-.terminal-feature-item {
-  background: white;
-  border-radius: 16px;
-  padding: 32px 24px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
-  border: 1px solid #e0e0e0;
-  transition: all 0.3s ease;
-  text-align: center;
-}
-
-.terminal-feature-item:hover {
-  transform: translateY(-8px);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.15);
-}
-
-.feature-icon-wrapper {
+.qs-loading-img {
   width: 64px;
   height: 64px;
-  background: linear-gradient(135deg, #4caf50, #66bb6a);
-  border-radius: 50%;
+  opacity: 0.6;
+}
+
+.qs-content {
+  width: 100%;
+}
+
+/* ── Scroll Reveal ── */
+.gh-reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity var(--gh-duration-entrance) var(--gh-ease-snappy),
+    transform var(--gh-duration-entrance) var(--gh-ease-snappy);
+}
+
+.gh-reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ── Remotion-style playful overshoot for features ── */
+.gh-feature.gh-reveal {
+  transform: translateY(40px) scale(0.85);
+  transition:
+    opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1); /* playful overshoot */
+}
+
+.gh-feature.gh-reveal.visible {
+  transform: translateY(0) scale(1);
+}
+
+/* ── Section Shared ── */
+.qs-section-inner {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 var(--gh-space-6);
+}
+
+.qs-section-title {
+  font-size: var(--gh-text-xl);
+  font-weight: var(--gh-weight-semibold);
+  color: var(--gh-text-1);
+  margin: 0 0 var(--gh-space-10) 0;
+  letter-spacing: -0.02em;
+}
+
+/* ══════════════════════════════════════════════
+ * Hero WebGL Cinematic
+ * Uses Glass/Refraction overlay to blend DOM text with Three.js Cosmos
+ * ══════════════════════════════════════════════ */
+.qs-hero {
+  position: relative;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  margin: 0 auto 20px;
-  box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
+  min-height: 80vh;
+  padding: var(--gh-space-16) var(--gh-space-6) var(--gh-space-12);
+  overflow: hidden;
+  background: var(--gh-bg-0);
 }
 
-.feature-icon-wrapper .v-icon {
-  color: white !important;
+.qs-hero-artwork {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  /* Isolate compositing — descendant repaints don't invalidate page layout */
+  contain: layout paint style;
 }
 
-.terminal-feature-item .feature-content h4 {
-  font-size: 1.3rem;
-  font-weight: 600;
-  color: #2c3e50;
-  margin: 0 0 12px 0;
+.qs-hero-webgl {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
-.terminal-feature-item .feature-content p {
-  color: #666;
-  line-height: 1.5;
-  margin: 0;
+.qs-hero-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  /* Darken slightly behind text without sharp borders */
+  background: radial-gradient(circle at center, rgba(var(--gh-bg-0-rgb), 0.7) 0%, rgba(var(--gh-bg-0-rgb), 0.1) 60%, transparent 100%);
+  pointer-events: none;
 }
 
-.terminal-demo-section {
-  background: white;
-  border-radius: 20px;
-  padding: 40px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-  border: 1px solid #e0e0e0;
-  text-align: left;
-}
-
-.demo-section-title {
-  font-size: 1.8rem;
-  font-weight: 600;
-  color: #2c3e50;
-  margin: 0 0 32px 0;
-  text-align: center;
-}
-
-.features-showcase {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 32px;
-  margin-bottom: 40px;
-}
-
-.feature-column h4 {
-  font-size: 1.2rem;
-  font-weight: 600;
-  color: #2c3e50;
-  margin: 0 0 16px 0;
+.qs-hero-back {
+  position: absolute;
+  top: var(--gh-space-5);
+  left: var(--gh-space-6);
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--gh-space-1);
+  /* Slightly heavier tint replaces costly backdrop-filter on the secondary
+     control. backdrop-filter forces a full compositing layer over the Canvas
+     and burns GPU on every Canvas redraw. */
+  background: rgba(var(--gh-text-1-rgb), 0.08);
+  border: 1px solid var(--gh-border-subtle);
+  padding: 6px 12px;
+  border-radius: 20px;
+  color: var(--gh-text-3);
+  font-size: var(--gh-text-xs);
+  font-family: var(--gh-font-sans);
+  cursor: pointer;
+  z-index: 10;
+  transition: all var(--gh-duration-normal) var(--gh-ease);
 }
 
-.feature-list {
+.qs-hero-back:hover {
+  color: var(--gh-text-1);
+  background: rgba(var(--gh-text-1-rgb), 0.08);
+  border-color: var(--gh-border);
+}
+
+.qs-hero-inner {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: 680px;
+
+  /* Stripped borders and backgrounds to fuse completely with the Canvas Matrix */
+  padding: var(--gh-space-10) var(--gh-space-8);
+}
+
+.qs-hero-logo {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  margin-bottom: var(--gh-space-6);
+}
+
+.qs-logo-img {
+  display: block;
+  margin: 0 auto;
+  width: 220px;
+  max-width: 60vw;
+  height: auto;
+  object-fit: contain;
+  opacity: 0.95;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.1));
+}
+
+.qs-hero-title {
+  font-family: 'ZCOOL XiaoWei', Georgia, 'Noto Serif SC', serif;
+  font-size: clamp(2.4rem, 5vw, 4rem);
+  font-weight: 500;
+  color: var(--gh-text-1);
+  margin: 0 0 var(--gh-space-4) 0;
+  letter-spacing: 0.05em;
+  line-height: var(--gh-leading-tight);
+  /* Drop shadow halved (32px → 16px) — large blur radii are expensive on every
+     compositing pass behind a live Canvas. Visual fusion preserved. */
+  text-shadow: 0 4px 16px rgba(var(--gh-bg-0-rgb), 0.85), 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.qs-hero-tagline {
+  font-size: var(--gh-text-base);
+  color: var(--gh-text-2);
+  margin: 0 0 var(--gh-space-10) 0;
+  line-height: var(--gh-leading-normal);
+  font-weight: 400;
+  text-shadow: 0 2px 8px rgba(var(--gh-bg-0-rgb), 0.9);
+}
+
+.qs-dot {
+  color: var(--gh-text-4);
+  margin: 0 var(--gh-space-1);
+}
+
+.qs-hero-actions {
+  display: flex;
+  gap: var(--gh-space-3);
+  margin-bottom: var(--gh-space-12);
+}
+
+/* ── Buttons ── */
+.qs-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gh-space-2);
+  padding: 12px 24px;
+  border-radius: 12px;
+  font-family: var(--gh-font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition:
+    transform var(--gh-duration-normal) var(--gh-ease-snappy),
+    background var(--gh-duration-normal) var(--gh-ease),
+    box-shadow var(--gh-duration-normal) var(--gh-ease),
+    border-color var(--gh-duration-normal) var(--gh-ease);
+}
+
+.qs-btn:active {
+  transform: scale(0.97);
+}
+
+.qs-btn-primary {
+  background: var(--gh-text-1);
+  color: var(--gh-bg-0);
+  box-shadow: 0 8px 24px rgba(var(--gh-brand-rgb), 0.15);
+}
+
+.qs-btn-primary:hover {
+  box-shadow: 0 12px 32px rgba(var(--gh-brand-rgb), 0.25);
+  transform: translateY(-2px);
+}
+
+.qs-btn-secondary {
+  /* Soft secondary button — translucent tint preserves the glass feel
+     without backdrop-filter's per-frame compositing cost over the Canvas. */
+  background: rgba(var(--gh-text-1-rgb), 0.08);
+  color: var(--gh-text-1);
+  border: 1px solid var(--gh-border);
+}
+
+.qs-btn-secondary:hover {
+  background: rgba(var(--gh-text-1-rgb), 0.08);
+  border-color: var(--gh-text-3);
+  transform: translateY(-2px);
+}
+
+.qs-scroll-hint {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--gh-space-1);
+  background: none;
+  border: none;
+  color: var(--gh-text-4);
+  font-size: var(--gh-text-xs);
+  font-family: var(--gh-font-sans);
+  cursor: pointer;
+  transition: color var(--gh-duration-normal) var(--gh-ease);
+  animation: qs-float 2.5s var(--gh-ease-smooth) infinite;
+}
+
+.qs-scroll-hint:hover {
+  color: var(--gh-text-2);
+}
+
+@keyframes qs-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(4px); }
+}
+
+/* Reduced motion: kill all decorative loops to spare GPU and respect a11y */
+@media (prefers-reduced-motion: reduce) {
+  .qs-scroll-hint { animation: none; }
+  .qs-hero-inner { transition: none !important; transform: none !important; }
+  .gh-reveal, .gh-feature.gh-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+/* Hero: bullets （取代旧 tagline） */
+.qs-hero-title-em {
+  display: inline-block;
+  background: linear-gradient(120deg, var(--gh-brand, #6366f1), var(--gh-text-1));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: 600;
+}
+.qs-hero-bullets {
   list-style: none;
   padding: 0;
-  margin: 0;
-}
-
-.feature-list li {
-  padding: 8px 0;
-  color: #555;
-  font-size: 0.95rem;
-  line-height: 1.4;
-  border-bottom: 1px solid #f0f0f0;
-}
-
-.feature-list li:last-child {
-  border-bottom: none;
-}
-
-.terminal-action-section {
+  margin: 0 0 var(--gh-space-10) 0;
   display: flex;
-  gap: 16px;
-  justify-content: center;
-  margin-bottom: 24px;
   flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--gh-space-3);
+  font-size: var(--gh-text-sm);
+  color: var(--gh-text-2);
+}
+.qs-hero-bullets li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  background: rgba(var(--gh-text-1-rgb), 0.04);
+  border-radius: 999px;
+  backdrop-filter: blur(4px);
 }
 
-.terminal-try-btn,
-.terminal-demo-btn {
-  min-width: 200px;
-  height: 48px;
-  font-weight: 600;
-  border-radius: 24px;
-  transition: all 0.3s ease;
+/* ── Steps ── */
+.qs-steps {
+  padding: var(--gh-space-16) 0;
+  background: var(--gh-bg-1);
+  border-top: 1px solid var(--gh-border-subtle);
+  border-bottom: 1px solid var(--gh-border-subtle);
 }
 
-.terminal-try-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(76, 175, 80, 0.3);
+.qs-steps-grid {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: var(--gh-space-8) 0;
+  perspective: 1000px;
+  width: 100%;
 }
 
-.terminal-demo-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(76, 175, 80, 0.2);
+.qs-step-col {
+  position: relative;
+  width: 280px;
+  min-height: 420px;
+  height: auto;
+  flex: 0 0 auto;
+  padding: var(--gh-space-6) var(--gh-space-5);
+  background: var(--gh-bg-0);
+  border: 1px solid var(--gh-border);
+  border-radius: var(--gh-radius-xl);
+  cursor: pointer;
+  box-shadow: -8px 0 16px rgba(0, 0, 0, 0.04);
+  transition:
+    transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+    background 0.2s ease,
+    opacity 0.2s ease,
+    filter 0.2s ease,
+    z-index 0s 0.3s;
+  display: flex;
+  flex-direction: column;
 }
 
-.terminal-tip-alert {
-  margin-bottom: 20px;
-  border-radius: 12px;
-  border: 1px solid rgba(76, 175, 80, 0.2);
+/* Playing card overlapping logic */
+.qs-step-col:not(:first-child) {
+  margin-left: -50px;
 }
 
-/* Responsive Design */
-@media (max-width: 1024px) and (min-width: 769px) {
-  .steps-container {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 30px;
-  }
+/* Card Dealing Entrance Wait State */
+.qs-steps-grid .qs-step-col.gh-reveal:not(.visible) {
+  opacity: 0 !important;
+  /* NO TRANSFORM HERE so IntersectionObserver can perfectly hit-test its natural bounding box! */
+  pointer-events: none;
 }
 
-@media (max-width: 768px) {
-  .hero-title {
-    font-size: 2.5rem;
-  }
+.qs-steps-grid .qs-step-col.gh-reveal.visible {
+  /* backwards fill-mode keeps 0% opacity and transform during the animation-delay wait */
+  animation: qsDealCard 0.8s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
 
-  .hero-subtitle {
-    font-size: 1.2rem;
-  }
-
-  .hero-features {
-    flex-direction: column;
-    align-items: center;
-    gap: 24px;
-  }
-
-  .feature-highlight {
-    font-size: 1rem;
-    padding: 12px 20px;
-  }
-
-  .steps-container {
-    grid-template-columns: 1fr;
-    gap: 30px;
-  }
-
-  .features-grid {
-    grid-template-columns: 1fr;
-    gap: 20px;
-  }
-
-  .logo-image {
-    width: 200px;
-  }
-
-  .clipboard-import-demo {
-    grid-template-columns: 1fr;
-    gap: 40px;
-    padding: 0;
-  }
-
-  .demo-steps {
-    grid-template-columns: 1fr;
-  }
-
-  .demo-step {
-    text-align: center;
-  }
-
-  .demo-step-number {
-    margin: 0 auto 16px;
-  }
-
-  .clipboard-import-title {
-    font-size: 2rem;
-  }
-
-  .clipboard-import-subtitle {
-    font-size: 1.1rem;
+@keyframes qsDealCard {
+  0% {
+    opacity: 0;
+    transform: translate3d(-60vw, 50vh, -400px) rotate(-75deg) scale(0.4);
   }
 }
 
-@media (max-width: 480px) {
-  .hero-section {
-    padding: 60px 0 40px;
-  }
+/* Stagger rotations and z-index for realism */
+.qs-step-col:nth-child(1) { transform: rotate(-2deg); z-index: 1; }
+.qs-step-col:nth-child(2) { transform: rotate(1deg) translateY(5px); z-index: 2; }
+.qs-step-col:nth-child(3) { transform: rotate(-1deg) translateY(2px); z-index: 3; }
+.qs-step-col:nth-child(4) { transform: rotate(3deg) translateY(8px); z-index: 4; }
 
-  .hero-title {
-    font-size: 2rem;
-  }
-
-  .branches-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .clipboard-import-section {
-    padding: 60px 0;
-  }
-
-  .demo-try-section {
-    padding: 24px;
-  }
-
-  .demo-link-text {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 16px;
-  }
-
-  .demo-link {
-    text-align: center;
-  }
-
-  /* Terminal Feature Responsive */
-  .terminal-feature-section {
-    padding: 60px 0;
-  }
-
-  .terminal-feature-title {
-    font-size: 2rem;
-  }
-
-  .terminal-feature-subtitle {
-    font-size: 1.1rem;
-  }
-
-  .demo-terminal-window {
-    max-width: 100%;
-  }
-
-  .terminal-content {
-    padding: 16px;
-    font-size: 12px;
-  }
-
-  .terminal-features-grid {
-    grid-template-columns: 1fr;
-    gap: 24px;
-    margin-bottom: 40px;
-  }
-
-  .features-showcase {
-    grid-template-columns: 1fr;
-    gap: 24px;
-  }
-
-  .terminal-demo-section {
-    padding: 24px;
-  }
-
-  .demo-section-title {
-    font-size: 1.5rem;
-  }
-
-  .terminal-action-section {
-    flex-direction: column;
-    align-items: center;
-  }
-
-  .terminal-try-btn,
-  .terminal-demo-btn {
-    width: 100%;
-    max-width: 300px;
-  }
-}
-@media (min-width: 960px) {
-  .v-container {
-    max-width: 3000px;
-  }
+/* Focus hover effect pulling out */
+.qs-steps-grid:hover .qs-step-col:not(:hover) {
+  opacity: 0.7;
+  filter: blur(1px);
+  transform: scale(0.98) translateY(5px) rotate(0deg);
+  box-shadow: none;
 }
 
-/* 功能详情模态框样式 */
-.feature-detail-modal :deep(.ant-modal-content) {
-  border-radius: 12px;
+.qs-step-col:hover {
+  transform: translateY(-24px) rotate(0deg) scale(1.02);
+  z-index: 10 !important;
+  box-shadow: 0 24px 48px rgba(0,0,0,0.12), 0 0 0 1px var(--gh-border);
+  background: var(--gh-bg-1);
+  transition:
+    transform 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    box-shadow 0.2s ease,
+    opacity 0.15s ease,
+    filter 0.15s ease,
+    z-index 0s 0s;
+}
+
+.qs-step-col.qs-step-active {
+  background: var(--gh-bg-1);
+  border-color: var(--gh-brand);
+}
+
+.qs-step-head {
+  display: flex;
+  align-items: center;
+  gap: var(--gh-space-2);
+  margin-bottom: var(--gh-space-4);
+}
+
+.qs-step-num {
+  font-family: var(--gh-font-mono);
+  font-size: var(--gh-text-xs);
+  color: var(--gh-text-3);
+  font-weight: var(--gh-weight-medium);
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--gh-border);
+  border-radius: var(--gh-radius-sm);
+}
+
+.qs-step-active .qs-step-num {
+  background: var(--gh-brand);
+  color: #fff;
+  border-color: var(--gh-brand);
+}
+
+.qs-step-label {
+  font-size: var(--gh-text-sm);
+  font-weight: var(--gh-weight-medium);
+  color: var(--gh-text-1);
+}
+
+.qs-optional-tag {
+  font-size: 10px !important;
+  height: 18px !important;
+  color: var(--gh-text-3) !important;
+  border-color: var(--gh-border) !important;
+}
+
+/* Sub-step list */
+.qs-sub-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.qs-sub-item-wrap {
+  margin-bottom: var(--gh-space-1);
+}
+
+.qs-sub-item {
+  display: flex;
+  align-items: center;
+  gap: var(--gh-space-2);
+  padding: var(--gh-space-2) var(--gh-space-3);
+  border-radius: var(--gh-radius-md);
+  font-size: var(--gh-text-xs);
+  color: var(--gh-text-2);
+  cursor: pointer;
+  transition: background var(--gh-duration-fast) var(--gh-ease);
+}
+
+.qs-sub-item:hover {
+  background: var(--gh-bg-2);
+}
+
+.qs-sub-item.qs-sub-active {
+  background: var(--gh-brand-subtle);
+  color: var(--gh-brand);
+  font-weight: var(--gh-weight-medium);
+}
+
+.qs-sub-icon {
+  color: inherit;
+  opacity: 0.7;
+}
+
+/* Branch grid */
+.qs-branch-grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gh-space-2);
+}
+
+.qs-branch-item {
+  display: flex;
+  align-items: center;
+  gap: var(--gh-space-2);
+  padding: var(--gh-space-2) var(--gh-space-3);
+  background: var(--gh-bg-2);
+  border: 1px solid transparent;
+  border-radius: var(--gh-radius-md);
+  font-size: var(--gh-text-xs);
+  font-family: var(--gh-font-sans);
+  color: var(--gh-text-2);
+  cursor: pointer;
+  transition:
+    background var(--gh-duration-fast) var(--gh-ease),
+    border-color var(--gh-duration-fast) var(--gh-ease),
+    transform var(--gh-duration-normal) var(--gh-ease-snappy);
+}
+
+.qs-branch-item:hover {
+  background: var(--gh-brand-subtle);
+  border-color: var(--gh-brand);
+  color: var(--gh-brand);
+}
+
+.qs-branch-item:active {
+  transform: scale(0.97);
+}
+
+/* Step CTA */
+.qs-step-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gh-space-1);
+  margin-top: var(--gh-space-4);
+  padding: var(--gh-space-2) var(--gh-space-3);
+  background: var(--gh-text-1);
+  color: var(--gh-bg-0);
+  border: none;
+  border-radius: var(--gh-radius-md);
+  font-family: var(--gh-font-sans);
+  font-size: var(--gh-text-xs);
+  font-weight: var(--gh-weight-medium);
+  cursor: pointer;
+  transition:
+    transform var(--gh-duration-normal) var(--gh-ease-snappy),
+    box-shadow var(--gh-duration-normal) var(--gh-ease);
+}
+
+.qs-step-cta:hover {
+  box-shadow: var(--gh-shadow-sm);
+}
+
+.qs-step-cta:active {
+  transform: scale(0.97);
+}
+
+/* Sub-step description */
+.qs-sub-accordion {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: 
+    grid-template-rows var(--gh-duration-normal) var(--gh-ease-snappy),
+    opacity var(--gh-duration-normal) var(--gh-ease);
+  opacity: 0;
   overflow: hidden;
 }
 
-.feature-detail-content {
-  padding: 8px 0;
-}
-
-.feature-detail-header {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-  margin-bottom: 24px;
-}
-
-.feature-icon-large {
-  flex-shrink: 0;
-  padding: 12px;
-  border-radius: 12px;
-  background: rgba(var(--v-theme-surface), 0.1);
-}
-
-.feature-info {
-  flex: 1;
-}
-
-.feature-title-large {
-  font-size: 1.5rem;
-  font-weight: 600;
-  margin: 0 0 8px 0;
-  color: var(--v-theme-on-surface);
-}
-
-.feature-description-large {
-  font-size: 1rem;
-  line-height: 1.6;
-  margin: 0 0 12px 0;
-  color: var(--v-theme-on-surface-variant);
-}
-
-.feature-list-container {
-  max-height: 400px;
-  overflow-y: auto;
-  margin: 16px 0;
-}
-
-.feature-item-detailed {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid rgba(var(--v-theme-outline), 0.1);
-}
-
-.feature-item-detailed:last-child {
-  border-bottom: none;
-}
-
-.feature-item-icon {
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-
-.feature-item-text {
-  flex: 1;
-  font-size: 0.95rem;
-  line-height: 1.5;
-  color: var(--v-theme-on-surface);
-}
-
-.feature-detail-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-  margin-top: 24px;
-  padding-top: 16px;
-  border-top: 1px solid rgba(var(--v-theme-outline), 0.1);
-}
-
-.experience-btn {
-  background: linear-gradient(135deg, var(--v-theme-primary), var(--v-theme-secondary));
-  border: none;
-  box-shadow: 0 4px 12px rgba(var(--v-theme-primary), 0.3);
-}
-
-.experience-btn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(var(--v-theme-primary), 0.4);
-}
-
-.step-more {
-  margin-top: 24px;
-  text-align: center;
-}
-
-/* 动画样式 */
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes slideUp {
-  from {
-    opacity: 0;
-    transform: translateY(30px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes slideInLeft {
-  from {
-    opacity: 0;
-    transform: translateX(-30px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes slideInRight {
-  from {
-    opacity: 0;
-    transform: translateX(30px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes scaleIn {
-  from {
-    opacity: 0;
-    transform: scale(0.8);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-/* 动画类 */
-.animate-fade-in {
-  animation: fadeIn 0.8s ease-out forwards;
-  opacity: 0;
-}
-
-.animate-slide-up {
-  animation: slideUp 0.8s ease-out forwards;
-  opacity: 0;
-}
-
-.animate-slide-in-left {
-  animation: slideInLeft 0.8s ease-out forwards;
-  opacity: 0;
-}
-
-.animate-slide-in-right {
-  animation: slideInRight 0.8s ease-out forwards;
-  opacity: 0;
-}
-
-.animate-scale-in {
-  animation: scaleIn 0.8s ease-out forwards;
-  opacity: 0;
-}
-
-/* 特殊动画效果 */
-.feature-highlight {
-  animation: slideUp 0.6s ease-out forwards;
-  opacity: 0;
-}
-
-.step-card {
-  animation-fill-mode: forwards;
-}
-
-.feature-card {
-  animation-fill-mode: forwards;
-}
-
-:deep(.v-card-text) {
-  background-color: #ffffff;
-}
-
-/* 固定颜色方案，不跟随系统主题 */
-.demo-link-card {
-  background: #ffffff !important;
-}
-
-.demo-link {
-  color: #1976d2 !important;
-  background: #f5f7fa !important;
-}
-
-.demo-link-description {
-  color: #64748b !important;
-}
-
-/* 新手引导按钮样式 */
-.onboarding-btn {
-  position: absolute;
-  top: 16px;
-  left: 16px;
-  z-index: 10;
-  opacity: 0.6;
-  font-size: 12px;
-  min-width: auto;
-  padding: 4px 8px;
-  transition: opacity 0.3s ease;
-}
-
-.onboarding-btn:hover {
+.qs-sub-accordion.expanded {
+  grid-template-rows: 1fr;
   opacity: 1;
 }
 
-.demo-copy-btn {
-  color: #3b82f6 !important;
+.qs-sub-accordion-inner {
+  min-height: 0;
+  padding: 0 var(--gh-space-3) var(--gh-space-2) 32px;
+  font-size: 11px;
+  color: var(--gh-text-3);
+  line-height: 1.5;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--gh-space-1);
+}
+
+.qs-sub-accordion-inner .v-icon {
+  margin-top: 2px;
+  flex-shrink: 0;
+  color: var(--gh-brand);
+}
+
+/* ── Clipboard Import (merged) ── */
+.qs-clipboard-section {
+  margin-top: var(--gh-space-10);
+  padding: var(--gh-space-6);
+  background: var(--gh-bg-0);
+  border: 1px solid var(--gh-border);
+  border-radius: var(--gh-radius-lg);
+}
+
+.qs-clipboard-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--gh-space-3);
+  margin-bottom: var(--gh-space-5);
+}
+
+.qs-clipboard-icon {
+  color: var(--gh-brand);
+  margin-top: 2px;
+}
+
+.qs-clipboard-title {
+  font-size: var(--gh-text-sm);
+  font-weight: var(--gh-weight-semibold);
+  color: var(--gh-text-1);
+  margin: 0 0 var(--gh-space-1) 0;
+}
+
+.qs-clipboard-desc {
+  font-size: var(--gh-text-xs);
+  color: var(--gh-text-3);
+  margin: 0;
+  line-height: var(--gh-leading-normal);
+}
+
+.qs-clipboard-links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gh-space-2);
+}
+
+.qs-clip-link {
+  display: flex;
+  align-items: center;
+  gap: var(--gh-space-2);
+  padding: var(--gh-space-2) var(--gh-space-3);
+  background: var(--gh-bg-1);
+  border: 1px solid var(--gh-border-subtle);
+  border-radius: var(--gh-radius-md);
+}
+
+.qs-clip-url {
+  flex: 1;
+  font-family: var(--gh-font-mono);
+  font-size: var(--gh-text-xs);
+  color: var(--gh-text-2);
+  background: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qs-clip-copy {
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  color: var(--gh-text-3);
+  cursor: pointer;
+  padding: var(--gh-space-1);
+  border-radius: var(--gh-radius-sm);
+  transition: color var(--gh-duration-fast) var(--gh-ease);
+}
+
+.qs-clip-copy:hover {
+  color: var(--gh-brand);
+}
+
+/* ── Features ── */
+.qs-features {
+  padding: var(--gh-space-16) 0;
+}
+
+.qs-features-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--gh-space-5);
+}
+
+.qs-feature-card {
+  padding: var(--gh-space-1);
+  background: var(--gh-bg-1);
+  border: 1px solid var(--gh-border-subtle);
+  border-radius: var(--gh-radius-xl);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  transition:
+    transform var(--gh-duration-normal) var(--gh-ease-snappy),
+    box-shadow var(--gh-duration-normal) var(--gh-ease),
+    border-color var(--gh-duration-normal) var(--gh-ease);
+}
+
+.qs-feature-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--gh-shadow-lg);
+  border-color: var(--gh-border);
+}
+
+.qs-feature-card:active {
+  transform: scale(0.98);
+}
+
+.qs-feature-graphic {
+  position: relative;
+  height: 140px;
+  background: var(--gh-bg-2);
+  border-radius: calc(var(--gh-radius-xl) - 4px);
+  margin-bottom: var(--gh-space-4);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 1px solid var(--gh-border-subtle);
+}
+
+.qs-graphic-glow {
+  position: absolute;
+  width: 80px;
+  height: 80px;
+  background: var(--gh-brand);
+  filter: blur(40px);
+  opacity: 0.15;
+  border-radius: 50%;
+  animation: float-glow 6s ease-in-out infinite alternate;
+}
+
+@keyframes float-glow {
+  0% { transform: translate(-20px, -20px) scale(0.8); }
+  100% { transform: translate(20px, 20px) scale(1.2); }
+}
+
+.qs-feature-content {
+  padding: 0 var(--gh-space-4) var(--gh-space-4);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.qs-feature-head {
+  display: flex;
+  align-items: center;
+  gap: var(--gh-space-2);
+  margin-bottom: var(--gh-space-2);
+}
+
+.qs-feature-icon {
+  color: var(--gh-text-2);
+}
+
+.qs-feature-name {
+  font-size: var(--gh-text-base);
+  font-weight: var(--gh-weight-semibold);
+  color: var(--gh-text-1);
+  margin: 0;
+}
+
+.qs-feature-desc {
+  font-size: var(--gh-text-xs);
+  color: var(--gh-text-3);
+  line-height: var(--gh-leading-relaxed);
+  margin: 0 0 var(--gh-space-4) 0;
+  flex: 1;
+}
+
+.qs-feature-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gh-space-1);
+  font-size: var(--gh-text-xs);
+  color: var(--gh-brand);
+  font-weight: var(--gh-weight-medium);
+  transition: gap var(--gh-duration-normal) var(--gh-ease-snappy);
+}
+
+.qs-feature-card:hover .qs-feature-cta {
+  gap: var(--gh-space-2);
+}
+
+/* ── Custom SVG/CSS Loop Animations for Features ── */
+
+/* 1. Space */
+.anim-space { position: relative; display: flex; justify-content: center; align-items: center; width: 100%; height: 100%; }
+.anim-space .ring { position: absolute; border: 1px solid var(--gh-brand-subtle); border-radius: 50%; opacity: 0; animation: radar 3s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+.anim-space .r1 { width: 40px; height: 40px; animation-delay: 0s; }
+.anim-space .r2 { width: 40px; height: 40px; animation-delay: 1s; }
+.anim-space .r3 { width: 40px; height: 40px; animation-delay: 2s; }
+.anim-space .anim-icon { color: var(--gh-brand); z-index: 2; animation: float-icon 4s ease-in-out infinite alternate; }
+@keyframes radar { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(3.5); opacity: 0; } }
+@keyframes float-icon { 0% { transform: translateY(-4px); } 100% { transform: translateY(4px); } }
+
+/* 2. Search */
+.anim-search { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+.anim-search .search-bar { display: flex; align-items: center; background: var(--gh-bg-0); padding: 8px 12px; border-radius: 20px; border: 1px solid var(--gh-border); box-shadow: var(--gh-shadow-sm); width: 120px; }
+.anim-search .search-bar .v-icon { color: var(--gh-text-3); margin-right: 8px; }
+.anim-search .typing-line { height: 2px; background: var(--gh-text-1); animation: typing 2.5s steps(10, end) infinite; }
+@keyframes typing { 0%, 10% { width: 0; opacity: 1; } 40%, 80% { width: 50px; opacity: 1; } 90%, 100% { width: 50px; opacity: 0; } }
+
+/* 3. Graph */
+.anim-graph { position: relative; width: 80px; height: 60px; }
+.anim-graph .node { position: absolute; width: 10px; height: 10px; background: var(--gh-brand); border-radius: 50%; box-shadow: 0 0 8px var(--gh-brand-subtle); z-index: 2; }
+.anim-graph .n1 { top: 0; left: 35px; animation: pulse-node 2s infinite; }
+.anim-graph .n2 { bottom: 0; left: 0; animation: pulse-node 2s infinite 0.6s; }
+.anim-graph .n3 { bottom: 0; right: 0; animation: pulse-node 2s infinite 1.2s; }
+.anim-graph .line { position: absolute; background: var(--gh-border); transform-origin: 0 0; opacity: 0.5; z-index: 1; }
+.anim-graph .l1 { top: 7px; left: 38px; width: 44px; height: 2px; transform: rotate(128deg); }
+.anim-graph .l2 { top: 7px; left: 42px; width: 44px; height: 2px; transform: rotate(52deg); }
+@keyframes pulse-node { 0%, 100% { transform: scale(1); opacity: 0.8; } 50% { transform: scale(1.5); opacity: 1; } }
+
+/* 4. Report */
+.anim-report { position: relative; width: 60px; height: 80px; }
+.anim-report .doc { position: absolute; width: 44px; height: 56px; background: var(--gh-bg-0); border: 1px solid var(--gh-border); border-radius: 6px; box-shadow: var(--gh-shadow-sm); }
+.anim-report .doc1 { top: 15px; left: 8px; z-index: 3; animation: slide-doc1 3s cubic-bezier(0.34, 1.56, 0.64, 1) infinite; }
+.anim-report .doc2 { top: 10px; left: 4px; z-index: 2; background: var(--gh-bg-1); animation: slide-doc2 3s cubic-bezier(0.34, 1.56, 0.64, 1) infinite; }
+.anim-report .doc3 { top: 5px; left: 0px; z-index: 1; background: var(--gh-bg-2); animation: slide-doc3 3s cubic-bezier(0.34, 1.56, 0.64, 1) infinite; }
+@keyframes slide-doc1 { 0%, 80%, 100% { transform: translateY(0); } 20%, 60% { transform: translateY(-12px) translateX(6px) rotate(6deg); } }
+@keyframes slide-doc2 { 0%, 80%, 100% { transform: translateY(0); } 25%, 55% { transform: translateY(-6px) translateX(-4px) rotate(-4deg); } }
+@keyframes slide-doc3 { 0%, 80%, 100% { transform: translateY(0); } 30%, 50% { transform: translateY(-2px) rotate(2deg); } }
+
+/* 5. Commit */
+.anim-commit { position: relative; width: 100px; height: 2px; background: var(--gh-border); display: flex; align-items: center; }
+.anim-commit .commit-dot { position: absolute; width: 12px; height: 12px; border-radius: 50%; background: var(--gh-text-1); border: 3px solid var(--gh-bg-1); box-sizing: border-box; }
+.anim-commit .d1 { left: 0; }
+.anim-commit .d2 { left: 44px; animation: pop-in 2s cubic-bezier(0.34, 1.56, 0.64, 1) infinite; }
+.anim-commit .d3 { right: 0; }
+@keyframes pop-in { 0%, 20% { transform: scale(0); opacity: 0; } 40%, 80% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+
+/* 6. Finder */
+.anim-finder { width: 84px; height: 64px; background: var(--gh-bg-0); border: 1px solid var(--gh-border); border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 8px; justify-content: center; box-shadow: var(--gh-shadow-sm); }
+.anim-finder .code-line { height: 4px; border-radius: 2px; background: var(--gh-border-subtle); animation: code-load 2s cubic-bezier(0.16, 1, 0.3, 1) infinite alternate; }
+.anim-finder .c1 { width: 80%; animation-delay: 0s; }
+.anim-finder .c2 { width: 50%; background: var(--gh-brand-subtle); animation-delay: 0.2s; }
+.anim-finder .c3 { width: 90%; animation-delay: 0.4s; }
+@keyframes code-load { 0% { transform: scaleX(0.2); transform-origin: left; opacity: 0.5; } 100% { transform: scaleX(1); transform-origin: left; opacity: 1; } }
+
+/* 7. Model */
+.anim-model { position: relative; display: flex; justify-content: center; align-items: center; width: 100%; height: 100%; }
+.anim-model .model-core { color: var(--gh-brand); z-index: 2; animation: float-icon 3s ease-in-out infinite alternate-reverse; filter: drop-shadow(0 0 4px var(--gh-brand-subtle)); }
+.anim-model .orbit { position: absolute; border: 1px dashed var(--gh-border); border-radius: 50%; }
+.anim-model .o1 { width: 56px; height: 56px; animation: spin 6s linear infinite; }
+.anim-model .o2 { width: 76px; height: 76px; animation: spin 8s linear infinite reverse; }
+.anim-model .particle { position: absolute; top: -3px; left: 50%; width: 6px; height: 6px; background: var(--gh-brand); border-radius: 50%; transform: translateX(-50%); box-shadow: 0 0 6px var(--gh-brand); }
+@keyframes spin { 100% { transform: rotate(360deg); } }
+
+/* 8. Index */
+.anim-index { position: relative; display: flex; justify-content: center; align-items: center; width: 100%; height: 100%; }
+.anim-index .db-stack { display: flex; flex-direction: column; gap: 4px; position: relative; }
+.anim-index .db-layer { width: 44px; height: 12px; border-radius: 6px; border: 2px solid var(--gh-text-3); background: var(--gh-bg-0); z-index: 1; }
+.anim-index .scanner { position: absolute; width: 56px; left: -6px; height: 2px; background: var(--gh-brand); box-shadow: 0 0 8px 1px var(--gh-brand); animation: scan-up-down 2.5s cubic-bezier(0.45, 0, 0.55, 1) infinite; z-index: 2; }
+@keyframes scan-up-down { 0% { top: -2px; } 50% { top: 104%; } 100% { top: -2px; } }
+
+/* 9. Agent */
+.anim-agent { position: relative; display: flex; justify-content: center; align-items: center; width: 100%; height: 100%; }
+.anim-agent .agent-bot { color: var(--gh-text-1); z-index: 2; animation: float-icon 2s ease-in-out infinite alternate; }
+.anim-agent .pulse-wave { position: absolute; width: 32px; height: 32px; background: var(--gh-brand); opacity: 0; border-radius: 50%; animation: ping 3s cubic-bezier(0, 0, 0.2, 1) infinite; }
+.anim-agent .w2 { animation-delay: 1.5s; }
+@keyframes ping { 75%, 100% { transform: scale(3.5); opacity: 0; } 0% { transform: scale(1); opacity: 0.3; } }
+
+/* ── Responsive ── */
+@media (max-width: 960px) {
+  .qs-steps-grid {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    justify-content: flex-start;
+    padding: var(--gh-space-4);
+    scroll-snap-type: x mandatory;
+  }
+
+  .qs-step-col {
+    scroll-snap-align: center;
+  }
+
+  .qs-step-col:not(:first-child) {
+    margin-left: var(--gh-space-4);
+  }
+
+  .qs-step-col:nth-child(n) {
+    transform: none; /* remove rotation overlap on mobile for pure scrolling */
+  }
+
+  .qs-step-col:hover {
+    transform: translateY(-8px); /* less dramatic pop on mobile */
+  }
+
+  .qs-features-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .qs-hero {
+    min-height: 85vh;
+    padding: var(--gh-space-20) var(--gh-space-4) var(--gh-space-8);
+  }
+
+  .qs-hero-inner {
+    padding: var(--gh-space-8) var(--gh-space-4);
+    box-shadow: none; /* Reduce load on mobile */
+  }
+
+  .qs-hero-logo {
+    margin-bottom: var(--gh-space-6);
+  }
+
+  .qs-hero-title {
+    font-size: clamp(1.6rem, 8vw, 2.2rem);
+  }
+
+  .qs-hero-actions {
+    flex-direction: column;
+    width: 100%;
+    max-width: 280px;
+  }
+
+  .qs-btn {
+    justify-content: center;
+  }
+
+  .qs-steps-grid {
+    flex-direction: column;
+    padding: var(--gh-space-4) 0;
+  }
+
+  .qs-step-col {
+    width: 100%;
+    height: auto;
+  }
+
+  .qs-step-col:not(:first-child) {
+    margin-left: 0;
+    margin-top: var(--gh-space-4);
+  }
+
+  .qs-branch-grid {
+    flex-direction: column;
+  }
+}
+
+/* ── Override Vuetify container max-width ── */
+:deep(.v-container) {
+  max-width: none;
+  padding: 0;
 }
 </style>

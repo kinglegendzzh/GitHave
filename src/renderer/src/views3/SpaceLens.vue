@@ -1,5 +1,12 @@
 <template>
   <v-container class="cover-fill space-lens-container-modern" style="overflow-y: unset">
+    <!-- spec-002 v2 C8 cutover：v1 进入 Legacy 模式，提示用户回到新版 -->
+    <div class="sl-v2-chip sl-v2-chip--legacy" role="button" tabindex="0" @click="goToV2" @keydown.enter="goToV2">
+      <i class="mdi mdi-history" aria-hidden="true"></i>
+      <span>Legacy 模式 — 切回新版 SpaceLens</span>
+      <i class="mdi mdi-arrow-right-thin" aria-hidden="true"></i>
+    </div>
+
     <!-- 全局加载遮罩：在调用 IPC 时显示 -->
     <v-overlay :value="isProcessing" absolute class="modern-overlay">
       <v-progress-circular indeterminate color="purple" size="64" />
@@ -59,7 +66,7 @@
               </v-icon>
             </template>
             <span
-            >开启全量扫描可获得更精确的文件类型分布信息，<br />但会增加扫描时间和性能消耗</span
+              >开启全量扫描可获得更精确的文件类型分布信息，<br />但会增加扫描时间和性能消耗</span
             >
           </v-tooltip>
         </div>
@@ -238,7 +245,7 @@
                   <div class="legend-color" :style="{ backgroundColor: getTypeColor(index) }"></div>
                   <span class="legend-text text-caption">{{ type.extension }}</span>
                   <span class="legend-percentage text-caption font-weight-bold"
-                  >{{ type.percentage }}%</span
+                    >{{ type.percentage }}%</span
                   >
                 </div>
               </div>
@@ -282,7 +289,7 @@
                         <v-avatar size="32" class="mr-3">
                           <v-icon :color="getTypeColorName(index)" size="20">{{
                             type.icon
-                            }}</v-icon>
+                          }}</v-icon>
                         </v-avatar>
                         <div class="file-type-details">
                           <div class="file-type-name">{{ type.extension }}</div>
@@ -426,7 +433,7 @@
                 variant="outlined"
                 class="mr-2"
                 @click="showPaletteDialog = true"
-              >配色</v-btn
+                >配色</v-btn
               >
               <input
                 v-model="colorRange[0]"
@@ -475,9 +482,9 @@
 
         <!-- 右侧目录列表 -->
         <v-col cols="4">
-          <div class="text-center">
+          <div class="directory-list-wrapper">
             <v-skeleton-loader v-if="legendLoading" type="table" />
-            <div v-else class="modern-surface rounded-lg mx-auto directory-list-container">
+            <div v-else class="modern-surface rounded-lg directory-list-container">
               <v-list dense class="pa-0 directory-list modern-list">
                 <v-list-item
                   v-for="item in legendItems"
@@ -503,7 +510,7 @@
                     @mouseenter="onItemMouseEnter($event, item)"
                     @mouseleave="onItemMouseLeave"
                     @mousemove="onItemMouseMove($event, item)"
-                  >{{ item.name }}</v-list-item-title
+                    >{{ item.name }}</v-list-item-title
                   >
                   <v-list-item-subtitle
                     class="text-caption"
@@ -512,15 +519,15 @@
                     @mousemove="onItemMouseMove($event, item)"
                   >
                     {{
-                    renderMode === 'size'
-                    ? item.size
-                    ? item.size >= 1024
-                    ? (item.size / 1024).toFixed(1) + ' MB'
-                    : item.size + ' KB'
-                    : '0 KB'
-                    : item.count && item.isDirectory
-                    ? item.count + ' 项'
-                    : ''
+                      renderMode === 'size'
+                        ? item.size
+                          ? item.size >= 1024
+                            ? (item.size / 1024).toFixed(1) + ' MB'
+                            : item.size + ' KB'
+                          : '0 KB'
+                        : item.count && item.isDirectory
+                          ? item.count + ' 项'
+                          : ''
                     }}
                   </v-list-item-subtitle>
                   <template #append>
@@ -856,24 +863,24 @@
                     class="mt-2"
                   >
                     权重总和：{{
-                    (
-                    (weightConfig.alpha +
-                    weightConfig.beta +
-                    weightConfig.gamma +
-                    weightConfig.delta) *
-                    100
-                    ).toFixed(1)
+                      (
+                        (weightConfig.alpha +
+                          weightConfig.beta +
+                          weightConfig.gamma +
+                          weightConfig.delta) *
+                        100
+                      ).toFixed(1)
                     }}%
                     {{
-                    Math.abs(
-                    weightConfig.alpha +
-                    weightConfig.beta +
-                    weightConfig.gamma +
-                    weightConfig.delta -
-                    1
-                    ) < 0.01
-                    ? '✓'
-                    : '(需要等于100%)'
+                      Math.abs(
+                        weightConfig.alpha +
+                          weightConfig.beta +
+                          weightConfig.gamma +
+                          weightConfig.delta -
+                          1
+                      ) < 0.01
+                        ? '✓'
+                        : '(需要等于100%)'
                     }}
                   </v-alert>
                 </div>
@@ -946,14 +953,14 @@
           </div>
           <div v-if="indexProgressData.remainingFiles" class="mt-3">
             <small class="text-grey"
-            >剩余索引文件数：{{ indexProgressData.remainingFiles }} /
+              >剩余索引文件数：{{ indexProgressData.remainingFiles }} /
               {{ indexProgressData.totalFiles }}</small
             >
           </div>
           <div v-if="indexProgressData.totalFunctions" class="mt-3">
             <small class="text-grey"
-            >已索引的函数量：<strong style="color: #1976d2">{{
-              indexProgressData.totalFunctions
+              >已索引的函数量：<strong style="color: #1976d2">{{
+                indexProgressData.totalFunctions
               }}</strong></small
             >
           </div>
@@ -1243,8 +1250,8 @@ const checkIndexStatus4Toolbar = async (targetPath) => {
 
       const confirmed = window.confirm(
         `检测到当前路径下有 ${unindexedFiles} 个文件未建立索引，\n` +
-        `预计需要 ${minTimeFormatted}-${maxTimeFormatted}进行初始化索引。\n\n` +
-        `确认继续吗？`
+          `预计需要 ${minTimeFormatted}-${maxTimeFormatted}进行初始化索引。\n\n` +
+          `确认继续吗？`
       )
 
       if (!confirmed) {
@@ -1262,7 +1269,10 @@ const checkIndexStatus4Toolbar = async (targetPath) => {
       if (!confirmed) {
         return false
       }
-      console.log('path.relative(rootPath.value, targetPath)', path.relative(rootPath.value, targetPath))
+      console.log(
+        'path.relative(rootPath.value, targetPath)',
+        path.relative(rootPath.value, targetPath)
+      )
       // 删除部分索引
       if (path.relative(rootPath.value, targetPath) !== '') {
         const deleteIndexSomeResponse = await deleteIndexSomeApi(
@@ -1318,8 +1328,8 @@ const checkIndexStatus = async (targetPath) => {
 
       const confirmed = window.confirm(
         `检测到当前路径下有 ${unindexedFiles} 个文件未建立索引，\n` +
-        `预计需要 ${minTimeFormatted}~${maxTimeFormatted} 进行初始化索引。\n\n` +
-        `确认继续吗？`
+          `预计需要 ${minTimeFormatted}~${maxTimeFormatted} 进行初始化索引。\n\n` +
+          `确认继续吗？`
       )
 
       if (!confirmed) {
@@ -1707,6 +1717,14 @@ import { loadRepoProgress } from '../storage/progress-storage'
 const router = useRouter()
 const store = useStore()
 const snackbar = computed(() => store.state.snackbar)
+
+// spec-002 v2 C8 cutover: v1 chip 跳回 /space（=v2 默认）
+const goToV2 = () => {
+  const lp = (typeof lensPath.value !== 'undefined' && lensPath.value) || ''
+  router.push(lp ? `/space/${encodeURIComponent(lp)}` : '/space').catch(() => {
+    /* ignore nav errors */
+  })
+}
 
 // menuItems 定义，同时引用下面定义的三个操作函数
 const viewFileDetails = () => {
@@ -2692,7 +2710,7 @@ const generateArchitectureMapInternal = async (
 // 判断目录是否应该被过滤
 const shouldFilterDirectory = (dirPath) => {
   const dirName = path.basename(dirPath)
-  
+
   // 过滤规则列表
   const filterRules = [
     // 隐藏目录
@@ -2714,8 +2732,8 @@ const shouldFilterDirectory = (dirPath) => {
     dirName === 'env',
     dirName === '.env'
   ]
-  
-  return filterRules.some(rule => rule === true)
+
+  return filterRules.some((rule) => rule === true)
 }
 
 // 判断文件是否应该被过滤
@@ -2744,8 +2762,8 @@ const shouldFilterFile = (fileName, dirPath) => {
     fileName === 'Gemfile.lock',
     fileName === 'Cargo.lock'
   ]
-  
-  return filterRules.some(rule => rule === true)
+
+  return filterRules.some((rule) => rule === true)
 }
 
 const applyLensPath = async () => {
@@ -2758,7 +2776,7 @@ const applyLensPath = async () => {
       const parts = lensPath.value.split(window.electron.sep).filter(Boolean)
 
       // 更新标签页标题
-      const selectedRepo = pathSuggestions.value.find(item => item.value === lensPath.value)
+      const selectedRepo = pathSuggestions.value.find((item) => item.value === lensPath.value)
       if (selectedRepo) {
         updateTabTitle(selectedRepo)
       }
@@ -2819,8 +2837,6 @@ const applyLensPath = async () => {
     initialLoad.value = true
   }
 }
-
-
 
 const onLegendItemClick = async (event, item) => {
   if (currentFocus.value && currentFocus.value.children) {
@@ -3035,7 +3051,7 @@ const buildFileTreeAsync = async (dirPath, parentName = '', d = 0, maxDepth = de
   let totalCount = 0 // 添加总计数变量，用于计算所有子文件和子文件夹的文件总数
   let children = []
   let files
-  
+
   // 检查当前目录是否应该被过滤
   if (shouldFilterDirectory(dirPath)) {
     console.log(`过滤掉目录: ${dirPath}`)
@@ -3050,11 +3066,11 @@ const buildFileTreeAsync = async (dirPath, parentName = '', d = 0, maxDepth = de
       filtered: true
     }
   }
-  
+
   try {
     files = await fs.promises.readdir(dirPath)
     // 过滤掉隐藏文件和其他不需要的文件
-    files = files.filter(file => !shouldFilterFile(file, dirPath))
+    files = files.filter((file) => !shouldFilterFile(file, dirPath))
   } catch (err) {
     if (err.code === 'EPERM') {
       console.warn(`权限不足，跳过目录：${dirPath}`)
@@ -3174,14 +3190,16 @@ const updateTabTitle = (selectedRepo) => {
   if (!currentRoute.includes('/space')) {
     return
   }
-  
+
   if (selectedRepo) {
     try {
       // 使用自定义事件更新标签页标题
       const title = `空间透镜·${selectedRepo.name}`
-      window.dispatchEvent(new CustomEvent('tabs:set-title', { 
-        detail: { title } 
-      }))
+      window.dispatchEvent(
+        new CustomEvent('tabs:set-title', {
+          detail: { title }
+        })
+      )
     } catch (e) {
       console.log('更新标签页标题失败:', e)
     }
@@ -3442,7 +3460,7 @@ const drawChartWithAnimation = () => {
       .exit()
       .transition()
       .duration(750)
-      .attrTween('d', function(d) {
+      .attrTween('d', function (d) {
         const current = this._current ? getArcData(this._current) : getArcData(d)
         const target = { x0: d.x0, x1: d.x0, y0: d.y0, y1: d.y1 }
         const i = d3.interpolate(current, target)
@@ -3452,7 +3470,7 @@ const drawChartWithAnimation = () => {
     arcs
       .transition()
       .duration(750)
-      .attrTween('d', function(d) {
+      .attrTween('d', function (d) {
         const current = this._current ? getArcData(this._current) : getArcData(d)
         const target = getArcData(d)
         const i = d3.interpolate(current, target)
@@ -3494,7 +3512,7 @@ const drawChartWithAnimation = () => {
       .attr('fill', (d) => d.data._color)
       .attr('stroke', 'none')
       .attr('stroke-width', 1)
-      .each(function(d) {
+      .each(function (d) {
         this._current = getArcData(d)
       })
       .on('click', async (event, d) => {
@@ -3530,7 +3548,7 @@ const drawChartWithAnimation = () => {
     newArcs
       .transition()
       .duration(750)
-      .attrTween('d', function(d) {
+      .attrTween('d', function (d) {
         const current = this._current
         const target = getArcData(d)
         const i = d3.interpolate(current, target)
@@ -3769,9 +3787,9 @@ const drawFileTypeChart = () => {
     .transition()
     .duration(800)
     .style('opacity', 0.8)
-    .attrTween('d', function(d) {
+    .attrTween('d', function (d) {
       const interpolate = d3.interpolate({ startAngle: 0, endAngle: 0 }, d)
-      return function(t) {
+      return function (t) {
         return arc(interpolate(t))
       }
     })
@@ -3830,7 +3848,14 @@ watch(selectedPreset, () => {
   gap: 8px;
 }
 
+/* 外层 wrapper：占满 v-col cols=4，无 text-center 干扰 */
+.directory-list-wrapper {
+  width: 100%;
+  text-align: left;
+}
+
 .directory-list-container {
+  width: 100%;
   height: 60vh;
   overflow: hidden;
   background-color: #eeefef;
@@ -3838,6 +3863,7 @@ watch(selectedPreset, () => {
 }
 
 .directory-list {
+  width: 100%;
   max-height: 60vh;
   overflow-y: auto;
   overflow-x: hidden;
@@ -3883,14 +3909,14 @@ watch(selectedPreset, () => {
 
 /* Autocomplete and Buttons */
 .v-autocomplete.v-input--density-dense.v-text-field--solo-filled.v-text-field--single-line
-.v-field {
+  .v-field {
   border-radius: 20px !important; /* Rounded like DeepSearch input */
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
   transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
 }
 
 .v-autocomplete.v-input--density-dense.v-text-field--solo-filled.v-text-field--single-line
-.v-field:focus-within {
+  .v-field:focus-within {
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12) !important;
   border: 1px solid rgba(var(--v-theme-primary), 0.6) !important;
 }
@@ -3950,20 +3976,67 @@ watch(selectedPreset, () => {
   background-color: transparent !important; /* Make list transparent to show container's backdrop */
 }
 
+/* ============================================================
+ * Vuetify v-list-item 内部 DOM 在 scoped style 下需要 :deep() 穿透
+ * 强制三段式布局：prepend 左（图标 + meta）→ content 撑开 → append 右（按钮组）
+ * ============================================================ */
 .modern-list-item {
-  transition: background-color 0.2s ease,
-  transform 0.2s ease;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box;
+  text-align: left;
   border-radius: 8px;
-  margin: 4px 0; /* Add some spacing */
+  margin: 4px 0;
 }
 
-.modern-list-item:hover {
+:deep(.modern-list-item) {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  width: 100% !important;
+  padding-left: 12px !important;
+  padding-right: 12px !important;
+  text-align: left !important;
+  transition: background-color var(--gh-duration-normal) var(--gh-ease);
+}
+
+:deep(.modern-list-item:hover) {
   background-color: rgba(var(--v-theme-primary-rgb), 0.1);
-  transform: translateX(3px);
 }
 
-.modern-list-item .v-list-item-title {
+/* 左侧 prepend（avatar / 图标） */
+:deep(.modern-list-item .v-list-item__prepend) {
+  margin-right: 12px;
+  flex-shrink: 0;
+}
+
+/* 中间 content：撑满，把 append 挤到右 */
+:deep(.modern-list-item .v-list-item__content) {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  text-align: left;
+  overflow: hidden;
+}
+
+/* 右侧 append（更多操作按钮）：固定靠右 */
+:deep(.modern-list-item .v-list-item__append) {
+  margin-left: auto !important;
+  flex-shrink: 0 !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+:deep(.modern-list-item .v-list-item-title) {
   font-weight: 500;
+  text-align: left !important;
+  white-space: nowrap !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:deep(.modern-list-item .v-list-item-subtitle) {
+  text-align: left !important;
 }
 
 /* Tooltip */
@@ -4064,8 +4137,7 @@ watch(selectedPreset, () => {
 
 /* Ensure initial state for animations if not handled by v-if */
 .v-row:first-child, /* Top controls row */
-.v-row:nth-child(2) /* Breadcrumbs row */
-{
+.v-row:nth-child(2) /* Breadcrumbs row */ {
   animation: slideDown 0.5s ease-out;
 }
 
@@ -4097,12 +4169,7 @@ watch(selectedPreset, () => {
 }
 
 .bubble-text {
-  font-family: 'SF Pro Text',
-  -apple-system,
-  BlinkMacSystemFont,
-  'Segoe UI',
-  Roboto,
-  sans-serif;
+  font-family: var(--gh-font-sans);
   font-size: 0.875rem;
   line-height: 1.5;
   margin: 0;
@@ -4122,11 +4189,17 @@ watch(selectedPreset, () => {
   max-height: 400px;
   overflow-y: auto;
   padding-right: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .file-type-item {
-  margin-bottom: 12px;
-  padding: 8px;
+  /* 显式 100% 宽度，避免被 flex 父容器 hug 成内容宽度造成参差 */
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 0;
+  padding: 8px 12px;
   border-radius: 8px;
   background: rgba(var(--v-theme-surface-variant-rgb), 0.3);
   animation: fadeIn 0.5s ease-out;
@@ -4135,19 +4208,25 @@ watch(selectedPreset, () => {
 
 .file-type-info {
   display: flex;
+  width: 100%;
   align-items: center;
-  justify-content: space-between;
+  gap: 12px;
 }
 
 .file-type-details {
   flex: 1;
-  margin-left: 8px;
+  min-width: 0; /* 防止子项内容溢出导致 flex 行被撑大 */
+  margin-left: 0;
 }
 
 .file-type-name {
   font-weight: 600;
   font-size: 0.9rem;
   color: rgba(var(--v-theme-on-surface-rgb), 0.87);
+  /* 长扩展名（如 .typescript）截断而非撑大行 */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .file-type-stats-text {
@@ -4157,13 +4236,15 @@ watch(selectedPreset, () => {
 }
 
 .file-type-percentage {
-  margin-left: 12px;
+  flex-shrink: 0; /* 右侧百分比 chip 永远定宽，不跟随内容长度浮动 */
+  margin-left: 0;
 }
 
 .percentage-chip {
   font-size: 0.7rem !important;
   font-weight: 600 !important;
-  min-width: 45px;
+  min-width: 56px;
+  justify-content: center;
 }
 
 /* 紧凑模式文件类型统计样式 */
@@ -4373,5 +4454,50 @@ watch(selectedPreset, () => {
 
 .custom-weight-inputs .v-text-field {
   margin-bottom: 0;
+}
+
+/* spec-002 v2 C3/C8: v1 Legacy 提示 chip */
+.sl-v2-chip {
+  position: absolute;
+  top: 8px;
+  right: 16px;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--gh-brand, #2563eb);
+  background-color: var(--gh-brand-subtle, #eff6ff);
+  border: 1px solid var(--gh-brand, #2563eb);
+  border-radius: 999px;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color 120ms ease,
+    transform 120ms ease,
+    box-shadow 120ms ease;
+}
+.sl-v2-chip--legacy {
+  color: var(--gh-warning, #f59e0b);
+  background-color: var(--gh-warning-subtle, #fef3c7);
+  border-color: var(--gh-warning, #f59e0b);
+}
+.sl-v2-chip:hover {
+  background-color: var(--gh-brand, #2563eb);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+}
+.sl-v2-chip--legacy:hover {
+  background-color: var(--gh-warning, #f59e0b);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);
+}
+.sl-v2-chip:active {
+  transform: translateY(1px);
+}
+.sl-v2-chip .mdi {
+  font-size: 14px;
 }
 </style>
