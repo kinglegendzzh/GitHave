@@ -24,7 +24,6 @@ const winston = require('winston')
 const { format, transports } = winston
 const fsPromises = fs.promises
 const { readdir, stat } = require('fs/promises')
-const semver = require('semver')
 const AdmZip = require('adm-zip')
 const tar = require('tar')
 const si = require('systeminformation')
@@ -38,6 +37,7 @@ import {
   patchYamlApiToken,
   describeToken
 } from './lib/apiTokenStore.js'
+import { syncBundledBin } from './lib/binReleaseSync.js'
 
 // spec-005: GitHave API token 状态机（供 fm_http spawn env + IPC 桥使用）
 const apiTokenStore = createTokenStore()
@@ -3496,7 +3496,7 @@ async function createSkeletonWindow() {
   //   console.warn('[main] GitHub连接异常:', githubTest.message)
   // }
 
-  initializeUserDataBin()
+  await initializeUserDataBin()
   // 当骨架页面准备就绪后展示窗口
   win.once('ready-to-show', () => {
     win.show()
@@ -4107,151 +4107,14 @@ ipcMain.handle('checkGitIPC', async () => {
  */
 async function initializeUserDataBin() {
   console.log('[initializeUserDataBin] 初始化 userData 下的 bin 目录...')
-
-  // 1. 确定目标目录（生产环境用 userData，开发环境指向项目 bin）
   const isProd = app.isPackaged
   const userDataPath = isProd ? app.getPath('userData') : path.join(app.getAppPath(), 'bin')
-
-  // 2. 版本文件路径
-  const versionFilePath = path.join(userDataPath, 'app_version.json')
   const currentVersion = app.getVersion()
-
-  console.log('内测阶段删除版本标识文件，正式生产上线时删掉这段')
-  await fsPromises.rm(versionFilePath, { recursive: true, force: true })
-
-  // 3. 确保目标目录存在
-  await fsPromises.mkdir(userDataPath, { recursive: true })
-
-  // 4. 如果版本文件路径存在且是目录，先把它删掉
-  if (fs.existsSync(versionFilePath)) {
-    try {
-      const stat = await fsPromises.stat(versionFilePath)
-      if (stat.isDirectory()) {
-        console.warn(
-          `[initializeUserDataBin] 版本文件路径误为目录，正在删除目录：${versionFilePath}`
-        )
-        await fsPromises.rm(versionFilePath, { recursive: true, force: true })
-      }
-    } catch (err) {
-      console.error(`[initializeUserDataBin] 检查版本文件时出错: ${err}`)
-      // 继续执行，后面写文件时会再次报错或重建
-    }
-  }
-
-  // 5. 读取上次保存的版本号
-  let previousVersion = null
-  if (fs.existsSync(versionFilePath)) {
-    try {
-      const data = await fsPromises.readFile(versionFilePath, 'utf-8')
-      previousVersion = JSON.parse(data).version
-    } catch (err) {
-      console.warn(`[initializeUserDataBin] 无法读取版本文件: ${err}`)
-    }
-  }
-
-  // 6. 判断是否为新版本
-  const isNewVersion = !previousVersion || semver.gt(currentVersion, previousVersion)
-  if (isNewVersion) {
-    console.log(
-      `[initializeUserDataBin] 检测到新版本: ${previousVersion || 'none'} → ${currentVersion}`
-    )
-  }
-
-  // 7. 准备源目录路径
   const sourceBinPath = isProd
     ? path.join(process.resourcesPath, 'app.asar.unpacked', 'bin')
     : path.join(app.getAppPath(), 'bin')
-
-  if (!fs.existsSync(sourceBinPath)) {
-    console.warn(`[initializeUserDataBin] 源 bin 目录不存在：${sourceBinPath}`)
-    return
-  }
-
-  // 8. 读取源目录内容
-  const entries = await fsPromises.readdir(sourceBinPath)
-
-  // 9. 新版本时强制覆盖的名单
-  const forceOverride = [
-    'app',
-    'app.exe',
-    'bot',
-    'bot.exe',
-    // 'fm',
-    // 'fm.exe',
-    'fm_http',
-    'fm_http.exe',
-    'static',
-    'fm.yaml',
-    'config.yaml',
-    'watermark.svg',
-    'watermark.png'
-  ]
-
-  // 10. 遍历复制或覆盖
-  for (const name of entries) {
-    const src = path.join(sourceBinPath, name)
-    const dest = path.join(userDataPath, name)
-    
-    if (src === dest) {
-      continue
-    }
-
-    const stat = await fsPromises.stat(src)
-    const shouldForce = isNewVersion && forceOverride.includes(name)
-
-    if (stat.isDirectory()) {
-      if (shouldForce || !fs.existsSync(dest)) {
-        if (name === 'static') {
-          // 如果是生产环境，清理userData下的static
-          if (isProd) {
-            const staticPath = path.join(app.getPath('userData'), 'static', 'deep_research')
-            if (fs.existsSync(staticPath)) {
-              console.log('[initializeUserDataBin] 清理 static/deep_research 目录...')
-              await fsPromises.rm(staticPath, { recursive: true, force: true })
-            }
-          }
-        }
-        await fsPromises.cp(src, dest, { recursive: true })
-        console.log(`[initializeUserDataBin] ${shouldForce ? '强制覆盖目录' : '复制目录'}：${name}`)
-        if (isProd) {
-          console.log(`[initializeUserDataBin] 删除用于更新的原始文件：${src}`)
-          try {
-            await fsPromises.rm(src, { recursive: true, force: true })
-          } catch (err) {
-            console.error(`[initializeUserDataBin] 删除原始文件失败: ${err}`)
-          }
-        }
-      }
-    } else {
-      if (shouldForce || !fs.existsSync(dest)) {
-        await fsPromises.copyFile(src, dest)
-        console.log(`[initializeUserDataBin] ${shouldForce ? '强制覆盖文件' : '复制文件'}：${name}`)
-        if (isProd) {
-          console.log(`[initializeUserDataBin] 删除用于更新的原始文件：${src}`)
-          try {
-            await fsPromises.rm(src, { recursive: true, force: true })
-          } catch (err) {
-            console.error(`[initializeUserDataBin] 删除原始文件失败: ${err}`)
-          }
-        }
-      }
-    }
-  }
-
-  // 11. 新版本时写入新版号到文件
-  if (isNewVersion) {
-    try {
-      await fsPromises.writeFile(
-        versionFilePath,
-        JSON.stringify({ version: currentVersion }, null, 2),
-        'utf-8'
-      )
-      console.log(`[initializeUserDataBin] 更新版本记录文件：${versionFilePath}`)
-    } catch (err) {
-      console.error(`[initializeUserDataBin] 写入版本文件失败: ${err}`)
-    }
-  }
-
+  const result = await syncBundledBin({ sourceBinPath, userDataPath, currentVersion })
+  console.log('[initializeUserDataBin] 同步结果：', result)
   console.log('[initializeUserDataBin] 初始化完成！')
 }
 
