@@ -3,6 +3,9 @@ productName: GitHave
 directories:
   buildResources: build
 
+# 在无 Developer ID 的手动发行模式下，也必须完整 ad-hoc 签名并严格校验 App bundle。
+afterPack: scripts/adhoc-sign-mac.cjs
+
 # ✅ 自定义协议注册（打包安装后生效）
 protocols:
   - name: GitHave URL
@@ -143,7 +146,8 @@ publish:
 releaseInfo:
   releaseNotes: |
     <strong>macOS 用户请手动安装：</strong>
-    当前版本未使用 Apple 付费签名，请不要使用旧版界面底部的“重启并安装”。
+    当前版本未使用 Apple 付费 Developer ID，但已对完整 App bundle 执行 ad-hoc 签名和严格资源封印校验。
+    首次启动如被 macOS 拦截，请在“应用程序”中右键 GitHave 并选择“打开”；请不要使用旧版界面底部的“重启并安装”。
     Apple Silicon（M1/M2/M3/M4）：
     <a href="https://github.com/kinglegendzzh/GitHave/releases/download/v2.0.0/GitHave-2.0.0-arm64.dmg" target="_blank">下载 GitHave-2.0.0-arm64.dmg</a>
     Intel Mac：

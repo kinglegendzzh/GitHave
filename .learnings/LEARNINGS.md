@@ -38,3 +38,55 @@ For every broad packaged directory, add explicit negative globs for runtime data
 - **Notes**: Added explicit exclusions for FAISS runtime data and local static repositories, then verified the rebuilt package contained no matching paths and all 31 managed files matched source bytes.
 
 ---
+
+## [LRN-20260723-002] error
+
+**Logged**: 2026-07-23T07:20:00Z
+**Priority**: critical
+**Status**: resolved
+**Area**: release
+
+### Summary
+
+Skipping electron-builder macOS signing can create an invalid half-signed Electron bundle.
+
+### Details
+
+With no valid Developer ID identity and `CSC_IDENTITY_AUTO_DISCOVERY=false`,
+electron-builder skipped its bundle-signing pass. The Electron arm64 executable
+still carried a linker-generated ad-hoc signature, while the surrounding App
+bundle had no sealed resources. The resulting release passed DMG checksum and
+archive integrity checks but failed `codesign --verify --deep --strict` with
+`code has no resources but signature indicates they must be present`, which
+macOS surfaced as “the app is damaged”.
+
+The v1 release was not a valid reference for unsigned distribution: it carried
+historical Team Identifier `CK445UF53C`. The regression escaped because the
+release checklist verified archive bytes and package contents but did not make
+strict App bundle signature verification a build gate.
+
+### Suggested Action
+
+When distributing without a Developer ID, run `@electron/osx-sign` with ad-hoc
+identity `-` in an electron-builder `afterPack` hook, then fail the build unless
+`codesign --verify --deep --strict` succeeds. Re-verify the App after extracting
+each ZIP and mounting each DMG; a valid DMG checksum alone does not validate the
+App bundle signature.
+
+### Metadata
+
+- Source: error
+- Related Files: electron-builder.yml, scripts/adhoc-sign-mac.cjs, tests/unit/macAdhocSigningHook.test.mjs
+- Tags: electron-builder, macos, codesign, adhoc, gatekeeper, release
+- Pattern-Key: release.macos_adhoc_bundle_seal
+- Recurrence-Count: 1
+- First-Seen: 2026-07-23
+- Last-Seen: 2026-07-23
+
+### Resolution
+
+- **Resolved**: 2026-07-23T07:20:00Z
+- **Commit/PR**: emergency v2.0.0 repair commit
+- **Notes**: Added an afterPack ad-hoc signing hook, strict build-time verification, and a regression test; verified both architectures in unpacked apps, ZIPs, and mounted DMGs.
+
+---
