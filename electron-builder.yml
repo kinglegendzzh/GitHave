@@ -14,9 +14,11 @@ files:
   - 'bin/watermark.png'
   - 'bin/watermark.svg'
   - 'bin/static/**/*'
+  - '!bin/static/repo/**'
   - 'bin/FAISSService/**/*'
   - '!bin/FAISSService/.env/**'
   - '!bin/FAISSService/.env'
+  - '!bin/FAISSService/data/**'
   - 'bin/NotoSerifSC-VariableFont_wght.ttf'
   - 'resources/**/*'
   - '!**/.vscode/*'
@@ -37,9 +39,11 @@ asarUnpack:
   - 'bin/watermark.png'
   - 'bin/watermark.svg'
   - 'bin/static/**/*'
+  - '!bin/static/repo/**'
   - 'bin/FAISSService/**/*'
   - '!bin/FAISSService/.env/**'
   - '!bin/FAISSService/.env'
+  - '!bin/FAISSService/data/**'
   - 'bin/NotoSerifSC-VariableFont_wght.ttf'
   - 'public/**/*'
 
@@ -138,6 +142,14 @@ publish:
 
 releaseInfo:
   releaseNotes: |
+    <strong>macOS 用户请手动安装：</strong>
+    当前版本未使用 Apple 付费签名，请不要使用旧版界面底部的“重启并安装”。
+    Apple Silicon（M1/M2/M3/M4）：
+    <a href="https://github.com/kinglegendzzh/GitHave/releases/download/v2.0.0/GitHave-2.0.0-arm64.dmg" target="_blank">下载 GitHave-2.0.0-arm64.dmg</a>
+    Intel Mac：
+    <a href="https://github.com/kinglegendzzh/GitHave/releases/download/v2.0.0/GitHave-2.0.0-x64.dmg" target="_blank">下载 GitHave-2.0.0-x64.dmg</a>
+    下载后完全退出 GitHave，打开 DMG，并将 GitHave 拖入 Applications 覆盖。
+
     ## GitHave v2.0.0 更新日志
 
     1. 全面升级 GitHave v2 界面、国际化与核心功能；

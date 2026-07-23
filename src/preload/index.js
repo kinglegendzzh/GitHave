@@ -499,6 +499,11 @@ const api = {
   /* ─── 自动更新相关 ─── */
   checkUpdate: () => ipcRenderer.invoke('check-update'),
   startDownload: () => ipcRenderer.invoke('start-download'),
+  cancelUpdateDownload: () => ipcRenderer.invoke('cancel-update-download'),
+  openMacUpdate: () => ipcRenderer.invoke('open-mac-update'),
+  showMacUpdateInFolder: () => ipcRenderer.invoke('show-mac-update-in-folder'),
+  openMacReleasePage: () => ipcRenderer.invoke('open-mac-release-page'),
+  openMacUpdateAndQuit: () => ipcRenderer.invoke('open-mac-update-and-quit'),
   quitInstall: () => ipcRenderer.invoke('quit-install'),
   onUpdateMessage: (callback) => {
     const listener = (event, data) => callback(data)

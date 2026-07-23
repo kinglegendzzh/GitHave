@@ -927,6 +927,27 @@
             <div v-else class="text-body-2 text-grey">暂无更新日志</div>
           </div>
 
+          <v-alert
+            v-if="isMacPlatform"
+            type="info"
+            variant="tonal"
+            density="compact"
+            class="mb-4"
+          >
+            macOS 将下载与你的处理器匹配的 DMG。下载完成后会打开安装包，请完全退出
+            GitHave，再将新版本拖入 Applications 覆盖。
+          </v-alert>
+
+          <v-alert
+            v-if="updateError"
+            type="error"
+            variant="tonal"
+            density="compact"
+            class="mb-4"
+          >
+            {{ updateError }}
+          </v-alert>
+
           <div v-if="isDownloading || isUpdateDownloaded" class="mb-2">
             <div class="d-flex justify-space-between mb-1">
               <span class="text-caption">{{ isUpdateDownloaded ? '下载完成' : '下载中...' }}</span>
@@ -970,10 +991,46 @@
             size="small" 
             @click="startDownload"
           >
-            立即更新
+            {{ isMacPlatform ? '下载 Mac 安装包' : '立即更新' }}
           </v-btn>
           <v-btn 
-            v-if="isUpdateDownloaded"
+            v-if="isDownloading && isMacPlatform"
+            color="warning"
+            variant="text"
+            size="small"
+            @click="cancelUpdateDownload"
+          >
+            取消下载
+          </v-btn>
+          <v-btn
+            v-if="updateError && isMacPlatform && !isDownloading"
+            color="grey"
+            variant="text"
+            size="small"
+            @click="openMacReleasePage"
+          >
+            浏览器下载
+          </v-btn>
+          <v-btn
+            v-if="isUpdateDownloaded && isMacPlatform"
+            color="grey"
+            variant="text"
+            size="small"
+            @click="showMacUpdateInFolder"
+          >
+            在 Finder 中显示
+          </v-btn>
+          <v-btn
+            v-if="isUpdateDownloaded && isMacPlatform"
+            color="success"
+            variant="elevated"
+            size="small"
+            @click="openMacUpdateAndQuit"
+          >
+            打开安装包并退出
+          </v-btn>
+          <v-btn
+            v-if="isUpdateDownloaded && !isMacPlatform"
             color="success" 
             variant="elevated" 
             size="small" 
@@ -1145,6 +1202,7 @@ export default {
       isDownloading: false,
       isUpdateDownloaded: false,
       downloadProgress: 0,
+      updateError: '',
       updateListenerRemover: null,
       downloadProgressRemover: null,
       updateDownloadedRemover: null,
@@ -1152,6 +1210,9 @@ export default {
     }
   },
   computed: {
+    isMacPlatform() {
+      return window.electron?.platform === 'darwin'
+    },
     canGoBack() {
       const tab = this.openTabs[this.activeTabIndex]
       if (!tab || !tab.history) return false
@@ -1283,6 +1344,9 @@ export default {
           case 'updateAva':
             this.updateAvailable = true
             this.updateInfo = data.info
+            this.updateError = ''
+            this.isUpdateDownloaded = false
+            this.downloadProgress = 0
             if (localStorage.getItem('ignoredUpdateVersion') !== data.info.version) {
               this.showUpdateDialog = true
             }
@@ -1292,6 +1356,7 @@ export default {
             break
           case 'error':
             console.error('更新出错:', data.info)
+            this.updateError = data.info?.message || data.text || '检查更新失败'
             break
         }
       })
@@ -1315,6 +1380,7 @@ export default {
           this.isDownloading = false
           this.isUpdateDownloaded = true
           this.downloadProgress = 100
+          this.updateError = ''
         })
       }
 
@@ -1360,12 +1426,48 @@ export default {
     async startDownload() {
       try {
         this.isDownloading = true
+        this.isUpdateDownloaded = false
+        this.updateError = ''
         this.lastProgressLog = -1
         console.log('开始下载更新')
         await window.electron.startDownload()
       } catch (error) {
         console.error('Failed to start download:', error)
         this.isDownloading = false
+        this.updateError = error?.message || '更新下载失败，请重试或使用浏览器下载'
+      }
+    },
+
+    async cancelUpdateDownload() {
+      try {
+        await window.electron.cancelUpdateDownload()
+      } finally {
+        this.isDownloading = false
+        this.updateError = '下载已取消'
+      }
+    },
+
+    async showMacUpdateInFolder() {
+      try {
+        await window.electron.showMacUpdateInFolder()
+      } catch (error) {
+        this.updateError = error?.message || '无法在 Finder 中显示安装包'
+      }
+    },
+
+    async openMacReleasePage() {
+      try {
+        await window.electron.openMacReleasePage()
+      } catch (error) {
+        this.updateError = error?.message || '无法打开 GitHub Release 下载页面'
+      }
+    },
+
+    async openMacUpdateAndQuit() {
+      try {
+        await window.electron.openMacUpdateAndQuit()
+      } catch (error) {
+        this.updateError = error?.message || '无法打开 DMG 安装包'
       }
     },
     
