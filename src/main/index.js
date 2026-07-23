@@ -6,6 +6,7 @@ const {
   ipcMain,
   protocol,
   shell,
+  net,
   dialog,
   Tray,
   Menu,
@@ -38,6 +39,10 @@ import {
   describeToken
 } from './lib/apiTokenStore.js'
 import { syncBundledBin } from './lib/binReleaseSync.js'
+import {
+  buildGitHubReleasePageUrl,
+  downloadMacDmg
+} from './lib/macManualUpdater.js'
 
 // spec-005: GitHave API token 状态机（供 fm_http spawn env + IPC 桥使用）
 const apiTokenStore = createTokenStore()
@@ -3543,6 +3548,9 @@ function handleUpdate() {
     updateNotAva: '当前为最新版本',
   }
   let lastUpdateProgressStage = -1
+  let availableUpdateInfo = null
+  let downloadedMacDmgPath = null
+  let macDownloadController = null
 
   autoUpdater.autoDownload = false // 手动下载
   autoUpdater.autoInstallOnAppQuit = false
@@ -3561,6 +3569,8 @@ function handleUpdate() {
     sendUpdateMessage({ type: 'checking', text: message.checking })
   })
   autoUpdater.on('update-available', (info) => {
+    availableUpdateInfo = info
+    downloadedMacDmgPath = null
     console.log('update-available info:', {
       version: info?.version,
       hasReleaseNotes: !!info?.releaseNotes,
@@ -3604,9 +3614,86 @@ function handleUpdate() {
     }
   })
   
-  ipcMain.handle('start-download', () => {
+  ipcMain.handle('start-download', async () => {
     console.log('开始下载更新')
-    autoUpdater.downloadUpdate()
+    if (process.platform !== 'darwin') {
+      return await autoUpdater.downloadUpdate()
+    }
+    if (!availableUpdateInfo) {
+      throw new Error('尚未获取到可下载的 macOS 更新信息')
+    }
+
+    macDownloadController?.abort()
+    macDownloadController = new AbortController()
+    try {
+      const result = await downloadMacDmg({
+        updateInfo: availableUpdateInfo,
+        arch: process.arch,
+        downloadsDir: app.getPath('downloads'),
+        netFetch: net.fetch,
+        signal: macDownloadController.signal,
+        onProgress: (progressObj) => {
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.webContents.send('downloadProgress', progressObj)
+          }
+        }
+      })
+      downloadedMacDmgPath = result.filePath
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('isUpdateNow', {
+          ...availableUpdateInfo,
+          manualInstall: true,
+          fileName: result.asset.fileName,
+          reused: result.reused
+        })
+      }
+      return {
+        downloaded: true,
+        manualInstall: true,
+        fileName: result.asset.fileName,
+        reused: result.reused
+      }
+    } finally {
+      macDownloadController = null
+    }
+  })
+
+  ipcMain.handle('cancel-update-download', () => {
+    macDownloadController?.abort()
+    return { cancelled: !!macDownloadController }
+  })
+
+  ipcMain.handle('open-mac-update', async () => {
+    if (process.platform !== 'darwin' || !downloadedMacDmgPath) {
+      throw new Error('没有可打开的 macOS DMG 安装包')
+    }
+    const error = await shell.openPath(downloadedMacDmgPath)
+    if (error) throw new Error(error)
+    return { opened: true }
+  })
+
+  ipcMain.handle('show-mac-update-in-folder', () => {
+    if (process.platform !== 'darwin' || !downloadedMacDmgPath) {
+      throw new Error('没有可显示的 macOS DMG 安装包')
+    }
+    shell.showItemInFolder(downloadedMacDmgPath)
+    return { shown: true }
+  })
+
+  ipcMain.handle('open-mac-release-page', async () => {
+    const version = availableUpdateInfo?.version || app.getVersion()
+    await shell.openExternal(buildGitHubReleasePageUrl({ version }))
+    return { opened: true }
+  })
+
+  ipcMain.handle('open-mac-update-and-quit', async () => {
+    if (process.platform !== 'darwin' || !downloadedMacDmgPath) {
+      throw new Error('没有可打开的 macOS DMG 安装包')
+    }
+    const error = await shell.openPath(downloadedMacDmgPath)
+    if (error) throw new Error(error)
+    await performExit()
+    return { opened: true }
   })
   
   ipcMain.handle('quit-install', () => {
@@ -3615,6 +3702,9 @@ function handleUpdate() {
     if (!isPackaged) {
       console.warn('开发环境禁止执行更新安装', { isPackaged, isDev })
       return { skipped: true, reason: 'dev' }
+    }
+    if (process.platform === 'darwin') {
+      return { skipped: true, reason: 'mac-manual-install' }
     }
     console.log('执行退出并安装更新')
     autoUpdater.quitAndInstall()
