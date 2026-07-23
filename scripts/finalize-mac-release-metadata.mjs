@@ -12,6 +12,17 @@ const builderConfig = yaml.load(
   await fsPromises.readFile(path.join(root, 'electron-builder.yml'), 'utf8')
 )
 const version = packageJson.version
+const assetSuffix = process.env.GITHAVE_MAC_ASSET_SUFFIX?.trim() || ''
+
+if (assetSuffix && !/^[A-Za-z0-9._-]+$/.test(assetSuffix)) {
+  throw new Error('GITHAVE_MAC_ASSET_SUFFIX 只能包含字母、数字、点、下划线和连字符')
+}
+
+function withAssetSuffix(fileName) {
+  if (!assetSuffix) return fileName
+  const extension = path.extname(fileName)
+  return `${fileName.slice(0, -extension.length)}-${assetSuffix}${extension}`
+}
 
 async function sha512(filePath) {
   const hash = crypto.createHash('sha512')
@@ -39,7 +50,7 @@ const names = [
   `GitHave-${version}-arm64-mac.zip`,
   `GitHave-${version}-x64.dmg`,
   `GitHave-${version}-arm64.dmg`
-]
+].map(withAssetSuffix)
 const files = []
 for (const name of names) files.push(await fileInfo(name))
 

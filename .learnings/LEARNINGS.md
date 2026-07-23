@@ -99,4 +99,11 @@ smoke test. Static `codesign --verify` does not exercise Library Validation.
 - **Commit/PR**: emergency v2.0.0 repair commit
 - **Notes**: Added an afterPack ad-hoc signing hook, disabled hardened runtime per file, added strict verification plus native Electron runtime smoke, and reproduced the original exit 134 changing to exit 0.
 
+The final distribution check also exposed a separate delivery hazard: after
+`gh release upload --clobber`, the Release asset API reported the replacement
+digest while the stable public download URL still returned an older CDN-cached
+file. Emergency replacements must therefore use a new unique asset filename,
+regenerate `latest-mac.yml` to reference it, and validate a fresh public URL
+download byte-for-byte and at runtime.
+
 ---

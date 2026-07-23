@@ -149,9 +149,9 @@ releaseInfo:
     当前版本未使用 Apple 付费 Developer ID，但已对完整 App bundle 执行兼容 dyld 的 ad-hoc 签名、严格资源封印校验和 Electron Framework 启动冒烟。
     首次启动如被 macOS 拦截，请在“应用程序”中右键 GitHave 并选择“打开”；请不要使用旧版界面底部的“重启并安装”。
     Apple Silicon（M1/M2/M3/M4）：
-    <a href="https://github.com/kinglegendzzh/GitHave/releases/download/v2.0.0/GitHave-2.0.0-arm64.dmg" target="_blank">下载 GitHave-2.0.0-arm64.dmg</a>
+    <a href="https://github.com/kinglegendzzh/GitHave/releases/download/v2.0.0/GitHave-2.0.0-arm64-dyldfix.dmg" target="_blank">下载 GitHave-2.0.0-arm64-dyldfix.dmg</a>
     Intel Mac：
-    <a href="https://github.com/kinglegendzzh/GitHave/releases/download/v2.0.0/GitHave-2.0.0-x64.dmg" target="_blank">下载 GitHave-2.0.0-x64.dmg</a>
+    <a href="https://github.com/kinglegendzzh/GitHave/releases/download/v2.0.0/GitHave-2.0.0-x64-dyldfix.dmg" target="_blank">下载 GitHave-2.0.0-x64-dyldfix.dmg</a>
     下载后完全退出 GitHave，打开 DMG，并将 GitHave 拖入 Applications 覆盖。
 
     ## GitHave v2.0.0 更新日志
