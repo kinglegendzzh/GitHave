@@ -65,13 +65,23 @@ historical Team Identifier `CK445UF53C`. The regression escaped because the
 release checklist verified archive bytes and package contents but did not make
 strict App bundle signature verification a build gate.
 
+A first remediation using `@electron/osx-sign` passed strict static verification
+but still crashed in dyld before launch. The package defaults hardened runtime
+to `true` per file; ad-hoc components have no stable shared Team ID, so Library
+Validation rejected Electron Framework with “mapping process and mapped file
+have different Team IDs”. A top-level `hardenedRuntime: false` option was silently
+ignored because this package only accepts it through `optionsForFile()`.
+
 ### Suggested Action
 
 When distributing without a Developer ID, run `@electron/osx-sign` with ad-hoc
 identity `-` in an electron-builder `afterPack` hook, then fail the build unless
 `codesign --verify --deep --strict` succeeds. Re-verify the App after extracting
 each ZIP and mounting each DMG; a valid DMG checksum alone does not validate the
-App bundle signature.
+App bundle signature. Configure every signed file with
+`optionsForFile: () => ({ hardenedRuntime: false, timestamp: 'none' })`, and run
+the native Electron executable with `ELECTRON_RUN_AS_NODE=1` as a dyld/runtime
+smoke test. Static `codesign --verify` does not exercise Library Validation.
 
 ### Metadata
 
@@ -87,6 +97,6 @@ App bundle signature.
 
 - **Resolved**: 2026-07-23T07:20:00Z
 - **Commit/PR**: emergency v2.0.0 repair commit
-- **Notes**: Added an afterPack ad-hoc signing hook, strict build-time verification, and a regression test; verified both architectures in unpacked apps, ZIPs, and mounted DMGs.
+- **Notes**: Added an afterPack ad-hoc signing hook, disabled hardened runtime per file, added strict verification plus native Electron runtime smoke, and reproduced the original exit 134 changing to exit 0.
 
 ---
