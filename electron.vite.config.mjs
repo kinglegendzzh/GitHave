@@ -2,7 +2,6 @@ import { resolve } from 'path'
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
 import vue from '@vitejs/plugin-vue'
 import vuetify from 'vite-plugin-vuetify'
-import compression from 'vite-plugin-compression'
 
 export default defineConfig({
   main: {
@@ -83,10 +82,9 @@ export default defineConfig({
     },
     plugins: [
       vue ( ) ,
+      // Electron 使用 file:// 直接读取原始资源，不会对 .gz/.br 做 HTTP 内容协商。
+      // 不生成不可用的预压缩副本，避免放大安装包和发行构建的磁盘占用。
       vuetify ( {  autoImport : false  },) ,  // 默认启用
-      // 使用 gzip 与 brotli 分别进行资源压缩
-      compression({ algorithm: 'gzip', ext: '.gz' }),
-      compression({ algorithm: 'brotliCompress', ext: '.br' }),
     ]
   },
   resolve: {

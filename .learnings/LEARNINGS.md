@@ -107,3 +107,57 @@ regenerate `latest-mac.yml` to reference it, and validate a fresh public URL
 download byte-for-byte and at runtime.
 
 ---
+
+## [LRN-20260724-003] error
+
+**Logged**: 2026-07-24T07:35:00Z
+**Priority**: critical
+**Status**: resolved
+**Area**: updater
+
+### Summary
+
+Electron updater installation must bypass normal close-to-tray and exit-confirmation handlers.
+
+### Details
+
+The Windows update action called `autoUpdater.quitAndInstall()`, but the app's
+normal `close` handler always prevented window closure and hid it to the tray,
+while `before-quit` could open the ordinary exit confirmation. The old process
+therefore retained the single-instance lock while NSIS attempted to relaunch
+the app. The second instance exited and the surviving first instance remained
+hidden. Backend processes were also spawned without `windowsHide`, so their
+console windows remained visible and made the failure look like a backend-only
+startup.
+
+The cold-start window was created with `show: false` and the main interface was
+loaded from an async `setTimeout` whose rejection was outside the surrounding
+`try/catch`. A renderer or bin-sync failure could consequently leave a healthy
+Electron process with no visible main window.
+
+### Suggested Action
+
+Maintain explicit install/exit lifecycle flags. Before calling
+`quitAndInstall(false, true)`, stop child processes and let both `close` and
+`before-quit` proceed. On relaunch, show and focus the existing window. Spawn
+Windows child processes with `windowsHide: true`, load a packaged skeleton
+immediately, await the main-interface load directly, and make failure paths
+show the window and log the error.
+
+### Metadata
+
+- Source: error
+- Related Files: src/main/index.js, tests/smoke/windowsUpdateLifecycle.test.mjs
+- Tags: electron, electron-updater, nsis, windows, lifecycle, tray
+- Pattern-Key: updater.windows_quit_install_lifecycle
+- Recurrence-Count: 1
+- First-Seen: 2026-07-24
+- Last-Seen: 2026-07-24
+
+### Resolution
+
+- **Resolved**: 2026-07-24T07:35:00Z
+- **Commit/PR**: v2.0.0 in-place release repair
+- **Notes**: Added lifecycle bypasses, forced updater relaunch, hidden child consoles, visible skeleton/error fallbacks, and two regression tests.
+
+---

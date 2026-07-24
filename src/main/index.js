@@ -75,6 +75,8 @@ let quitShortcutRegistered = false
 let macTrayHideInProgress = false
 let macTrayHidden = false
 let trayContextMenu = null
+let isInstallingUpdate = false
+let isPerformingExit = false
 
 function hideWindowToTray(win) {
   if (!win || win.isDestroyed()) {
@@ -234,6 +236,11 @@ function registerMainWindow(win) {
       win.on('close', (event) => {
         console.log('窗口关闭事件触发')
 
+        if (isInstallingUpdate || isPerformingExit) {
+          console.log('更新安装或完全退出进行中，允许主窗口关闭')
+          return
+        }
+
         event.preventDefault()
         hideWindowToTray(win)
         console.log('窗口已隐藏到系统托盘，程序继续在后台运行')
@@ -335,10 +342,7 @@ async function showExitConfirmation() {
   }
 }
 
-// 执行程序退出
-async function performExit() {
-  console.log('开始执行程序退出流程')
-
+async function cleanupBeforeExit() {
   try {
     // 清理全局快捷键
     console.log('清理全局快捷键...')
@@ -383,10 +387,15 @@ async function performExit() {
     console.log('程序退出流程完成')
   } catch (err) {
     console.error('退出流程中发生错误:', err)
-  } finally {
-    // 强制退出程序
-    app.exit(0)
   }
+}
+
+// 执行程序退出
+async function performExit() {
+  console.log('开始执行程序退出流程')
+  isPerformingExit = true
+  await cleanupBeforeExit()
+  app.exit(0)
 }
 
 // 调试函数：检查图标路径
@@ -1073,10 +1082,14 @@ if (!gotLock) {
 }
 
 function focusMainWindow() {
-  const win = BrowserWindow.getAllWindows()[0]
+  const win =
+    mainWindow && !mainWindow.isDestroyed() ? mainWindow : BrowserWindow.getAllWindows()[0]
   if (win) {
     if (win.isMinimized()) win.restore()
+    if (!win.isVisible()) win.show()
+    if (process.platform === 'win32') win.setSkipTaskbar(false)
     win.focus()
+    scheduleTrayMenuUpdate()
   }
 }
 
@@ -1259,8 +1272,6 @@ let winstonLogListeners = new Set()
 // 子进程日志监听相关变量
 let childProcessLogEnabled = false
 let childProcessLogListeners = new Set()
-
-let timeout = 0
 
 /**
  * 日志系统
@@ -1528,7 +1539,11 @@ async function runCommand(cmd, env = process.env) {
 
 // spawnAndTrack：统一使用 pipe 模式捕获输出，避免阻塞，在子进程退出时清理事件监听器，防止内存泄漏
 function spawnAndTrack(command, args, options = {}) {
-  const spawnOptions = { ...options, stdio: 'pipe' }
+  const spawnOptions = {
+    windowsHide: process.platform === 'win32',
+    ...options,
+    stdio: 'pipe'
+  }
   const proc = spawn(command, args, spawnOptions)
 
   // 发送服务日志到前端的辅助函数
@@ -1727,7 +1742,6 @@ async function clearOccupiedPorts() {
   const botOccupied = await checkPortAndStore(BOT_PORT, 'bot')
   if (botOccupied !== null) {
     isClearingBot = true
-    timeout += 5000
     const result = await killPort(BOT_PORT)
     if (result === 'timeout') {
       winstonLogger.log('warn', `清理 BOT_PORT ${BOT_PORT} 超时，跳过等待`)
@@ -1743,7 +1757,6 @@ async function clearOccupiedPorts() {
   const appOccupied = await checkPortAndStore(APP_PORT, 'app')
   if (appOccupied !== null) {
     isClearingApp = true
-    timeout += 5000
     const result = await killPort(APP_PORT)
     if (result === 'timeout') {
       winstonLogger.log('warn', `清理 APP_PORT ${APP_PORT} 超时，跳过等待`)
@@ -1759,7 +1772,6 @@ async function clearOccupiedPorts() {
   const fmHttpOccupied = await checkPortAndStore(FM_PORT, 'fm_http')
   if (fmHttpOccupied !== null) {
     isClearingFm = true
-    timeout += 5000
     const result = await killPort(FM_PORT)
     if (result === 'timeout') {
       winstonLogger.log('warn', `清理 fm_http 端口 ${FM_PORT} 超时，跳过等待`)
@@ -2479,7 +2491,6 @@ ipcMain.handle('stop-bot', async () => {
   const botOccupied = await checkPortAndStore(BOT_PORT, 'bot')
   if (botOccupied !== null) {
     isClearingBot = true
-    timeout += 5000
     const result = await killPort(BOT_PORT)
     if (result === 'timeout') {
       winstonLogger.log('warn', `清理 BOT_PORT ${BOT_PORT} 超时，跳过等待`)
@@ -2587,7 +2598,6 @@ ipcMain.handle('stop-app', async () => {
   const appOccupied = await checkPortAndStore(APP_PORT, 'app')
   if (appOccupied !== null) {
     isClearingApp = true
-    timeout += 5000
     const result = await killPort(APP_PORT)
     if (result === 'timeout') {
       winstonLogger.log('warn', `清理 APP_PORT ${APP_PORT} 超时，跳过等待`)
@@ -2733,7 +2743,6 @@ ipcMain.handle('stop-fm_http', async () => {
   const fmHttpOccupied = await checkPortAndStore(FM_PORT, 'fm_http')
   if (fmHttpOccupied !== null) {
     isClearingFm = true
-    timeout += 5000
     const result = await killPort(FM_PORT)
     if (result === 'timeout') {
       winstonLogger.log('warn', `清理 fm_http 端口 ${FM_PORT} 超时，跳过等待`)
@@ -3501,8 +3510,7 @@ async function createSkeletonWindow() {
   //   console.warn('[main] GitHub连接异常:', githubTest.message)
   // }
 
-  await initializeUserDataBin()
-  // 当骨架页面准备就绪后展示窗口
+  // 先展示本地骨架页，避免首次升级复制大型 bin 资源时长期没有主界面。
   win.once('ready-to-show', () => {
     win.show()
     dispatchDeepLinks()
@@ -3525,17 +3533,51 @@ async function createSkeletonWindow() {
     })
   })
 
+  const skeletonPath = isDevelopment
+    ? path.join(app.getAppPath(), 'src', 'renderer', 'skeleton.html')
+    : path.join(process.resourcesPath, 'renderer', 'skeleton.html')
+  try {
+    await win.loadFile(skeletonPath, {
+      query: { desc: '正在准备 GitHave，请稍候...' }
+    })
+  } catch (error) {
+    console.error('[main] 加载启动页失败:', error)
+    if (!win.isVisible()) win.show()
+  }
+
+  try {
+    await initializeUserDataBin()
+  } catch (error) {
+    // 资源同步失败不应让 BrowserWindow 永久停在隐藏状态；主界面仍可提供
+    // 错误提示、日志和后续恢复入口。
+    console.error('[main] 初始化用户 bin 目录失败，继续加载主界面:', error)
+    winstonLogger.log(
+      'error',
+      `[main] 初始化用户 bin 目录失败，继续加载主界面: ${error?.stack || error}`
+    )
+    if (!win.isVisible()) win.show()
+  }
   return win
 }
 
 async function loadMainInterface(win) {
-  if (isDevelopment && process.env['ELECTRON_RENDERER_URL']) {
-    console.log('[main] load from dev server:', process.env['ELECTRON_RENDERER_URL'])
-    await win.loadURL(process.env['ELECTRON_RENDERER_URL'])
-  } else {
-    const indexPath = path.join(__dirname, '../renderer/index.html')
-    console.log('[main] load main interface file:', indexPath)
-    await win.loadFile(indexPath)
+  try {
+    if (isDevelopment && process.env['ELECTRON_RENDERER_URL']) {
+      console.log('[main] load from dev server:', process.env['ELECTRON_RENDERER_URL'])
+      await win.loadURL(process.env['ELECTRON_RENDERER_URL'])
+    } else {
+      const indexPath = path.join(__dirname, '../renderer/index.html')
+      console.log('[main] load main interface file:', indexPath)
+      await win.loadFile(indexPath)
+    }
+    if (!win.isVisible()) win.show()
+    win.focus()
+    dispatchDeepLinks()
+  } catch (error) {
+    console.error('[main] 加载主界面失败:', error)
+    winstonLogger.log('error', `[main] 加载主界面失败: ${error?.stack || error}`)
+    if (!win.isVisible()) win.show()
+    throw error
   }
 }
 
@@ -3696,7 +3738,7 @@ function handleUpdate() {
     return { opened: true }
   })
   
-  ipcMain.handle('quit-install', () => {
+  ipcMain.handle('quit-install', async () => {
     const isPackaged = app.isPackaged
     const isDev = process.env.NODE_ENV === 'development'
     if (!isPackaged) {
@@ -3707,8 +3749,16 @@ function handleUpdate() {
       return { skipped: true, reason: 'mac-manual-install' }
     }
     console.log('执行退出并安装更新')
-    autoUpdater.quitAndInstall()
-    return { started: true }
+    isInstallingUpdate = true
+    try {
+      await cleanupBeforeExit()
+      autoUpdater.quitAndInstall(false, true)
+      return { started: true }
+    } catch (error) {
+      isInstallingUpdate = false
+      console.error('启动更新安装器失败:', error)
+      throw error
+    }
   })
 }
 
@@ -3808,29 +3858,20 @@ app.on('ready', async () => {
 
   await new Promise((resolve) => setTimeout(resolve, 1500))
   try {
-    setTimeout(async () => {
-      await loadMainInterface(win)
-    }, timeout)
+    await loadMainInterface(win)
   } catch (err) {
     console.error('加载主界面出错:', err)
   }
 })
 
-// app.on('ready', async () => {
-//   console.log('[main] app ready')
-//   const win = await createSkeletonWindow()
-//   try {
-//     setTimeout(async () => {
-//       await loadMainInterface(win)
-//     }, timeout)
-//   } catch (err) {
-//     console.error('加载主界面出错:', err)
-//   }
-// })
-
 // 处理程序退出事件
 app.on('before-quit', async (event) => {
   console.log('before-quit事件触发')
+
+  if (isInstallingUpdate || isPerformingExit) {
+    console.log('更新安装或完全退出进行中，跳过退出确认')
+    return
+  }
 
   // 如果主窗口可见，阻止默认退出行为，显示确认对话框
   if (mainWindow && mainWindow.isVisible()) {

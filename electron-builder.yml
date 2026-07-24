@@ -74,10 +74,12 @@ win:
     - 'bin/fm_http.exe'
 
 nsis:
-  artifactName: ${name}-${version}-setup-${arch}.${ext}
+  # 2.0.0 紧急替换使用唯一文件名，避免 GitHub CDN 继续命中同名旧安装包。
+  artifactName: ${name}-${version}-setup-${arch}-winfix.${ext}
   shortcutName: ${productName}
   uninstallDisplayName: ${productName}
   createDesktopShortcut: always
+  runAfterFinish: true
   # （可选）如果你想让注册表写在 HKLM 以覆盖所有用户，可启用 perMachine
   # perMachine: true
 
@@ -145,22 +147,22 @@ publish:
 
 releaseInfo:
   releaseNotes: |
-    <strong>macOS 用户请手动安装：</strong>
-    当前版本未使用 Apple 付费 Developer ID，但已对完整 App bundle 执行兼容 dyld 的 ad-hoc 签名、严格资源封印校验和 Electron Framework 启动冒烟。
-    首次启动如被 macOS 拦截，请在“应用程序”中右键 GitHave 并选择“打开”；请不要使用旧版界面底部的“重启并安装”。
+    <strong>GitHave 2.0.0 已发布</strong>
+
+    Windows 用户可在应用内下载更新并自动安装。已安装 2.0.0 但无法打开主界面的用户，请从 Release 页面重新下载安装。
+
+    macOS 用户请完全退出 GitHave 后手动覆盖安装。首次启动如被系统拦截，请在“应用程序”中右键 GitHave 并选择“打开”。
     Apple Silicon（M1/M2/M3/M4）：
     <a href="https://github.com/kinglegendzzh/GitHave/releases/download/v2.0.0/GitHave-2.0.0-arm64-dyldfix.dmg" target="_blank">下载 GitHave-2.0.0-arm64-dyldfix.dmg</a>
     Intel Mac：
     <a href="https://github.com/kinglegendzzh/GitHave/releases/download/v2.0.0/GitHave-2.0.0-x64-dyldfix.dmg" target="_blank">下载 GitHave-2.0.0-x64-dyldfix.dmg</a>
     下载后完全退出 GitHave，打开 DMG，并将 GitHave 拖入 Applications 覆盖。
 
-    ## GitHave v2.0.0 更新日志
-
-    1. 全面升级 GitHave v2 界面、国际化与核心功能；
-    2. 更新 app、bot、fm、fm_http 全套二进制程序；
-    3. 使用无敏感数据的 v2 配置模板完整替换旧版配置；
-    4. 修复升级迁移流程，确保版本更新时完整覆盖受管 bin 资源；
-    5. 保留 GitHub Release 自动检查、下载与安装能力。
+    主要更新：
+    1. 全面升级界面、国际化与核心功能；
+    2. 更新 app、bot、fm、fm_http 全套程序；
+    3. 升级时完整同步新版配置和运行资源；
+    4. 保留 GitHub Release 更新检查、下载与安装能力。
 
 
 
