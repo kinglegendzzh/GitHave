@@ -74,8 +74,7 @@ win:
     - 'bin/fm_http.exe'
 
 nsis:
-  # 2.0.0 紧急替换使用唯一文件名，避免 GitHub CDN 继续命中同名旧安装包。
-  artifactName: ${name}-${version}-setup-${arch}-winfix.${ext}
+  artifactName: ${name}-${version}-setup-${arch}.${ext}
   shortcutName: ${productName}
   uninstallDisplayName: ${productName}
   createDesktopShortcut: always

@@ -102,9 +102,12 @@ smoke test. Static `codesign --verify` does not exercise Library Validation.
 The final distribution check also exposed a separate delivery hazard: after
 `gh release upload --clobber`, the Release asset API reported the replacement
 digest while the stable public download URL still returned an older CDN-cached
-file. Emergency replacements must therefore use a new unique asset filename,
-regenerate `latest-mac.yml` to reference it, and validate a fresh public URL
-download byte-for-byte and at runtime.
+file. Emergency replacements should therefore use a new unique asset filename,
+regenerate update metadata to reference it, and validate a fresh public URL
+download byte-for-byte and at runtime. If product requirements mandate the
+canonical filename, delete the old asset before uploading the replacement,
+switch metadata only after every replacement is present, and verify the stable
+public URL before removing temporary fallback assets.
 
 ---
 
