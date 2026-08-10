@@ -164,3 +164,48 @@ show the window and log the error.
 - **Notes**: Added lifecycle bypasses, forced updater relaunch, hidden child consoles, visible skeleton/error fallbacks, and two regression tests.
 
 ---
+
+## [LRN-20260810-004] best_practice
+
+**Logged**: 2026-08-10T02:54:44Z
+**Priority**: high
+**Status**: resolved
+**Area**: development
+
+### Summary
+
+`electron-vite dev --rendererOnly` is not an isolated renderer preview for this project.
+
+### Details
+
+Running the command still launched the existing Electron main bundle. The app then
+started its local `app`, `fm_http`, and FAISS processes; FAISS startup replaced an
+already-listening process on port 5533. A renderer-only visual check can therefore
+change local service state even though the command name suggests that only Vite will
+run.
+
+### Suggested Action
+
+For component visual QA, use a temporary plain Vite entry that mounts only the target
+Vue component with the required router, i18n, Vuetify, token, and icon providers. Bind
+it to an explicit loopback port, capture light/dark/responsive screenshots, stop the
+server, remove the temporary harness, and audit listener ports afterward. Reserve
+`electron-vite dev` for end-to-end application checks where service startup is intended.
+
+### Metadata
+
+- Source: error
+- Related Files: electron.vite.config.mjs, src/renderer/src/main.js
+- Tags: electron-vite, visual-qa, local-services, renderer, isolation
+- Pattern-Key: development.renderer_visual_qa_isolation
+- Recurrence-Count: 1
+- First-Seen: 2026-08-10
+- Last-Seen: 2026-08-10
+
+### Resolution
+
+- **Resolved**: 2026-08-10T02:54:44Z
+- **Commit/PR**: working tree
+- **Notes**: Re-ran the review UI in an isolated Vite harness, captured desktop light/dark and 720px screenshots, removed the harness, and verified its temporary listener ports were closed.
+
+---

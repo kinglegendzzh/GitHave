@@ -1,4 +1,23 @@
 {
+  "page": {
+    "eyebrow": "Repository intelligence",
+    "title": "Commit review",
+    "description": "Filter commits, inspect file changes, and assess risk in one continuous workspace.",
+    "noBranch": "No branch selected",
+    "totalCommits": "{count} commits",
+    "filtersAria": "Filter commit history",
+    "actionsAria": "Commit review actions",
+    "selectedCommits": "{count} selected",
+    "selectionHint": "Select commits to create a combined report or export",
+    "noRepositories": "No repositories available",
+    "tableAria": "Commit history",
+    "errorTitle": "Commit data is temporarily unavailable",
+    "retry": "Try again",
+    "repositoryFallback": "Repository",
+    "notSelected": "Not selected",
+    "unknownRepository": "Unknown repository",
+    "repoWithDescription": "{description} ({name})"
+  },
   "filter": {
     "repo": "Repository",
     "branchLabel": "Branch",
@@ -17,7 +36,9 @@
     "contributors": "Generate contributor leaderboard",
     "heatmap": "Generate activity heatmap",
     "authorMapping": "Set author aliases",
-    "clearCache": "Clear this repository's commit cache (try this if queries misbehave)"
+    "clearCache": "Clear this repository's commit cache (try this if queries misbehave)",
+    "clearCacheShort": "Clear commit cache",
+    "more": "More actions"
   },
   "table": {
     "perPage": "Rows per page",
@@ -33,7 +54,20 @@
     "colTime": "Time",
     "colAuthor": "Author",
     "colMessage": "Message",
-    "colActions": "Actions"
+    "colActions": "Actions",
+    "selectAll": "Select every commit on this page",
+    "selectCommit": "Select commit {hash}",
+    "emptyTitle": "No commits match these filters",
+    "emptyHint": "Adjust the author or date range, or reset the filters and try again.",
+    "emptyReset": "Reset filters",
+    "totalCount": "{count} total",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "pageStatus": "Page {current} of {total}",
+    "moreForCommit": "More actions for commit {hash}",
+    "noRepoTitle": "No repository to review yet",
+    "noRepoHint": "Add a code repository first, then return here to filter commits and start reviewing.",
+    "addRepository": "Add repository"
   },
   "confirm": {
     "title": "Confirm",
@@ -59,7 +93,8 @@
     "rangeMonthItem": "Last month",
     "currentRepo": "Current repo: {name}",
     "cancel": "Cancel",
-    "confirm": "Generate"
+    "confirm": "Generate",
+    "scope": "Generating a repository digest for {repo}"
   },
   "authorMapping": {
     "title": "Commit author aliases",
@@ -72,14 +107,19 @@
     "cancel": "Cancel",
     "save": "Save",
     "editTitle": "Edit author alias",
-    "newVestPlaceholder": "Enter new alias"
+    "newVestPlaceholder": "Enter new alias",
+    "update": "Update"
   },
   "heatmap": {
+    "title": "Generate commit activity heatmap",
+    "labelAll": "Generate a heatmap for every contributor in this repository",
     "labelPicker": "Generate heatmap for specific authors",
     "pickAtLeastOne": "Pick at least one author",
     "selectedSummary": "{count} author(s) picked: {names}",
     "cancel": "Cancel",
-    "generate": "Generate heatmap"
+    "generate": "Generate heatmap",
+    "reportTitleAll": "{repo} commit activity heatmap (all contributors)",
+    "reportTitleSelected": "{repo} commit activity heatmap ({authors})"
   },
   "analysisScopeFallback": "Commit {hash} analysis report",
   "snackbar": {
@@ -112,6 +152,12 @@
     "updateOk": "Updated",
     "deleteOk": "Deleted",
     "saveOk": "Saved",
-    "saveFail": "Save failed"
+    "saveFail": "Save failed",
+    "heatmapStart": "Generating commit activity heatmap…",
+    "heatmapOk": "Activity heatmap generated — view it in the File Hub",
+    "heatmapFail": "Failed to generate heatmap",
+    "heatmapFailWithErr": "Failed to generate heatmap: {message}",
+    "pickDateRange": "Set a filter date range first",
+    "weeklyStart": "Generating repository digest ({start} to {end})"
   }
 }

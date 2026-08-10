@@ -1,250 +1,728 @@
-<template>
-  <v-dialog v-model="internalVisible" max-width="100%" width="90%">
-    <v-card>
-      <v-toolbar flat>
-        <v-toolbar-title>{{ $t('pages.diffViewer.title') }}</v-toolbar-title>
-        <v-spacer />
-        <v-btn icon @click="close">
-          <v-icon>mdi-close</v-icon>
-        </v-btn>
-      </v-toolbar>
-      <v-divider />
-      <v-card-text style="max-height: 70vh; overflow-y: auto;">
-        <v-container fluid>
-          <v-expansion-panels multiple>
-            <v-expansion-panel v-for="(file, index) in fileDiffs" :key="index" class="mb-6">
-              <v-row
-                class="mb-6"
-              >
-                <v-col cols="9">
-                  <v-card tonal min-width="400" class="mx-auto">
-                    <v-expansion-panel-title>
-                      {{ file.Filename }}
-                      <v-spacer />
-                      <v-chip color="green lighten-4" class="ma-1" text-color="green darken-2">+{{ file.Additions }}</v-chip>
-                      <v-chip color="red lighten-4" class="ma-1" text-color="red darken-2">-{{ file.Deletions }}</v-chip>
-                    </v-expansion-panel-title>
-                    <v-expansion-panel-text>
-                      <div class="merged-diff">
-                    <pre class="code-diff"><code>
-<span
-  v-for="(line, idx) in mergedDiffs[index]"
-  :key="idx"
-  :class="[
-    'diff-line',
-    {
-      'diff-add': line.type === 'add',
-      'diff-del': line.type === 'del',
-      'diff-normal': line.type === 'normal'
-    }
-  ]"
->
-  <strong>{{ line.lineNumber.toString().padStart(3, ' ') }} </strong>{{ line.text }}
-</span>
-                    </code></pre>
-                      </div>
-                    </v-expansion-panel-text>
-                    <v-divider />
-                    <v-card-actions tonal>
-                      <details>
-                        <summary>{{ $t('pages.diffViewer.fullFileSummary') }}</summary>
-                        <pre class="full-content">{{ file.FullContent }}</pre>
-                      </details>
-                    </v-card-actions>
-                  </v-card>
-                </v-col>
-                <!-- 右侧：Twitter 风格评价卡 -->
-                <v-col
-                  cols="1"
-                  style="position: sticky; top: 24px; height: fit-content;"
-                >
-                  <v-btn disabled style="margin: 5px; padding: 5px;" size="small" class="mr-2" variant="outlined" color="warning">{{ $t('pages.diffViewer.genAi') }}</v-btn>
-                  <v-card
-                    v-show="file.Evaluation && file.Evaluation.trim() !== ''"
-                    class="my-new-card pa-4 mb-4 mx-auto"
-                    min-width="250px"
-                    outlined
-                  >
-                    <v-card-title class="title-text">
-                      {{ $t('pages.diffViewer.aiTag') }}
-                    </v-card-title>
-
-                    <v-card-text class="subtitle-text">
-                      {{ file.Evaluation }}
-                    </v-card-text>
-
-                    <v-card-actions>
-                      <v-btn text color="primary">👍</v-btn>
-                    </v-card-actions>
-                  </v-card>
-                </v-col>
-              </v-row>
-            </v-expansion-panel>
-          </v-expansion-panels>
-        </v-container>
-      </v-card-text>
-      <v-divider />
-      <v-card-actions>
-        <v-spacer />
-        <v-btn text @click="close">{{ $t('pages.diffViewer.close') }}</v-btn>
-      </v-card-actions>
-    </v-card>
-  </v-dialog>
-</template>
-
 <script setup lang="ts">
-import { computed, PropType, ref, watch } from "vue";
-import { CommitRecord, FileDiff, HunkDetail } from '../types/commit.ts'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import type { PropType } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
+import { useTheme } from 'vuetify'
+import CrDiffPane from '../components/CodeReview/CrDiffPane.vue'
+import CrFileNav from '../components/CodeReview/CrFileNav.vue'
+import CrInsightPanel from '../components/CodeReview/CrInsightPanel.vue'
+import { buildDiffLines, sumDiffStats } from '../utils/commitDiff.js'
+import type { CommitRecord, FileDiff } from '../types/commit.ts'
+
+defineOptions({ name: 'DiffViewer' })
 
 const props = defineProps({
   visible: {
     type: Boolean,
-    required: true,
+    default: undefined
   },
   commitRecord: {
     type: Object as PropType<CommitRecord | null>,
-    default: null,
+    default: null
   },
+  embedded: {
+    type: Boolean,
+    default: false
+  },
+  canPrevious: {
+    type: Boolean,
+    default: false
+  },
+  canNext: {
+    type: Boolean,
+    default: false
+  },
+  busy: {
+    type: Boolean,
+    default: false
+  }
 })
-const emit = defineEmits<{ (e: 'update:visible', visible: boolean): void }>()
 
-const internalVisible = ref(props.visible)
-watch(() => props.visible, v => (internalVisible.value = v))
-watch(internalVisible, v => emit('update:visible', v))
+const emit = defineEmits<{
+  (event: 'update:visible', visible: boolean): void
+  (event: 'previous'): void
+  (event: 'next'): void
+}>()
 
-// 提取文件差异列表
+const router = useRouter()
+const { locale, t } = useI18n()
+const vTheme = useTheme()
+const isControlled = computed(() => typeof props.visible === 'boolean')
+const internalVisible = ref(isControlled.value ? props.visible : true)
+const panelRef = ref<HTMLElement | null>(null)
+const closeButtonRef = ref<HTMLButtonElement | null>(null)
+const activeFileIndex = ref(0)
+const viewMode = ref('diff')
+let previousFocus: Element | null = null
+let previousBodyOverflow = ''
+
+const themeClass = computed(() =>
+  vTheme.global.current.value.dark ? 'v-theme--dark' : 'v-theme--light'
+)
+
 const fileDiffs = computed<FileDiff[]>(() => props.commitRecord?.FileDiffs || [])
+const activeFile = computed<FileDiff | null>(() => fileDiffs.value[activeFileIndex.value] || null)
+const diffLines = computed(() =>
+  activeFile.value
+    ? buildDiffLines(activeFile.value.FullContent || '', activeFile.value.Hunks || [])
+    : []
+)
+const totals = computed(() => sumDiffStats(fileDiffs.value))
+const commitTitle = computed(
+  () => props.commitRecord?.Message?.trim() || t('pages.diffViewer.commitFallback')
+)
+const shortHash = computed(() => props.commitRecord?.Hash?.slice(0, 10) || '')
+const formattedTime = computed(() => {
+  const value = props.commitRecord?.Time
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
 
-// 合并行数据
-const mergedDiffs = ref<Array<Array<{ lineNumber: number; text: string; type: string }>>>([]);
+  return new Intl.DateTimeFormat(locale.value || undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit'
+  }).format(date)
+})
+
 watch(
-  fileDiffs,
-  files => {
-    mergedDiffs.value = files.map(file => applyHunks(file.FullContent || '', file.Hunks || []))
+  () => props.visible,
+  (visible) => {
+    if (typeof visible === 'boolean') internalVisible.value = visible
+  }
+)
+
+watch(internalVisible, (visible) => {
+  if (isControlled.value) emit('update:visible', visible)
+})
+
+watch(
+  () => [props.commitRecord?.Hash, fileDiffs.value.length],
+  () => {
+    activeFileIndex.value = 0
+    viewMode.value = 'diff'
   },
   { immediate: true }
 )
 
-/**
- * 将 hunks 应用到 fullContent，生成带标记的行数据
- */
-function applyHunks(
-  fullContent: string,
-  hunks: HunkDetail[] | null | undefined
-): Array<{ lineNumber: number; text: string; type: string }> {
-  const originalLines = fullContent.split('\n')
-  const result: Array<{ lineNumber: number; text: string; type: string }> = []
-  
-  // 检查hunks是否为空或无效
-  if (!hunks || !Array.isArray(hunks) || hunks.length === 0) {
-    // 如果没有hunks，返回所有原始行作为normal类型
-    return originalLines.map((line, index) => ({
-      lineNumber: index + 1,
-      text: line,
-      type: 'normal'
-    }))
-  }
-  
-  // 按照NewStart排序，确保按正确顺序处理
-  const sortedHunks = [...hunks].sort((a, b) => a.NewStart - b.NewStart)
-  
-  let currentOriginalIndex = 0
-  let currentNewLineNumber = 1
-  
-  sortedHunks.forEach(hunk => {
-    // 添加hunk之前的原始行
-    while (currentOriginalIndex < hunk.OldStart - 1 && currentOriginalIndex < originalLines.length) {
-      result.push({
-        lineNumber: currentNewLineNumber++,
-        text: originalLines[currentOriginalIndex],
-        type: 'normal'
-      })
-      currentOriginalIndex++
-    }
-    
-    // 处理删除的行
-    if (hunk.OldLines > 0) {
-      for (let i = 0; i < hunk.OldLines; i++) {
-        if (currentOriginalIndex < originalLines.length) {
-          result.push({
-            lineNumber: currentNewLineNumber++,
-            text: originalLines[currentOriginalIndex],
-            type: 'del'
-          })
-          currentOriginalIndex++
-        }
+watch(
+  internalVisible,
+  async (visible) => {
+    if (typeof document === 'undefined') return
+
+    if (visible) {
+      previousFocus = document.activeElement
+      if (!props.embedded) {
+        previousBodyOverflow = document.body.style.overflow
+        document.body.style.overflow = 'hidden'
       }
+      await nextTick()
+      closeButtonRef.value?.focus()
+      return
     }
-    
-    // 添加新增的行
-    if (hunk.Diff && hunk.Diff.trim()) {
-      const addedLines = hunk.Diff.split('\n')
-      addedLines.forEach(line => {
-        result.push({
-          lineNumber: currentNewLineNumber++,
-          text: line,
-          type: 'add'
-        })
-      })
-    }
-  })
-  
-  // 添加剩余的原始行
-  while (currentOriginalIndex < originalLines.length) {
-    result.push({
-      lineNumber: currentNewLineNumber++,
-      text: originalLines[currentOriginalIndex],
-      type: 'normal'
-    })
-    currentOriginalIndex++
+
+    if (!props.embedded) document.body.style.overflow = previousBodyOverflow
+    if (previousFocus instanceof HTMLElement) previousFocus.focus()
+  },
+  { immediate: true }
+)
+
+onBeforeUnmount(() => {
+  if (typeof document !== 'undefined' && !props.embedded) {
+    document.body.style.overflow = previousBodyOverflow
   }
-  
-  return result
+})
+
+function selectFile(index: number) {
+  if (index < 0 || index >= fileDiffs.value.length) return
+  activeFileIndex.value = index
+  viewMode.value = 'diff'
 }
 
 function close() {
   internalVisible.value = false
+  if (!isControlled.value) {
+    router.push({ name: 'commitsHistory' }).catch(() => {})
+  }
+}
+
+function goToCommitHistory() {
+  internalVisible.value = false
+  router.push({ name: 'commitsHistory' }).catch(() => {})
+}
+
+function trapFocus(event: KeyboardEvent) {
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    close()
+    return
+  }
+
+  if (props.embedded || event.key !== 'Tab' || !panelRef.value) return
+  const focusable = Array.from(
+    panelRef.value.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), a[href], summary, [tabindex]:not([tabindex="-1"])'
+    )
+  ).filter((element) => !element.hasAttribute('hidden') && element.getClientRects().length > 0)
+
+  if (!focusable.length) {
+    event.preventDefault()
+    panelRef.value.focus()
+    return
+  }
+
+  const first = focusable[0]
+  const last = focusable[focusable.length - 1]
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault()
+    last.focus()
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault()
+    first.focus()
+  }
 }
 </script>
 
+<template>
+  <Teleport to="body" :disabled="embedded">
+    <Transition name="cr-backdrop">
+      <div
+        v-if="internalVisible && !embedded"
+        :class="['cr-workspace__backdrop', themeClass]"
+        aria-hidden="true"
+        @click="close"
+      />
+    </Transition>
+
+    <Transition name="cr-workspace">
+      <section
+        v-if="internalVisible"
+        ref="panelRef"
+        :class="['cr-workspace', themeClass, { 'is-embedded': embedded }]"
+        :role="embedded ? 'region' : 'dialog'"
+        :aria-modal="embedded ? undefined : 'true'"
+        aria-labelledby="cr-workspace-title"
+        tabindex="-1"
+        @keydown="trapFocus"
+      >
+        <header class="cr-workspace__header">
+          <div class="cr-workspace__heading">
+            <p class="cr-workspace__eyebrow">
+              <i class="mdi mdi-source-commit" aria-hidden="true"></i>
+              {{ $t('pages.diffViewer.title') }}
+            </p>
+            <h2 id="cr-workspace-title" :title="commitTitle">{{ commitTitle }}</h2>
+            <div v-if="commitRecord" class="cr-workspace__meta">
+              <code v-if="shortHash">{{ shortHash }}</code>
+              <span v-if="commitRecord.AuthorName">
+                <i class="mdi mdi-account-outline" aria-hidden="true"></i>
+                {{ commitRecord.AuthorName }}
+              </span>
+              <span v-if="formattedTime">
+                <i class="mdi mdi-clock-outline" aria-hidden="true"></i>
+                {{ formattedTime }}
+              </span>
+            </div>
+          </div>
+
+          <dl
+            v-if="commitRecord"
+            class="cr-workspace__summary"
+            :aria-label="$t('pages.diffViewer.commitStatsAria')"
+          >
+            <div>
+              <dt>{{ $t('pages.diffViewer.filesChanged') }}</dt>
+              <dd>{{ totals.files }}</dd>
+            </div>
+            <div class="is-add">
+              <dt>{{ $t('pages.diffViewer.additions') }}</dt>
+              <dd>+{{ totals.additions }}</dd>
+            </div>
+            <div class="is-del">
+              <dt>{{ $t('pages.diffViewer.deletions') }}</dt>
+              <dd>−{{ totals.deletions }}</dd>
+            </div>
+          </dl>
+
+          <nav
+            v-if="embedded"
+            class="cr-workspace__commit-nav"
+            :aria-label="$t('pages.diffViewer.commitNavigation')"
+          >
+            <button
+              type="button"
+              :disabled="!canPrevious || busy"
+              :title="$t('pages.diffViewer.previousCommit')"
+              @click="emit('previous')"
+            >
+              <i class="mdi mdi-chevron-up" aria-hidden="true"></i>
+              <span>{{ $t('pages.diffViewer.previousCommit') }}</span>
+            </button>
+            <button
+              type="button"
+              :disabled="!canNext || busy"
+              :title="$t('pages.diffViewer.nextCommit')"
+              @click="emit('next')"
+            >
+              <i class="mdi mdi-chevron-down" aria-hidden="true"></i>
+              <span>{{ $t('pages.diffViewer.nextCommit') }}</span>
+            </button>
+          </nav>
+
+          <button
+            ref="closeButtonRef"
+            type="button"
+            class="cr-workspace__close"
+            :aria-label="
+              embedded ? $t('pages.diffViewer.backToList') : $t('pages.diffViewer.close')
+            "
+            :title="
+              embedded
+                ? $t('pages.diffViewer.backToList')
+                : $t('pages.diffViewer.closeWithShortcut')
+            "
+            @click="close"
+          >
+            <i :class="['mdi', embedded ? 'mdi-arrow-left' : 'mdi-close']" aria-hidden="true"></i>
+          </button>
+        </header>
+
+        <div v-if="fileDiffs.length" class="cr-workspace__body">
+          <CrFileNav :files="fileDiffs" :active-index="activeFileIndex" @select="selectFile" />
+          <CrDiffPane
+            :file="activeFile"
+            :lines="diffLines"
+            :view-mode="viewMode"
+            @update:view-mode="viewMode = $event"
+          />
+          <CrInsightPanel
+            :evaluation="activeFile?.Evaluation || ''"
+            :additions="activeFile?.Additions || 0"
+            :deletions="activeFile?.Deletions || 0"
+          />
+        </div>
+
+        <div v-else class="cr-workspace__empty" role="status">
+          <span class="cr-workspace__empty-icon" aria-hidden="true">
+            <i class="mdi mdi-source-pull"></i>
+          </span>
+          <p class="cr-workspace__empty-kicker">{{ $t('pages.diffViewer.emptyKicker') }}</p>
+          <h3>
+            {{
+              commitRecord
+                ? $t('pages.diffViewer.emptyCommitTitle')
+                : $t('pages.diffViewer.emptyRouteTitle')
+            }}
+          </h3>
+          <p>
+            {{
+              commitRecord
+                ? $t('pages.diffViewer.emptyCommitHint')
+                : $t('pages.diffViewer.emptyRouteHint')
+            }}
+          </p>
+          <button type="button" class="cr-workspace__primary" @click="goToCommitHistory">
+            <i class="mdi mdi-arrow-left" aria-hidden="true"></i>
+            {{ $t('pages.diffViewer.backToCommits') }}
+          </button>
+        </div>
+      </section>
+    </Transition>
+  </Teleport>
+</template>
+
 <style scoped>
-.diff-line {
-  font-size: 14px;
-  line-height: 0.6;
-  margin: 0;
-  padding: 0;
-  display: block;
-  white-space: pre;
-}
-.diff-add {
-  background-color: #e6ffed;
-  color: #22863a;
-}
-.diff-del {
-  background-color: #ffeef0;
-  color: #cb2431;
-}
-.diff-normal {
-  background-color: #f5f5f5;
-  color: #666;
-}
-.full-content {
-  font-family: var(--gh-font-mono);
-  background-color: #f5f5f5;
-  padding: 8px;
-  border-radius: 4px;
-  margin-top: 8px;
-  line-height: 1.1rem;
-  color: #666;
-  max-height: 40vh;
-  overflow-y: auto;
-}
-.code-diff {
-  white-space: pre-wrap; /* 允许自动换行 */
-  word-break: break-all; /* 强制长单词/字符串换行 */
-  overflow-x: auto; /* 若仍需滚动条可保留 */
-  background-color: #f4f4f4;
-  border-radius: 5px;
+.cr-workspace__backdrop {
+  position: fixed;
+  z-index: var(--gh-z-modal-backdrop);
+  inset: 0;
+  background: var(--gh-overlay);
 }
 
+.cr-workspace {
+  position: fixed;
+  z-index: var(--gh-z-modal);
+  inset: var(--gh-space-6);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: min(1480px, calc(100vw - var(--gh-space-12)));
+  height: min(900px, calc(100dvh - var(--gh-space-12)));
+  margin: auto;
+  overflow: hidden;
+  color: var(--gh-text-2);
+  background: var(--gh-bg-0);
+  border: 1px solid var(--gh-border);
+  border-radius: var(--gh-radius-lg);
+  box-shadow: var(--gh-shadow-xl);
+  font-family: var(--gh-font-sans);
+}
+
+.cr-workspace:focus {
+  outline: none;
+}
+
+.cr-workspace__header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto 44px;
+  gap: var(--gh-space-6);
+  align-items: center;
+  min-height: 96px;
+  padding: var(--gh-space-4) var(--gh-space-5) var(--gh-space-4) var(--gh-space-6);
+  background: var(--gh-bg-1);
+  border-bottom: 1px solid var(--gh-border-subtle);
+}
+
+.cr-workspace__heading {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--gh-space-1);
+}
+
+.cr-workspace__eyebrow,
+.cr-workspace__heading h2,
+.cr-workspace__meta {
+  margin: 0;
+}
+
+.cr-workspace__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--gh-space-2);
+  color: var(--gh-brand);
+  font-size: var(--gh-text-xs);
+  font-weight: var(--gh-weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cr-workspace__heading h2 {
+  overflow: hidden;
+  color: var(--gh-text-1);
+  font-size: var(--gh-text-lg);
+  font-weight: var(--gh-weight-semibold);
+  line-height: var(--gh-leading-tight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cr-workspace__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gh-space-3);
+  align-items: center;
+  color: var(--gh-text-3);
+  font-size: var(--gh-text-xs);
+}
+
+.cr-workspace__meta code,
+.cr-workspace__meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gh-space-1);
+}
+
+.cr-workspace__meta code {
+  padding: 2px var(--gh-space-2);
+  color: var(--gh-text-2);
+  background: var(--gh-bg-2);
+  border: 1px solid var(--gh-border-subtle);
+  border-radius: var(--gh-radius-sm);
+  font-family: var(--gh-font-mono);
+}
+
+.cr-workspace__summary {
+  display: flex;
+  gap: var(--gh-space-5);
+  margin: 0;
+}
+
+.cr-workspace__summary div {
+  display: flex;
+  min-width: 54px;
+  flex-direction: column-reverse;
+  gap: 2px;
+  align-items: flex-end;
+}
+
+.cr-workspace__summary dt,
+.cr-workspace__summary dd {
+  margin: 0;
+}
+
+.cr-workspace__summary dt {
+  color: var(--gh-text-3);
+  font-size: var(--gh-text-xs);
+}
+
+.cr-workspace__summary dd {
+  color: var(--gh-text-1);
+  font-family: var(--gh-font-mono);
+  font-size: var(--gh-text-sm);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--gh-weight-medium);
+}
+
+.cr-workspace__summary .is-add dd {
+  color: var(--gh-success);
+}
+
+.cr-workspace__summary .is-del dd {
+  color: var(--gh-error);
+}
+
+.cr-workspace__close {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  color: var(--gh-text-3);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--gh-radius-md);
+  font-size: 20px;
+  cursor: pointer;
+  transition:
+    color var(--gh-duration-normal) var(--gh-ease),
+    background var(--gh-duration-normal) var(--gh-ease),
+    border-color var(--gh-duration-normal) var(--gh-ease);
+}
+
+.cr-workspace__commit-nav {
+  display: flex;
+  gap: var(--gh-space-1);
+  padding: 2px;
+  background: var(--gh-bg-2);
+  border: 1px solid var(--gh-border-subtle);
+  border-radius: var(--gh-radius-md);
+}
+
+.cr-workspace__commit-nav button {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  gap: var(--gh-space-1);
+  padding: 0 var(--gh-space-2);
+  color: var(--gh-text-2);
+  background: transparent;
+  border: 0;
+  border-radius: var(--gh-radius-sm);
+  font: inherit;
+  font-size: var(--gh-text-xs);
+  cursor: pointer;
+}
+
+.cr-workspace__commit-nav button:hover:not(:disabled) {
+  color: var(--gh-text-1);
+  background: var(--gh-bg-0);
+}
+
+.cr-workspace__commit-nav button:disabled {
+  color: var(--gh-text-4);
+  cursor: not-allowed;
+}
+
+.cr-workspace__commit-nav button:focus-visible {
+  outline: 2px solid var(--gh-brand);
+  outline-offset: 1px;
+}
+
+.cr-workspace__close:hover {
+  color: var(--gh-text-1);
+  background: var(--gh-bg-2);
+  border-color: var(--gh-border);
+}
+
+.cr-workspace__close:focus-visible,
+.cr-workspace__primary:focus-visible {
+  outline: 2px solid var(--gh-brand);
+  outline-offset: 2px;
+}
+
+.cr-workspace__body {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr) 300px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.cr-workspace.is-embedded {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: calc(100dvh - 152px);
+  min-height: 620px;
+  margin: 0;
+  border-color: var(--gh-border-subtle);
+  box-shadow: var(--gh-shadow-sm);
+}
+
+.cr-workspace__empty {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--gh-space-12) var(--gh-space-8);
+  text-align: center;
+}
+
+.cr-workspace__empty-icon {
+  display: grid;
+  width: 64px;
+  height: 64px;
+  margin-bottom: var(--gh-space-5);
+  place-items: center;
+  color: var(--gh-brand);
+  background: var(--gh-brand-subtle);
+  border: 1px solid var(--gh-brand-muted);
+  border-radius: var(--gh-radius-full);
+  font-size: 30px;
+}
+
+.cr-workspace__empty-kicker,
+.cr-workspace__empty h3,
+.cr-workspace__empty > p {
+  margin: 0;
+}
+
+.cr-workspace__empty-kicker {
+  color: var(--gh-brand);
+  font-size: var(--gh-text-xs);
+  font-weight: var(--gh-weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cr-workspace__empty h3 {
+  margin-top: var(--gh-space-2);
+  color: var(--gh-text-1);
+  font-size: var(--gh-text-xl);
+  font-weight: var(--gh-weight-semibold);
+}
+
+.cr-workspace__empty > p {
+  max-width: 54ch;
+  margin-top: var(--gh-space-3);
+  color: var(--gh-text-3);
+  font-size: var(--gh-text-sm);
+  line-height: var(--gh-leading-normal);
+}
+
+.cr-workspace__primary {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: var(--gh-space-2);
+  margin-top: var(--gh-space-6);
+  padding: 0 var(--gh-space-4);
+  color: var(--gh-bg-0);
+  background: var(--gh-brand);
+  border: 1px solid var(--gh-brand);
+  border-radius: var(--gh-radius-md);
+  font: inherit;
+  font-size: var(--gh-text-sm);
+  font-weight: var(--gh-weight-medium);
+  cursor: pointer;
+  transition:
+    background var(--gh-duration-normal) var(--gh-ease),
+    border-color var(--gh-duration-normal) var(--gh-ease),
+    transform var(--gh-duration-fast) var(--gh-ease);
+}
+
+.cr-workspace__primary:hover {
+  background: var(--gh-brand-hover);
+  border-color: var(--gh-brand-hover);
+}
+
+.cr-workspace__primary:active {
+  transform: scale(0.98);
+}
+
+.cr-backdrop-enter-active,
+.cr-backdrop-leave-active,
+.cr-workspace-enter-active,
+.cr-workspace-leave-active {
+  transition:
+    opacity var(--gh-duration-normal) var(--gh-ease),
+    transform var(--gh-duration-normal) var(--gh-ease);
+}
+
+.cr-backdrop-enter-from,
+.cr-backdrop-leave-to,
+.cr-workspace-enter-from,
+.cr-workspace-leave-to {
+  opacity: 0;
+}
+
+.cr-workspace-enter-from,
+.cr-workspace-leave-to {
+  transform: translateY(10px) scale(0.99);
+}
+
+@media (max-width: 1180px) {
+  .cr-workspace__body {
+    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .cr-workspace__body :deep(.cr-files) {
+    grid-row: 1 / 3;
+  }
+}
+
+@media (max-width: 900px) {
+  .cr-workspace {
+    inset: var(--gh-space-3);
+    width: calc(100vw - var(--gh-space-6));
+    height: calc(100dvh - var(--gh-space-6));
+  }
+
+  .cr-workspace__header {
+    grid-template-columns: minmax(0, 1fr) auto 44px;
+    gap: var(--gh-space-3);
+    min-height: 84px;
+    padding: var(--gh-space-3) var(--gh-space-4);
+  }
+
+  .cr-workspace__summary {
+    display: none;
+  }
+
+  .cr-workspace__commit-nav span {
+    display: none;
+  }
+
+  .cr-workspace.is-embedded {
+    inset: auto;
+    width: 100%;
+    height: calc(100dvh - 104px);
+  }
+}
+
+@media (max-width: 760px) {
+  .cr-workspace__body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(320px, 1fr) auto;
+  }
+
+  .cr-workspace__body :deep(.cr-files) {
+    grid-row: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cr-workspace__close,
+  .cr-workspace__commit-nav button,
+  .cr-workspace__primary,
+  .cr-backdrop-enter-active,
+  .cr-backdrop-leave-active,
+  .cr-workspace-enter-active,
+  .cr-workspace-leave-active {
+    transition: none;
+  }
+}
 </style>

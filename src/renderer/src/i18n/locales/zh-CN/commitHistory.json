@@ -1,4 +1,23 @@
 {
+  "page": {
+    "eyebrow": "仓库智能",
+    "title": "提交审查",
+    "description": "筛选提交、检查文件改动，并在同一工作台中完成风险评估。",
+    "noBranch": "尚未选择分支",
+    "totalCommits": "{count} 条提交",
+    "filtersAria": "筛选提交记录",
+    "actionsAria": "提交审查操作",
+    "selectedCommits": "已选择 {count} 条",
+    "selectionHint": "选择提交后可生成综合报告或明细",
+    "noRepositories": "暂无可用仓库",
+    "tableAria": "提交记录",
+    "errorTitle": "提交数据暂时不可用",
+    "retry": "重新加载",
+    "repositoryFallback": "仓库",
+    "notSelected": "未选择",
+    "unknownRepository": "未知仓库",
+    "repoWithDescription": "{description}（{name}）"
+  },
   "filter": {
     "repo": "仓库",
     "branchLabel": "分支 / Branch",
@@ -17,7 +36,9 @@
     "contributors": "生成仓库提交贡献榜",
     "heatmap": "生成提交活跃度·热力图",
     "authorMapping": "设置提交作者马甲",
-    "clearCache": "清理该仓库的提交缓存（如果查询出现异常可尝试清理）"
+    "clearCache": "清理该仓库的提交缓存（如果查询出现异常可尝试清理）",
+    "clearCacheShort": "清理提交缓存",
+    "more": "更多操作"
   },
   "table": {
     "perPage": "每页显示行数",
@@ -33,7 +54,20 @@
     "colTime": "时间",
     "colAuthor": "作者",
     "colMessage": "信息",
-    "colActions": "操作"
+    "colActions": "操作",
+    "selectAll": "选择当前页全部提交",
+    "selectCommit": "选择提交 {hash}",
+    "emptyTitle": "当前条件下没有提交",
+    "emptyHint": "调整作者或时间范围，或重置筛选后再试。",
+    "emptyReset": "重置筛选",
+    "totalCount": "共 {count} 条",
+    "previousPage": "上一页",
+    "nextPage": "下一页",
+    "pageStatus": "第 {current} / {total} 页",
+    "moreForCommit": "提交 {hash} 的更多操作",
+    "noRepoTitle": "还没有可审查的仓库",
+    "noRepoHint": "先添加一个代码仓库，完成后即可在这里筛选提交并开始审查。",
+    "addRepository": "添加代码仓库"
   },
   "confirm": {
     "title": "确认操作",
@@ -59,7 +93,8 @@
     "rangeMonthItem": "最近一个月",
     "currentRepo": "当前仓库：{name}",
     "cancel": "取消",
-    "confirm": "确认生成"
+    "confirm": "确认生成",
+    "scope": "正在生成 {repo} 的仓库报刊"
   },
   "authorMapping": {
     "title": "提交作者马甲设置",
@@ -72,14 +107,19 @@
     "cancel": "取消",
     "save": "保存",
     "editTitle": "编辑作者马甲",
-    "newVestPlaceholder": "输入新的马甲名称"
+    "newVestPlaceholder": "输入新的马甲名称",
+    "update": "更新"
   },
   "heatmap": {
+    "title": "生成提交活跃度热力图",
+    "labelAll": "生成整个仓库所有提交人的热力图",
     "labelPicker": "生成指定提交人的热力图",
     "pickAtLeastOne": "请选择至少一个作者",
     "selectedSummary": "已选择 {count} 个作者：{names}",
     "cancel": "取消",
-    "generate": "生成热力图"
+    "generate": "生成热力图",
+    "reportTitleAll": "{repo} 提交活跃度热力图（所有作者）",
+    "reportTitleSelected": "{repo} 提交活跃度热力图（{authors}）"
   },
   "analysisScopeFallback": "提交记录 {hash} 分析报告",
   "snackbar": {
@@ -112,6 +152,12 @@
     "updateOk": "更新成功",
     "deleteOk": "删除成功",
     "saveOk": "保存成功",
-    "saveFail": "保存失败"
+    "saveFail": "保存失败",
+    "heatmapStart": "正在生成提交活跃度热力图…",
+    "heatmapOk": "提交活跃度热力图生成成功，请在文件枢纽中查看",
+    "heatmapFail": "生成热力图失败",
+    "heatmapFailWithErr": "生成热力图失败：{message}",
+    "pickDateRange": "请先设置筛选日期范围",
+    "weeklyStart": "开始生成仓库报刊（{start} 至 {end}）"
   }
 }

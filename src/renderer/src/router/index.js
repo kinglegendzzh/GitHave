@@ -49,14 +49,24 @@ const router = createRouter({
       path: '/diff/viewer',
       name: 'diffViewer',
       meta: { title: '代码审查', titleKey: 'layout.menu.diffViewer' },
-      component: () => import('../views3/DiffViewer.vue')
+      redirect: { name: 'commitsHistory' }
     },
-    {
-      path: '/diff/viewer/demo',
-      name: 'diffViewerDemo',
-      meta: { title: '代码审查详情' },
-      component: () => import('../views/DiffViewerDemo.vue')
-    },
+    ...(import.meta.env.DEV
+      ? [
+          {
+            path: '/diff/viewer/demo',
+            name: 'diffViewerDemo',
+            meta: { title: '代码审查预览', standalone: true },
+            component: () => import('../views/DiffViewerDemo.vue')
+          }
+        ]
+      : [
+          {
+            path: '/diff/viewer/demo',
+            name: 'diffViewerDemo',
+            redirect: { name: 'commitsHistory' }
+          }
+        ]),
     {
       path: '/sender',
       name: 'sender',
