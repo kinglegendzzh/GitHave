@@ -1,0 +1,22 @@
+diff --git a/ui/src/embed/EmbeddedCoreIssueDialog.tsx b/ui/src/embed/EmbeddedCoreIssueDialog.tsx
+index 28d6b1dde..c2b20e04a 100644
+--- a/ui/src/embed/EmbeddedCoreIssueDialog.tsx
++++ b/ui/src/embed/EmbeddedCoreIssueDialog.tsx
+@@ -32,13 +32,13 @@ export function EmbeddedCoreIssueDialog() {
+         title: title.trim(),
+       });
+     },
+-    onSuccess: async () => {
+-      if (selectedCompanyId) {
+-        await queryClient.invalidateQueries({ queryKey: queryKeys.issues.list(selectedCompanyId) });
+-      }
++    onSuccess: () => {
+       setTitle("");
+       setDescription("");
+       closeNewIssue();
++      if (selectedCompanyId) {
++        void queryClient.invalidateQueries({ queryKey: queryKeys.issues.list(selectedCompanyId) });
++      }
+     },
+   });
+ 

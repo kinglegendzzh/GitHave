@@ -1,0 +1,421 @@
+diff --git a/ui/src/api/client.ts b/ui/src/api/client.ts
+index 6ba3f68a6..431eac6b8 100644
+--- a/ui/src/api/client.ts
++++ b/ui/src/api/client.ts
+@@ -1,4 +1,8 @@
+ import { getPageVisibility, getVisibilityHeaderValue } from "@/lib/page-visibility";
++import {
++  assertEmbeddedApiAdapter,
++  type EmbeddedApiAdapter,
++} from "@/embed/api-adapter";
+ 
+ const BASE = "/api";
+ 
+@@ -38,7 +42,72 @@ function applyObservabilityHeaders(headers: Headers) {
+   }
+ }
+ 
++let activeEmbeddedApiAdapter: EmbeddedApiAdapter | null = null;
++
++export function installEmbeddedApiAdapter(adapter: EmbeddedApiAdapter): () => void {
++  assertEmbeddedApiAdapter(adapter);
++  if (activeEmbeddedApiAdapter !== null) {
++    const error = new Error("An embedded API adapter is already installed") as Error & {
++      code: string;
++    };
++    error.code = "EMBEDDED_API_ADAPTER_ALREADY_INSTALLED";
++    throw error;
++  }
++  activeEmbeddedApiAdapter = adapter;
++  let disposed = false;
++  return () => {
++    if (disposed) return;
++    disposed = true;
++    if (activeEmbeddedApiAdapter === adapter) activeEmbeddedApiAdapter = null;
++  };
++}
++
++function parseEmbeddedBody(body: BodyInit | null | undefined): unknown {
++  if (body === undefined || body === null) return undefined;
++  if (typeof body !== "string") return body;
++  try {
++    return JSON.parse(body);
++  } catch {
++    const error = new Error("Embedded API body is not valid JSON") as Error & { code: string };
++    error.code = "EMBEDDED_API_INVALID_INPUT";
++    throw error;
++  }
++}
++
++function normalizeEmbeddedError(error: unknown): never {
++  if (error instanceof ApiError) throw error;
++  if (
++    error !== null &&
++    typeof error === "object" &&
++    "status" in error &&
++    typeof error.status === "number"
++  ) {
++    const body = "body" in error ? error.body : null;
++    const message =
++      body !== null && typeof body === "object" && "error" in body && typeof body.error === "string"
++        ? body.error
++        : error instanceof Error
++          ? error.message
++          : `Request failed: ${error.status}`;
++    throw new ApiError(message, error.status, body);
++  }
++  throw error;
++}
++
+ async function request<T>(path: string, init?: RequestInit): Promise<T> {
++  const embeddedAdapter = activeEmbeddedApiAdapter;
++  if (embeddedAdapter !== null) {
++    try {
++      return await embeddedAdapter.request<T>({
++        body: parseEmbeddedBody(init?.body),
++        method: init?.method ?? "GET",
++        path,
++        signal: init?.signal ?? undefined,
++      });
++    } catch (error) {
++      normalizeEmbeddedError(error);
++    }
++  }
+   const headers = new Headers(init?.headers ?? undefined);
+   const body = init?.body;
+   if (!(body instanceof FormData) && !headers.has("Content-Type")) {
+diff --git a/ui/src/embed.tsx b/ui/src/embed.tsx
+index b881b7819..6f5940b18 100644
+--- a/ui/src/embed.tsx
++++ b/ui/src/embed.tsx
+@@ -331,6 +331,8 @@ export async function mountPaperclipEmbed(
+     { EditorAutocompleteProvider },
+     { ToastProvider },
+     { createLockedOperationTransport },
++    { createEmbeddedApiAdapter },
++    { installEmbeddedApiAdapter },
+     { createEmbeddedHostAdapters },
+     { PortalHostProvider },
+     { EmbeddedTransportProvider },
+@@ -350,6 +352,8 @@ export async function mountPaperclipEmbed(
+     import("./context/EditorAutocompleteContext"),
+     import("./context/ToastContext"),
+     import("./embed/locked-operation-transport"),
++    import("./embed/api-adapter"),
++    import("./api/client"),
+     import("./embed-host"),
+     import("./context/PortalHostContext"),
+     import("./context/EmbeddedTransportContext"),
+@@ -365,6 +369,9 @@ export async function mountPaperclipEmbed(
+   const lockedTransport = createLockedOperationTransport(
+     hostAdapters.transport,
+   );
++  const disposeApiAdapter = installEmbeddedApiAdapter(
++    createEmbeddedApiAdapter(Object.freeze({ request: lockedTransport.request })),
++  );
+   let activeNavigate: ((location: string) => void) | null = null;
+   let markNavigatorReady:
+     | ((navigate: (location: string) => void) => void)
+@@ -449,11 +456,16 @@ export async function mountPaperclipEmbed(
+       navigate,
+       setTheme: hostAdapters.setTheme,
+       dispose() {
+-        mounted.dispose();
+-        hostAdapters.dispose();
++        try {
++          mounted.dispose();
++        } finally {
++          disposeApiAdapter();
++          hostAdapters.dispose();
++        }
+       },
+     };
+   } catch (error) {
++    disposeApiAdapter();
+     hostAdapters.dispose();
+     throw error;
+   }
+diff --git a/ui/src/embed/api-adapter.ts b/ui/src/embed/api-adapter.ts
+new file mode 100644
+index 000000000..8ab598d3d
+--- /dev/null
++++ b/ui/src/embed/api-adapter.ts
+@@ -0,0 +1,278 @@
++const EMBEDDED_API_DEFINITIONS = Object.freeze([
++  {
++    method: "GET",
++    operationId: "paperclip.embedded.companies.list.v2",
++    pathTemplate: "/companies",
++  },
++  {
++    method: "GET",
++    operationId: "paperclip.embedded.projects.list.v2",
++    pathTemplate: "/companies/{companyId}/projects",
++  },
++  {
++    method: "GET",
++    operationId: "paperclip.embedded.issues.list.v2",
++    pathTemplate: "/companies/{companyId}/issues",
++  },
++  {
++    method: "PATCH",
++    operationId: "paperclip.embedded.issues.update.v2",
++    pathTemplate: "/issues/{id}",
++  },
++  {
++    method: "GET",
++    operationId: "paperclip.embedded.agents.list.v2",
++    pathTemplate: "/companies/{companyId}/agents",
++  },
++  {
++    method: "GET",
++    operationId: "paperclip.embedded.runs.list.v2",
++    pathTemplate: "/issues/{id}/runs",
++  },
++  {
++    method: "GET",
++    operationId: "paperclip.embedded.sessions.list.v2",
++    pathTemplate: "/agents/{id}/task-sessions",
++  },
++  {
++    method: "GET",
++    operationId: "paperclip.embedded.skills.list.v2",
++    pathTemplate: "/companies/{companyId}/skills",
++  },
++  {
++    method: "GET",
++    operationId: "paperclip.embedded.approvals.list.v2",
++    pathTemplate: "/companies/{companyId}/approvals",
++  },
++  {
++    method: "GET",
++    operationId: "paperclip.embedded.costs.summary.v2",
++    pathTemplate: "/companies/{companyId}/costs/summary",
++  },
++] as const);
++
++type EmbeddedApiErrorCode =
++  | "EMBEDDED_API_ADAPTER_UNTRUSTED"
++  | "EMBEDDED_API_AMBIGUOUS_OPERATION"
++  | "EMBEDDED_API_INVALID_INPUT"
++  | "EMBEDDED_API_UNKNOWN_OPERATION";
++
++type EmbeddedApiRequest = Readonly<{
++  body?: unknown;
++  method: string;
++  path: string;
++  signal?: AbortSignal;
++}>;
++
++type EmbeddedApiCall = Readonly<{
++  operationId: string;
++  input: Readonly<Record<string, unknown>>;
++}>;
++
++type EmbeddedApiBridge = Readonly<{
++  request<T>(call: EmbeddedApiCall): Promise<T>;
++}>;
++
++export type EmbeddedApiAdapter = Readonly<{
++  request<T>(request: EmbeddedApiRequest): Promise<T>;
++}>;
++
++type CompiledDefinition = Readonly<{
++  method: string;
++  operationId: string;
++  segments: readonly string[];
++  variables: readonly (string | null)[];
++}>;
++
++const trustedAdapters = new WeakSet<object>();
++const OPAQUE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
++const VARIABLE = /^\{([A-Za-z][A-Za-z0-9]*)\}$/;
++
++function embeddedApiError(code: EmbeddedApiErrorCode, message: string) {
++  const error = new Error(message) as Error & { code: EmbeddedApiErrorCode };
++  error.code = code;
++  return error;
++}
++
++function isPlainObject(value: unknown): value is Record<string, unknown> {
++  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
++  const prototype = Object.getPrototypeOf(value);
++  return prototype === null || prototype === Object.prototype;
++}
++
++function splitPath(value: string): string[] {
++  if (!value.startsWith("/") || value.includes("?") || value.includes("#")) {
++    throw embeddedApiError(
++      "EMBEDDED_API_UNKNOWN_OPERATION",
++      "Embedded API path is not an exact fixed path",
++    );
++  }
++  if (value === "/") return [];
++  const rawSegments = value.slice(1).split("/");
++  if (rawSegments.some((segment) => segment.length === 0)) {
++    throw embeddedApiError(
++      "EMBEDDED_API_UNKNOWN_OPERATION",
++      "Embedded API path contains an empty segment",
++    );
++  }
++  try {
++    return rawSegments.map((segment) => decodeURIComponent(segment));
++  } catch {
++    throw embeddedApiError(
++      "EMBEDDED_API_INVALID_INPUT",
++      "Embedded API path contains invalid encoding",
++    );
++  }
++}
++
++function definitionsOverlap(left: CompiledDefinition, right: CompiledDefinition): boolean {
++  if (left.method !== right.method || left.segments.length !== right.segments.length) return false;
++  return left.segments.every((segment, index) => {
++    const other = right.segments[index];
++    return left.variables[index] !== null || right.variables[index] !== null || segment === other;
++  });
++}
++
++function compileDefinitions(): readonly CompiledDefinition[] {
++  const compiled = EMBEDDED_API_DEFINITIONS.map((definition) => {
++    const segments = splitPath(definition.pathTemplate);
++    const variables = segments.map((segment) => VARIABLE.exec(segment)?.[1] ?? null);
++    return Object.freeze({
++      method: definition.method,
++      operationId: definition.operationId,
++      segments: Object.freeze(segments),
++      variables: Object.freeze(variables),
++    });
++  });
++
++  for (let left = 0; left < compiled.length; left += 1) {
++    for (let right = left + 1; right < compiled.length; right += 1) {
++      if (definitionsOverlap(compiled[left], compiled[right])) {
++        throw embeddedApiError(
++          "EMBEDDED_API_AMBIGUOUS_OPERATION",
++          "Embedded API definitions contain an ambiguous method-template pair",
++        );
++      }
++    }
++  }
++  return Object.freeze(compiled);
++}
++
++const COMPILED_DEFINITIONS = compileDefinitions();
++
++function matchDefinition(method: string, path: string) {
++  const normalizedMethod = method.toUpperCase();
++  const segments = splitPath(path);
++  const matches = COMPILED_DEFINITIONS.filter((definition) => {
++    if (definition.method !== normalizedMethod || definition.segments.length !== segments.length) {
++      return false;
++    }
++    return definition.segments.every(
++      (segment, index) => definition.variables[index] !== null || segment === segments[index],
++    );
++  });
++  if (matches.length !== 1) {
++    throw embeddedApiError(
++      matches.length === 0
++        ? "EMBEDDED_API_UNKNOWN_OPERATION"
++        : "EMBEDDED_API_AMBIGUOUS_OPERATION",
++      "Embedded API request does not resolve to one fixed operation",
++    );
++  }
++  return { definition: matches[0], segments };
++}
++
++function buildInput(
++  definition: CompiledDefinition,
++  segments: readonly string[],
++  body: unknown,
++): Readonly<Record<string, unknown>> {
++  if (body !== undefined && !isPlainObject(body)) {
++    throw embeddedApiError(
++      "EMBEDDED_API_INVALID_INPUT",
++      "Embedded API body must be a plain object",
++    );
++  }
++  const input: Record<string, unknown> = body === undefined ? {} : { ...body };
++  definition.variables.forEach((variable, index) => {
++    if (variable === null) return;
++    const value = segments[index];
++    if (!OPAQUE_ID.test(value) || (variable in input && input[variable] !== value)) {
++      throw embeddedApiError(
++        "EMBEDDED_API_INVALID_INPUT",
++        "Embedded API path identifiers are invalid",
++      );
++    }
++    input[variable] = value;
++  });
++  return Object.freeze(input);
++}
++
++function abortError(): DOMException {
++  return new DOMException("The operation was aborted.", "AbortError");
++}
++
++function withAbort<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
++  if (signal?.aborted) return Promise.reject(abortError());
++  if (signal === undefined) return promise;
++  return new Promise<T>((resolve, reject) => {
++    const onAbort = () => {
++      signal.removeEventListener("abort", onAbort);
++      reject(abortError());
++    };
++    signal.addEventListener("abort", onAbort, { once: true });
++    promise.then(
++      (value) => {
++        signal.removeEventListener("abort", onAbort);
++        resolve(value);
++      },
++      (error) => {
++        signal.removeEventListener("abort", onAbort);
++        reject(error);
++      },
++    );
++  });
++}
++
++export function assertEmbeddedApiAdapter(value: unknown): asserts value is EmbeddedApiAdapter {
++  if (value === null || typeof value !== "object" || !trustedAdapters.has(value)) {
++    throw embeddedApiError(
++      "EMBEDDED_API_ADAPTER_UNTRUSTED",
++      "Embedded API adapter was not created by the locked Core adapter factory",
++    );
++  }
++}
++
++export function createEmbeddedApiAdapter(bridge: EmbeddedApiBridge): EmbeddedApiAdapter {
++  if (
++    bridge === null ||
++    typeof bridge !== "object" ||
++    Reflect.ownKeys(bridge).length !== 1 ||
++    typeof bridge.request !== "function"
++  ) {
++    throw embeddedApiError(
++      "EMBEDDED_API_ADAPTER_UNTRUSTED",
++      "Embedded API bridge surface is not exact",
++    );
++  }
++  const adapter = Object.freeze({
++    async request<T>(request: EmbeddedApiRequest): Promise<T> {
++      if (!isPlainObject(request) || typeof request.method !== "string" || typeof request.path !== "string") {
++        throw embeddedApiError(
++          "EMBEDDED_API_INVALID_INPUT",
++          "Embedded API request is invalid",
++        );
++      }
++      const { definition, segments } = matchDefinition(request.method, request.path);
++      const input = buildInput(definition, segments, request.body);
++      return withAbort(
++        Promise.resolve(
++          bridge.request<T>(Object.freeze({ operationId: definition.operationId, input })),
++        ),
++        request.signal,
++      );
++    },
++  });
++  trustedAdapters.add(adapter);
++  return adapter;
++}

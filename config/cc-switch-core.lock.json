@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 2,
+  "coreVersion": "1.0.0",
+  "upstream": {
+    "repository": "https://github.com/farion1231/cc-switch.git",
+    "archiveOrigin": "https://codeload.github.com/farion1231/cc-switch/tar.gz/0b5da510168914b251481654a568c3ffacd62cf4",
+    "archiveByteLength": 29737574,
+    "archiveSha256": "67aad0514266bc06caad4a39a21926e76fd5dcec458f1a07e604fd5933578567",
+    "tag": "v3.20.0",
+    "tagObject": "b944ef7932947c5fc6760b83a3114fbb02a8aa3d",
+    "commit": "0b5da510168914b251481654a568c3ffacd62cf4",
+    "tree": "79dde38ae1e3607a06ee9ecd10b785b4e192c397",
+    "license": {
+      "spdx": "MIT",
+      "path": "LICENSE",
+      "sha256": "912b6a597d10c43b40a0909349ed95b052b17efb6502b4898e1b35dafb896755"
+    },
+    "buildInputs": [
+      {
+        "path": "src-tauri/Cargo.lock",
+        "sha256": "f1f0776a9a2a80dcafa4eb96bfe3fc8f58f7d9889a03a0a2a3a92875b2351875"
+      },
+      {
+        "path": "src-tauri/Cargo.toml",
+        "sha256": "42c3e216081df43c529f114d55dc36d8fedadeee9da3c2b2b6d505174cbf56df"
+      },
+      {
+        "path": "rust-toolchain.toml",
+        "sha256": "0abe45038b7a3234eb7d050ac4df8c0683ca44396daeadd9a61cf12dbd5d5df3"
+      },
+      {
+        "path": "pnpm-lock.yaml",
+        "sha256": "40016cef2ca79be59e608ea6b7cc8b2bd36bd5db71d8273c6d8314bf19aaf91c"
+      }
+    ]
+  },
+  "toolchain": {
+    "rustVersion": "1.95.0",
+    "targets": {
+      "darwin-arm64": {
+        "cargoTarget": "aarch64-apple-darwin",
+        "executable": "githave-cc-switch-core"
+      },
+      "darwin-x64": {
+        "cargoTarget": "x86_64-apple-darwin",
+        "executable": "githave-cc-switch-core"
+      },
+      "win32-arm64": {
+        "cargoTarget": "aarch64-pc-windows-msvc",
+        "executable": "githave-cc-switch-core.exe"
+      },
+      "win32-x64": {
+        "cargoTarget": "x86_64-pc-windows-msvc",
+        "executable": "githave-cc-switch-core.exe"
+      }
+    }
+  },
+  "wrapper": {
+    "path": "vendor/cc-switch-core/src/main.rs",
+    "sha256": "923b8b8d024bb5635dcc500a6f61a8765cc151421b9bf21e8a9c8a555cb72947",
+    "byteLength": 20914,
+    "binaryName": "githave-cc-switch-core",
+    "commandSchemaVersion": 1
+  },
+  "build": {
+    "manifestPath": "src-tauri/Cargo.toml",
+    "lockPath": "src-tauri/Cargo.lock",
+    "profile": "release",
+    "cargoArgs": ["build", "--release", "--locked", "--offline"]
+  },
+  "output": {
+    "manifest": "cc-switch-core.manifest.json",
+    "sbom": "cc-switch-core.sbom.json",
+    "license": "LICENSE.cc-switch",
+    "notices": "THIRD_PARTY_NOTICES.cc-switch.txt"
+  }
+}

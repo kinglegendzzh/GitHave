@@ -11,6 +11,7 @@
  * 状态唯一来源 useMemoryCard()。
  */
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { useMemoryCard } from '../../composables/useMemoryCard.js'
 import { repoStatus, repoProgressPercent } from '../../utils/memoryCardStatus.js'
 
@@ -18,6 +19,7 @@ defineOptions({ name: 'McRepoTable' })
 
 const store = useMemoryCard()
 const router = useRouter()
+const { t } = useI18n()
 
 const PER_PAGE_OPTIONS = [5, 10, 20, 50, 100, 150, 200]
 
@@ -26,10 +28,37 @@ function onStatusClick(repo) {
     router.push({ name: 'moduleGraphs', query: { localPath: repo.local_path } }).catch(() => {})
   }
 }
+
+function indexActionDisabled(repo) {
+  return Boolean(store.activeIndexTask.value) || repo.loading || repo.moduleAnalyzing
+}
+
+function indexActionTitle(fallback) {
+  const task = store.activeIndexTask.value
+  return task ? t('subviews.mc.table.indexTaskBlockedTitle', { name: task.repoName }) : fallback
+}
 </script>
 
 <template>
   <div class="mc-table">
+    <div v-if="store.activeIndexTask.value" class="mc-task-notice" role="status" aria-live="polite">
+      <span class="mc-spin" aria-hidden="true" />
+      <div>
+        <strong>
+          {{
+            store.activeIndexTask.value.kind === 'building'
+              ? $t('subviews.mc.table.indexTaskBuilding', {
+                  name: store.activeIndexTask.value.repoName
+                })
+              : $t('subviews.mc.table.indexTaskEstimating', {
+                  name: store.activeIndexTask.value.repoName
+                })
+          }}
+        </strong>
+        <span>{{ $t('subviews.mc.table.indexTaskHint') }}</span>
+      </div>
+    </div>
+
     <div v-if="store.loading.value" class="mc-table__loading">{{ $t('subviews.mc.table.loading') }}</div>
 
     <div v-else-if="!store.filteredRepos.value.length" class="mc-table__empty">
@@ -110,10 +139,10 @@ function onStatusClick(repo) {
             <td class="mc-table__td">
               <div class="mc-table__actions">
                 <button
-                  v-if="repo.functionsTotal > 0 || repo.hasFullIndex"
                   type="button"
                   class="mc-table__btn mc-table__btn--primary"
-                  :disabled="repo.loading || repo.moduleAnalyzing"
+                  :disabled="indexActionDisabled(repo)"
+                  :title="indexActionTitle('')"
                   @click="store.prepareBuild(repo)"
                 >
                   <span
@@ -127,8 +156,8 @@ function onStatusClick(repo) {
                 <button
                   type="button"
                   class="mc-icon-btn"
-                  :title="$t('subviews.mc.table.scanEstimateTitle')"
-                  :disabled="repo.loading || repo.estimating"
+                  :title="indexActionTitle($t('subviews.mc.table.scanEstimateTitle'))"
+                  :disabled="indexActionDisabled(repo) || repo.estimating"
                   @click="store.clickProgress(repo)"
                 >
                   <span v-if="repo.loading || repo.estimating" class="mc-spin" aria-hidden="true" />
@@ -227,6 +256,31 @@ function onStatusClick(repo) {
 <style scoped>
 .mc-table {
   width: 100%;
+}
+.mc-task-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--gh-space-3, 12px);
+  margin: var(--gh-space-3, 12px) var(--gh-space-4, 16px) 0;
+  padding: var(--gh-space-3, 12px);
+  border: 1px solid var(--gh-info);
+  border-radius: var(--gh-radius-md, 6px);
+  background: var(--gh-info-subtle);
+  color: var(--gh-text-2);
+}
+.mc-task-notice > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.mc-task-notice strong {
+  color: var(--gh-text-1);
+  font-size: var(--gh-text-sm, 13px);
+}
+.mc-task-notice span:not(.mc-spin) {
+  font-size: var(--gh-text-xs, 11px);
+  line-height: var(--gh-leading-relaxed, 1.6);
 }
 .mc-table__loading,
 .mc-table__empty {

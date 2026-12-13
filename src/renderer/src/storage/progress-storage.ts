@@ -17,6 +17,8 @@ const cache = new Map<number, RepoProgress>();
 // 初始化数据库
 let dbPromise: Promise<IDBDatabase> | null = null;
 let dbInitialized = false;
+let cacheReadyPromise: Promise<void> | null = null;
+const pendingWrites = new Set<Promise<void>>();
 
 /**
  * 初始化 IndexedDB 数据库连接
@@ -35,9 +37,6 @@ function initDB(): Promise<IDBDatabase> {
         request.onsuccess = () => {
           dbInitialized = true;
           resolve(request.result);
-          
-          // 初始化后加载所有数据到缓存
-          loadAllToCache();
         };
         
         request.onupgradeneeded = (event) => {
@@ -62,29 +61,48 @@ function initDB(): Promise<IDBDatabase> {
 async function loadAllToCache(): Promise<void> {
   try {
     const db = await initDB();
-    const transaction = db.transaction(STORE_NAME, 'readonly');
-    const store = transaction.objectStore(STORE_NAME);
-    const request = store.getAll();
-    
-    request.onsuccess = () => {
-      if (request.result) {
-        request.result.forEach((item: any) => {
-          const { id, ...progress } = item;
-          cache.set(id, progress as RepoProgress);
-        });
-      }
-    };
-    
-    request.onerror = (event) => {
-      console.error('加载缓存数据失败', event);
-    };
+    await new Promise<void>((resolve) => {
+      const transaction = db.transaction(STORE_NAME, 'readonly');
+      const store = transaction.objectStore(STORE_NAME);
+      const request = store.getAll();
+
+      request.onsuccess = () => {
+        cache.clear();
+        if (request.result) {
+          request.result.forEach((item: any) => {
+            const { id, ...progress } = item;
+            cache.set(id, progress as RepoProgress);
+          });
+        }
+        resolve();
+      };
+
+      request.onerror = (event) => {
+        console.error('加载缓存数据失败', event);
+        resolve();
+      };
+    });
   } catch (e) {
     console.error('加载缓存数据失败', e);
   }
 }
 
 // 初始化数据库
-initDB().catch(e => console.error('初始化数据库失败', e));
+function ensureCacheReady(): Promise<void> {
+  if (!cacheReadyPromise) {
+    cacheReadyPromise = initDB().then(() => loadAllToCache());
+  }
+  return cacheReadyPromise;
+}
+
+ensureCacheReady().catch(e => console.error('初始化数据库失败', e));
+
+/** 等待 IndexedDB 数据真正进入同步缓存。列表刷新只调用本地存储，不请求函数 API。 */
+export async function reloadRepoProgressCache(): Promise<void> {
+  await ensureCacheReady();
+  await Promise.all([...pendingWrites]);
+  await loadAllToCache();
+}
 
 /**
  * 获取事务和存储对象
@@ -105,20 +123,26 @@ function getKey(id: number): string {
 export function saveRepoProgress(id: number, p: RepoProgress): void {
   // 先更新缓存
   cache.set(id, { ...p });
-  
+
   // 然后异步写入 IndexedDB
-  initDB().then(async () => {
+  const write = initDB().then(async () => {
     try {
       const store = await getStore('readwrite');
-      const request = store.put({ id, ...p });
-      
-      request.onerror = (event) => {
-        console.error('保存AI索引进度到 IndexedDB 失败', event);
-      };
+      await new Promise<void>((resolve) => {
+        const request = store.put({ id, ...p });
+
+        request.onsuccess = () => resolve();
+        request.onerror = (event) => {
+          console.error('保存AI索引进度到 IndexedDB 失败', event);
+          resolve();
+        };
+      });
     } catch (e) {
       console.error('保存AI索引进度到 IndexedDB 失败', e);
     }
   });
+  pendingWrites.add(write);
+  write.finally(() => pendingWrites.delete(write));
 }
 
 /** 读取（read） */

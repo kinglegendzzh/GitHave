@@ -1,5 +1,41 @@
 <template>
-  <v-container fluid class="file-browser-container pa-0 ma-0" style="height: 100vh">
+  <v-container v-if="resourceSessionId" class="paperclip-managed-files" fluid>
+    <div class="paperclip-managed-files__header">
+      <strong>Workspace files</strong>
+      <span>Read only</span>
+    </div>
+    <v-alert v-if="managedError" type="error" density="compact">{{ managedError }}</v-alert>
+    <div class="paperclip-managed-files__body">
+      <div class="paperclip-managed-files__list">
+        <button
+          v-for="managedEntry in managedEntries"
+          :key="managedEntry.fileEntryId"
+          type="button"
+          class="paperclip-managed-files__entry"
+          @click="managedEntry.kind === 'directory'
+            ? loadManagedEntries(managedEntry.fileEntryId)
+            : readManagedFile(managedEntry)"
+        >
+          <span>{{ managedEntry.displayName }}</span>
+          <span>{{ managedEntry.displayRelativeName }}</span>
+          <span>{{ managedEntry.mimeType }}</span>
+          <span>{{ managedEntry.size }}</span>
+        </button>
+        <v-btn
+          v-if="managedNextCursor"
+          variant="text"
+          @click="loadManagedEntries(managedParentFileEntryId, managedNextCursor, true)"
+        >
+          Load more
+        </v-btn>
+      </div>
+      <pre v-if="managedFileContent" class="paperclip-managed-files__preview">{{ managedFileContent }}</pre>
+    </div>
+  </v-container>
+  <v-container v-else fluid class="file-browser-container pa-0 ma-0"
+    :class="{ 'art-code-surface': isArtStyle }"
+    style="height: 100vh"
+  >
     <!-- 当 loading 为 true 时显示加载动画，反之显示主体页面 -->
     <v-row v-if="loading" align="center" justify="center" class="ma-0" style="height: 100vh">
       <v-col cols="12" class="text-center pa-0" style="display: block">
@@ -11,20 +47,35 @@
       <!-- 主内容区 -->
       <div class="toolbar-container">
         <v-toolbar density="compact" height="48" class="pa-0 pl-1 pr-1">
-          <!-- 标题banner -->
-          <!-- <div class="toolbar-title ml-4">
-            <span class="text-h8 text-caption">代码视窗</span>
-          </div> -->
-
-          <v-spacer></v-spacer>
-
-          <!-- Removed middle a-select repo selector (Moved to Welcome Screen) -->
-
-          <v-spacer></v-spacer>
+          <div v-if="isArtStyle && newRootPath" class="reader-location">
+            <v-icon icon="mdi-file-code-outline" size="18" />
+            <span>{{ selectedFileName || readingRepo?.name || $t('layout.menu.finder') }}</span>
+            <button v-if="isCodeFile && selectedFileName && readerLine" type="button"
+              :title="$t('quickStart.workspace.jump')" @click="goToReaderLine">
+              {{ $t('quickStart.workspace.line', {line: readerLine}) }}
+            </button>
+          </div>
+          <v-spacer />
+          <button
+            v-if="isArtStyle && desk && readingRepo"
+            class="reader-plan"
+            type="button"
+            :title="$t('agent.workflow.plan.reuse.readerHint')"
+            @click="openPlanFromEditor"
+          >
+            <v-icon icon="mdi-vector-polyline" size="16" />
+            {{ $t(desk.hasPlan ? 'quickStart.workspace.agent' : 'quickStart.workspace.plan') }}
+          </button>
 
           <!-- 右侧操作区 -->
           <div class="toolbar-right d-flex align-center pr-2">
 
+            <v-btn v-if="isArtStyle && newRootPath" icon size="small"
+              :aria-pressed="readingFocus" :title="$t(readingFocus ? 'quickStart.workspace.unfocus' : 'quickStart.workspace.focus')"
+              :aria-label="$t(readingFocus ? 'quickStart.workspace.unfocus' : 'quickStart.workspace.focus')"
+              @click="readingFocus = !readingFocus">
+              <v-icon size="small" :icon="readingFocus ? 'mdi-fullscreen-exit' : 'mdi-fullscreen'" />
+            </v-btn>
             <!-- 侧边栏控制按钮 -->
             <v-tooltip bottom>
               <template #activator="{ props }">
@@ -33,6 +84,7 @@
                   size="small"
                   class="pa-1 ma-0 mr-1"
                   v-bind="props"
+                  :aria-label="$t(showLeftPanel ? 'fileBrowser.tooltips.hideTree' : 'fileBrowser.tooltips.showTree')"
                   @click="toggleLeftPanel"
                 >
                   <v-icon size="small" :class="{ 'icon-disabled': !showLeftPanel }"
@@ -50,6 +102,7 @@
                   size="small"
                   class="pa-1 ma-0 mr-2"
                   v-bind="props"
+                  :aria-label="$t(showRightPanel ? 'fileBrowser.tooltips.hideIndex' : 'fileBrowser.tooltips.showIndex')"
                   @click="toggleRightPanel"
                 >
                   <v-icon size="small" :class="{ 'icon-disabled': !showRightPanel }"
@@ -127,7 +180,8 @@
         <!-- 欢迎/空白界面 (Pre-allocated placeholder for empty state) -->
         <div v-if="!newRootPath" class="welcome-screen">
           <div class="welcome-content">
-            <div class="welcome-logo">
+            <WorkspaceIllustration v-if="isArtStyle" class="reader-welcome" />
+            <div v-else class="welcome-logo">
               <img src="../assets/banner_v3_low.png" style="height: 64px; width: auto; object-fit: contain;" class="mb-4" alt="GitHave Logo" />
             </div>
             <h1 class="welcome-title">GitHave</h1>
@@ -142,15 +196,16 @@
             <div class="welcome-workspaces mt-5" v-if="pathSuggestions.length > 0">
               <h3 class="workspaces-title mb-3">{{ $t('fileBrowser.welcome.recentWorkspaces') }}</h3>
               <div class="workspace-list">
-                <div
+                <button type="button"
                   v-for="proj in pathSuggestions.slice(0, 5)"
                   :key="proj.id"
                   class="workspace-item"
-                  @click="(newRootPath = proj.value), onPathSelectionChanged(proj.value)"
+                  :disabled="!proj.value"
+                  @click="newRootPath = proj.value"
                 >
-                  <div class="workspace-name">{{ proj.title || proj.name }}</div>
-                  <div class="workspace-path">{{ proj.value }}</div>
-                </div>
+                  <span class="workspace-name">{{ proj.title || proj.name }}</span>
+                  <span class="workspace-path">{{ proj.branch || proj.name }}</span>
+                </button>
               </div>
               <div v-if="pathSuggestions.length > 5" class="text-center mt-3">
                 <a href="#" class="show-more-link" @click.prevent="showWorkspaceDialog = true">{{ $t('fileBrowser.welcome.more') }}</a>
@@ -162,13 +217,13 @@
         <template v-else>
         <!-- 左侧目录树 -->
         <div
-          v-show="showLeftPanel"
+          v-show="showLeftPanel && !readingFocus"
           class="file-tree-panel"
           :style="{ width: leftPanelWidth + 'px' }"
         >
           <div outlined class="pa-1 file-tree-card">
             <v-divider></v-divider>
-            <div class="file-tree-search-container pa-2">
+            <div ref="searchBox" class="file-tree-search-container pa-2">
               <el-input
                 v-model="searchQuery"
                 :placeholder="$t('fileBrowser.tree.searchPlaceholder')"
@@ -248,7 +303,7 @@
         </div>
         <!-- 左侧拖拽分隔条 -->
         <div
-          v-show="showLeftPanel"
+          v-show="showLeftPanel && !readingFocus"
           class="resizer resizer-left"
           @mousedown="startResizing('left', $event)"
         ></div>
@@ -434,14 +489,20 @@
                   <!-- 其他文本文件预览 -->
                   <!-- <pre v-else>{{ fileContent }}</pre> -->
                 </div>
-                <div v-else style="text-align: center; padding-top: 20%"></div>
+                <div v-else-if="isArtStyle" class="reader-empty">
+                  <v-icon icon="mdi-file-code-outline" size="32" />
+                  <strong>{{ readingRepo?.name || $t('layout.menu.finder') }}</strong>
+                  <button type="button" @click="focusTreeSearch">
+                    <v-icon icon="mdi-magnify" size="17" />{{ $t('quickStart.workspace.findFile') }}
+                  </button>
+                </div>
               </v-card-text>
             </v-card>
 
             <!-- 右侧拖拽分隔条（在主预览与索引侧之间） -->
             <div
               v-if="
-                showRightPanel &&
+                !readingFocus && showRightPanel &&
                 isCodeFile &&
                 codeIndex &&
                 Object.keys(codeIndex.functions || {}).length > 0
@@ -453,7 +514,7 @@
             <!-- 代码索引侧边栏 -->
             <v-card
               v-if="
-                (showRightPanel &&
+                (!readingFocus && showRightPanel &&
                   isCodeFile &&
                   codeIndex &&
                   Object.keys(codeIndex.functions || {}).length > 0) ||
@@ -1121,7 +1182,9 @@ window.MonacoEnvironment = {
   }
 }
 import 'highlight.js/styles/default.css'
-import { ref, computed, onMounted, onUnmounted, onActivated, watch, nextTick, reactive } from 'vue'
+import { ref, computed, inject, onMounted, onUnmounted, onActivated, watch, nextTick, reactive } from 'vue'
+import { workspaceKey } from './workspace/workspace.js'
+import WorkspaceIllustration from './workspace/WorkspaceIllustration.vue'
 import * as monacoApi from 'monaco-editor/esm/vs/editor/editor.api'
 import { useStore } from 'vuex'
 import { useRouter } from 'vue-router'
@@ -1149,6 +1212,7 @@ import MonacoEditor from 'monaco-editor-vue3'
 
 import fileHistoryDB from '../utils/fileHistoryDB.js'
 import * as XLSX from 'xlsx'
+import { openWithReaderContext, readerPlanContext } from '../utils/readerPlanContext.js'
 import { monacoBridge } from '../utils/monacoToolkit.js'
 import {
   listRepos,
@@ -1161,9 +1225,11 @@ import {
 } from '../service/api.js'
 import AnalysisReportModal from '../components/ai/AnalysisReportModal.vue'
 import { omit } from '../service/str'
+import { useAppStyle } from '../theme/appStyle.js'
 // router import removed as we're using IPC instead of direct routing
 // Vuex store（假定已配置）
 const store = useStore()
+const { isArtStyle } = useAppStyle()
 // computed 用于展现 snackbar 数据（减少不必要的更新）
 const snackbar = computed(() => store.state.snackbar)
 
@@ -1181,21 +1247,35 @@ const highlightTheme = ref('github')
 const _prefersDark = typeof window !== 'undefined'
   && window.matchMedia
   && window.matchMedia('(prefers-color-scheme: dark)')
-const highlightThemeDark = ref(!!_prefersDark?.matches)
+const highlightThemeDark = ref(!isArtStyle.value && !!_prefersDark?.matches)
 const currentTheme = ref(highlightThemeDark.value ? 'vs-dark' : 'vs-light')
+
+const applyMonacoTheme = (dark) => {
+  const effectiveDark = !isArtStyle.value && dark
+  highlightThemeDark.value = effectiveDark
+  currentTheme.value = effectiveDark ? 'vs-dark' : 'vs-light'
+  monacoOptions.theme = currentTheme.value
+
+  if (typeof monacoInstance !== 'undefined' && monacoInstance) {
+    try {
+      monacoInstance.updateOptions({ theme: currentTheme.value })
+    } catch {
+      // Monaco may still be mounting; the reactive option is already updated.
+    }
+  }
+
+  try {
+    monacoBridge?.updateOptions?.({ theme: currentTheme.value })
+    monacoBridge?.ensureTheme?.(currentTheme.value)
+  } catch {
+    // The bridge is optional until Monaco has registered.
+  }
+}
 
 // OS 主题切换 → 同步 Monaco
 if (_prefersDark) {
   const onSchemeChange = (e) => {
-    highlightThemeDark.value = e.matches
-    currentTheme.value = e.matches ? 'vs-dark' : 'vs-light'
-    if (typeof monacoInstance !== 'undefined' && monacoInstance) {
-      try { monacoInstance.updateOptions({ theme: currentTheme.value }) } catch { /* noop */ }
-    }
-    try {
-      monacoBridge?.updateOptions?.({ theme: currentTheme.value })
-      monacoBridge?.ensureTheme?.(currentTheme.value)
-    } catch { /* noop */ }
+    applyMonacoTheme(e.matches)
   }
   // addEventListener 是新 API，老 Safari 用 addListener
   if (_prefersDark.addEventListener) _prefersDark.addEventListener('change', onSchemeChange)
@@ -1270,6 +1350,11 @@ function onEditorMounted(editor, monaco) {
 
   resolveMonacoGlobal(monaco, editor)
   monacoInstance = editor
+  cursorListener?.dispose()
+  readerLine.value = editor.getPosition()?.lineNumber || 1
+  cursorListener = editor.onDidChangeCursorPosition(({ position }) => {
+    readerLine.value = position.lineNumber
+  })
   monacoReady = true
   console.log('Monaco编辑器初始化完成')
 
@@ -1477,26 +1562,6 @@ function ensureEditorModelLanguage(filePath) {
   }
 }
 
-// 可选的亮色主题列表
-const lightThemes = [
-  { title: 'GitHub', value: 'github' },
-  { title: 'Mono Blue', value: 'mono-blue' },
-  { title: 'Docco', value: 'docco' },
-  { title: 'Atom One Light', value: 'atom-one-light' },
-  { title: 'VS', value: 'vs' },
-  { title: 'Solarized Light', value: 'solarized-light' }
-]
-
-// 可选的暗色主题列表
-const darkThemes = [
-  { title: 'Gradient Dark', value: 'gradient-dark' },
-  { title: 'Atom One Dark', value: 'atom-one-dark' },
-  { title: 'Dracula', value: 'dracula' },
-  { title: 'Monokai', value: 'monokai' },
-  { title: 'Nord', value: 'nord' },
-  { title: 'Tokyo Night Dark', value: 'tokyo-night-dark' }
-]
-
 // 默认主题设置
 const darkHighlightTheme = 'gradient-dark' // 暗色主题默认值
 const lightHighlightTheme = 'mono-blue' // 亮色主题默认值
@@ -1555,8 +1620,10 @@ const checkTheme = () => {
     document.documentElement.classList.contains('v-theme--dark')
 
   // 综合判断当前主题（优先系统设置，其次Vuetify状态）
-  const isDark = systemPrefersDark || vuetifyDark
+  // 艺术版的代码区是独立浅色工作面，不继承 OS/Vuetify 暗色。
+  const isDark = !isArtStyle.value && (systemPrefersDark || vuetifyDark)
   isDarkTheme.value = isDark
+  applyMonacoTheme(isDark)
   console.log(
     '[FileBrowser] 当前主题:',
     isDark ? '暗色' : '亮色',
@@ -1669,15 +1736,11 @@ onMounted(() => {
 
   // 修复点3：如果没有用户偏好，则跟随系统/Vuetify 的暗/亮模式作为初始 Monaco 主题
   const saved = localStorage.getItem('fileBrowser.highlightDark')
-  if (saved === null) {
-    highlightThemeDark.value = isDarkTheme.value
-    currentTheme.value = highlightThemeDark.value ? 'vs-dark' : 'vs-light'
-    if (monacoInstance) {
-      monacoInstance.updateOptions({ theme: currentTheme.value })
-    }
-    monacoBridge.updateOptions({ theme: currentTheme.value })
-    monacoBridge.ensureTheme(currentTheme.value)
-  }
+  if (isArtStyle.value || saved === null) applyMonacoTheme(isDarkTheme.value)
+})
+
+watch(isArtStyle, () => {
+  checkTheme()
 })
 
 // 组件卸载时清理主题观察器
@@ -1711,6 +1774,10 @@ onUnmounted(() => {
 
 // 定义 props（支持传入本地路径及一些控制参数）
 const props = defineProps({
+  resourceSessionId: {
+    type: String,
+    default: null
+  },
   localPath: {
     type: String,
     default: ''
@@ -1728,6 +1795,81 @@ const props = defineProps({
     default: ''
   }
 })
+
+const managedEntries = ref([])
+const managedNextCursor = ref(null)
+const managedParentFileEntryId = ref(null)
+const managedFileContent = ref('')
+const managedError = ref('')
+let managedSessionClosed = false
+
+async function loadManagedEntries(fileEntryId = null, cursor = null, append = false) {
+  managedError.value = ''
+  const input = {
+    resourceSessionId: props.resourceSessionId,
+    limit: 128
+  }
+  if (fileEntryId !== null) input.fileEntryId = fileEntryId
+  if (cursor !== null) input.cursor = cursor
+  try {
+    const result = await window.githavePaperclipResources.listFiles(input)
+    managedEntries.value = append
+      ? [...managedEntries.value, ...result.entries]
+      : result.entries
+    managedNextCursor.value = result.nextCursor
+    managedParentFileEntryId.value = fileEntryId
+    if (!append) managedFileContent.value = ''
+  } catch {
+    managedError.value = 'Unable to load this read-only file list.'
+  }
+}
+
+async function readManagedFile(managedEntry) {
+  managedError.value = ''
+  let offset = 0
+  const chunks = []
+  try {
+    while (true) {
+      const result = await window.githavePaperclipResources.readFileChunk({
+        resourceSessionId: props.resourceSessionId,
+        fileEntryId: managedEntry.fileEntryId,
+        offset,
+        limit: 262144
+      })
+      if (result.fileEntryId !== managedEntry.fileEntryId || result.offset !== offset) {
+        throw new Error('Managed file chunk identity changed')
+      }
+      const bytes = Uint8Array.from(atob(result.bytesBase64), (character) =>
+        character.charCodeAt(0))
+      chunks.push(bytes)
+      offset += bytes.byteLength
+      if (result.eof) break
+    }
+    const totalBytes = chunks.reduce((total, chunk) => total + chunk.byteLength, 0)
+    const combined = new Uint8Array(totalBytes)
+    let position = 0
+    for (const chunk of chunks) {
+      combined.set(chunk, position)
+      position += chunk.byteLength
+    }
+    managedFileContent.value = new TextDecoder('utf-8', { fatal: false }).decode(combined)
+  } catch {
+    managedFileContent.value = ''
+    managedError.value = 'Unable to read this file through the read-only session.'
+  }
+}
+
+async function closeManagedFileSession() {
+  if (!props.resourceSessionId || managedSessionClosed) return
+  managedSessionClosed = true
+  try {
+    await window.githavePaperclipResources.closeSession({
+      resourceSessionId: props.resourceSessionId
+    })
+  } catch {
+    // Main owns revocation; the renderer cannot recover or replace this session.
+  }
+}
 
 // 响应式数据
 const progressDialog = ref(false)
@@ -1817,8 +1959,74 @@ const selectedFilePath = ref('')
 const renderedDocx = ref('')
 const renderedXlsx = ref('')
 const selectedFileUrl = ref('')
+const desk = inject(workspaceKey, null)
+const readerLine = ref(0)
+const readingFocus = ref(false)
+const searchBox = ref(null)
+let cursorListener = null
 const newRootPath = ref('')
 const pathSuggestions = ref([])
+const readingRepo = computed(() => {
+  if (props.resourceSessionId || !newRootPath.value || desk?.state.status !== 'ready') return null
+  return desk.state.repos.find((repo) => repo.path === newRootPath.value)
+})
+function openReadingPlan() {
+  if (!readingRepo.value) return
+  return desk.open('/paperclip', readingRepo.value)
+}
+function goToReaderLine() {
+  monacoInstance?.focus()
+  monacoInstance?.getAction('editor.action.gotoLine')?.run()
+}
+function openPlanFromEditor() {
+  const repo = readingRepo.value
+  if (!repo) return
+  const editor = monacoInstance
+  const model = isCodeFile.value && editor?.getModel()
+  const reference =
+    model && !model.isDisposed() && tabs.value[activeTab.value]?.path === selectedFilePath.value
+      ? readerPlanContext({
+          repoId: repo.id,
+          root: repo.path,
+          file: selectedFilePath.value,
+          managed: props.resourceSessionId,
+          selection: editor.getSelection(),
+          lineCount: model.getLineCount()
+        })
+      : null
+  return openWithReaderContext(desk.state, reference, openReadingPlan)
+}
+async function focusTreeSearch() {
+  readingFocus.value = false
+  showLeftPanel.value = true
+  await nextTick()
+  searchBox.value?.querySelector('input')?.focus()
+}
+
+// Monaco reuses a single editor across files. Keep only per-tab coordinates in memory.
+const readerPositions = new WeakMap()
+watch(selectedFilePath, async (path, previousPath) => {
+  const previousTab = tabs.value.find((tab) => tab.path === previousPath)
+  const position = monacoInstance?.getPosition()
+  if (previousTab && position) {
+    readerPositions.set(previousTab, {
+      position,
+      scrollTop: monacoInstance.getScrollTop(),
+      scrollLeft: monacoInstance.getScrollLeft()
+    })
+  }
+  if (!path || !previousPath) return
+
+  await nextTick()
+  if (path !== selectedFilePath.value || !monacoInstance?.getModel()) return
+  const tab = tabs.value.find((item) => item.path === path)
+  const saved = readerPositions.get(tab)
+  monacoInstance.setPosition(saved?.position ?? { lineNumber: 1, column: 1 })
+  monacoInstance.setScrollPosition({
+    scrollTop: saved?.scrollTop ?? 0,
+    scrollLeft: saved?.scrollLeft ?? 0
+  })
+})
 
 const showWorkspaceDialog = ref(false)
 const workspaceSearchQuery = ref('')
@@ -2269,7 +2477,8 @@ async function initializePage() {
 async function initialize(initialPath) {
   let rootDir = ''
   // 对URL编码的路径进行解码
-  const decodedInitialPath = initialPath ? decodeURIComponent(initialPath) : initialPath
+  const isRepository = Boolean(initialPath && desk?.state.repos.some((repo) => repo.path === initialPath))
+  const decodedInitialPath = initialPath && !isRepository ? decodeURIComponent(initialPath) : initialPath
   const decodedRootPath = props.rootPath ? decodeURIComponent(props.rootPath) : props.rootPath
   console.log('[FileBrowser] decodedInitialPath:', decodedInitialPath)
   console.log('[FileBrowser] decodedRootPath:', decodedRootPath)
@@ -2282,7 +2491,7 @@ async function initialize(initialPath) {
     newRootPath.value = rootDir
   } else if (decodedInitialPath) {
     const ext = window.electron.path.extname(decodedInitialPath)
-    const isFile = !!ext && ext !== ''
+    const isFile = !isRepository && !!ext
     rootDir = isFile ? window.electron.path.dirname(decodedInitialPath) : decodedInitialPath
     console.log('[FileBrowser] 使用initialPath构建根路径:', rootDir)
     newRootPath.value = rootDir
@@ -2296,7 +2505,7 @@ async function initialize(initialPath) {
       console.log('有initialPath，展开到该路径:', initialPath)
       // 使用 window.electron.path.extname 判断是否为文件
       const ext = window.electron.path.extname(initialPath)
-      const isFile = !!ext && ext !== ''
+      const isFile = !isRepository && !!ext
 
       if (isFile) {
         console.log('是文件，加载文件内容')
@@ -3166,14 +3375,8 @@ async function pull() {
 // eslint-disable-next-line no-unused-vars
 const previewIde = (path) => {
   if (path) {
-    // 构建路由参数
-    const rootDir = path
-
-    // 构建带参数的URL
-    const url = `${window.location.origin}/#/ide/${encodeURIComponent(path)}?rootPath=${encodeURIComponent(rootDir)}`
-
-    // 调用主进程打开新窗口
-    window.electron.openNewWindowIDE(url)
+    // Main 只接受闭合 route ID，由主进程构造内部位置。
+    window.electron.openNewWindowIDE('ide')
   } else {
     alert('请先打开一个仓库')
   }
@@ -3966,6 +4169,11 @@ watch(
 let globalShortcutsCleanup = null
 
 onMounted(async () => {
+  if (props.resourceSessionId) {
+    loading.value = false
+    await loadManagedEntries()
+    return
+  }
   // 初始化 IndexedDB
   try {
     await fileHistoryDB.init()
@@ -4001,6 +4209,8 @@ onMounted(async () => {
 
 // 组件卸载时清理
 onUnmounted(() => {
+  cursorListener?.dispose()
+  if (props.resourceSessionId) void closeManagedFileSession()
   // 清理定时器
   if (saveHistoryTimer) {
     clearTimeout(saveHistoryTimer)
@@ -5448,27 +5658,10 @@ function findPrevious() {
   jumpToResult(findCurrentIndex.value)
 }
 
-// 切换Monaco编辑器主题
-function changeHighlightTheme() {
-  highlightThemeDark.value = !highlightThemeDark.value
-
-  // 存储用户的主题偏好
-  localStorage.setItem('fileBrowser.highlightDark', highlightThemeDark.value ? 'true' : 'false')
-
-  // 为Monaco编辑器切换主题
-  currentTheme.value = highlightThemeDark.value ? 'vs-dark' : 'vs-light'
-
-  // 更新Monaco编辑器选项并应用新主题
-  if (monacoInstance) {
-    monacoInstance.updateOptions({ theme: currentTheme.value })
-  }
-  monacoBridge.updateOptions({ theme: currentTheme.value })
-  monacoBridge.ensureTheme(currentTheme.value)
-}
-
 // 切换左侧面板显示状态
 function toggleLeftPanel() {
-  showLeftPanel.value = !showLeftPanel.value
+  showLeftPanel.value = readingFocus.value || !showLeftPanel.value
+  readingFocus.value = false
 
   // 存储用户偏好
   localStorage.setItem('fileBrowser.showLeftPanel', showLeftPanel.value.toString())
@@ -5476,7 +5669,8 @@ function toggleLeftPanel() {
 
 // 切换右侧面板显示状态
 function toggleRightPanel() {
-  showRightPanel.value = !showRightPanel.value
+  showRightPanel.value = readingFocus.value || !showRightPanel.value
+  readingFocus.value = false
 
   // 存储用户偏好
   localStorage.setItem('fileBrowser.showRightPanel', showRightPanel.value.toString())
@@ -6331,6 +6525,47 @@ function closeAllTabs() {
 
 /* ── Monaco Editor ── */
 .monaco-container { width: 100%; height: 100%; }
+
+/* 艺术版的代码区是一块固定的日间工作面；不继承系统/Vuetify 暗色 token。 */
+.reader-location,.reader-plan,.reader-empty button{display:flex;align-items:center;gap:8px}
+.reader-location{color:#142858;min-width:0;font-size:13px;font-weight:600;padding-left:10px}
+.reader-location span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reader-location button,.reader-plan,.reader-empty button{color:#2451c6;cursor:pointer;white-space:nowrap;border-radius:6px;padding:6px 10px;font:500 13px var(--gh-font-sans)}
+.reader-plan{background:#e6edff;margin-inline:10px}
+.reader-plan:hover,.reader-empty button:hover,.reader-location button:hover{background:#d8e5ff}
+.reader-empty{display:flex;flex-direction:column;min-height:60vh;gap:12px;align-items:center;justify-content:center;color:#5c7192}
+.reader-welcome{max-width:192px;margin:0 auto 12px}
+.workspace-item{width:100%;color:inherit;text-align:left}
+.workspace-item span{display:block}
+.art-code-surface .file-browser-layout{height:100%;min-height:0}
+.art-code-surface .content-container{min-height:0;height:auto}
+.art-code-surface {
+  height:100%!important;
+  --gh-brand: #2451c6;
+  --gh-brand-subtle: #e6edff;
+  color-scheme: light;
+  --gh-bg-0: #ffffff;
+  --gh-bg-1: #f8fafc;
+  --gh-bg-2: #f1f5f9;
+  --gh-bg-3: #e8eef6;
+  --gh-text-1: #142858;
+  --gh-text-2: #35425a;
+  --gh-text-3: #66738a;
+  --gh-text-4: #8994a8;
+  --gh-border: #d4dce8;
+  --gh-border-subtle: #e4e9f1;
+  --gh-border-strong: #aeb9ca;
+  --gh-ide-panel-bg: #f8fafc;
+  --gh-ide-panel-border: #d8e0eb;
+  --gh-ide-tooltip-bg: #ffffff;
+  --gh-ide-tooltip-border: #cfd8e6;
+  --gh-ide-ctx-bg: #ffffff;
+  --gh-ide-ctx-hover: #eef3f9;
+  --gh-ide-fn-bg: #ffffff;
+  --gh-ide-fn-bg-hover: #f3f6fa;
+  --gh-ide-fn-border: #dbe2ec;
+  --gh-ide-fn-border-hover: #bcc8d8;
+}
 
 .code-container {
   position: relative;
@@ -7573,4 +7808,3 @@ body.resizing .resizer::after {
   display: inline-block;
 }
 </style>
-

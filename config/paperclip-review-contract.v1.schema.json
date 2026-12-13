@@ -1,0 +1,297 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://githave.local/contracts/paperclip-review-contract.v1.schema.json",
+  "schemaVersion": 1,
+  "backendMethodRegistry": [
+    "probe",
+    "capture",
+    "verifyIdentity",
+    "release"
+  ],
+  "verificationEvaluator": {
+    "commandMatchField": "commandId",
+    "fallbackStatus": "unverified",
+    "producerEvidenceField": "producerId",
+    "producerRequirementField": "trustedProducerId",
+    "requiredBinding": "bound",
+    "requiredResult": "passed",
+    "trustedEvidenceCardinality": "exactly-one",
+    "verifiedStatus": "verified_snapshot"
+  },
+  "$defs": {
+    "BoundedId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+    },
+    "Sha256Digest": {
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "NonNegativeRevision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "SnapshotRecordV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "snapshotId",
+        "contentDigest",
+        "workspaceRevision",
+        "backendId",
+        "backendVersion",
+        "sourceIdentity",
+        "snapshotIdentity",
+        "captureBoundary",
+        "verificationResult"
+      ],
+      "properties": {
+        "snapshotId": { "$ref": "#/$defs/BoundedId" },
+        "contentDigest": { "$ref": "#/$defs/Sha256Digest" },
+        "workspaceRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "backendId": { "$ref": "#/$defs/BoundedId" },
+        "backendVersion": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "sourceIdentity": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "snapshotIdentity": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "captureBoundary": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "verificationResult": { "type": "string", "enum": ["verified_atomic"] }
+      }
+    },
+    "DiffLineV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "content", "oldLine", "newLine"],
+      "properties": {
+        "kind": { "type": "string", "enum": ["context", "added", "deleted"] },
+        "content": { "type": "string", "maxLength": 65536 },
+        "oldLine": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/NonNegativeRevision" }
+          ]
+        },
+        "newLine": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/NonNegativeRevision" }
+          ]
+        }
+      }
+    },
+    "DiffHunkV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["header", "lines"],
+      "properties": {
+        "header": { "type": "string", "maxLength": 2048 },
+        "lines": {
+          "type": "array",
+          "maxItems": 100000,
+          "items": { "$ref": "#/$defs/DiffLineV1" }
+        }
+      }
+    },
+    "FileDiffV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fileDiffId",
+        "displayOldName",
+        "displayNewName",
+        "changeKind",
+        "isBinary",
+        "hunks"
+      ],
+      "properties": {
+        "fileDiffId": { "$ref": "#/$defs/BoundedId" },
+        "displayOldName": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "string", "minLength": 1, "maxLength": 2048 }
+          ]
+        },
+        "displayNewName": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "string", "minLength": 1, "maxLength": 2048 }
+          ]
+        },
+        "changeKind": {
+          "type": "string",
+          "enum": ["added", "modified", "deleted", "renamed", "copied", "untracked"]
+        },
+        "isBinary": { "type": "boolean" },
+        "hunks": {
+          "type": "array",
+          "maxItems": 10000,
+          "items": { "$ref": "#/$defs/DiffHunkV1" }
+        }
+      }
+    },
+    "DiffProvenanceV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["baseObjectId", "headObjectId"],
+      "properties": {
+        "baseObjectId": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "string", "minLength": 1, "maxLength": 128 }
+          ]
+        },
+        "headObjectId": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "string", "minLength": 1, "maxLength": 128 }
+          ]
+        }
+      }
+    },
+    "DiffDocumentV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "contentDigest", "provenance", "files"],
+      "properties": {
+        "schemaVersion": { "type": "integer", "const": 1 },
+        "contentDigest": { "$ref": "#/$defs/Sha256Digest" },
+        "provenance": { "$ref": "#/$defs/DiffProvenanceV1" },
+        "files": {
+          "type": "array",
+          "maxItems": 10000,
+          "items": { "$ref": "#/$defs/FileDiffV1" }
+        }
+      }
+    },
+    "VerificationRequirementV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requirementId", "commandId", "trustedProducerId"],
+      "properties": {
+        "requirementId": { "$ref": "#/$defs/BoundedId" },
+        "commandId": { "$ref": "#/$defs/BoundedId" },
+        "trustedProducerId": { "$ref": "#/$defs/BoundedId" }
+      }
+    },
+    "VerificationPolicyV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["policyId", "policyVersion", "policyDigest", "requirements"],
+      "properties": {
+        "policyId": { "$ref": "#/$defs/BoundedId" },
+        "policyVersion": { "type": "integer", "const": 1 },
+        "policyDigest": { "$ref": "#/$defs/Sha256Digest" },
+        "requirements": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1024,
+          "uniqueItems": true,
+          "x-uniqueBy": [
+            ["requirementId"],
+            ["commandId", "trustedProducerId"]
+          ],
+          "items": { "$ref": "#/$defs/VerificationRequirementV1" }
+        }
+      }
+    },
+    "EvidenceProducerV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["producerId", "version", "executableDigest"],
+      "properties": {
+        "producerId": { "$ref": "#/$defs/BoundedId" },
+        "version": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "executableDigest": { "$ref": "#/$defs/Sha256Digest" }
+      }
+    },
+    "VerificationEvidenceV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "evidenceId",
+        "commandId",
+        "producer",
+        "result",
+        "subjectSnapshotId",
+        "subjectContentDigest",
+        "subjectWorkspaceRevision",
+        "binding",
+        "observedAt"
+      ],
+      "properties": {
+        "evidenceId": { "$ref": "#/$defs/BoundedId" },
+        "commandId": { "$ref": "#/$defs/BoundedId" },
+        "producer": { "$ref": "#/$defs/EvidenceProducerV1" },
+        "result": { "type": "string", "enum": ["passed", "failed", "unknown"] },
+        "subjectSnapshotId": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/BoundedId" }
+          ]
+        },
+        "subjectContentDigest": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/Sha256Digest" }
+          ]
+        },
+        "subjectWorkspaceRevision": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/NonNegativeRevision" }
+          ]
+        },
+        "binding": { "type": "string", "enum": ["bound", "stale", "unbound"] },
+        "observedAt": { "type": "string", "minLength": 1, "maxLength": 64 }
+      }
+    },
+    "ReviewDocumentV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "reviewId",
+        "consistency",
+        "workspaceRevision",
+        "snapshot",
+        "diffDocument",
+        "verificationPolicy",
+        "evidence",
+        "verificationStatus",
+        "observedAt"
+      ],
+      "properties": {
+        "schemaVersion": { "type": "integer", "const": 1 },
+        "reviewId": { "$ref": "#/$defs/BoundedId" },
+        "consistency": { "type": "string", "enum": ["managed_snapshot", "live_unstable"] },
+        "workspaceRevision": { "$ref": "#/$defs/NonNegativeRevision" },
+        "snapshot": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/SnapshotRecordV1" }
+          ]
+        },
+        "diffDocument": { "$ref": "#/$defs/DiffDocumentV1" },
+        "verificationPolicy": { "$ref": "#/$defs/VerificationPolicyV1" },
+        "evidence": {
+          "type": "array",
+          "maxItems": 10000,
+          "items": { "$ref": "#/$defs/VerificationEvidenceV1" }
+        },
+        "verificationStatus": {
+          "type": "string",
+          "enum": ["verified_snapshot", "unverified"]
+        },
+        "observedAt": { "type": "string", "minLength": 1, "maxLength": 64 }
+      }
+    }
+  }
+}

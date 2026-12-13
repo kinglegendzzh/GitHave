@@ -1,0 +1,523 @@
+diff --git a/packages/adapter-utils/src/verified-cli-authority.ts b/packages/adapter-utils/src/verified-cli-authority.ts
+new file mode 100644
+index 0000000..1ff65ad
+--- /dev/null
++++ b/packages/adapter-utils/src/verified-cli-authority.ts
+@@ -0,0 +1,414 @@
++import { createHash } from "node:crypto";
++import fs from "node:fs/promises";
++import path from "node:path";
++
++const SHA256_PATTERN = /^[a-f0-9]{64}$/;
++const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,255}$/;
++const MAX_EXECUTABLE_BYTES = 512 * 1024 * 1024;
++const AUTHORITY_KEYS = Object.freeze([
++  "cliId",
++  "canonicalPath",
++  "fileIdentity",
++  "sha256",
++  "distribution",
++  "exactVersion",
++  "versionOutputDigest",
++  "healthOutputDigest",
++  "runtimeManifestDigest",
++  "sourceLockDigest",
++  "generation",
++  "expiresAt",
++] as const);
++const FILE_IDENTITY_KEYS = Object.freeze([
++  "platform",
++  "device",
++  "inode",
++  "size",
++  "mtimeNs",
++] as const);
++const DISTRIBUTION_KEYS = Object.freeze([
++  "packageName",
++  "publisher",
++  "registry",
++  "provenance",
++  "artifactDigest",
++] as const);
++const ADAPTER_CLI_IDS = Object.freeze({
++  claude_local: "claude",
++  codex_local: "codex",
++} as const);
++
++type ManagedAdapterType = keyof typeof ADAPTER_CLI_IDS;
++type FileIdentity = Readonly<{
++  platform: string;
++  device: string;
++  inode: string;
++  size: number;
++  mtimeNs: string;
++}>;
++type Distribution = Readonly<{
++  packageName: string;
++  publisher: string;
++  registry: string;
++  provenance: string;
++  artifactDigest: string;
++}>;
++type VerifiedManagedExecutableAuthority = Readonly<{
++  cliId: "claude" | "codex";
++  canonicalPath: string;
++  fileIdentity: FileIdentity;
++  sha256: string;
++  distribution: Distribution;
++  exactVersion: string;
++  versionOutputDigest: string;
++  healthOutputDigest: string;
++  runtimeManifestDigest: string;
++  sourceLockDigest: string;
++  generation: number;
++  expiresAt: number;
++}>;
++type RegistryOptions = Readonly<{
++  generation: number;
++  runtimeManifestDigest: string;
++  sourceLockDigest: string;
++  now?: () => number;
++}>;
++
++export class VerifiedManagedExecutableAuthorityError extends Error {
++  readonly code: string;
++
++  constructor(code: string, message: string) {
++    super(message);
++    this.name = "VerifiedManagedExecutableAuthorityError";
++    this.code = code;
++  }
++}
++
++function fail(code: string, message: string): never {
++  throw new VerifiedManagedExecutableAuthorityError(code, message);
++}
++
++function compareCodePoints(left: string, right: string): number {
++  if (left < right) return -1;
++  if (left > right) return 1;
++  return 0;
++}
++
++function isPlainObject(value: unknown): value is Record<string, unknown> {
++  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
++  const prototype = Object.getPrototypeOf(value);
++  return prototype === Object.prototype || prototype === null;
++}
++
++function assertExactKeys(
++  value: unknown,
++  expected: readonly string[],
++): asserts value is Record<string, unknown> {
++  if (!isPlainObject(value)) {
++    fail("GITHAVE_VERIFIED_CLI_AUTHORITY_INVALID", "Authority data must be a closed object");
++  }
++  const actual = Reflect.ownKeys(value);
++  if (actual.some((key) => typeof key !== "string")) {
++    fail("GITHAVE_VERIFIED_CLI_AUTHORITY_INVALID", "Authority data contains a symbol field");
++  }
++  const actualStrings = actual as string[];
++  actualStrings.sort(compareCodePoints);
++  const wanted = [...expected].sort(compareCodePoints);
++  if (
++    actualStrings.length !== wanted.length ||
++    actualStrings.some((key, index) => key !== wanted[index])
++  ) {
++    fail("GITHAVE_VERIFIED_CLI_AUTHORITY_INVALID", "Authority data has unknown or missing fields");
++  }
++}
++
++function isAbsoluteCanonicalCandidate(value: unknown): value is string {
++  return (
++    typeof value === "string" &&
++    value.length > 1 &&
++    value.length <= 4_096 &&
++    path.isAbsolute(value) &&
++    path.normalize(value) === value
++  );
++}
++
++function validateFileIdentity(value: unknown): FileIdentity {
++  assertExactKeys(value, FILE_IDENTITY_KEYS);
++  if (
++    typeof value.platform !== "string" ||
++    value.platform !== process.platform ||
++    typeof value.device !== "string" ||
++    !/^(?:0|[1-9][0-9]*)$/.test(value.device) ||
++    typeof value.inode !== "string" ||
++    !/^(?:0|[1-9][0-9]*)$/.test(value.inode) ||
++    !Number.isSafeInteger(value.size) ||
++    (value.size as number) < 1 ||
++    (value.size as number) > MAX_EXECUTABLE_BYTES ||
++    typeof value.mtimeNs !== "string" ||
++    !/^(?:0|[1-9][0-9]*)$/.test(value.mtimeNs)
++  ) {
++    fail("GITHAVE_VERIFIED_CLI_AUTHORITY_INVALID", "Executable file identity is invalid");
++  }
++  return Object.freeze({
++    platform: value.platform,
++    device: value.device,
++    inode: value.inode,
++    size: value.size as number,
++    mtimeNs: value.mtimeNs,
++  });
++}
++
++function validateDistribution(value: unknown): Distribution {
++  assertExactKeys(value, DISTRIBUTION_KEYS);
++  for (const key of DISTRIBUTION_KEYS) {
++    if (typeof value[key] !== "string" || !(value[key] as string).length || (value[key] as string).length > 512) {
++      fail("GITHAVE_VERIFIED_CLI_AUTHORITY_INVALID", "CLI distribution is invalid");
++    }
++  }
++  if (!SHA256_PATTERN.test(value.artifactDigest as string)) {
++    fail("GITHAVE_VERIFIED_CLI_AUTHORITY_INVALID", "CLI distribution digest is invalid");
++  }
++  return Object.freeze({
++    packageName: value.packageName as string,
++    publisher: value.publisher as string,
++    registry: value.registry as string,
++    provenance: value.provenance as string,
++    artifactDigest: value.artifactDigest as string,
++  });
++}
++
++function validateAuthority(value: unknown): VerifiedManagedExecutableAuthority {
++  assertExactKeys(value, AUTHORITY_KEYS);
++  if (
++    (value.cliId !== "claude" && value.cliId !== "codex") ||
++    !isAbsoluteCanonicalCandidate(value.canonicalPath) ||
++    typeof value.sha256 !== "string" ||
++    !SHA256_PATTERN.test(value.sha256) ||
++    typeof value.exactVersion !== "string" ||
++    !ID_PATTERN.test(value.exactVersion) ||
++    typeof value.versionOutputDigest !== "string" ||
++    !SHA256_PATTERN.test(value.versionOutputDigest) ||
++    typeof value.healthOutputDigest !== "string" ||
++    !SHA256_PATTERN.test(value.healthOutputDigest) ||
++    typeof value.runtimeManifestDigest !== "string" ||
++    !SHA256_PATTERN.test(value.runtimeManifestDigest) ||
++    typeof value.sourceLockDigest !== "string" ||
++    !SHA256_PATTERN.test(value.sourceLockDigest) ||
++    !Number.isSafeInteger(value.generation) ||
++    (value.generation as number) < 1 ||
++    !Number.isSafeInteger(value.expiresAt) ||
++    (value.expiresAt as number) < 1
++  ) {
++    fail("GITHAVE_VERIFIED_CLI_AUTHORITY_INVALID", "Executable authority is invalid");
++  }
++  return Object.freeze({
++    cliId: value.cliId,
++    canonicalPath: value.canonicalPath,
++    fileIdentity: validateFileIdentity(value.fileIdentity),
++    sha256: value.sha256,
++    distribution: validateDistribution(value.distribution),
++    exactVersion: value.exactVersion,
++    versionOutputDigest: value.versionOutputDigest,
++    healthOutputDigest: value.healthOutputDigest,
++    runtimeManifestDigest: value.runtimeManifestDigest,
++    sourceLockDigest: value.sourceLockDigest,
++    generation: value.generation as number,
++    expiresAt: value.expiresAt as number,
++  });
++}
++
++function sameFileIdentity(left: FileIdentity, right: FileIdentity): boolean {
++  return FILE_IDENTITY_KEYS.every((key) => left[key] === right[key]);
++}
++
++async function inspectExecutable(canonicalPath: string): Promise<{
++  canonicalPath: string;
++  fileIdentity: FileIdentity;
++  sha256: string;
++}> {
++  let resolvedPath: string;
++  try {
++    resolvedPath = await fs.realpath(canonicalPath);
++  } catch {
++    return fail("GITHAVE_VERIFIED_CLI_EXECUTABLE_DRIFT", "Executable path cannot be reopened");
++  }
++  if (resolvedPath !== canonicalPath) {
++    return fail("GITHAVE_VERIFIED_CLI_EXECUTABLE_DRIFT", "Executable path is not canonical");
++  }
++
++  let handle: Awaited<ReturnType<typeof fs.open>> | null = null;
++  try {
++    handle = await fs.open(canonicalPath, "r");
++    const stat = await handle.stat({ bigint: true });
++    if (!stat.isFile() || stat.size < 1n || stat.size > BigInt(MAX_EXECUTABLE_BYTES)) {
++      return fail("GITHAVE_VERIFIED_CLI_EXECUTABLE_DRIFT", "Executable is not a bounded regular file");
++    }
++    if (process.platform !== "win32" && (stat.mode & 0o111n) === 0n) {
++      return fail("GITHAVE_VERIFIED_CLI_EXECUTABLE_DRIFT", "Executable mode is not executable");
++    }
++    const digest = createHash("sha256");
++    const buffer = Buffer.allocUnsafe(64 * 1024);
++    let position = 0;
++    while (position < Number(stat.size)) {
++      const { bytesRead } = await handle.read(buffer, 0, buffer.length, position);
++      if (bytesRead === 0) break;
++      digest.update(buffer.subarray(0, bytesRead));
++      position += bytesRead;
++    }
++    if (position !== Number(stat.size)) {
++      return fail("GITHAVE_VERIFIED_CLI_EXECUTABLE_DRIFT", "Executable changed while being read");
++    }
++    return {
++      canonicalPath: resolvedPath,
++      fileIdentity: Object.freeze({
++        platform: process.platform,
++        device: stat.dev.toString(),
++        inode: stat.ino.toString(),
++        size: Number(stat.size),
++        mtimeNs: stat.mtimeNs.toString(),
++      }),
++      sha256: digest.digest("hex"),
++    };
++  } catch (error) {
++    if (error instanceof VerifiedManagedExecutableAuthorityError) throw error;
++    return fail("GITHAVE_VERIFIED_CLI_EXECUTABLE_DRIFT", "Executable verification failed");
++  } finally {
++    await handle?.close().catch(() => undefined);
++  }
++}
++
++function cliIdForAdapter(adapterType: string): "claude" | "codex" | null {
++  return ADAPTER_CLI_IDS[adapterType as ManagedAdapterType] ?? null;
++}
++
++export function createVerifiedManagedExecutableAuthorityRegistry(options: RegistryOptions) {
++  if (
++    !Number.isSafeInteger(options.generation) ||
++    options.generation < 1 ||
++    !SHA256_PATTERN.test(options.runtimeManifestDigest) ||
++    !SHA256_PATTERN.test(options.sourceLockDigest) ||
++    (options.now !== undefined && typeof options.now !== "function")
++  ) {
++    fail("GITHAVE_VERIFIED_CLI_AUTHORITY_INVALID", "Authority registry binding is invalid");
++  }
++  const now = options.now ?? Date.now;
++  const authorities = new Map<"claude" | "codex", VerifiedManagedExecutableAuthority>();
++
++  function resolveAvailable(adapterType: string): VerifiedManagedExecutableAuthority {
++    const cliId = cliIdForAdapter(adapterType);
++    const authority = cliId === null ? undefined : authorities.get(cliId);
++    if (!authority || authority.expiresAt <= now()) {
++      fail("GITHAVE_VERIFIED_CLI_AUTHORITY_UNAVAILABLE", "Verified CLI authority is unavailable");
++    }
++    return authority;
++  }
++
++  return Object.freeze({
++    async install(value: unknown): Promise<void> {
++      const authority = validateAuthority(value);
++      if (
++        authority.generation !== options.generation ||
++        authority.runtimeManifestDigest !== options.runtimeManifestDigest ||
++        authority.sourceLockDigest !== options.sourceLockDigest
++      ) {
++        fail("GITHAVE_VERIFIED_CLI_AUTHORITY_BINDING_MISMATCH", "Authority launch binding differs");
++      }
++      if (authority.expiresAt <= now()) {
++        fail("GITHAVE_VERIFIED_CLI_AUTHORITY_EXPIRED", "Authority has expired");
++      }
++      if (authorities.has(authority.cliId)) {
++        fail("GITHAVE_VERIFIED_CLI_AUTHORITY_REPLAY", "An unconsumed authority already exists");
++      }
++      const inspected = await inspectExecutable(authority.canonicalPath);
++      if (
++        inspected.canonicalPath !== authority.canonicalPath ||
++        inspected.sha256 !== authority.sha256 ||
++        !sameFileIdentity(inspected.fileIdentity, authority.fileIdentity)
++      ) {
++        fail("GITHAVE_VERIFIED_CLI_EXECUTABLE_DRIFT", "Executable differs from issued authority");
++      }
++      authorities.set(authority.cliId, authority);
++    },
++
++    available(adapterType: string): boolean {
++      const cliId = cliIdForAdapter(adapterType);
++      const authority = cliId === null ? undefined : authorities.get(cliId);
++      return authority !== undefined && authority.expiresAt > now();
++    },
++
++    bindConfig(input: Readonly<{ adapterType: string; config: Record<string, unknown> }>) {
++      if (!isPlainObject(input) || !isPlainObject(input.config)) {
++        fail("GITHAVE_VERIFIED_CLI_AUTHORITY_INVALID", "CLI config binding is invalid");
++      }
++      const authority = resolveAvailable(input.adapterType);
++      if (input.config.command !== undefined && input.config.command !== authority.canonicalPath) {
++        fail("GITHAVE_VERIFIED_CLI_COMMAND_MISMATCH", "CLI command differs from verified authority");
++      }
++      const boundConfig = { ...input.config };
++      delete boundConfig.command;
++      return boundConfig;
++    },
++
++    async consumeCommand(
++      input: Readonly<{ adapterType: string; config: Record<string, unknown> }>,
++    ): Promise<string> {
++      if (!isPlainObject(input) || !isPlainObject(input.config)) {
++        fail("GITHAVE_VERIFIED_CLI_AUTHORITY_INVALID", "CLI command consumption is invalid");
++      }
++      const authority = resolveAvailable(input.adapterType);
++      authorities.delete(authority.cliId);
++      if (input.config.command !== undefined && input.config.command !== authority.canonicalPath) {
++        fail("GITHAVE_VERIFIED_CLI_COMMAND_MISMATCH", "CLI command differs from verified authority");
++      }
++      const inspected = await inspectExecutable(authority.canonicalPath);
++      if (
++        inspected.canonicalPath !== authority.canonicalPath ||
++        inspected.sha256 !== authority.sha256 ||
++        !sameFileIdentity(inspected.fileIdentity, authority.fileIdentity)
++      ) {
++        fail("GITHAVE_VERIFIED_CLI_EXECUTABLE_DRIFT", "Executable changed before final spawn");
++      }
++      return authority.canonicalPath;
++    },
++  });
++}
++
++let productionRegistry: ReturnType<typeof createVerifiedManagedExecutableAuthorityRegistry> | null = null;
++
++export function configureVerifiedManagedExecutableAuthorityRegistry(options: RegistryOptions): void {
++  if (productionRegistry !== null) {
++    fail("GITHAVE_VERIFIED_CLI_AUTHORITY_REPLAY", "Authority registry is already configured");
++  }
++  productionRegistry = createVerifiedManagedExecutableAuthorityRegistry(options);
++}
++
++function requireProductionRegistry() {
++  if (productionRegistry === null) {
++    fail("GITHAVE_VERIFIED_CLI_AUTHORITY_UNAVAILABLE", "Authority registry is not configured");
++  }
++  return productionRegistry;
++}
++
++export async function installVerifiedManagedExecutableAuthority(value: unknown): Promise<void> {
++  await requireProductionRegistry().install(value);
++}
++
++export function assertVerifiedManagedExecutableAuthorityAvailable(adapterType: string): void {
++  if (!requireProductionRegistry().available(adapterType)) {
++    fail("GITHAVE_VERIFIED_CLI_AUTHORITY_UNAVAILABLE", "Verified CLI authority is unavailable");
++  }
++}
++
++export function bindVerifiedManagedExecutableAuthorityToConfig(input: Readonly<{
++  adapterType: string;
++  config: Record<string, unknown>;
++}>): Record<string, unknown> {
++  return requireProductionRegistry().bindConfig(input);
++}
++
++export async function consumeVerifiedManagedExecutableAuthority(input: Readonly<{
++  adapterType: string;
++  config: Record<string, unknown>;
++}>): Promise<string> {
++  return requireProductionRegistry().consumeCommand(input);
++}
+diff --git a/packages/adapters/claude-local/src/server/execute.ts b/packages/adapters/claude-local/src/server/execute.ts
+index 0c3c739..5977e62 100644
+--- a/packages/adapters/claude-local/src/server/execute.ts
++++ b/packages/adapters/claude-local/src/server/execute.ts
+@@ -3,6 +3,7 @@ import path from "node:path";
+ import { fileURLToPath } from "node:url";
+ import type { AdapterExecutionContext, AdapterExecutionResult } from "@paperclipai/adapter-utils";
+ import type { RunProcessResult } from "@paperclipai/adapter-utils/server-utils";
++import { consumeVerifiedManagedExecutableAuthority } from "@paperclipai/adapter-utils/verified-cli-authority";
+ import {
+   adapterExecutionTargetIsRemote,
+   adapterExecutionTargetRemoteCwd,
+@@ -162,7 +163,10 @@ async function buildClaudeRuntimeConfig(input: ClaudeExecutionInput): Promise<Cl
+   const { runId, agent, config, context, runtimeCommandSpec, executionTarget, authToken } = input;
+   const onLog = input.onLog ?? (async () => {});
+ 
+-  const command = asString(config.command, "claude");
++  const command = await consumeVerifiedManagedExecutableAuthority({
++    adapterType: "claude_local",
++    config,
++  });
+   const workspaceContext = parseObject(context.paperclipWorkspace);
+   const workspaceCwd = asString(workspaceContext.cwd, "");
+   const workspaceSource = asString(workspaceContext.source, "");
+diff --git a/packages/adapters/codex-local/src/server/execute.ts b/packages/adapters/codex-local/src/server/execute.ts
+index a39b746..ab3e33d 100644
+--- a/packages/adapters/codex-local/src/server/execute.ts
++++ b/packages/adapters/codex-local/src/server/execute.ts
+@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
+ import path from "node:path";
+ import { fileURLToPath } from "node:url";
+ import { inferOpenAiCompatibleBiller, type AdapterExecutionContext, type AdapterExecutionResult } from "@paperclipai/adapter-utils";
++import { consumeVerifiedManagedExecutableAuthority } from "@paperclipai/adapter-utils/verified-cli-authority";
+ import { buildCodexAuthInboundProvision } from "./codex-auth-merge-scripts.js";
+ import { copyBackCodexAuth } from "./codex-auth-copyback.js";
+ import {
+@@ -562,7 +563,10 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
+     config.promptTemplate,
+     DEFAULT_PAPERCLIP_AGENT_PROMPT_TEMPLATE,
+   );
+-  const command = asString(config.command, "codex");
++  const command = await consumeVerifiedManagedExecutableAuthority({
++    adapterType: "codex_local",
++    config,
++  });
+   const model = asString(config.model, "");
+ 
+   const workspaceContext = parseObject(context.paperclipWorkspace);
+diff --git a/server/src/routes/agents.ts b/server/src/routes/agents.ts
+index 08aefee..6895c8d 100644
+--- a/server/src/routes/agents.ts
++++ b/server/src/routes/agents.ts
+@@ -37,6 +37,10 @@ import {
+   readPaperclipSkillSyncPreference,
+   writePaperclipSkillSyncPreference,
+ } from "@paperclipai/adapter-utils/server-utils";
++import {
++  assertVerifiedManagedExecutableAuthorityAvailable,
++  consumeVerifiedManagedExecutableAuthority,
++} from "@paperclipai/adapter-utils/verified-cli-authority";
+ import { trackAgentCreated } from "@paperclipai/shared/telemetry";
+ import { validate } from "../middleware/validate.js";
+ import {
+@@ -1980,10 +1984,15 @@ export function agentRoutes(
+           return;
+         }
+ 
++        assertVerifiedManagedExecutableAuthorityAvailable(type);
++        const verifiedProbeCommand = await consumeVerifiedManagedExecutableAuthority({
++          adapterType: type,
++          config: effectiveAdapterConfig,
++        });
+         const result = await adapter.testEnvironment({
+           companyId,
+           adapterType: type,
+-          config: effectiveAdapterConfig,
++          config: { ...effectiveAdapterConfig, command: verifiedProbeCommand },
+           executionTarget,
+           environmentName,
+         });
+diff --git a/server/src/services/heartbeat.ts b/server/src/services/heartbeat.ts
+index a6db32f..b8ab986 100644
+--- a/server/src/services/heartbeat.ts
++++ b/server/src/services/heartbeat.ts
+@@ -93,6 +93,7 @@ import type {
+   AdapterSessionCodec,
+   UsageSummary,
+ } from "../adapters/index.js";
++import { bindVerifiedManagedExecutableAuthorityToConfig } from "@paperclipai/adapter-utils/verified-cli-authority";
+ import { createLocalAgentJwt } from "../agent-auth-jwt.js";
+ import { parseObject, asBoolean, asNumber, appendWithByteCap, MAX_EXCERPT_BYTES } from "../adapters/utils.js";
+ import { costService } from "./costs.js";
+@@ -15588,6 +15589,10 @@ export function heartbeatService(db: Db, options: HeartbeatServiceOptions = {})
+         if (managedMcpConfig) {
+           adapterContext.paperclipManagedMcp = managedMcpConfig;
+         }
++        runtimeConfig = bindVerifiedManagedExecutableAuthorityToConfig({
++          adapterType: agent.adapterType,
++          config: runtimeConfig,
++        });
+         const runtimeCommandSpec = adapter.getRuntimeCommandSpec?.(runtimeConfig) ?? null;
+         adapterResult = await adapter.execute({
+           runId: run.id,

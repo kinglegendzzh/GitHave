@@ -1,0 +1,183 @@
+diff --git a/ui/src/embed/operations.ts b/ui/src/embed/operations.ts
+index 9946fc6..840d05d 100644
+--- a/ui/src/embed/operations.ts
++++ b/ui/src/embed/operations.ts
+@@ -75,57 +75,51 @@ function validateRecords(value: unknown): readonly EmbeddedRecord[] {
+   return Object.freeze(value.map(validateRecord));
+ }
+ 
+-async function requestRecords(
+-  transport: LockedOperationTransport,
+-  call: Readonly<{
+-    operationId: string;
+-    input: Readonly<Record<string, unknown>>;
+-  }>,
++async function validateRecordsResponse(
++  response: Promise<unknown>,
+ ): Promise<readonly EmbeddedRecord[]> {
+-  return validateRecords(
+-    await transport.request<typeof call.input, unknown>(call),
+-  );
++  return validateRecords(await response);
+ }
+ 
+-async function requestRecord(
+-  transport: LockedOperationTransport,
+-  call: Readonly<{
+-    operationId: string;
+-    input: Readonly<Record<string, unknown>>;
+-  }>,
++async function validateRecordResponse(
++  response: Promise<unknown>,
+ ): Promise<EmbeddedRecord> {
+-  return validateRecord(
+-    await transport.request<typeof call.input, unknown>(call),
+-  );
++  return validateRecord(await response);
+ }
+ 
+ export function listCompanies(
+   transport: LockedOperationTransport,
+ ): Promise<readonly EmbeddedRecord[]> {
+-  return requestRecords(transport, {
+-    operationId: "paperclip.embedded.companies.list.v2",
+-    input: {},
+-  });
++  return validateRecordsResponse(
++    transport.request({
++      operationId: "paperclip.embedded.companies.list.v2",
++      input: {},
++    }),
++  );
+ }
+ 
+ export function listProjects(
+   transport: LockedOperationTransport,
+   companyId: EmbeddedEntityId,
+ ): Promise<readonly EmbeddedRecord[]> {
+-  return requestRecords(transport, {
+-    operationId: "paperclip.embedded.projects.list.v2",
+-    input: { companyId },
+-  });
++  return validateRecordsResponse(
++    transport.request({
++      operationId: "paperclip.embedded.projects.list.v2",
++      input: { companyId },
++    }),
++  );
+ }
+ 
+ export function listIssues(
+   transport: LockedOperationTransport,
+   companyId: EmbeddedEntityId,
+ ): Promise<readonly EmbeddedRecord[]> {
+-  return requestRecords(transport, {
+-    operationId: "paperclip.embedded.issues.list.v2",
+-    input: { companyId },
+-  });
++  return validateRecordsResponse(
++    transport.request({
++      operationId: "paperclip.embedded.issues.list.v2",
++      input: { companyId },
++    }),
++  );
+ }
+ 
+ export function updateIssue(
+@@ -133,60 +127,72 @@ export function updateIssue(
+   id: EmbeddedEntityId,
+   title: string,
+ ): Promise<EmbeddedRecord> {
+-  return requestRecord(transport, {
+-    operationId: "paperclip.embedded.issues.update.v2",
+-    input: { id, title },
+-  });
++  return validateRecordResponse(
++    transport.request({
++      operationId: "paperclip.embedded.issues.update.v2",
++      input: { id, title },
++    }),
++  );
+ }
+ 
+ export function listAgents(
+   transport: LockedOperationTransport,
+   companyId: EmbeddedEntityId,
+ ): Promise<readonly EmbeddedRecord[]> {
+-  return requestRecords(transport, {
+-    operationId: "paperclip.embedded.agents.list.v2",
+-    input: { companyId },
+-  });
++  return validateRecordsResponse(
++    transport.request({
++      operationId: "paperclip.embedded.agents.list.v2",
++      input: { companyId },
++    }),
++  );
+ }
+ 
+ export function listRuns(
+   transport: LockedOperationTransport,
+   id: EmbeddedEntityId,
+ ): Promise<readonly EmbeddedRecord[]> {
+-  return requestRecords(transport, {
+-    operationId: "paperclip.embedded.runs.list.v2",
+-    input: { id },
+-  });
++  return validateRecordsResponse(
++    transport.request({
++      operationId: "paperclip.embedded.runs.list.v2",
++      input: { id },
++    }),
++  );
+ }
+ 
+ export function listSessions(
+   transport: LockedOperationTransport,
+   id: EmbeddedEntityId,
+ ): Promise<readonly EmbeddedRecord[]> {
+-  return requestRecords(transport, {
+-    operationId: "paperclip.embedded.sessions.list.v2",
+-    input: { id },
+-  });
++  return validateRecordsResponse(
++    transport.request({
++      operationId: "paperclip.embedded.sessions.list.v2",
++      input: { id },
++    }),
++  );
+ }
+ 
+ export function listSkills(
+   transport: LockedOperationTransport,
+   companyId: EmbeddedEntityId,
+ ): Promise<readonly EmbeddedRecord[]> {
+-  return requestRecords(transport, {
+-    operationId: "paperclip.embedded.skills.list.v2",
+-    input: { companyId },
+-  });
++  return validateRecordsResponse(
++    transport.request({
++      operationId: "paperclip.embedded.skills.list.v2",
++      input: { companyId },
++    }),
++  );
+ }
+ 
+ export function listApprovals(
+   transport: LockedOperationTransport,
+   companyId: EmbeddedEntityId,
+ ): Promise<readonly EmbeddedRecord[]> {
+-  return requestRecords(transport, {
+-    operationId: "paperclip.embedded.approvals.list.v2",
+-    input: { companyId },
+-  });
++  return validateRecordsResponse(
++    transport.request({
++      operationId: "paperclip.embedded.approvals.list.v2",
++      input: { companyId },
++    }),
++  );
+ }
+ 
+ export function readCostSummary(

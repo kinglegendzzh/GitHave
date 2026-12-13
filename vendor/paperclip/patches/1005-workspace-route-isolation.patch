@@ -1,0 +1,110 @@
+diff --git a/ui/src/embed/EmbeddedWorkspaceApp.tsx b/ui/src/embed/EmbeddedWorkspaceApp.tsx
+index 91d95f6..4ccdee3 100644
+--- a/ui/src/embed/EmbeddedWorkspaceApp.tsx
++++ b/ui/src/embed/EmbeddedWorkspaceApp.tsx
+@@ -1,6 +1,6 @@
+-import { useEffect, useMemo, useState } from "react";
++import { useEffect, useState } from "react";
+ import { createPortal } from "react-dom";
+-import { useLocation, useNavigate } from "react-router-dom";
++import { useMatch, useNavigate } from "react-router-dom";
+ 
+ import { usePortalHost } from "../context/PortalHostContext";
+ import type { LockedOperationTransport } from "./locked-operation-transport";
+@@ -26,29 +26,46 @@ type WorkspaceRoute =
+   | Readonly<{ companyId: string; issueId: string; view: "issue" }>
+   | Readonly<{ companyId: null; issueId: null; view: "unknown" }>;
+ 
+-function parseRoute(pathname: string): WorkspaceRoute {
+-  const segments = pathname.split("/").filter(Boolean);
+-  if (segments.length === 0)
+-    return { companyId: null, issueId: null, view: "companies" };
+-  if (
+-    segments.length === 2 &&
+-    segments[0] === "companies" &&
+-    ENTITY_ID_PATTERN.test(segments[1] ?? "")
+-  ) {
+-    return { companyId: segments[1]!, issueId: null, view: "board" };
++function validEntityId(value: string | undefined): string | null {
++  return value !== undefined && ENTITY_ID_PATTERN.test(value) ? value : null;
++}
++
++function resolveRoute({
++  boardCompanyId,
++  companiesMatched,
++  issueCompanyId,
++  issueId,
++}: Readonly<{
++  boardCompanyId: string | undefined;
++  companiesMatched: boolean;
++  issueCompanyId: string | undefined;
++  issueId: string | undefined;
++}>): WorkspaceRoute {
++  const validIssueCompanyId = validEntityId(issueCompanyId);
++  const validIssueId = validEntityId(issueId);
++  if (validIssueCompanyId !== null && validIssueId !== null) {
++    return {
++      companyId: validIssueCompanyId,
++      issueId: validIssueId,
++      view: "issue",
++    };
+   }
+-  if (
+-    segments.length === 4 &&
+-    segments[0] === "companies" &&
+-    segments[2] === "issues" &&
+-    ENTITY_ID_PATTERN.test(segments[1] ?? "") &&
+-    ENTITY_ID_PATTERN.test(segments[3] ?? "")
+-  ) {
+-    return { companyId: segments[1]!, issueId: segments[3]!, view: "issue" };
++  const validBoardCompanyId = validEntityId(boardCompanyId);
++  if (validBoardCompanyId !== null) {
++    return { companyId: validBoardCompanyId, issueId: null, view: "board" };
+   }
++  if (companiesMatched)
++    return { companyId: null, issueId: null, view: "companies" };
+   return { companyId: null, issueId: null, view: "unknown" };
+ }
+ 
++function routeLocation(route: WorkspaceRoute): string {
++  if (route.view === "board") return `/companies/${route.companyId}`;
++  if (route.view === "issue")
++    return `/companies/${route.companyId}/issues/${route.issueId}`;
++  return route.view === "companies" ? "/" : "unknown";
++}
++
+ function issueTitle(label: string): string {
+   return label.replace(/^\[(?:Backlog|In progress|Done)\]\s*/, "");
+ }
+@@ -70,13 +87,17 @@ export function EmbeddedWorkspaceApp({
+ }: {
+   transport: LockedOperationTransport;
+ }) {
+-  const location = useLocation();
++  const companiesMatch = useMatch("/");
++  const boardMatch = useMatch("/companies/:companyId");
++  const issueMatch = useMatch("/companies/:companyId/issues/:issueId");
+   const navigate = useNavigate();
+   const portalHost = usePortalHost();
+-  const route = useMemo(
+-    () => parseRoute(location.pathname),
+-    [location.pathname],
+-  );
++  const route = resolveRoute({
++    boardCompanyId: boardMatch?.params.companyId,
++    companiesMatched: companiesMatch !== null,
++    issueCompanyId: issueMatch?.params.companyId,
++    issueId: issueMatch?.params.issueId,
++  });
+   const [companies, setCompanies] = useState<readonly EmbeddedRecord[]>([]);
+   const [issues, setIssues] = useState<readonly EmbeddedRecord[]>([]);
+   const [status, setStatus] = useState<"loading" | "ready" | "unavailable">(
+@@ -184,7 +205,7 @@ export function EmbeddedWorkspaceApp({
+     <main
+       className="githave-paperclip-workspace"
+       data-operation-count={EMBEDDED_OPERATION_COMMANDS.length}
+-      data-workspace-location={location.pathname}
++      data-workspace-location={routeLocation(route)}
+     >
+       <header className="githave-paperclip-toolbar">
+         <div>

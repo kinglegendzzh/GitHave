@@ -1,0 +1,142 @@
+@font-face {
+  font-family: 'Startup Geist';
+  src: url('@geist-fonts/geist-sans/Geist-Variable.woff2') format('woff2');
+  font-display: swap;
+  font-weight: 100 900;
+}
+
+:root {
+  color-scheme: light;
+  font-family:
+    'Startup Geist',
+    -apple-system,
+    BlinkMacSystemFont,
+    'PingFang SC',
+    sans-serif;
+  background: #f5edcf;
+  color: #07104f;
+  font-synthesis: none;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #f5edcf;
+  scrollbar-width: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+.startup-shell::-webkit-scrollbar,
+.signal-region::-webkit-scrollbar,
+.art-startup::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+button {
+  font: inherit;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.startup-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 0;
+  background: #f5edcf;
+  color: #07104f;
+  -webkit-app-region: drag;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.signal-region,
+.art-startup {
+  width: 100%;
+  height: 100%;
+}
+
+.signal-region {
+  overflow: hidden;
+}
+
+.status-region {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+#retry {
+  min-width: 76px;
+  min-height: 36px;
+  padding: 0 18px;
+  border: 1px solid #f5edcf;
+  border-radius: 999px;
+  background: #ff6137;
+  box-shadow: 0 12px 36px rgb(7 16 79 / 28%);
+  color: #07104f;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 720;
+  pointer-events: auto;
+  transition:
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  -webkit-app-region: no-drag;
+}
+
+#retry:hover {
+  background: #f5edcf;
+  transform: translateY(-2px);
+}
+
+#retry:active {
+  transform: scale(0.97);
+}
+
+#retry:focus-visible {
+  outline: 3px solid rgb(255 97 55 / 58%);
+  outline-offset: 3px;
+}
+
+.startup-shell[data-stage='failed'] .status-region {
+  background: rgb(7 16 79 / 56%);
+  backdrop-filter: blur(8px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .startup-shell *,
+  .startup-shell *::before,
+  .startup-shell *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}

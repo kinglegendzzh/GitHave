@@ -1,0 +1,203 @@
+--- a/server/src/embedded-policy.ts
++++ b/server/src/embedded-policy.ts
+@@ -1,6 +1,11 @@
+ export const GITHAVE_EMBEDDED_PROFILE_ENV = "GITHAVE_PAPERCLIP_EMBEDDED_PROFILE";
+ export const GITHAVE_GUARD_CONTROL_FD_ENV = "GITHAVE_PAPERCLIP_GUARD_CONTROL_FD";
+ 
++const GITHAVE_EMBEDDED_MANAGED_AGENT_ENGINES = Object.freeze({
++  claude_local: "cli",
++  codex_local: "cli",
++} as const);
++
+ const FORBIDDEN_GUARD_SECRET_ENV_KEYS = [
+   "GITHAVE_PAPERCLIP_GUARD_SECRET",
+   "PAPERCLIP_GUARD_SECRET",
+@@ -9,6 +14,7 @@
+ export const GITHAVE_EMBEDDED_POLICY = Object.freeze({
+   boardChat: false,
+   hand: false,
++  managedAgentEngines: GITHAVE_EMBEDDED_MANAGED_AGENT_ENGINES,
+   permissions: Object.freeze({
+     acpxApproveAll: false,
+     claudeDangerouslySkipPermissions: false,
+@@ -28,6 +34,16 @@
+ export type GitHaveEmbeddedPolicy = typeof GITHAVE_EMBEDDED_POLICY;
+ export type EmbeddedPolicyEnv = Record<string, string | undefined>;
+ 
++class EmbeddedManagedEnginePolicyError extends Error {
++  readonly code: "GITHAVE_EMBEDDED_MANAGED_ENGINE_DENIED";
++
++  constructor(message: string) {
++    super(message);
++    this.name = "EmbeddedManagedEnginePolicyError";
++    this.code = "GITHAVE_EMBEDDED_MANAGED_ENGINE_DENIED";
++  }
++}
++
+ function isPlainObject(value: unknown): value is Record<string, unknown> {
+   return value !== null && typeof value === "object" && !Array.isArray(value);
+ }
+@@ -63,6 +79,30 @@
+   return GITHAVE_EMBEDDED_POLICY;
+ }
+ 
++export function enforceEmbeddedManagedCliEngine(input: Readonly<{
++  adapterType: string | null | undefined;
++  config: Record<string, unknown>;
++  env: EmbeddedPolicyEnv;
++}>): Record<string, unknown> {
++  if (!isPlainObject(input.config) || !isPlainObject(input.env)) {
++    throw new EmbeddedManagedEnginePolicyError(
++      "GitHave embedded managed engine input must use plain config and environment records",
++    );
++  }
++  const policy = resolveEmbeddedPolicy(input.env);
++  if (policy === null || typeof input.adapterType !== "string") return input.config;
++  const requiredEngine = policy.managedAgentEngines[
++    input.adapterType as keyof typeof policy.managedAgentEngines
++  ];
++  if (requiredEngine === undefined) return input.config;
++  if (input.config.engine !== undefined && input.config.engine !== requiredEngine) {
++    throw new EmbeddedManagedEnginePolicyError(
++      `GitHave embedded ${input.adapterType} requires the ${requiredEngine} engine`,
++    );
++  }
++  return { ...input.config, engine: requiredEngine };
++}
++
+ export function consumeInheritedGuardSecret(input: {
+   env: EmbeddedPolicyEnv;
+   readControlFd: (fd: number) => Uint8Array;
+--- a/server/src/routes/agents.ts
++++ b/server/src/routes/agents.ts
+@@ -57,6 +57,7 @@
+   workspaceOperationService,
+ } from "../services/index.js";
+ import { badRequest, conflict, forbidden, HttpError, notFound, unprocessable } from "../errors.js";
++import { enforceEmbeddedManagedCliEngine } from "../embedded-policy.js";
+ import { createRunSecretRedactionRegistry } from "../services/run-secret-redaction.js";
+ import { assertBoard, assertCompanyAccess, assertInstanceAdmin, buildActorSecretContext, getAccessibleResource, getActorInfo, hasCompanyAccess } from "./authz.js";
+ import {
+@@ -1240,13 +1241,18 @@
+         adapterType: input.adapterType ?? null,
+       },
+     );
++    const embeddedNormalizedAdapterConfig = enforceEmbeddedManagedCliEngine({
++      adapterType: input.adapterType,
++      config: normalizedAdapterConfig,
++      env: process.env,
++    });
+     await assertAdapterConfigConstraints(
+       input.adapterType,
+       input.constraintAdapterConfig
+-        ? { ...input.constraintAdapterConfig, ...normalizedAdapterConfig }
+-        : normalizedAdapterConfig,
++        ? { ...input.constraintAdapterConfig, ...embeddedNormalizedAdapterConfig }
++        : embeddedNormalizedAdapterConfig,
+     );
+-    return normalizedAdapterConfig;
++    return embeddedNormalizedAdapterConfig;
+   }
+ 
+   async function normalizeRuntimeConfigAdapterConfigsForPersistence(
+@@ -1863,11 +1869,15 @@
+         typeof req.body?.environmentId === "string" && req.body.environmentId.trim().length > 0
+           ? (req.body.environmentId as string)
+           : null;
+-      const normalizedAdapterConfig = await secretsSvc.normalizeAdapterConfigForPersistence(
+-        companyId,
+-        inputAdapterConfig,
+-        { strictMode: strictSecretsMode, adapterType: type },
+-      );
++      const normalizedAdapterConfig = enforceEmbeddedManagedCliEngine({
++        adapterType: type,
++        config: await secretsSvc.normalizeAdapterConfigForPersistence(
++          companyId,
++          inputAdapterConfig,
++          { strictMode: strictSecretsMode, adapterType: type },
++        ),
++        env: process.env,
++      });
+       // Prospective, non-persisted config: resolve the acting user's own user
+       // secrets in owner_scoped mode (no declaration rows exist for this config).
+       // Record an honest audit consumer — environment:<id> when the caller selected
+@@ -2436,6 +2446,26 @@
+     const existing = await getAccessibleResource(req, res, svc.getById(id), "Agent not found");
+     if (!existing) return;
+     await assertCanUpdateAgent(req, existing);
++
++    const revision = await svc.getConfigRevision(id, revisionId);
++    if (!revision) {
++      res.status(404).json({ error: "Revision not found" });
++      return;
++    }
++    const revisionSnapshot = asRecord(revision.afterConfig) ?? {};
++    const revisionAdapterType = asNonEmptyString(revisionSnapshot.adapterType) ?? existing.adapterType;
++    enforceEmbeddedManagedCliEngine({
++      adapterType: revisionAdapterType,
++      config: asRecord(revisionSnapshot.adapterConfig) ?? {},
++      env: process.env,
++    });
++    for (const entry of listRuntimeModelProfileAdapterConfigs(revisionSnapshot.runtimeConfig)) {
++      enforceEmbeddedManagedCliEngine({
++        adapterType: revisionAdapterType,
++        config: entry.adapterConfig,
++        env: process.env,
++      });
++    }
+ 
+     const actor = getActorInfo(req);
+     const updated = await svc.rollbackConfigRevision(id, revisionId, {
+--- a/server/src/services/heartbeat.ts
++++ b/server/src/services/heartbeat.ts
+@@ -127,8 +127,11 @@
+   isThrottleCandidateIssueRewake,
+ } from "./issue-rewake-throttle.js";
+ import { logActivity, publishPluginDomainEvent, type LogActivityInput } from "./activity-log.js";
+-import { resolveEmbeddedPolicy } from "../embedded-policy.js";
+ import {
++  enforceEmbeddedManagedCliEngine,
++  resolveEmbeddedPolicy,
++} from "../embedded-policy.js";
++import {
+   executeAutomaticWorkspaceMutation,
+   resolveAutomaticWorkspaceRepairOptions,
+   resolveNoAutoWorkspacePolicy,
+@@ -14207,14 +14210,19 @@
+       resolvedConfig,
+       runScopedMentionedSkillKeys,
+     );
+-    const runtimeSkillPreference = readPaperclipSkillSyncPreference(effectiveResolvedConfig);
++    const embeddedManagedResolvedConfig = enforceEmbeddedManagedCliEngine({
++      adapterType: agent.adapterType,
++      config: effectiveResolvedConfig,
++      env: process.env,
++    });
++    const runtimeSkillPreference = readPaperclipSkillSyncPreference(embeddedManagedResolvedConfig);
+     const runtimeSkillEntries = await companySkills.listRuntimeSkillEntries(agent.companyId, {
+       versionSelections: skillVersionSelectionMap(runtimeSkillPreference.desiredSkillEntries, {
+         versionPinsEnabled: resolvedInstanceSettings.experimental.enableBetaSkills === true,
+       }),
+     });
+     let runtimeConfig: Record<string, unknown> = {
+-      ...effectiveResolvedConfig,
++      ...embeddedManagedResolvedConfig,
+       paperclipRuntimeSkills: runtimeSkillEntries,
+     };
+     const latestAgentConfigRevision = await getLatestAgentConfigRevision(agent.companyId, agent.id);
+@@ -15580,13 +15588,14 @@
+         if (managedMcpConfig) {
+           adapterContext.paperclipManagedMcp = managedMcpConfig;
+         }
++        const runtimeCommandSpec = adapter.getRuntimeCommandSpec?.(runtimeConfig) ?? null;
+         adapterResult = await adapter.execute({
+           runId: run.id,
+           agent,
+           runtime: runtimeForAdapter,
+           config: runtimeConfig,
+           context: adapterContext,
+-          runtimeCommandSpec: adapter.getRuntimeCommandSpec?.(runtimeConfig) ?? null,
++          runtimeCommandSpec,
+           executionTarget,
+           executionTransport: remoteExecution
+             ? { remoteExecution: remoteExecution as unknown as Record<string, unknown> }

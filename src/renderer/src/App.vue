@@ -57,22 +57,14 @@ export default {
       }
     }
   },
-  mounted() {
+  async mounted() {
     if (this.checkFirstInstall()) {
       return
     }
-    initializeApp()
-    // spec-005: 应用启动时，把 localStorage 中未过期的 GitHave token 同步
-    // 回 main 进程内存，确保 fm_http 下次 spawn 能拿到 env.API_TOKEN
-    restoreTokenAtStartup().catch((err) => {
-      console.warn('[App] restoreTokenAtStartup failed:', err?.message || err)
+    await initializeApp({
+      restoreToken: restoreTokenAtStartup,
+      loadEngineConfig: () => useEngineConfig().load()
     })
-    // spec-006: 预热 engine config store，让 api.js 调接口前能拿到当前 engine
-    useEngineConfig()
-      .load()
-      .catch((err) => {
-        console.warn('[App] useEngineConfig.load failed:', err?.message || err)
-      })
   },
   methods: {
     checkFirstInstall() {

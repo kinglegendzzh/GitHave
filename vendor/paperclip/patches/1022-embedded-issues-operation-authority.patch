@@ -1,0 +1,119 @@
+diff --git a/server/src/embedded-operation-handlers.ts b/server/src/embedded-operation-handlers.ts
+index 329ddbe..f338d4d 100644
+--- a/server/src/embedded-operation-handlers.ts
++++ b/server/src/embedded-operation-handlers.ts
+@@ -25,11 +25,31 @@ export const EMBEDDED_OPERATION_HANDLERS = Object.freeze([
+     operationId: "paperclip.embedded.issues.list.v2",
+     sourceAnchorId: "http:get:/companies/{companyId}/issues",
+   },
++  {
++    capabilityMethod: "transport.request",
++    operationId: "paperclip.embedded.issues.get.v2",
++    sourceAnchorId: "http:get:/issues/{id}",
++  },
++  {
++    capabilityMethod: "transport.request",
++    operationId: "paperclip.embedded.issues.create.v2",
++    sourceAnchorId: "http:post:/companies/{companyId}/issues",
++  },
+   {
+     capabilityMethod: "transport.request",
+     operationId: "paperclip.embedded.issues.update.v2",
+     sourceAnchorId: "http:patch:/issues/{id}",
+   },
++  {
++    capabilityMethod: "transport.request",
++    operationId: "paperclip.embedded.issues.comments.list.v2",
++    sourceAnchorId: "http:get:/issues/{id}/comments",
++  },
++  {
++    capabilityMethod: "transport.request",
++    operationId: "paperclip.embedded.issues.comments.add.v2",
++    sourceAnchorId: "http:post:/issues/{id}/comments",
++  },
+   {
+     capabilityMethod: "transport.request",
+     operationId: "paperclip.embedded.agents.list.v2",
+diff --git a/ui/src/embed/operations.ts b/ui/src/embed/operations.ts
+index 840d05d..0446ffc 100644
+--- a/ui/src/embed/operations.ts
++++ b/ui/src/embed/operations.ts
+@@ -122,15 +122,64 @@ export function listIssues(
+   );
+ }
+ 
+-export function updateIssue(
++export function getIssue(
+   transport: LockedOperationTransport,
+   id: EmbeddedEntityId,
++): Promise<EmbeddedRecord> {
++  return validateRecordResponse(
++    transport.request({
++      operationId: "paperclip.embedded.issues.get.v2",
++      input: { id },
++    }),
++  );
++}
++
++export function createIssue(
++  transport: LockedOperationTransport,
++  companyId: EmbeddedEntityId,
+   title: string,
++): Promise<EmbeddedRecord> {
++  return validateRecordResponse(
++    transport.request({
++      operationId: "paperclip.embedded.issues.create.v2",
++      input: { companyId, title },
++    }),
++  );
++}
++
++export function updateIssue(
++  transport: LockedOperationTransport,
++  id: EmbeddedEntityId,
+ ): Promise<EmbeddedRecord> {
+   return validateRecordResponse(
+     transport.request({
+       operationId: "paperclip.embedded.issues.update.v2",
+-      input: { id, title },
++      input: { id },
++    }),
++  );
++}
++
++export function listIssueComments(
++  transport: LockedOperationTransport,
++  id: EmbeddedEntityId,
++): Promise<readonly EmbeddedRecord[]> {
++  return validateRecordsResponse(
++    transport.request({
++      operationId: "paperclip.embedded.issues.comments.list.v2",
++      input: { id },
++    }),
++  );
++}
++
++export function addIssueComment(
++  transport: LockedOperationTransport,
++  id: EmbeddedEntityId,
++  body: string,
++): Promise<EmbeddedRecord> {
++  return validateRecordResponse(
++    transport.request({
++      operationId: "paperclip.embedded.issues.comments.add.v2",
++      input: { body, id },
+     }),
+   );
+ }
+@@ -252,7 +301,11 @@ export const EMBEDDED_OPERATION_COMMANDS = Object.freeze([
+   listCompanies,
+   listProjects,
+   listIssues,
++  getIssue,
++  createIssue,
+   updateIssue,
++  listIssueComments,
++  addIssueComment,
+   listAgents,
+   listRuns,
+   listSessions,

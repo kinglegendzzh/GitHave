@@ -1,0 +1,294 @@
+diff --git a/ui/src/components/EmbeddedLayout.tsx b/ui/src/components/EmbeddedLayout.tsx
+index 73fc2be..b68e09a 100644
+--- a/ui/src/components/EmbeddedLayout.tsx
++++ b/ui/src/components/EmbeddedLayout.tsx
+@@ -16,30 +16,53 @@ export function EmbeddedLayout() {
+   const navigationLabel = t("embedded.nav.label");
+ 
+   return (
+-    <div className="flex h-full min-h-0 min-w-0 bg-background text-foreground" data-paperclip-embedded-layout="v2">
+-      <aside className="hidden w-56 shrink-0 border-r border-border bg-background md:flex md:flex-col">
+-        <div className="border-b border-border px-5 py-4">
+-          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{t("embedded.workspace.eyebrow")}</p>
+-          <p className="mt-1 text-sm font-semibold">{t("embedded.workspace.title")}</p>
++    <div
++      className="flex h-full min-h-0 min-w-0 bg-background text-foreground"
++      data-paperclip-embedded-layout="v2"
++      data-paperclip-visual-system="v2"
++    >
++      <aside
++        className="hidden w-64 shrink-0 border-r border-border/80 bg-sidebar md:flex md:flex-col"
++        data-paperclip-workspace-sidebar="true"
++      >
++        <div className="border-b border-border/75 px-5 pb-4 pt-5">
++          <div className="flex items-center gap-3">
++            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
++              <Bot className="h-[18px] w-[18px]" />
++            </span>
++            <div className="min-w-0">
++              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">{t("embedded.workspace.eyebrow")}</p>
++              <p className="mt-0.5 truncate text-sm font-semibold tracking-tight">{t("embedded.workspace.title")}</p>
++            </div>
++          </div>
+         </div>
+         <SidebarNavExpandedProvider>
+-          <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-2 py-3" aria-label={navigationLabel}>
++          <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-2.5 py-4" aria-label={navigationLabel}>
+             {capability.allowsAction("issue.create") ? (
+               <button
+                 type="button"
+-                className="mx-2 mb-2 flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
++                className="mx-2 mb-3 flex h-10 items-center justify-center gap-2 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/92 active:translate-y-px"
+                 onClick={() => openNewIssue()}
+               >
+                 <Plus className="h-4 w-4" />
+                 {t("embedded.nav.newTask")}
+               </button>
+             ) : null}
++            <p className="px-4 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground/80">
++              {navigationLabel}
++            </p>
+             <SidebarNavItem to="/issues" label={t("embedded.nav.tasks")} icon={CircleDot} />
+             <SidebarNavItem to="/projects" label={t("embedded.nav.projects")} icon={FolderOpen} />
+             <SidebarNavItem to="/agents/all" label={t("embedded.nav.agents")} icon={Bot} />
+             <SidebarNavItem to="/approvals/pending" label={t("embedded.nav.approvals")} icon={ShieldCheck} />
+           </nav>
+         </SidebarNavExpandedProvider>
++        <div className="border-t border-border/75 px-5 py-3.5">
++          <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
++            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 ring-4 ring-sidebar" />
++            {t("embedded.workspace.ready")}
++          </div>
++        </div>
+       </aside>
+       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+         <nav
+@@ -80,7 +103,12 @@ export function EmbeddedLayout() {
+           ))}
+         </nav>
+         <BreadcrumbBar />
+-        <main id="paperclip-main-content" className="min-h-0 min-w-0 flex-1 overflow-auto p-4 outline-none md:p-6" tabIndex={-1}>
++        <main
++          id="paperclip-main-content"
++          className="min-h-0 min-w-0 flex-1 overflow-auto bg-muted/20 p-4 outline-none md:p-6 lg:p-8"
++          data-paperclip-workspace-content="true"
++          tabIndex={-1}
++        >
+           <RouteErrorBoundary>
+             <Outlet />
+           </RouteErrorBoundary>
+diff --git a/ui/src/embed.css b/ui/src/embed.css
+index cacf72f..e15fe29 100644
+--- a/ui/src/embed.css
++++ b/ui/src/embed.css
+@@ -1,30 +1,37 @@
+ .githave-paperclip-root {
+   --githave-paperclip-theme-bridge: v1;
+-  --background: oklch(1 0 0);
+-  --foreground: oklch(0.145 0 0);
++  --githave-paperclip-visual-system: v2;
++  --background: oklch(0.985 0.006 255);
++  --foreground: oklch(0.205 0.018 255);
+   --card: oklch(1 0 0);
+-  --card-foreground: oklch(0.145 0 0);
++  --card-foreground: oklch(0.205 0.018 255);
+   --popover: oklch(1 0 0);
+-  --popover-foreground: oklch(0.145 0 0);
+-  --primary: oklch(0.205 0 0);
+-  --primary-foreground: oklch(0.985 0 0);
+-  --secondary: oklch(0.97 0 0);
+-  --secondary-foreground: oklch(0.205 0 0);
+-  --muted: oklch(0.97 0 0);
+-  --muted-foreground: oklch(0.45 0 0);
+-  --accent: oklch(0.97 0 0);
+-  --accent-foreground: oklch(0.205 0 0);
+-  --destructive: oklch(0.52 0.22 27.325);
++  --popover-foreground: oklch(0.205 0.018 255);
++  --primary: oklch(0.57 0.2 255);
++  --primary-foreground: oklch(0.985 0.006 255);
++  --secondary: oklch(0.955 0.012 255);
++  --secondary-foreground: oklch(0.28 0.025 255);
++  --muted: oklch(0.958 0.009 255);
++  --muted-foreground: oklch(0.49 0.025 255);
++  --accent: oklch(0.935 0.03 255);
++  --accent-foreground: oklch(0.3 0.08 255);
++  --destructive: oklch(0.55 0.22 27);
+   --destructive-foreground: oklch(0.985 0 0);
+-  --border: oklch(0.86 0 0);
+-  --input: oklch(0.86 0 0);
+-  --ring: oklch(0.42 0 0);
+-  --sidebar: oklch(0.985 0 0);
+-  --sidebar-foreground: oklch(0.145 0 0);
+-  background: var(--background);
++  --border: oklch(0.89 0.012 255);
++  --input: oklch(0.875 0.015 255);
++  --ring: oklch(0.57 0.2 255);
++  --sidebar: oklch(0.972 0.01 255);
++  --sidebar-foreground: oklch(0.225 0.02 255);
++  --githave-canvas: oklch(0.975 0.008 255);
++  --githave-panel: oklch(1 0 0);
++  --githave-panel-subtle: oklch(0.97 0.009 255);
++  --githave-shadow-sm: 0 1px 2px oklch(0.2 0.03 255 / 6%);
++  --githave-shadow-md: 0 12px 34px oklch(0.2 0.04 255 / 9%);
++  background: var(--githave-canvas);
+   color: var(--foreground);
+   color-scheme: light;
+-  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
++  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
++  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+   min-height: 0;
+   min-width: 0;
+   width: 100%;
+@@ -35,27 +42,32 @@
+ }
+ 
+ .githave-paperclip-root[data-paperclip-theme="dark"] {
+-  --background: oklch(0.145 0 0);
+-  --foreground: oklch(0.985 0 0);
+-  --card: oklch(0.205 0 0);
+-  --card-foreground: oklch(0.985 0 0);
+-  --popover: oklch(0.205 0 0);
+-  --popover-foreground: oklch(0.985 0 0);
+-  --primary: oklch(0.922 0 0);
+-  --primary-foreground: oklch(0.205 0 0);
+-  --secondary: oklch(0.269 0 0);
+-  --secondary-foreground: oklch(0.985 0 0);
+-  --muted: oklch(0.269 0 0);
+-  --muted-foreground: oklch(0.74 0 0);
+-  --accent: oklch(0.269 0 0);
+-  --accent-foreground: oklch(0.985 0 0);
+-  --destructive: oklch(0.637 0.237 25.331);
++  --background: oklch(0.17 0.018 255);
++  --foreground: oklch(0.94 0.01 255);
++  --card: oklch(0.205 0.02 255);
++  --card-foreground: oklch(0.95 0.008 255);
++  --popover: oklch(0.21 0.02 255);
++  --popover-foreground: oklch(0.95 0.008 255);
++  --primary: oklch(0.68 0.17 250);
++  --primary-foreground: oklch(0.985 0.004 255);
++  --secondary: oklch(0.255 0.02 255);
++  --secondary-foreground: oklch(0.94 0.01 255);
++  --muted: oklch(0.245 0.018 255);
++  --muted-foreground: oklch(0.7 0.025 255);
++  --accent: oklch(0.29 0.04 255);
++  --accent-foreground: oklch(0.96 0.01 255);
++  --destructive: oklch(0.64 0.22 25);
+   --destructive-foreground: oklch(0.985 0 0);
+-  --border: oklch(1 0 0 / 18%);
+-  --input: oklch(1 0 0 / 22%);
+-  --ring: oklch(0.74 0 0);
+-  --sidebar: oklch(0.205 0 0);
+-  --sidebar-foreground: oklch(0.985 0 0);
++  --border: oklch(0.38 0.02 255 / 65%);
++  --input: oklch(0.4 0.025 255 / 78%);
++  --ring: oklch(0.68 0.17 250);
++  --sidebar: oklch(0.185 0.02 255);
++  --sidebar-foreground: oklch(0.93 0.01 255);
++  --githave-canvas: oklch(0.15 0.016 255);
++  --githave-panel: oklch(0.205 0.02 255);
++  --githave-panel-subtle: oklch(0.235 0.02 255);
++  --githave-shadow-sm: 0 1px 2px oklch(0.04 0.02 255 / 38%);
++  --githave-shadow-md: 0 16px 44px oklch(0.04 0.02 255 / 42%);
+   color-scheme: dark;
+ }
+ 
+@@ -66,11 +78,49 @@
+   box-sizing: border-box;
+ }
+ 
++.githave-paperclip-root ::selection {
++  color: var(--foreground);
++  background: color-mix(in oklch, var(--primary) 22%, transparent);
++}
++
+ .githave-paperclip-root :where(button, a, input, select, textarea, [tabindex]):focus-visible {
+   outline: 2px solid var(--ring);
+   outline-offset: 2px;
+ }
+ 
++.githave-paperclip-root :where(button, a, input, select, textarea) {
++  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
++  transition-duration: 160ms;
++  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
++}
++
++.githave-paperclip-root :where(input, select, textarea) {
++  box-shadow: inset 0 1px 0 oklch(1 0 0 / 4%), var(--githave-shadow-sm);
++}
++
++.githave-paperclip-root :where(input, select, textarea):focus {
++  border-color: color-mix(in oklch, var(--primary) 58%, var(--border));
++  box-shadow: 0 0 0 3px color-mix(in oklch, var(--primary) 15%, transparent);
++}
++
++.githave-paperclip-root [data-paperclip-workspace-sidebar="true"] {
++  background: var(--sidebar);
++  box-shadow: 1px 0 0 var(--border);
++}
++
++.githave-paperclip-root [data-paperclip-workspace-content="true"] {
++  background: var(--githave-canvas);
++}
++
++.githave-paperclip-root [data-paperclip-production-core="true"] section {
++  box-shadow: var(--githave-shadow-md);
++}
++
++.githave-paperclip-root :where(*) {
++  scrollbar-color: color-mix(in oklch, var(--muted-foreground) 35%, transparent) transparent;
++  scrollbar-width: thin;
++}
++
+ .githave-paperclip-root[data-paperclip-drag-active="true"] {
+   isolation: isolate;
+ }
+@@ -92,4 +142,8 @@
+     max-width: 100%;
+     min-width: 0;
+   }
++
++  .githave-paperclip-root [data-paperclip-workspace-content="true"] {
++    padding: 0.875rem;
++  }
+ }
+diff --git a/ui/src/embed/EmbeddedCoreEntityDetail.tsx b/ui/src/embed/EmbeddedCoreEntityDetail.tsx
+index 6f21d31..15b0d18 100644
+--- a/ui/src/embed/EmbeddedCoreEntityDetail.tsx
++++ b/ui/src/embed/EmbeddedCoreEntityDetail.tsx
+@@ -150,7 +150,7 @@ export function EmbeddedCoreEntityDetail({ kind }: { kind: EmbeddedCoreEntityKin
+   const refresh = async () => queryClient.invalidateQueries({ queryKey });
+   if (detail.isLoading) return <PageSkeleton variant="detail" />;
+   if (detail.error || !detail.data) return <EmbeddedUnsupportedCapability label={t("embedded.coreDetails.unavailable")} />;
+-  return <main className="h-full min-h-0 overflow-y-auto bg-background" data-paperclip-core-detail={kind} data-paperclip-production-core="true">
++  return <main className="h-full min-h-0 overflow-y-auto rounded-2xl border border-border/70 bg-background shadow-sm" data-paperclip-core-detail={kind} data-paperclip-production-core="true" data-paperclip-visual-density="comfortable">
+     {kind === "project" ? <ProjectCoreDetail project={detail.data as Project} refresh={refresh} /> : null}
+     {kind === "agent" ? <AgentCoreDetail agent={detail.data as AgentDetail} refresh={refresh} /> : null}
+     {kind === "issue" ? <IssueCoreDetail issue={detail.data as Issue} refresh={refresh} /> : null}
+diff --git a/ui/src/i18n/locales/en.json b/ui/src/i18n/locales/en.json
+index bc8b427..7d0f47a 100644
+--- a/ui/src/i18n/locales/en.json
++++ b/ui/src/i18n/locales/en.json
+@@ -173,7 +173,8 @@
+     },
+     "workspace": {
+       "eyebrow": "Agent Workspace",
+-      "title": "GitHave Core"
++      "title": "GitHave Core",
++      "ready": "Workspace connected"
+     }
+   }
+ }
+diff --git a/ui/src/i18n/locales/zh-CN.json b/ui/src/i18n/locales/zh-CN.json
+index 7ee1f3a..314b100 100644
+--- a/ui/src/i18n/locales/zh-CN.json
++++ b/ui/src/i18n/locales/zh-CN.json
+@@ -173,7 +173,8 @@
+     },
+     "workspace": {
+       "eyebrow": "Agent 工作台",
+-      "title": "GitHave 核心工作区"
++      "title": "GitHave 核心工作区",
++      "ready": "工作区已连接"
+     }
+   }
+ }

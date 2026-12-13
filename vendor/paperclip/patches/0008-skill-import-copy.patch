@@ -1,0 +1,14 @@
+diff --git a/ui/src/pages/CompanySkills.tsx b/ui/src/pages/CompanySkills.tsx
+index 2bb0859..0c590cc 100644
+--- a/ui/src/pages/CompanySkills.tsx
++++ b/ui/src/pages/CompanySkills.tsx
+@@ -5152,7 +5152,8 @@ export function CompanySkills() {
+           <DialogHeader>
+             <DialogTitle>Import a skill</DialogTitle>
+             <DialogDescription>
+-              Paste a local path, GitHub URL, or `skills.sh` command to import a skill into this company.
++              Paste a local path, GitHub URL, skills.sh URL, or `npx skills add source --skill slug`.
++              Paperclip parses command-shaped input as an import source and never executes the pasted command.
+             </DialogDescription>
+           </DialogHeader>
+           <div className="space-y-3">

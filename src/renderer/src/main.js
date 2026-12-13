@@ -98,10 +98,16 @@ import { Ripple, Tooltip } from 'vuetify/directives'
 // optimizer 对 sideEffects CSS import 的处理 —— 任何环境下都保证加载完整。
 import 'vuetify/dist/vuetify.css'
 import '@mdi/font/css/materialdesignicons.css'
+import './styles/art-theme.css'
+
+import { bootstrapAppStyle } from './theme/appStyle.js'
 
 import mermaid from 'mermaid/dist/mermaid.esm.min.mjs'
 
 // ---------- 创建 Vue 应用 ----------
+// Apply the persisted style before Vue mounts so the shell never flashes in
+// classic light/dark colors when art mode is active.
+bootstrapAppStyle()
 const app = createApp(App)
 app.component('Transition', Transition)
 app.config.globalProperties.$createElement = h

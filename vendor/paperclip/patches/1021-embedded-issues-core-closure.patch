@@ -1,0 +1,197 @@
+diff --git a/ui/src/embed/api-adapter.ts b/ui/src/embed/api-adapter.ts
+index 7d52738..5d22deb 100644
+--- a/ui/src/embed/api-adapter.ts
++++ b/ui/src/embed/api-adapter.ts
+@@ -3,51 +3,94 @@ const EMBEDDED_API_DEFINITIONS = Object.freeze([
+     method: "GET",
+     operationId: "paperclip.embedded.companies.list.v2",
+     pathTemplate: "/companies",
++    queryKeys: [],
+   },
+   {
+     method: "GET",
+     operationId: "paperclip.embedded.projects.list.v2",
+     pathTemplate: "/companies/{companyId}/projects",
++    queryKeys: ["includeArchived"],
+   },
+   {
+     method: "GET",
+     operationId: "paperclip.embedded.issues.list.v2",
+     pathTemplate: "/companies/{companyId}/issues",
++    queryKeys: [
++      "includeRoutineExecutions",
++      "limit",
++      "offset",
++      "participantAgentId",
++      "sortDir",
++      "sortField",
++      "view",
++      "workspaceId",
++    ],
++  },
++  {
++    method: "GET",
++    operationId: "paperclip.embedded.issues.get.v2",
++    pathTemplate: "/issues/{id}",
++    queryKeys: [],
++  },
++  {
++    method: "POST",
++    operationId: "paperclip.embedded.issues.create.v2",
++    pathTemplate: "/companies/{companyId}/issues",
++    queryKeys: [],
+   },
+   {
+     method: "PATCH",
+     operationId: "paperclip.embedded.issues.update.v2",
+     pathTemplate: "/issues/{id}",
++    queryKeys: [],
++  },
++  {
++    method: "GET",
++    operationId: "paperclip.embedded.issues.comments.list.v2",
++    pathTemplate: "/issues/{id}/comments",
++    queryKeys: ["after", "limit", "order"],
++  },
++  {
++    method: "POST",
++    operationId: "paperclip.embedded.issues.comments.add.v2",
++    pathTemplate: "/issues/{id}/comments",
++    queryKeys: [],
+   },
+   {
+     method: "GET",
+     operationId: "paperclip.embedded.agents.list.v2",
+     pathTemplate: "/companies/{companyId}/agents",
++    queryKeys: [],
+   },
+   {
+     method: "GET",
+     operationId: "paperclip.embedded.runs.list.v2",
+     pathTemplate: "/issues/{id}/runs",
++    queryKeys: [],
+   },
+   {
+     method: "GET",
+     operationId: "paperclip.embedded.sessions.list.v2",
+     pathTemplate: "/agents/{id}/task-sessions",
++    queryKeys: [],
+   },
+   {
+     method: "GET",
+     operationId: "paperclip.embedded.skills.list.v2",
+     pathTemplate: "/companies/{companyId}/skills",
++    queryKeys: [],
+   },
+   {
+     method: "GET",
+     operationId: "paperclip.embedded.approvals.list.v2",
+     pathTemplate: "/companies/{companyId}/approvals",
++    queryKeys: [],
+   },
+   {
+     method: "GET",
+     operationId: "paperclip.embedded.costs.summary.v2",
+     pathTemplate: "/companies/{companyId}/costs/summary",
++    queryKeys: [],
+   },
+ ] as const);
+ 
+@@ -85,6 +128,7 @@ export type EmbeddedApiAdapter = Readonly<{
+ type CompiledDefinition = Readonly<{
+   method: string;
+   operationId: string;
++  queryKeys: readonly string[];
+   segments: readonly string[];
+   variables: readonly (string | null)[];
+ }>;
+@@ -105,15 +149,31 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
+   return prototype === null || prototype === Object.prototype;
+ }
+ 
+-function splitPath(value: string): string[] {
+-  if (!value.startsWith("/") || value.includes("?") || value.includes("#")) {
++function splitRequestTarget(value: string): Readonly<{
++  queryKeys: readonly string[];
++  segments: readonly string[];
++}> {
++  if (!value.startsWith("/") || value.includes("#")) {
+     throw embeddedApiError(
+       "EMBEDDED_API_UNKNOWN_OPERATION",
+       "Embedded API path is not an exact fixed path",
+     );
+   }
+-  if (value === "/") return [];
+-  const rawSegments = value.slice(1).split("/");
++  const queryIndex = value.indexOf("?");
++  const pathname = queryIndex === -1 ? value : value.slice(0, queryIndex);
++  const query = queryIndex === -1 ? "" : value.slice(queryIndex + 1);
++  if (query.length > 4096) {
++    throw embeddedApiError("EMBEDDED_API_INVALID_INPUT", "Embedded API query is too large");
++  }
++  const params = new URLSearchParams(query);
++  const queryKeys = [...new Set([...params.keys()])].sort();
++  for (const [key, entry] of params) {
++    if (!/^[A-Za-z][A-Za-z0-9]*$/.test(key) || entry.length > 256) {
++      throw embeddedApiError("EMBEDDED_API_INVALID_INPUT", "Embedded API query is invalid");
++    }
++  }
++  if (pathname === "/") return Object.freeze({ queryKeys, segments: [] });
++  const rawSegments = pathname.slice(1).split("/");
+   if (rawSegments.some((segment) => segment.length === 0)) {
+     throw embeddedApiError(
+       "EMBEDDED_API_UNKNOWN_OPERATION",
+@@ -121,7 +181,10 @@ function splitPath(value: string): string[] {
+     );
+   }
+   try {
+-    return rawSegments.map((segment) => decodeURIComponent(segment));
++    return Object.freeze({
++      queryKeys,
++      segments: rawSegments.map((segment) => decodeURIComponent(segment)),
++    });
+   } catch {
+     throw embeddedApiError(
+       "EMBEDDED_API_INVALID_INPUT",
+@@ -140,11 +203,12 @@ function definitionsOverlap(left: CompiledDefinition, right: CompiledDefinition)
+ 
+ function compileDefinitions(): readonly CompiledDefinition[] {
+   const compiled = EMBEDDED_API_DEFINITIONS.map((definition) => {
+-    const segments = splitPath(definition.pathTemplate);
++    const { segments } = splitRequestTarget(definition.pathTemplate);
+     const variables = segments.map((segment) => VARIABLE.exec(segment)?.[1] ?? null);
+     return Object.freeze({
+       method: definition.method,
+       operationId: definition.operationId,
++      queryKeys: Object.freeze([...definition.queryKeys].sort()),
+       segments: Object.freeze(segments),
+       variables: Object.freeze(variables),
+     });
+@@ -167,14 +231,14 @@ const COMPILED_DEFINITIONS = compileDefinitions();
+ 
+ function matchDefinition(method: string, path: string) {
+   const normalizedMethod = method.toUpperCase();
+-  const segments = splitPath(path);
++  const { queryKeys, segments } = splitRequestTarget(path);
+   const matches = COMPILED_DEFINITIONS.filter((definition) => {
+     if (definition.method !== normalizedMethod || definition.segments.length !== segments.length) {
+       return false;
+     }
+     return definition.segments.every(
+       (segment, index) => definition.variables[index] !== null || segment === segments[index],
+-    );
++    ) && queryKeys.every((key) => definition.queryKeys.includes(key));
+   });
+   if (matches.length !== 1) {
+     throw embeddedApiError(
+@@ -198,7 +262,9 @@ function buildInput(
+       "Embedded API body must be a plain object",
+     );
+   }
+-  const input: Record<string, unknown> = body === undefined ? {} : { ...body };
++  const input: Record<string, unknown> = body === undefined
++    ? {}
++    : Object.fromEntries(Object.entries(body).filter(([, value]) => value != null));
+   definition.variables.forEach((variable, index) => {
+     if (variable === null) return;
+     const value = segments[index];

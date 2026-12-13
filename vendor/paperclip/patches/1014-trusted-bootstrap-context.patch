@@ -1,0 +1,116 @@
+diff --git a/ui/src/context/CompanyContext.tsx b/ui/src/context/CompanyContext.tsx
+index 19587ad..c7a2b35 100644
+--- a/ui/src/context/CompanyContext.tsx
++++ b/ui/src/context/CompanyContext.tsx
+@@ -35,12 +35,16 @@ const STORAGE_KEY = "paperclip.selectedCompanyId";
+ 
+ const CompanyContext = createContext<CompanyContextValue | null>(null);
+ 
++type TrustedBootstrapCompanySelection = {
++  bootstrapCompanyId: string | null;
++};
++
+ export function resolveBootstrapCompanySelection(input: {
+   companies: Array<Pick<Company, "id">>;
+   sidebarCompanies: Array<Pick<Company, "id">>;
+   selectedCompanyId: string | null;
+   storedCompanyId: string | null;
+-}) {
++} & Partial<TrustedBootstrapCompanySelection>) {
+   if (input.companies.length === 0) return null;
+ 
+   const selectableCompanies = input.sidebarCompanies.length > 0
+@@ -49,6 +53,9 @@ export function resolveBootstrapCompanySelection(input: {
+   if (input.selectedCompanyId && selectableCompanies.some((company) => company.id === input.selectedCompanyId)) {
+     return input.selectedCompanyId;
+   }
++  if (input.bootstrapCompanyId && selectableCompanies.some((company) => company.id === input.bootstrapCompanyId)) {
++    return input.bootstrapCompanyId;
++  }
+   if (input.storedCompanyId && selectableCompanies.some((company) => company.id === input.storedCompanyId)) {
+     return input.storedCompanyId;
+   }
+@@ -63,7 +70,13 @@ export function shouldClearStoredCompanySelection(input: {
+   return !input.isLoading && !input.unauthorized && input.companies.length === 0;
+ }
+ 
+-export function CompanyProvider({ children }: { children: ReactNode }) {
++export function CompanyProvider({
++  bootstrapCompanyId = null,
++  children,
++}: {
++  bootstrapCompanyId?: string | null;
++  children: ReactNode;
++}) {
+   const queryClient = useQueryClient();
+   const [selectionSource, setSelectionSource] = useState<CompanySelectionSource>("bootstrap");
+   const [selectedCompanyId, setSelectedCompanyIdState] = useState<string | null>(null);
+@@ -91,6 +104,7 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
+     }
+ 
+     const next = resolveBootstrapCompanySelection({
++      bootstrapCompanyId,
+       companies,
+       sidebarCompanies,
+       selectedCompanyId,
+@@ -100,7 +114,7 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
+     setSelectedCompanyIdState(next);
+     setSelectionSource("bootstrap");
+     localStorage.setItem(STORAGE_KEY, next);
+-  }, [companies, companyListUnauthorized, isLoading, selectedCompanyId, sidebarCompanies]);
++  }, [bootstrapCompanyId, companies, companyListUnauthorized, isLoading, selectedCompanyId, sidebarCompanies]);
+ 
+   const setSelectedCompanyId = useCallback((companyId: string, options?: CompanySelectionOptions) => {
+     setSelectedCompanyIdState(companyId);
+diff --git a/ui/src/embed.tsx b/ui/src/embed.tsx
+index 060a477..b881b78 100644
+--- a/ui/src/embed.tsx
++++ b/ui/src/embed.tsx
+@@ -295,6 +295,8 @@ export function createEmbeddedMountController<
+ export async function mountPaperclipEmbed(
+   container: HTMLElement,
+   input: {
++    bootstrapCompanyId: string;
++    bootstrapProjectId: string;
+     initialEntries: readonly string[];
+     portalContainer: HTMLElement;
+     runtimePlugins?: unknown;
+@@ -303,6 +305,15 @@ export async function mountPaperclipEmbed(
+   },
+ ) {
+   assertRuntimePluginsDisabled(input.runtimePlugins);
++  if (
++    !isOpaqueId(input.bootstrapCompanyId) ||
++    !isOpaqueId(input.bootstrapProjectId)
++  ) {
++    throw lifecycleError(
++      "INVALID_LIFECYCLE",
++      "Embedded bootstrap IDs are invalid",
++    );
++  }
+ 
+   const [
+     { StrictMode, useLayoutEffect },
+@@ -405,7 +416,7 @@ export async function mountPaperclipEmbed(
+           <EmbeddedTransportProvider transport={lockedTransport}>
+             <PortalHostProvider portalHost={hostAdapters.portalHost}>
+               <MemoryRouter initialEntries={[...initialEntries]}>
+-                <CompanyProvider>
++                <CompanyProvider bootstrapCompanyId={input.bootstrapCompanyId}>
+                   <EditorAutocompleteProvider>
+                     <ToastProvider>
+                       <TooltipProvider>
+@@ -631,9 +642,12 @@ async function handleLifecycleEvent(
+           "Embedded mount surfaces are unavailable",
+         );
+       }
++      const initialLocation = event.payload.initialLocation as EmbeddedLocation;
+       const handle = await mountPaperclipEmbed(root, {
++        bootstrapCompanyId: initialLocation.entityIds.companyId,
++        bootstrapProjectId: initialLocation.entityIds.projectId,
+         initialEntries: [
+-          resolveEmbeddedLocation(event.payload.initialLocation),
++          resolveEmbeddedLocation(initialLocation),
+         ],
+         portalContainer,
+         runtimePlugins: [],

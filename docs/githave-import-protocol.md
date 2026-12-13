@@ -108,7 +108,7 @@ githave://clone?github={github_url}&owner={owner}&repo={repo}[&token={jwt_token}
 #### 已登录用户
 
 ```
-githave://import?github=https%3A%2F%2Fgithub.com%2Fcloudwego%2Feino&download=http%3A%2F%2Flocalhost%3A3000%2Fapi%2Fv1%2Ffile%2Fdownload%3Fremote_path%3D%2Frepositories%2Findexes%2F23_2_chordPrediction.gitgo.tar.gz&filename=23_2_chordPrediction.gitgo.tar.gz&token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+githave://import?github=https%3A%2F%2Fgithub.com%2Fcloudwego%2Feino&download=http%3A%2F%2Flocalhost%3A3000%2Fapi%2Fv1%2Ffile%2Fdownload%3Fremote_path%3D%2Frepositories%2Findexes%2F23_2_chordPrediction.gitgo.tar.gz&filename=23_2_chordPrediction.gitgo.tar.gz&token={github_token}
 ```
 
 #### 未登录用户
@@ -122,7 +122,7 @@ githave://import?github=https%3A%2F%2Fgithub.com%2Fcloudwego%2Feino&download=htt
 #### 已登录用户（包含完整信息）
 
 ```
-githave://clone?github=https%3A%2F%2Fgithub.com%2Fcloudwego%2Feino&owner=cloudwego&repo=eino&token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...&branch=main&description=A%20powerful%20AI%20framework&private=false
+githave://clone?github=https%3A%2F%2Fgithub.com%2Fcloudwego%2Feino&owner=cloudwego&repo=eino&token={github_token}&branch=main&description=A%20powerful%20AI%20framework&private=false
 ```
 
 #### 未登录用户（基本信息）
@@ -134,7 +134,7 @@ githave://clone?github=https%3A%2F%2Fgithub.com%2Fcloudwego%2Feino&owner=cloudwe
 #### 私有仓库克隆
 
 ```
-githave://clone?github=https%3A%2F%2Fgithub.com%2Fmyorg%2Fprivate-repo&owner=myorg&repo=private-repo&token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...&private=true
+githave://clone?github=https%3A%2F%2Fgithub.com%2Fmyorg%2Fprivate-repo&owner=myorg&repo=private-repo&token={github_token}&private=true
 ```
 
 ## 实现流程

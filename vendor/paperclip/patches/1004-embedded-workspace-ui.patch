@@ -1,0 +1,667 @@
+diff --git a/ui/src/embed.css b/ui/src/embed.css
+index dc81c74..a270c9b 100644
+--- a/ui/src/embed.css
++++ b/ui/src/embed.css
+@@ -1,5 +1,19 @@
+ .githave-paperclip-root {
++  --paperclip-accent: #6d5dfc;
++  --paperclip-border: color-mix(in srgb, currentColor 14%, transparent);
++  --paperclip-card: color-mix(in srgb, Canvas 94%, currentColor 6%);
++  --paperclip-muted: color-mix(in srgb, currentColor 58%, transparent);
++  background: Canvas;
++  color: CanvasText;
+   color-scheme: light;
++  font-family:
++    Inter,
++    ui-sans-serif,
++    system-ui,
++    -apple-system,
++    BlinkMacSystemFont,
++    "Segoe UI",
++    sans-serif;
+   min-height: 0;
+   min-width: 0;
+ }
+@@ -15,3 +29,131 @@
+ .githave-paperclip-root[data-paperclip-drag-active="true"] {
+   isolation: isolate;
+ }
++
++.githave-paperclip-root .githave-paperclip-workspace {
++  box-sizing: border-box;
++  min-height: 100%;
++  padding: 24px;
++}
++
++.githave-paperclip-root .githave-paperclip-toolbar,
++.githave-paperclip-root .githave-paperclip-section-heading,
++.githave-paperclip-root .githave-paperclip-lane > header {
++  align-items: center;
++  display: flex;
++  justify-content: space-between;
++}
++
++.githave-paperclip-root .githave-paperclip-toolbar h1,
++.githave-paperclip-root .githave-paperclip-section-heading h2,
++.githave-paperclip-root .githave-paperclip-lane h3 {
++  margin: 0;
++}
++
++.githave-paperclip-root .githave-paperclip-eyebrow,
++.githave-paperclip-root .githave-paperclip-status {
++  color: var(--paperclip-muted);
++  font-size: 12px;
++  letter-spacing: 0.08em;
++  margin: 0 0 6px;
++  text-transform: uppercase;
++}
++
++.githave-paperclip-root button {
++  background: var(--paperclip-card);
++  border: 1px solid var(--paperclip-border);
++  border-radius: 10px;
++  color: inherit;
++  cursor: pointer;
++  font: inherit;
++  padding: 8px 12px;
++}
++
++.githave-paperclip-root button:focus-visible {
++  outline: 2px solid var(--paperclip-accent);
++  outline-offset: 2px;
++}
++
++.githave-paperclip-root .githave-paperclip-status {
++  margin: 18px 0;
++  min-height: 16px;
++}
++
++.githave-paperclip-root .githave-paperclip-company-grid,
++.githave-paperclip-root .githave-paperclip-board {
++  display: grid;
++  gap: 14px;
++  grid-template-columns: repeat(3, minmax(0, 1fr));
++}
++
++.githave-paperclip-root .githave-paperclip-company-card {
++  min-height: 96px;
++  text-align: left;
++}
++
++.githave-paperclip-root .githave-paperclip-lane {
++  background: color-mix(in srgb, var(--paperclip-card) 86%, transparent);
++  border: 1px solid var(--paperclip-border);
++  border-radius: 14px;
++  min-height: 260px;
++  padding: 14px;
++}
++
++.githave-paperclip-root .githave-paperclip-lane > header span {
++  color: var(--paperclip-muted);
++  font-size: 12px;
++}
++
++.githave-paperclip-root .githave-paperclip-task-card {
++  background: var(--paperclip-card);
++  border: 1px solid var(--paperclip-border);
++  border-radius: 12px;
++  box-shadow: 0 8px 24px color-mix(in srgb, #000 8%, transparent);
++  display: grid;
++  gap: 10px;
++  margin-top: 12px;
++  padding: 12px;
++}
++
++.githave-paperclip-root .githave-paperclip-task-title {
++  background: transparent;
++  border: 0;
++  font-weight: 650;
++  padding: 0;
++  text-align: left;
++}
++
++.githave-paperclip-root .githave-paperclip-issue {
++  background: var(--paperclip-card);
++  border: 1px solid var(--paperclip-border);
++  border-radius: 16px;
++  padding: 24px;
++}
++
++.githave-paperclip-root .githave-paperclip-dialog,
++.githave-paperclip-root .githave-paperclip-tooltip {
++  background: Canvas;
++  border: 1px solid var(--paperclip-border);
++  box-shadow: 0 18px 48px color-mix(in srgb, #000 22%, transparent);
++  color: CanvasText;
++  position: fixed;
++  z-index: 40;
++}
++
++.githave-paperclip-root .githave-paperclip-dialog {
++  border-radius: 16px;
++  left: 50%;
++  max-width: 360px;
++  padding: 24px;
++  top: 50%;
++  transform: translate(-50%, -50%);
++  width: calc(100% - 48px);
++}
++
++.githave-paperclip-root .githave-paperclip-tooltip {
++  border-radius: 8px;
++  bottom: 18px;
++  font-size: 12px;
++  padding: 8px 10px;
++  right: 18px;
++}
+diff --git a/ui/src/embed/EmbeddedWorkspaceApp.tsx b/ui/src/embed/EmbeddedWorkspaceApp.tsx
+index de5e071..91d95f6 100644
+--- a/ui/src/embed/EmbeddedWorkspaceApp.tsx
++++ b/ui/src/embed/EmbeddedWorkspaceApp.tsx
+@@ -1,36 +1,324 @@
+-import { useState } from "react";
++import { useEffect, useMemo, useState } from "react";
++import { createPortal } from "react-dom";
++import { useLocation, useNavigate } from "react-router-dom";
+ 
++import { usePortalHost } from "../context/PortalHostContext";
+ import type { LockedOperationTransport } from "./locked-operation-transport";
+-import { EMBEDDED_OPERATION_COMMANDS, listCompanies } from "./operations";
++import {
++  EMBEDDED_OPERATION_COMMANDS,
++  listCompanies,
++  listIssues,
++  updateIssue,
++  type EmbeddedRecord,
++} from "./operations";
++
++const ENTITY_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]*$/;
++const LANES = Object.freeze([
++  { id: "backlog", label: "Backlog", prefix: "Backlog" },
++  { id: "in-progress", label: "In progress", prefix: "In progress" },
++  { id: "done", label: "Done", prefix: "Done" },
++] as const);
++
++type LaneId = (typeof LANES)[number]["id"];
++type WorkspaceRoute =
++  | Readonly<{ companyId: null; issueId: null; view: "companies" }>
++  | Readonly<{ companyId: string; issueId: null; view: "board" }>
++  | Readonly<{ companyId: string; issueId: string; view: "issue" }>
++  | Readonly<{ companyId: null; issueId: null; view: "unknown" }>;
++
++function parseRoute(pathname: string): WorkspaceRoute {
++  const segments = pathname.split("/").filter(Boolean);
++  if (segments.length === 0)
++    return { companyId: null, issueId: null, view: "companies" };
++  if (
++    segments.length === 2 &&
++    segments[0] === "companies" &&
++    ENTITY_ID_PATTERN.test(segments[1] ?? "")
++  ) {
++    return { companyId: segments[1]!, issueId: null, view: "board" };
++  }
++  if (
++    segments.length === 4 &&
++    segments[0] === "companies" &&
++    segments[2] === "issues" &&
++    ENTITY_ID_PATTERN.test(segments[1] ?? "") &&
++    ENTITY_ID_PATTERN.test(segments[3] ?? "")
++  ) {
++    return { companyId: segments[1]!, issueId: segments[3]!, view: "issue" };
++  }
++  return { companyId: null, issueId: null, view: "unknown" };
++}
++
++function issueTitle(label: string): string {
++  return label.replace(/^\[(?:Backlog|In progress|Done)\]\s*/, "");
++}
++
++function issueLane(label: string): LaneId {
++  if (label.startsWith("[In progress]")) return "in-progress";
++  if (label.startsWith("[Done]")) return "done";
++  return "backlog";
++}
++
++function labelForLane(issue: EmbeddedRecord, laneId: LaneId): string {
++  const lane = LANES.find(({ id }) => id === laneId);
++  if (!lane) throw new Error("Unknown embedded task lane");
++  return `[${lane.prefix}] ${issueTitle(issue.label)}`;
++}
+ 
+ export function EmbeddedWorkspaceApp({
+   transport,
+ }: {
+   transport: LockedOperationTransport;
+ }) {
+-  const [status, setStatus] = useState<"idle" | "loading" | "ready" | "unavailable">("idle");
++  const location = useLocation();
++  const navigate = useNavigate();
++  const portalHost = usePortalHost();
++  const route = useMemo(
++    () => parseRoute(location.pathname),
++    [location.pathname],
++  );
++  const [companies, setCompanies] = useState<readonly EmbeddedRecord[]>([]);
++  const [issues, setIssues] = useState<readonly EmbeddedRecord[]>([]);
++  const [status, setStatus] = useState<"loading" | "ready" | "unavailable">(
++    "loading",
++  );
++  const [refreshRevision, setRefreshRevision] = useState(0);
++  const [draggedIssueId, setDraggedIssueId] = useState<string | null>(null);
++  const [dialogIssueId, setDialogIssueId] = useState<string | null>(null);
++  const [tooltipIssueId, setTooltipIssueId] = useState<string | null>(null);
+ 
+-  async function refreshCompanies() {
++  useEffect(() => {
++    let active = true;
+     setStatus("loading");
++    void listCompanies(transport)
++      .then((records) => {
++        if (!active) return;
++        setCompanies(records);
++        setStatus("ready");
++      })
++      .catch(() => {
++        if (active) setStatus("unavailable");
++      });
++    return () => {
++      active = false;
++    };
++  }, [refreshRevision, transport]);
++
++  useEffect(() => {
++    let active = true;
++    if (route.companyId === null) {
++      setIssues([]);
++      return () => {
++        active = false;
++      };
++    }
++    setStatus("loading");
++    void listIssues(transport, route.companyId)
++      .then((records) => {
++        if (!active) return;
++        setIssues(records);
++        setStatus("ready");
++      })
++      .catch(() => {
++        if (active) setStatus("unavailable");
++      });
++    return () => {
++      active = false;
++    };
++  }, [route.companyId, transport]);
++
++  const dialogIssue = issues.find(({ id }) => id === dialogIssueId) ?? null;
++  const tooltipIssue = issues.find(({ id }) => id === tooltipIssueId) ?? null;
++
++  async function moveIssue(laneId: LaneId) {
++    const issue = issues.find(({ id }) => id === draggedIssueId);
++    setDraggedIssueId(null);
++    if (!issue || issueLane(issue.label) === laneId) return;
+     try {
+-      await listCompanies(transport);
++      const updated = await updateIssue(
++        transport,
++        issue.id,
++        labelForLane(issue, laneId),
++      );
++      setIssues((current) =>
++        current.map((record) => (record.id === updated.id ? updated : record)),
++      );
+       setStatus("ready");
+     } catch {
+       setStatus("unavailable");
+     }
+   }
+ 
++  function renderTaskCard(issue: EmbeddedRecord) {
++    const title = issueTitle(issue.label);
++    return (
++      <article
++        className="githave-paperclip-task-card"
++        data-task-card="true"
++        data-task-card-id={issue.id}
++        draggable
++        key={issue.id}
++        onDragEnd={() => setDraggedIssueId(null)}
++        onDragStart={() => setDraggedIssueId(issue.id)}
++        onFocus={() => setTooltipIssueId(issue.id)}
++        onMouseEnter={() => setTooltipIssueId(issue.id)}
++        onMouseLeave={() => setTooltipIssueId(null)}
++      >
++        <button
++          className="githave-paperclip-task-title"
++          type="button"
++          onClick={() =>
++            navigate(`/companies/${route.companyId}/issues/${issue.id}`)
++          }
++        >
++          {title}
++        </button>
++        <button type="button" onClick={() => setDialogIssueId(issue.id)}>
++          Inspect
++        </button>
++      </article>
++    );
++  }
++
+   return (
+-    <main className="githave-paperclip-workspace" data-operation-count={EMBEDDED_OPERATION_COMMANDS.length}>
+-      <header>
+-        <p>Paperclip Agent Workspace</p>
+-        <button type="button" onClick={() => void refreshCompanies()}>
++    <main
++      className="githave-paperclip-workspace"
++      data-operation-count={EMBEDDED_OPERATION_COMMANDS.length}
++      data-workspace-location={location.pathname}
++    >
++      <header className="githave-paperclip-toolbar">
++        <div>
++          <p className="githave-paperclip-eyebrow">Paperclip Agent Workspace</p>
++          <h1>Tasks</h1>
++        </div>
++        <button
++          type="button"
++          onClick={() => setRefreshRevision((value) => value + 1)}
++        >
+           Refresh
+         </button>
+       </header>
+-      <section aria-live="polite" data-workspace-status={status}>
+-        {status === "idle" ? "Workspace ready" : status}
+-      </section>
++
++      <p
++        aria-live="polite"
++        className="githave-paperclip-status"
++        data-workspace-status={status}
++      >
++        {status === "loading"
++          ? "Loading workspace"
++          : status === "unavailable"
++            ? "Workspace unavailable"
++            : "Workspace ready"}
++      </p>
++
++      {route.view === "companies" ? (
++        <section data-workspace-view="companies">
++          <h2>Companies</h2>
++          <div className="githave-paperclip-company-grid">
++            {companies.map((company) => (
++              <button
++                className="githave-paperclip-company-card"
++                key={company.id}
++                type="button"
++                onClick={() => navigate(`/companies/${company.id}`)}
++              >
++                {company.label}
++              </button>
++            ))}
++          </div>
++        </section>
++      ) : null}
++
++      {route.view === "board" ? (
++        <section data-workspace-view="board">
++          <div className="githave-paperclip-section-heading">
++            <button type="button" onClick={() => navigate("/")}>
++              Companies
++            </button>
++            <h2>
++              {companies.find(({ id }) => id === route.companyId)?.label ??
++                "Task board"}
++            </h2>
++          </div>
++          <div className="githave-paperclip-board">
++            {LANES.map((lane) => {
++              const laneIssues = issues.filter(
++                ({ label }) => issueLane(label) === lane.id,
++              );
++              return (
++                <section
++                  className="githave-paperclip-lane"
++                  data-task-lane={lane.id}
++                  key={lane.id}
++                  onDragOver={(event) => event.preventDefault()}
++                  onDrop={(event) => {
++                    event.preventDefault();
++                    void moveIssue(lane.id);
++                  }}
++                >
++                  <header>
++                    <h3>{lane.label}</h3>
++                    <span>{laneIssues.length}</span>
++                  </header>
++                  <div>{laneIssues.map(renderTaskCard)}</div>
++                </section>
++              );
++            })}
++          </div>
++        </section>
++      ) : null}
++
++      {route.view === "issue" ? (
++        <section
++          className="githave-paperclip-issue"
++          data-workspace-view="issue"
++        >
++          <button type="button" onClick={() => navigate(-1)}>
++            Back
++          </button>
++          <p>Task detail</p>
++          <h2>
++            {issueTitle(
++              issues.find(({ id }) => id === route.issueId)?.label ??
++                "Loading task",
++            )}
++          </h2>
++        </section>
++      ) : null}
++
++      {route.view === "unknown" ? (
++        <section data-workspace-view="unknown">
++          <h2>Unknown workspace view</h2>
++          <button type="button" onClick={() => navigate("/")}>
++            Companies
++          </button>
++        </section>
++      ) : null}
++
++      {portalHost && tooltipIssue
++        ? createPortal(
++            <div className="githave-paperclip-tooltip" role="tooltip">
++              Open task details: {issueTitle(tooltipIssue.label)}
++            </div>,
++            portalHost,
++          )
++        : null}
++      {portalHost && dialogIssue
++        ? createPortal(
++            <div
++              aria-modal="true"
++              className="githave-paperclip-dialog"
++              role="dialog"
++            >
++              <p>Task</p>
++              <h2>{issueTitle(dialogIssue.label)}</h2>
++              <button type="button" onClick={() => setDialogIssueId(null)}>
++                Close
++              </button>
++            </div>,
++            portalHost,
++          )
++        : null}
+     </main>
+   );
+ }
+diff --git a/ui/src/embed/operations.ts b/ui/src/embed/operations.ts
+index 2024f8d..9946fc6 100644
+--- a/ui/src/embed/operations.ts
++++ b/ui/src/embed/operations.ts
+@@ -18,8 +18,91 @@ export type EmbeddedLiveEvent = Readonly<{
+   eventType: "created" | "deleted" | "updated";
+ }>;
+ 
+-export function listCompanies(transport: LockedOperationTransport): Promise<readonly EmbeddedRecord[]> {
+-  return transport.request({
++function responseError(): Error & { code: string } {
++  const error = new Error("Embedded operation response is invalid") as Error & {
++    code: string;
++  };
++  error.code = "EMBEDDED_OPERATION_RESPONSE_INVALID";
++  return error;
++}
++
++function isPlainObject(value: unknown): value is Record<string, unknown> {
++  if (value === null || typeof value !== "object" || Array.isArray(value))
++    return false;
++  const prototype = Object.getPrototypeOf(value);
++  return prototype === null || prototype === Object.prototype;
++}
++
++function hasExactKeys(
++  value: unknown,
++  expected: readonly string[],
++): value is Record<string, unknown> {
++  if (!isPlainObject(value)) return false;
++  const keys = Reflect.ownKeys(value);
++  if (
++    keys.some((key) => typeof key !== "string") ||
++    keys.length !== expected.length
++  )
++    return false;
++  const actual = [...keys].sort();
++  const wanted = [...expected].sort();
++  return actual.every((key, index) => key === wanted[index]);
++}
++
++function isEntityId(value: unknown): value is EmbeddedEntityId {
++  return (
++    typeof value === "string" &&
++    value.length > 0 &&
++    value.length <= 256 &&
++    /^[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(value)
++  );
++}
++
++function validateRecord(value: unknown): EmbeddedRecord {
++  if (
++    !hasExactKeys(value, ["id", "label"]) ||
++    !isEntityId(value.id) ||
++    typeof value.label !== "string" ||
++    value.label.length > 4096
++  ) {
++    throw responseError();
++  }
++  return Object.freeze({ id: value.id, label: value.label });
++}
++
++function validateRecords(value: unknown): readonly EmbeddedRecord[] {
++  if (!Array.isArray(value) || value.length > 10_000) throw responseError();
++  return Object.freeze(value.map(validateRecord));
++}
++
++async function requestRecords(
++  transport: LockedOperationTransport,
++  call: Readonly<{
++    operationId: string;
++    input: Readonly<Record<string, unknown>>;
++  }>,
++): Promise<readonly EmbeddedRecord[]> {
++  return validateRecords(
++    await transport.request<typeof call.input, unknown>(call),
++  );
++}
++
++async function requestRecord(
++  transport: LockedOperationTransport,
++  call: Readonly<{
++    operationId: string;
++    input: Readonly<Record<string, unknown>>;
++  }>,
++): Promise<EmbeddedRecord> {
++  return validateRecord(
++    await transport.request<typeof call.input, unknown>(call),
++  );
++}
++
++export function listCompanies(
++  transport: LockedOperationTransport,
++): Promise<readonly EmbeddedRecord[]> {
++  return requestRecords(transport, {
+     operationId: "paperclip.embedded.companies.list.v2",
+     input: {},
+   });
+@@ -29,7 +112,7 @@ export function listProjects(
+   transport: LockedOperationTransport,
+   companyId: EmbeddedEntityId,
+ ): Promise<readonly EmbeddedRecord[]> {
+-  return transport.request({
++  return requestRecords(transport, {
+     operationId: "paperclip.embedded.projects.list.v2",
+     input: { companyId },
+   });
+@@ -39,7 +122,7 @@ export function listIssues(
+   transport: LockedOperationTransport,
+   companyId: EmbeddedEntityId,
+ ): Promise<readonly EmbeddedRecord[]> {
+-  return transport.request({
++  return requestRecords(transport, {
+     operationId: "paperclip.embedded.issues.list.v2",
+     input: { companyId },
+   });
+@@ -50,7 +133,7 @@ export function updateIssue(
+   id: EmbeddedEntityId,
+   title: string,
+ ): Promise<EmbeddedRecord> {
+-  return transport.request({
++  return requestRecord(transport, {
+     operationId: "paperclip.embedded.issues.update.v2",
+     input: { id, title },
+   });
+@@ -60,7 +143,7 @@ export function listAgents(
+   transport: LockedOperationTransport,
+   companyId: EmbeddedEntityId,
+ ): Promise<readonly EmbeddedRecord[]> {
+-  return transport.request({
++  return requestRecords(transport, {
+     operationId: "paperclip.embedded.agents.list.v2",
+     input: { companyId },
+   });
+@@ -70,7 +153,7 @@ export function listRuns(
+   transport: LockedOperationTransport,
+   id: EmbeddedEntityId,
+ ): Promise<readonly EmbeddedRecord[]> {
+-  return transport.request({
++  return requestRecords(transport, {
+     operationId: "paperclip.embedded.runs.list.v2",
+     input: { id },
+   });
+@@ -80,7 +163,7 @@ export function listSessions(
+   transport: LockedOperationTransport,
+   id: EmbeddedEntityId,
+ ): Promise<readonly EmbeddedRecord[]> {
+-  return transport.request({
++  return requestRecords(transport, {
+     operationId: "paperclip.embedded.sessions.list.v2",
+     input: { id },
+   });
+@@ -90,7 +173,7 @@ export function listSkills(
+   transport: LockedOperationTransport,
+   companyId: EmbeddedEntityId,
+ ): Promise<readonly EmbeddedRecord[]> {
+-  return transport.request({
++  return requestRecords(transport, {
+     operationId: "paperclip.embedded.skills.list.v2",
+     input: { companyId },
+   });
+@@ -100,7 +183,7 @@ export function listApprovals(
+   transport: LockedOperationTransport,
+   companyId: EmbeddedEntityId,
+ ): Promise<readonly EmbeddedRecord[]> {
+-  return transport.request({
++  return requestRecords(transport, {
+     operationId: "paperclip.embedded.approvals.list.v2",
+     input: { companyId },
+   });

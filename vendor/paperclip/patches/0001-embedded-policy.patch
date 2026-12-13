@@ -1,0 +1,541 @@
+diff --git a/packages/adapter-utils/src/acpx-engine/constants.ts b/packages/adapter-utils/src/acpx-engine/constants.ts
+index 86368f5f97bd3cbd1280a5ce8870f373ecbc5963..96bf382bc549d5d38ad0c9c9018cd54bd8c109ed 100644
+--- a/packages/adapter-utils/src/acpx-engine/constants.ts
++++ b/packages/adapter-utils/src/acpx-engine/constants.ts
+@@ -1,6 +1,6 @@
+ export const DEFAULT_ACP_ENGINE_AGENT = "claude";
+ export const DEFAULT_ACP_ENGINE_MODE = "persistent";
+-export const DEFAULT_ACP_ENGINE_PERMISSION_MODE = "approve-all";
++export const DEFAULT_ACP_ENGINE_PERMISSION_MODE = "deny-all";
+ export const DEFAULT_ACP_ENGINE_NON_INTERACTIVE_PERMISSIONS = "deny";
+ export const DEFAULT_ACP_ENGINE_TIMEOUT_SEC = 0;
+ export const DEFAULT_ACP_ENGINE_WARM_HANDLE_IDLE_MS = 0;
+diff --git a/packages/adapter-utils/src/acpx-engine/execute.ts b/packages/adapter-utils/src/acpx-engine/execute.ts
+index 3dc9fa7260bc9f83c2036b5fd38b0f57ce8dc2e3..50fd280576e45796ad4aeaf09f914092f341226c 100644
+--- a/packages/adapter-utils/src/acpx-engine/execute.ts
++++ b/packages/adapter-utils/src/acpx-engine/execute.ts
+@@ -59,6 +59,7 @@ import {
+   type PaperclipSkillEntry,
+ } from "@paperclipai/adapter-utils/server-utils";
+ import { shellQuote } from "@paperclipai/adapter-utils/ssh";
++import { buildScrubbedChildEnv } from "@paperclipai/adapter-utils/child-env";
+ import {
+   createAcpRuntime,
+   createAgentRegistry,
+@@ -2183,11 +2184,7 @@ async function applySessionConfigOptions(input: {
+  * local / runner-less lane so both resolve the runtime env identically.
+  */
+ function resolveRuntimeEnv(env: Record<string, string>): Record<string, string> {
+-  return Object.fromEntries(
+-    Object.entries(ensurePathInEnv({ ...process.env, ...env })).filter(
+-      (entry): entry is [string, string] => typeof entry[1] === "string",
+-    ),
+-  );
++  return buildScrubbedChildEnv("agent", env);
+ }
+ 
+ /**
+diff --git a/packages/adapter-utils/src/child-env.ts b/packages/adapter-utils/src/child-env.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..618fc8a6c2b1a5ba3a8f4ee2837705958ef762ca
+--- /dev/null
++++ b/packages/adapter-utils/src/child-env.ts
+@@ -0,0 +1,130 @@
++export type ScrubbedChildEnvProfile =
++  | "agent"
++  | "board-chat"
++  | "core-server-plugin"
++  | "terminal";
++
++type ChildEnvInput = Record<string, string | undefined>;
++
++const COMMON_KEYS = [
++  "PATH",
++  "HOME",
++  "USER",
++  "USERNAME",
++  "SHELL",
++  "TERM",
++  "COLORTERM",
++  "LANG",
++  "LC_ALL",
++  "LC_CTYPE",
++  "TZ",
++  "TMPDIR",
++  "TMP",
++  "TEMP",
++  "SystemRoot",
++  "ComSpec",
++  "PATHEXT",
++  "NODE_ENV",
++  "NODE_PATH",
++] as const;
++
++const AGENT_KEYS = [
++  "AGENT_HOME",
++  "ANTHROPIC_API_KEY",
++  "ANTHROPIC_AUTH_TOKEN",
++  "ANTHROPIC_BASE_URL",
++  "ANTHROPIC_BEDROCK_BASE_URL",
++  "AWS_ACCESS_KEY_ID",
++  "AWS_DEFAULT_REGION",
++  "AWS_REGION",
++  "AWS_SECRET_ACCESS_KEY",
++  "AWS_SESSION_TOKEN",
++  "CLAUDE_CODE_USE_BEDROCK",
++  "CLAUDE_CONFIG_DIR",
++  "CODEX_HOME",
++  "OPENAI_API_KEY",
++  "OPENAI_BASE_URL",
++  "PAPERCLIP_AGENT_ID",
++  "PAPERCLIP_API_BASE",
++  "PAPERCLIP_API_BRIDGE_MODE",
++  "PAPERCLIP_API_KEY",
++  "PAPERCLIP_API_URL",
++  "PAPERCLIP_APPROVAL_ID",
++  "PAPERCLIP_APPROVAL_STATUS",
++  "PAPERCLIP_BRIDGE_HOST",
++  "PAPERCLIP_BRIDGE_MAX_BODY_BYTES",
++  "PAPERCLIP_BRIDGE_MAX_QUEUE_DEPTH",
++  "PAPERCLIP_BRIDGE_POLL_INTERVAL_MS",
++  "PAPERCLIP_BRIDGE_PORT",
++  "PAPERCLIP_BRIDGE_QUEUE_DIR",
++  "PAPERCLIP_BRIDGE_RESPONSE_TIMEOUT_MS",
++  "PAPERCLIP_BRIDGE_TOKEN",
++  "PAPERCLIP_COMPANY_ID",
++  "PAPERCLIP_HOME",
++  "PAPERCLIP_INSTANCE_ID",
++  "PAPERCLIP_ISSUE_WORK_MODE",
++  "PAPERCLIP_LINKED_ISSUE_IDS",
++  "PAPERCLIP_MULTI_PROJECT_WORKSPACE_SYNC",
++  "PAPERCLIP_PROCESS_SESSION_COMMAND_B64",
++  "PAPERCLIP_PROCESS_SESSION_DIR",
++  "PAPERCLIP_RUN_ID",
++  "PAPERCLIP_RUN_SCRATCH_DIR",
++  "PAPERCLIP_SANDBOX_EXEC_CHANNEL",
++  "PAPERCLIP_SCRATCH_DIR",
++  "PAPERCLIP_TASK_ID",
++  "PAPERCLIP_WAKE_COMMENT_ID",
++  "PAPERCLIP_WAKE_PAYLOAD_JSON",
++  "PAPERCLIP_WAKE_REASON",
++  "PAPERCLIP_WORKSPACES_JSON",
++  "PAPERCLIP_WORKSPACE_AUTHORITATIVE_ROOT",
++  "PAPERCLIP_WORKSPACE_BRANCH",
++  "PAPERCLIP_WORKSPACE_CWD",
++  "PAPERCLIP_WORKSPACE_ID",
++  "PAPERCLIP_WORKSPACE_REALIZATION_MODE",
++  "PAPERCLIP_WORKSPACE_REPO_REF",
++  "PAPERCLIP_WORKSPACE_REPO_URL",
++  "PAPERCLIP_WORKSPACE_SOURCE",
++  "PAPERCLIP_WORKSPACE_STRATEGY",
++  "PAPERCLIP_WORKSPACE_WORKTREE_PATH",
++] as const;
++
++const PROFILE_KEYS: Record<ScrubbedChildEnvProfile, readonly string[]> = {
++  agent: [...COMMON_KEYS, ...AGENT_KEYS],
++  "board-chat": [
++    ...COMMON_KEYS,
++    "ANTHROPIC_API_KEY",
++    "ANTHROPIC_AUTH_TOKEN",
++    "ANTHROPIC_BASE_URL",
++    "PAPERCLIP_API_KEY",
++    "PAPERCLIP_API_URL",
++    "PAPERCLIP_COMPANY_ID",
++  ],
++  "core-server-plugin": [
++    ...COMMON_KEYS,
++    "PAPERCLIP_PLUGIN_ID",
++  ],
++  terminal: [
++    ...COMMON_KEYS,
++    "CI",
++    "GIT_ASKPASS",
++    "GIT_CONFIG_NOSYSTEM",
++    "GIT_TERMINAL_PROMPT",
++    "SSH_AUTH_SOCK",
++  ],
++};
++
++export function buildScrubbedChildEnv(
++  profile: string,
++  overrides: ChildEnvInput = {},
++  inheritedEnv: ChildEnvInput = process.env,
++): Record<string, string> {
++  if (!Object.hasOwn(PROFILE_KEYS, profile)) {
++    throw new Error(`Unknown child env profile: ${JSON.stringify(profile)}`);
++  }
++  const result: Record<string, string> = {};
++  for (const key of PROFILE_KEYS[profile as ScrubbedChildEnvProfile]) {
++    const value = Object.hasOwn(overrides, key) ? overrides[key] : inheritedEnv[key];
++    if (typeof value === "string") result[key] = value;
++  }
++  return result;
++}
+diff --git a/packages/adapter-utils/src/server-utils.ts b/packages/adapter-utils/src/server-utils.ts
+index 6c51a3cd322d9b5a47977335001ffacde8f6b1a2..2e9a9a26999be79aae1c460cf5683bd9190f3832 100644
+--- a/packages/adapter-utils/src/server-utils.ts
++++ b/packages/adapter-utils/src/server-utils.ts
+@@ -10,6 +10,7 @@ import {
+ } from "./local-process-sandbox.js";
+ import { buildSshSpawnTarget, type SshRemoteExecutionSpec } from "./ssh.js";
+ import { redactCommandText } from "./command-redaction.js";
++import { buildScrubbedChildEnv } from "./child-env.js";
+ import type {
+   AdapterSkillEntry,
+   AdapterSkillSnapshot,
+@@ -3211,10 +3212,7 @@ export async function runChildProcess(
+ ): Promise<RunProcessResult> {
+   const onLogError = opts.onLogError ?? ((err, id, msg) => console.warn({ err, runId: id }, msg));
+   return new Promise<RunProcessResult>((resolve, reject) => {
+-    const rawMerged: NodeJS.ProcessEnv = {
+-      ...sanitizeInheritedPaperclipEnv(process.env),
+-      ...opts.env,
+-    };
++    const rawMerged: NodeJS.ProcessEnv = buildScrubbedChildEnv("agent", opts.env);
+ 
+     // Strip Claude Code nesting-guard env vars so spawned `claude` processes
+     // don't refuse to start with "cannot be launched inside another session".
+diff --git a/packages/adapters/claude-local/src/server/execute.ts b/packages/adapters/claude-local/src/server/execute.ts
+index 72fdde954532da639dc7a96291639b87116f7a12..0c3c739ab09bb7cb2807070557c2322a7ff11d4c 100644
+--- a/packages/adapters/claude-local/src/server/execute.ts
++++ b/packages/adapters/claude-local/src/server/execute.ts
+@@ -425,7 +425,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
+   const effort = asString(config.effort, "");
+   const chrome = asBoolean(config.chrome, false);
+   const maxTurns = asNumber(config.maxTurnsPerRun, 0);
+-  const dangerouslySkipPermissions = asBoolean(config.dangerouslySkipPermissions, true);
++  const dangerouslySkipPermissions = asBoolean(config.dangerouslySkipPermissions, false);
+   const configEnv = parseObject(config.env);
+   const workspaceContext = parseObject(context.paperclipWorkspace);
+   const workspaceCwd = asString(workspaceContext.cwd, "");
+diff --git a/server/src/config.ts b/server/src/config.ts
+index 90d6cbf6b14ae851b8a032ffddc2610b1c87ceea..e76135e319391122d885e1a5b51a10cfca8e3c43 100644
+--- a/server/src/config.ts
++++ b/server/src/config.ts
+@@ -5,6 +5,11 @@ import { resolve } from "node:path";
+ import { config as loadDotenv } from "dotenv";
+ import { resolvePaperclipEnvPath } from "./paths.js";
+ import { maybeRepairLegacyWorktreeConfigAndEnvFiles } from "./worktree-config.js";
++import {
++  assertEmbeddedResolvedPolicy,
++  resolveEmbeddedPolicy,
++  type GitHaveEmbeddedPolicy,
++} from "./embedded-policy.js";
+ import {
+   AUTH_BASE_URL_MODES,
+   BIND_MODES,
+@@ -50,6 +55,7 @@ const TAILSCALE_DETECT_TIMEOUT_MS = 3000;
+ type DatabaseMode = "embedded-postgres" | "postgres";
+ 
+ export interface Config {
++  embeddedPolicy: GitHaveEmbeddedPolicy | null;
+   deploymentMode: DeploymentMode;
+   deploymentExposure: DeploymentExposure;
+   bind: BindMode;
+@@ -109,6 +115,8 @@ function detectTailnetBindHost(): string | undefined {
+ }
+ 
+ export function loadConfig(): Config {
++  const embeddedPolicy = resolveEmbeddedPolicy(process.env);
++  if (embeddedPolicy) assertEmbeddedResolvedPolicy(embeddedPolicy);
+   const fileConfig = readConfigFile();
+   const fileDatabaseMode =
+     (fileConfig?.database.mode === "postgres" ? "postgres" : "embedded-postgres") as DatabaseMode;
+@@ -164,10 +172,10 @@ export function loadConfig(): Config {
+       : null;
+   const deploymentMode: DeploymentMode = deploymentModeFromEnv ?? fileConfig?.server.deploymentMode ?? "local_trusted";
+   const strictModeFromEnv = process.env.PAPERCLIP_SECRETS_STRICT_MODE;
+-  const secretsStrictMode =
+-    strictModeFromEnv !== undefined
++  const secretsStrictMode = embeddedPolicy?.secretsStrict ??
++    (strictModeFromEnv !== undefined
+       ? strictModeFromEnv === "true"
+-      : (fileSecrets?.strictMode ?? deploymentMode === "authenticated");
++      : (fileSecrets?.strictMode ?? deploymentMode === "authenticated"));
+   const deploymentExposureFromEnvRaw = process.env.PAPERCLIP_DEPLOYMENT_EXPOSURE;
+   const deploymentExposureFromEnv =
+     deploymentExposureFromEnvRaw &&
+@@ -286,6 +294,7 @@ export function loadConfig(): Config {
+   }
+ 
+   return {
++    embeddedPolicy,
+     deploymentMode,
+     deploymentExposure,
+     bind: resolvedBind.bind,
+@@ -332,6 +341,6 @@ export function loadConfig(): Config {
+     heartbeatSchedulerEnabled: process.env.HEARTBEAT_SCHEDULER_ENABLED !== "false",
+     heartbeatSchedulerIntervalMs: Math.max(10000, Number(process.env.HEARTBEAT_SCHEDULER_INTERVAL_MS) || 30000),
+     companyDeletionEnabled,
+-    telemetryEnabled: fileConfig?.telemetry?.enabled ?? true,
++    telemetryEnabled: embeddedPolicy?.telemetry ?? fileConfig?.telemetry?.enabled ?? true,
+   };
+ }
+diff --git a/server/src/embedded-policy.ts b/server/src/embedded-policy.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..d1c286d45b59d18f0bd8ac8669196b86d610b656
+--- /dev/null
++++ b/server/src/embedded-policy.ts
+@@ -0,0 +1,93 @@
++export const GITHAVE_EMBEDDED_PROFILE_ENV = "GITHAVE_PAPERCLIP_EMBEDDED_PROFILE";
++export const GITHAVE_GUARD_CONTROL_FD_ENV = "GITHAVE_PAPERCLIP_GUARD_CONTROL_FD";
++
++const FORBIDDEN_GUARD_SECRET_ENV_KEYS = [
++  "GITHAVE_PAPERCLIP_GUARD_SECRET",
++  "PAPERCLIP_GUARD_SECRET",
++] as const;
++
++export const GITHAVE_EMBEDDED_POLICY = Object.freeze({
++  boardChat: false,
++  hand: false,
++  permissions: Object.freeze({
++    acpxApproveAll: false,
++    claudeDangerouslySkipPermissions: false,
++    codexDangerouslyBypassApprovalsAndSandbox: false,
++  }),
++  profile: "githave-embedded-v1",
++  secretsStrict: true,
++  telemetry: false,
++  terminalWorkspaceAutoArchive: false,
++  terminalWorkspaceAutoCleanup: false,
++  unknownUiPlugins: false,
++  workspaceBranchReconcileForward: false,
++  workspaceDirtyQuarantineRepair: false,
++  workspaceStrategy: "git_worktree",
++});
++
++export type GitHaveEmbeddedPolicy = typeof GITHAVE_EMBEDDED_POLICY;
++export type EmbeddedPolicyEnv = Record<string, string | undefined>;
++
++function isPlainObject(value: unknown): value is Record<string, unknown> {
++  return value !== null && typeof value === "object" && !Array.isArray(value);
++}
++
++function canonicalJson(value: unknown): string {
++  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
++  if (isPlainObject(value)) {
++    return `{${Object.keys(value)
++      .sort()
++      .map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`)
++      .join(",")}}`;
++  }
++  return JSON.stringify(value);
++}
++
++const CANONICAL_EMBEDDED_POLICY = canonicalJson(GITHAVE_EMBEDDED_POLICY);
++
++export function assertEmbeddedResolvedPolicy(
++  policy: unknown,
++): asserts policy is GitHaveEmbeddedPolicy {
++  if (canonicalJson(policy) !== CANONICAL_EMBEDDED_POLICY) {
++    throw new Error("GitHave embedded policy is incomplete or unsafe");
++  }
++}
++
++export function resolveEmbeddedPolicy(env: EmbeddedPolicyEnv): GitHaveEmbeddedPolicy | null {
++  const requested = env[GITHAVE_EMBEDDED_PROFILE_ENV];
++  if (requested === undefined) return null;
++  if (requested !== GITHAVE_EMBEDDED_POLICY.profile) {
++    throw new Error(`Unsupported GitHave embedded profile: ${JSON.stringify(requested)}`);
++  }
++  assertEmbeddedResolvedPolicy(GITHAVE_EMBEDDED_POLICY);
++  return GITHAVE_EMBEDDED_POLICY;
++}
++
++export function consumeInheritedGuardSecret(input: {
++  env: EmbeddedPolicyEnv;
++  readControlFd: (fd: number) => Uint8Array;
++}): Uint8Array {
++  const rawFd = input.env[GITHAVE_GUARD_CONTROL_FD_ENV];
++  delete input.env[GITHAVE_GUARD_CONTROL_FD_ENV];
++
++  let secretWasInEnvironment = false;
++  for (const key of FORBIDDEN_GUARD_SECRET_ENV_KEYS) {
++    if (input.env[key] !== undefined) secretWasInEnvironment = true;
++    delete input.env[key];
++  }
++  if (secretWasInEnvironment) {
++    throw new Error("Guard secret must not be supplied through the environment");
++  }
++  if (typeof input.readControlFd !== "function" || !/^[0-9]+$/.test(rawFd ?? "")) {
++    throw new Error("Inherited Guard control fd is missing or invalid");
++  }
++  const fd = Number(rawFd);
++  if (!Number.isSafeInteger(fd) || fd < 3) {
++    throw new Error("Inherited Guard control fd is missing or invalid");
++  }
++  const secret = input.readControlFd(fd);
++  if (!(secret instanceof Uint8Array) || secret.byteLength < 32) {
++    throw new Error("Inherited Guard control fd did not provide a 256-bit secret");
++  }
++  return secret;
++}
+diff --git a/server/src/routes/board-chat.ts b/server/src/routes/board-chat.ts
+index b8cab3b459febef06ce49091beb65c5bc2416edd..1fe86a802738bf25c177cac44eac3a15d1b0f0fb 100644
+--- a/server/src/routes/board-chat.ts
++++ b/server/src/routes/board-chat.ts
+@@ -4,6 +4,7 @@ import fs from "node:fs";
+ import path from "node:path";
+ import { fileURLToPath } from "node:url";
+ import type { Db } from "@paperclipai/db";
++import { buildScrubbedChildEnv } from "@paperclipai/adapter-utils/child-env";
+ import type { DeploymentMode } from "@paperclipai/shared";
+ import { instanceSettingsService, issueService } from "../services/index.js";
+ import { assertCompanyAccess, getActorInfo } from "./authz.js";
+@@ -250,11 +251,10 @@ export function boardChatRoutes(
+     const proc = spawn("claude", args, {
+       stdio: ["pipe", "pipe", "pipe"],
+       cwd: "/tmp",
+-      env: {
+-        ...process.env,
++      env: buildScrubbedChildEnv("board-chat", {
+         PAPERCLIP_API_URL: apiUrl,
+         PAPERCLIP_COMPANY_ID: companyId,
+-      },
++      }),
+     });
+ 
+     let fullResponse = "";
+diff --git a/server/src/services/plugin-loader.ts b/server/src/services/plugin-loader.ts
+index b2079a93e4d05c760e13d863f1e3781a20e5721a..c298bd10d32b76e9639258adf143c884ebdb2b8f 100644
+--- a/server/src/services/plugin-loader.ts
++++ b/server/src/services/plugin-loader.ts
+@@ -31,6 +31,7 @@ import os from "node:os";
+ import path from "node:path";
+ import { fileURLToPath, pathToFileURL } from "node:url";
+ import { promisify } from "node:util";
++import { buildScrubbedChildEnv } from "@paperclipai/adapter-utils/child-env";
+ import type { Db } from "@paperclipai/db";
+ import { PLUGIN_RPC_ERROR_CODES } from "@paperclipai/plugin-sdk";
+ import type {
+@@ -819,7 +820,7 @@ export async function ensureLocalPluginBuilt(
+     execFileAsyncImpl?: (
+       file: string,
+       args: readonly string[],
+-      options: { cwd: string; timeout: number },
++      options: { cwd: string; env?: NodeJS.ProcessEnv; timeout: number },
+     ) => Promise<{ stdout: string; stderr: string }>;
+   } = {},
+ ): Promise<void> {
+@@ -849,7 +850,11 @@ export async function ensureLocalPluginBuilt(
+       await runExecFileAsync(
+         command.file,
+         command.args,
+-        { cwd: command.cwd, timeout: LOCAL_PLUGIN_AUTOBUILD_TIMEOUT_MS },
++        {
++          cwd: command.cwd,
++          env: buildScrubbedChildEnv("core-server-plugin"),
++          timeout: LOCAL_PLUGIN_AUTOBUILD_TIMEOUT_MS,
++        },
+       );
+     }
+   } catch (error) {
+@@ -1188,7 +1193,10 @@ export function pluginLoader(
+         await execFileAsync(
+           "npm",
+           ["install", spec, "--prefix", targetInstallDir, "--save", "--ignore-scripts"],
+-          { timeout: 120_000 }, // 2 minute timeout for npm install
++          {
++            env: buildScrubbedChildEnv("core-server-plugin"),
++            timeout: 120_000,
++          }, // 2 minute timeout for npm install
+         );
+       } catch (err) {
+         throw new Error(`npm install failed for ${spec}: ${String(err)}`);
+@@ -1830,7 +1838,10 @@ export function pluginLoader(
+           await execFileAsync(
+             "npm",
+             ["uninstall", plugin.packageName, "--prefix", localPluginDir, "--ignore-scripts"],
+-            { timeout: 120_000 },
++            {
++              env: buildScrubbedChildEnv("core-server-plugin"),
++              timeout: 120_000,
++            },
+           );
+         } catch (err) {
+           log.warn(
+diff --git a/server/src/services/plugin-worker-manager.ts b/server/src/services/plugin-worker-manager.ts
+index 28d152541ecc3f95321915739ac2cbde6728313f..53075bab13f30721c93bb6dbcd6fd23935d54e5d 100644
+--- a/server/src/services/plugin-worker-manager.ts
++++ b/server/src/services/plugin-worker-manager.ts
+@@ -22,6 +22,7 @@ import { fork, type ChildProcess } from "node:child_process";
+ import { randomUUID } from "node:crypto";
+ import { EventEmitter } from "node:events";
+ import { createInterface, type Interface as ReadlineInterface } from "node:readline";
++import { buildScrubbedChildEnv } from "@paperclipai/adapter-utils/child-env";
+ import type { PaperclipPluginManifestV1 } from "@paperclipai/shared";
+ import {
+   JSONRPC_VERSION,
+@@ -1140,14 +1141,12 @@ export function createPluginWorkerHandle(
+     // Security: Do NOT spread process.env into the worker. Plugins should only
+     // receive a minimal, controlled environment to prevent leaking host
+     // secrets (like DATABASE_URL, internal API keys, etc.).
+-    const workerEnv: Record<string, string> = {
++    const workerEnv = buildScrubbedChildEnv("core-server-plugin", {
+       ...options.env,
+-      PATH: process.env.PATH ?? "",
+-      NODE_PATH: process.env.NODE_PATH ?? "",
+       PAPERCLIP_PLUGIN_ID: pluginId,
+       NODE_ENV: process.env.NODE_ENV ?? "production",
+       TZ: process.env.TZ ?? "UTC",
+-    };
++    });
+ 
+     const child = fork(options.entrypointPath, [], {
+       stdio: ["pipe", "pipe", "pipe", "ipc"],
+diff --git a/server/src/services/tool-gateway.ts b/server/src/services/tool-gateway.ts
+index dcb7680694182705de5f8a8b6695bcb84f69c0b4..1db25aa0c7e5368fc54035854a73cec4b13aa6dc 100644
+--- a/server/src/services/tool-gateway.ts
++++ b/server/src/services/tool-gateway.ts
+@@ -1,6 +1,7 @@
+ import { spawn } from "node:child_process";
+ import { createHash, randomBytes, randomUUID } from "node:crypto";
+ import { and, desc, eq, inArray, isNull, lte, ne, sql } from "drizzle-orm";
++import { buildScrubbedChildEnv } from "@paperclipai/adapter-utils/child-env";
+ import type { Db } from "@paperclipai/db";
+ import {
+   agents,
+@@ -2605,8 +2606,12 @@ export function createToolGatewayService(
+         { connectionId: input.connection.id, templateId: input.template.templateId },
+       );
+     }
++    const childEnv = buildScrubbedChildEnv("core-server-plugin", localStdioEnvironment(
++      input.connection,
++      input.template,
++    ));
+     const child = spawn(input.template.command, input.template.args, {
+-      env: localStdioEnvironment(input.connection, input.template),
++      env: childEnv,
+       stdio: ["pipe", "pipe", "pipe"],
+     });
+     let stdout = "";
+diff --git a/server/src/services/workspace-runtime.ts b/server/src/services/workspace-runtime.ts
+index cb96c5f9d4d57c46e9557386c4bedee134195571..554d09e8e330af8fff179b142f2450891735b29d 100644
+--- a/server/src/services/workspace-runtime.ts
++++ b/server/src/services/workspace-runtime.ts
+@@ -7,6 +7,7 @@ import { createHash, randomUUID } from "node:crypto";
+ import path from "node:path";
+ import { setTimeout as delay } from "node:timers/promises";
+ import type { AdapterRuntimeServiceReport } from "@paperclipai/adapter-utils";
++import { buildScrubbedChildEnv } from "@paperclipai/adapter-utils/child-env";
+ import type { Db } from "@paperclipai/db";
+ import { executionWorkspaces, issueComments, issues, projectWorkspaces, workspaceRuntimeServices } from "@paperclipai/db";
+ import {
+@@ -552,7 +553,7 @@ async function executeProcess(input: {
+     const child = spawn(input.command, input.args, {
+       cwd: input.cwd,
+       stdio: ["ignore", "pipe", "pipe"],
+-      env: input.env ?? process.env,
++      env: buildScrubbedChildEnv("terminal", input.env ?? {}),
+     });
+     const stdout = createProcessOutputCapture(input.maxStdoutBytes ?? DEFAULT_EXECUTE_PROCESS_OUTPUT_BYTES);
+     const stderr = createProcessOutputCapture(input.maxStderrBytes ?? DEFAULT_EXECUTE_PROCESS_OUTPUT_BYTES);
+@@ -3708,7 +3709,7 @@ function resolveWorkspaceCommandExecution(input: {
+     name,
+     command,
+     cwd,
+-    env,
++    env: buildScrubbedChildEnv("terminal", env),
+   };
+ }
+ 

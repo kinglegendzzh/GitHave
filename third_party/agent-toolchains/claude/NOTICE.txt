@@ -1,0 +1,17 @@
+Claude Code third-party notice
+
+GitHave does not redistribute the Claude Code executable in the application bundle.
+When the user explicitly requests installation, GitHave downloads the exact
+darwin-arm64 executable for Claude Code 2.1.226 from Anthropic's immutable
+versioned distribution URL and verifies its locked byte length and SHA-256 digest.
+
+Product: Claude Code
+Version: 2.1.226
+Publisher: Anthropic PBC
+Official setup documentation: https://docs.anthropic.com/en/docs/claude-code/getting-started
+Applicable terms: https://www.anthropic.com/legal/commercial-terms
+
+Claude and Claude Code are trademarks of Anthropic PBC. The executable remains
+subject to Anthropic's applicable terms and is stored only in GitHave's private,
+user-controlled tool runtime after an explicit install action.
+

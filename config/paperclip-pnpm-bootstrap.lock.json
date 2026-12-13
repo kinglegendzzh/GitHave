@@ -1,0 +1,18 @@
+{
+  "artifact": {
+    "entrypoint": "package/bin/pnpm.cjs",
+    "integrity": "sha512-stwg4vxys+GISEWbNzWaMgZGY+VielHkx0ssKd2OjgSRSDw6u0B4nP1Xi/Ni+2uoJhsF8Dh9dnku1uI+o7G2oA==",
+    "sha256": "9bee59c7313a216722c079c1e22160dea7f88df4e0c3450b1d7b01b882336c6a",
+    "size": 3835981,
+    "url": "https://registry.npmjs.org/pnpm/-/pnpm-9.15.4.tgz"
+  },
+  "packageName": "pnpm",
+  "publisher": {
+    "identity": "zkochan <z@kochan.io>",
+    "provenanceType": "npm-registry-metadata",
+    "provenanceUrl": "https://registry.npmjs.org/pnpm/9.15.4",
+    "registry": "https://registry.npmjs.org"
+  },
+  "schemaVersion": 1,
+  "version": "9.15.4"
+}

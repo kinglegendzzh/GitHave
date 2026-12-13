@@ -1,0 +1,1588 @@
+{
+  "schemaVersion": 1,
+  "protocolVersion": 1,
+  "surfacePhase": "resources",
+  "globals": [
+    {
+      "globalName": "githavePaperclipShell",
+      "surfaceVersion": 2,
+      "paperclipWorld": "forbidden",
+      "sessionBinding": {
+        "authority": "main-grant-ledger",
+        "opaqueIdField": "launchGrantId",
+        "requiredBindings": [
+          "owner",
+          "webContentsId",
+          "tabId",
+          "intent",
+          "instanceId",
+          "generation",
+          "expiry"
+        ]
+      },
+      "methods": [
+        {
+          "key": "mount",
+          "channel": "githave-paperclip-shell:mount",
+          "direction": "renderer-to-main",
+          "invocation": "invoke",
+          "requestSchemaId": "paperclip.shell.mount.request.v1",
+          "resultSchemaId": "paperclip.shell.mount.result.v1",
+          "eventSchemaId": null,
+          "maxRequestBytes": 4096,
+          "maxResultBytes": 262144,
+          "maxEventBytes": 0
+        },
+        {
+          "key": "navigate",
+          "channel": "githave-paperclip-shell:navigate",
+          "direction": "renderer-to-main",
+          "invocation": "invoke",
+          "requestSchemaId": "paperclip.shell.navigate.request.v1",
+          "resultSchemaId": "paperclip.shell.navigate.result.v1",
+          "eventSchemaId": null,
+          "maxRequestBytes": 4096,
+          "maxResultBytes": 262144,
+          "maxEventBytes": 0
+        },
+        {
+          "key": "setTheme",
+          "channel": "githave-paperclip-shell:set-theme",
+          "direction": "renderer-to-main",
+          "invocation": "invoke",
+          "requestSchemaId": "paperclip.shell.set-theme.request.v1",
+          "resultSchemaId": "paperclip.shell.set-theme.result.v1",
+          "eventSchemaId": null,
+          "maxRequestBytes": 4096,
+          "maxResultBytes": 262144,
+          "maxEventBytes": 0
+        },
+        {
+          "key": "setLocale",
+          "channel": "githave-paperclip-shell:set-locale",
+          "direction": "renderer-to-main",
+          "invocation": "invoke",
+          "requestSchemaId": "paperclip.shell.set-locale.request.v1",
+          "resultSchemaId": "paperclip.shell.set-locale.result.v1",
+          "eventSchemaId": null,
+          "maxRequestBytes": 4096,
+          "maxResultBytes": 262144,
+          "maxEventBytes": 0
+        },
+        {
+          "key": "dispose",
+          "channel": "githave-paperclip-shell:dispose",
+          "direction": "renderer-to-main",
+          "invocation": "invoke",
+          "requestSchemaId": "paperclip.shell.dispose.request.v1",
+          "resultSchemaId": "paperclip.shell.dispose.result.v1",
+          "eventSchemaId": null,
+          "maxRequestBytes": 4096,
+          "maxResultBytes": 262144,
+          "maxEventBytes": 0
+        },
+        {
+          "key": "onHostIntent",
+          "channel": "githave-paperclip-shell:host-intent",
+          "direction": "main-to-renderer",
+          "invocation": "subscription",
+          "requestSchemaId": "paperclip.shell.on-host-intent.request.v1",
+          "resultSchemaId": null,
+          "eventSchemaId": "paperclip.shell.on-host-intent.event.v1",
+          "maxRequestBytes": 4096,
+          "maxResultBytes": 0,
+          "maxEventBytes": 262144
+        },
+        {
+          "key": "ackHostIntent",
+          "channel": "githave-paperclip-shell:host-intent-ack",
+          "direction": "renderer-to-main",
+          "invocation": "invoke",
+          "requestSchemaId": "paperclip.shell.ack-host-intent.request.v1",
+          "resultSchemaId": "paperclip.shell.ack-host-intent.result.v1",
+          "eventSchemaId": null,
+          "maxRequestBytes": 4096,
+          "maxResultBytes": 262144,
+          "maxEventBytes": 0
+        },
+        {
+          "key": "redeemLaunchGrant",
+          "channel": "githave-paperclip-shell:launch-grant-redeem",
+          "direction": "renderer-to-main",
+          "invocation": "invoke",
+          "requestSchemaId": "paperclip.shell.redeem-launch-grant.request.v1",
+          "resultSchemaId": "paperclip.shell.redeem-launch-grant.result.v1",
+          "eventSchemaId": null,
+          "maxRequestBytes": 4096,
+          "maxResultBytes": 262144,
+          "maxEventBytes": 0
+        }
+      ]
+    },
+    {
+      "globalName": "githavePaperclipResources",
+      "surfaceVersion": 1,
+      "paperclipWorld": "forbidden",
+      "sessionBinding": {
+        "authority": "main-resource-session-ledger",
+        "opaqueIdField": "resourceSessionId",
+        "requiredBindings": [
+          "owner",
+          "webContentsId",
+          "tabId",
+          "intent",
+          "instanceId",
+          "generation",
+          "expiry"
+        ]
+      },
+      "methods": [
+        {
+          "key": "onTerminalEvent",
+          "channel": "githave-paperclip-resource:terminal-event",
+          "direction": "main-to-renderer",
+          "invocation": "subscription",
+          "requestSchemaId": "paperclip.resources.on-terminal-event.request.v1",
+          "resultSchemaId": null,
+          "eventSchemaId": "paperclip.resources.on-terminal-event.event.v1",
+          "maxRequestBytes": 4096,
+          "maxResultBytes": 0,
+          "maxEventBytes": 262144
+        },
+        {
+          "key": "writeTerminal",
+          "channel": "githave-paperclip-resource:terminal-write",
+          "direction": "renderer-to-main",
+          "invocation": "invoke",
+          "requestSchemaId": "paperclip.resources.write-terminal.request.v1",
+          "resultSchemaId": "paperclip.resources.write-terminal.result.v1",
+          "eventSchemaId": null,
+          "maxRequestBytes": 4096,
+          "maxResultBytes": 262144,
+          "maxEventBytes": 0
+        },
+        {
+          "key": "resizeTerminal",
+          "channel": "githave-paperclip-resource:terminal-resize",
+          "direction": "renderer-to-main",
+          "invocation": "invoke",
+          "requestSchemaId": "paperclip.resources.resize-terminal.request.v1",
+          "resultSchemaId": "paperclip.resources.resize-terminal.result.v1",
+          "eventSchemaId": null,
+          "maxRequestBytes": 4096,
+          "maxResultBytes": 262144,
+          "maxEventBytes": 0
+        },
+        {
+          "key": "listFiles",
+          "channel": "githave-paperclip-resource:file-list",
+          "direction": "renderer-to-main",
+          "invocation": "invoke",
+          "requestSchemaId": "paperclip.resources.list-files.request.v1",
+          "resultSchemaId": "paperclip.resources.list-files.result.v1",
+          "eventSchemaId": null,
+          "maxRequestBytes": 4096,
+          "maxResultBytes": 262144,
+          "maxEventBytes": 0
+        },
+        {
+          "key": "readFileChunk",
+          "channel": "githave-paperclip-resource:file-read-chunk",
+          "direction": "renderer-to-main",
+          "invocation": "invoke",
+          "requestSchemaId": "paperclip.resources.read-file-chunk.request.v1",
+          "resultSchemaId": "paperclip.resources.read-file-chunk.result.v1",
+          "eventSchemaId": null,
+          "maxRequestBytes": 4096,
+          "maxResultBytes": 262144,
+          "maxEventBytes": 0
+        },
+        {
+          "key": "getReviewDocument",
+          "channel": "githave-paperclip-resource:review-document",
+          "direction": "renderer-to-main",
+          "invocation": "invoke",
+          "requestSchemaId": "paperclip.resources.get-review-document.request.v1",
+          "resultSchemaId": "paperclip.resources.get-review-document.result.v1",
+          "eventSchemaId": null,
+          "maxRequestBytes": 4096,
+          "maxResultBytes": 262144,
+          "maxEventBytes": 0
+        },
+        {
+          "key": "closeSession",
+          "channel": "githave-paperclip-resource:session-close",
+          "direction": "renderer-to-main",
+          "invocation": "invoke",
+          "requestSchemaId": "paperclip.resources.close-session.request.v1",
+          "resultSchemaId": "paperclip.resources.close-session.result.v1",
+          "eventSchemaId": null,
+          "maxRequestBytes": 4096,
+          "maxResultBytes": 262144,
+          "maxEventBytes": 0
+        }
+      ]
+    }
+  ],
+  "internalChannels": [
+    {
+      "channel": "githave-paperclip-activation:nonce",
+      "direction": "main-to-preload",
+      "schemaId": "paperclip.internal.activation-challenge.v1",
+      "private": true
+    },
+    {
+      "channel": "githave-paperclip-activation:redeem",
+      "direction": "preload-to-main",
+      "schemaId": "paperclip.internal.activation-redeem.v1",
+      "private": true
+    }
+  ],
+  "schemas": {
+    "paperclip.shell.mount.request.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "initialLocation",
+        "instanceId",
+        "portalId",
+        "revision",
+        "rootId",
+        "theme"
+      ],
+      "properties": {
+        "initialLocation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "entityIds",
+            "revision",
+            "view"
+          ],
+          "properties": {
+            "entityIds": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [],
+              "properties": {
+                "companyId": {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                "issueId": {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                "projectId": {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                "runId": {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                "skillId": {
+                  "type": "string",
+                  "maxLength": 128
+                }
+              }
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "view": {
+              "type": "string",
+              "enum": [
+                "tasks",
+                "agents",
+                "skills",
+                "approvals",
+                "costs",
+                "activity",
+                "project",
+                "settings"
+              ],
+              "maxLength": 16
+            }
+          }
+        },
+        "instanceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "portalId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "rootId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "theme": {
+          "type": "string",
+          "enum": [
+            "dark",
+            "light",
+            "system"
+          ],
+          "maxLength": 6
+        }
+      }
+    },
+    "paperclip.shell.mount.result.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "generation",
+        "instanceId",
+        "mounted",
+        "revision"
+      ],
+      "properties": {
+        "generation": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "instanceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "mounted": {
+          "type": "boolean"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "paperclip.shell.navigate.request.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instanceId",
+        "location",
+        "revision"
+      ],
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "location": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "entityIds",
+            "revision",
+            "view"
+          ],
+          "properties": {
+            "entityIds": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [],
+              "properties": {
+                "companyId": {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                "issueId": {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                "projectId": {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                "runId": {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                "skillId": {
+                  "type": "string",
+                  "maxLength": 128
+                }
+              }
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "view": {
+              "type": "string",
+              "enum": [
+                "tasks",
+                "agents",
+                "skills",
+                "approvals",
+                "costs",
+                "activity",
+                "project",
+                "settings"
+              ],
+              "maxLength": 16
+            }
+          }
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "paperclip.shell.navigate.result.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instanceId",
+        "navigated",
+        "revision"
+      ],
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "navigated": {
+          "type": "boolean"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "paperclip.shell.set-theme.request.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instanceId",
+        "revision",
+        "theme"
+      ],
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "theme": {
+          "type": "string",
+          "enum": [
+            "dark",
+            "light",
+            "system"
+          ],
+          "maxLength": 6
+        }
+      }
+    },
+    "paperclip.shell.set-theme.result.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "applied",
+        "instanceId",
+        "revision"
+      ],
+      "properties": {
+        "applied": {
+          "type": "boolean"
+        },
+        "instanceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "paperclip.shell.set-locale.request.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instanceId",
+        "locale",
+        "revision"
+      ],
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "locale": {
+          "type": "string",
+          "enum": [
+            "en",
+            "zh-CN"
+          ],
+          "maxLength": 8
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "paperclip.shell.set-locale.result.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "applied",
+        "instanceId",
+        "revision"
+      ],
+      "properties": {
+        "applied": {
+          "type": "boolean"
+        },
+        "instanceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "paperclip.shell.dispose.request.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instanceId",
+        "revision"
+      ],
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "paperclip.shell.dispose.result.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "disposed",
+        "instanceId",
+        "released",
+        "revision"
+      ],
+      "properties": {
+        "disposed": {
+          "type": "boolean"
+        },
+        "instanceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "released": {
+          "type": "boolean"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "paperclip.shell.on-host-intent.request.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {}
+    },
+    "paperclip.shell.on-host-intent.event.v1": {
+      "oneOf": [
+        "paperclip.shell.host-intent.terminal-pending.event.v1",
+        "paperclip.shell.host-intent.file-readonly.event.v1",
+        "paperclip.shell.host-intent.review-open.event.v1",
+        "paperclip.shell.host-intent.tab-focus.event.v1",
+        "paperclip.shell.host-intent.notify.event.v1",
+        "paperclip.shell.host-intent.tab-state.event.v1"
+      ]
+    },
+    "paperclip.shell.ack-host-intent.request.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "generation",
+        "instanceId",
+        "resultCode"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "instanceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "resultCode": {
+          "type": "string",
+          "enum": [
+            "handled",
+            "ignored",
+            "failed"
+          ],
+          "maxLength": 7
+        }
+      }
+    },
+    "paperclip.shell.ack-host-intent.result.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "acknowledged"
+      ],
+      "properties": {
+        "acknowledged": {
+          "type": "boolean"
+        }
+      }
+    },
+    "paperclip.shell.redeem-launch-grant.request.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "expectedIntent",
+        "launchGrantId"
+      ],
+      "properties": {
+        "expectedIntent": {
+          "type": "string",
+          "enum": [
+            "terminal.pending",
+            "file.readonly",
+            "review.open"
+          ],
+          "maxLength": 16
+        },
+        "launchGrantId": {
+          "type": "string",
+          "maxLength": 128
+        }
+      }
+    },
+    "paperclip.shell.redeem-launch-grant.result.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "resourceKind",
+        "resourceSessionId"
+      ],
+      "properties": {
+        "resourceKind": {
+          "type": "string",
+          "enum": [
+            "terminal",
+            "file",
+            "review"
+          ],
+          "maxLength": 8
+        },
+        "resourceSessionId": {
+          "type": "string",
+          "maxLength": 128
+        }
+      }
+    },
+    "paperclip.internal.activation-challenge.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "activationControlId",
+        "challengeId",
+        "generation",
+        "instanceId",
+        "method",
+        "protocolVersion",
+        "requestPayload"
+      ],
+      "properties": {
+        "activationControlId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "challengeId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "instanceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "method": {
+          "type": "string",
+          "enum": [
+            "host.openTerminal"
+          ],
+          "maxLength": 128
+        },
+        "protocolVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1
+        },
+        "requestPayload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "companyId",
+            "projectId",
+            "issueId",
+            "workspaceId"
+          ],
+          "properties": {
+            "companyId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "projectId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "issueId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "workspaceId": {
+              "type": "string",
+              "maxLength": 128
+            }
+          }
+        }
+      }
+    },
+    "paperclip.internal.activation-redeem.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "activationControlId",
+        "challengeId",
+        "clickNonce",
+        "generation",
+        "instanceId",
+        "method",
+        "requestPayload",
+        "sessionId"
+      ],
+      "properties": {
+        "activationControlId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "challengeId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "clickNonce": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "instanceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "method": {
+          "type": "string",
+          "enum": [
+            "host.openTerminal"
+          ],
+          "maxLength": 128
+        },
+        "requestPayload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "companyId",
+            "projectId",
+            "issueId",
+            "workspaceId"
+          ],
+          "properties": {
+            "companyId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "projectId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "issueId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "workspaceId": {
+              "type": "string",
+              "maxLength": 128
+            }
+          }
+        },
+        "sessionId": {
+          "type": "string",
+          "maxLength": 128
+        }
+      }
+    },
+    "paperclip.shell.host-intent.terminal-pending.event.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entityIds",
+        "eventId",
+        "generation",
+        "instanceId",
+        "intent",
+        "revision",
+        "launchGrantId",
+        "activationControlId"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "instanceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "entityIds": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "companyId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "fileId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "issueId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "projectId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "runId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "snapshotRequestId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "workspaceId": {
+              "type": "string",
+              "maxLength": 128
+            }
+          }
+        },
+        "intent": {
+          "type": "string",
+          "enum": [
+            "terminal.pending"
+          ],
+          "maxLength": 32
+        },
+        "launchGrantId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "activationControlId": {
+          "type": "string",
+          "maxLength": 128
+        }
+      }
+    },
+    "paperclip.shell.host-intent.file-readonly.event.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entityIds",
+        "eventId",
+        "generation",
+        "instanceId",
+        "intent",
+        "revision",
+        "launchGrantId"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "instanceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "entityIds": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "companyId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "fileId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "issueId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "projectId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "runId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "snapshotRequestId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "workspaceId": {
+              "type": "string",
+              "maxLength": 128
+            }
+          }
+        },
+        "intent": {
+          "type": "string",
+          "enum": [
+            "file.readonly"
+          ],
+          "maxLength": 32
+        },
+        "launchGrantId": {
+          "type": "string",
+          "maxLength": 128
+        }
+      }
+    },
+    "paperclip.shell.host-intent.review-open.event.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entityIds",
+        "eventId",
+        "generation",
+        "instanceId",
+        "intent",
+        "revision",
+        "launchGrantId"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "instanceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "entityIds": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "companyId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "fileId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "issueId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "projectId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "runId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "snapshotRequestId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "workspaceId": {
+              "type": "string",
+              "maxLength": 128
+            }
+          }
+        },
+        "intent": {
+          "type": "string",
+          "enum": [
+            "review.open"
+          ],
+          "maxLength": 32
+        },
+        "launchGrantId": {
+          "type": "string",
+          "maxLength": 128
+        }
+      }
+    },
+    "paperclip.shell.host-intent.tab-focus.event.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entityIds",
+        "eventId",
+        "generation",
+        "instanceId",
+        "intent",
+        "revision"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "instanceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "entityIds": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "companyId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "fileId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "issueId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "projectId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "runId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "snapshotRequestId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "workspaceId": {
+              "type": "string",
+              "maxLength": 128
+            }
+          }
+        },
+        "intent": {
+          "type": "string",
+          "enum": [
+            "tab.focus"
+          ],
+          "maxLength": 32
+        }
+      }
+    },
+    "paperclip.shell.host-intent.notify.event.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entityIds",
+        "eventId",
+        "generation",
+        "instanceId",
+        "intent",
+        "revision"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "instanceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "entityIds": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "companyId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "fileId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "issueId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "projectId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "runId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "snapshotRequestId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "workspaceId": {
+              "type": "string",
+              "maxLength": 128
+            }
+          }
+        },
+        "intent": {
+          "type": "string",
+          "enum": [
+            "notify"
+          ],
+          "maxLength": 32
+        }
+      }
+    },
+    "paperclip.shell.host-intent.tab-state.event.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entityIds",
+        "eventId",
+        "generation",
+        "instanceId",
+        "intent",
+        "revision"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "instanceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "entityIds": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "companyId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "fileId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "issueId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "projectId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "runId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "snapshotRequestId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "workspaceId": {
+              "type": "string",
+              "maxLength": 128
+            }
+          }
+        },
+        "intent": {
+          "type": "string",
+          "enum": [
+            "tab.state"
+          ],
+          "maxLength": 32
+        }
+      }
+    },
+    "paperclip.resources.on-terminal-event.request.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "resourceSessionId"
+      ],
+      "properties": {
+        "resourceSessionId": {
+          "type": "string",
+          "maxLength": 128
+        }
+      }
+    },
+    "paperclip.resources.on-terminal-event.event.v1": {
+      "oneOf": [
+        "paperclip.resources.terminal-data.event.v1",
+        "paperclip.resources.terminal-exit.event.v1"
+      ]
+    },
+    "paperclip.resources.write-terminal.request.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "resourceSessionId",
+        "data"
+      ],
+      "properties": {
+        "resourceSessionId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "data": {
+          "type": "string",
+          "maxLength": 65536
+        }
+      }
+    },
+    "paperclip.resources.write-terminal.result.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {}
+    },
+    "paperclip.resources.resize-terminal.request.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "resourceSessionId",
+        "cols",
+        "rows"
+      ],
+      "properties": {
+        "resourceSessionId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "cols": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        }
+      }
+    },
+    "paperclip.resources.resize-terminal.result.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {}
+    },
+    "paperclip.resources.list-files.request.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "resourceSessionId"
+      ],
+      "properties": {
+        "resourceSessionId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "fileEntryId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "cursor": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 512
+        }
+      }
+    },
+    "paperclip.resources.list-files.result.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {}
+    },
+    "paperclip.resources.read-file-chunk.request.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "resourceSessionId",
+        "fileEntryId",
+        "offset",
+        "limit"
+      ],
+      "properties": {
+        "resourceSessionId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "fileEntryId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1048576
+        }
+      }
+    },
+    "paperclip.resources.read-file-chunk.result.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {}
+    },
+    "paperclip.resources.get-review-document.request.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "resourceSessionId"
+      ],
+      "properties": {
+        "resourceSessionId": {
+          "type": "string",
+          "maxLength": 128
+        }
+      }
+    },
+    "paperclip.resources.get-review-document.result.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {}
+    },
+    "paperclip.resources.close-session.request.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "resourceSessionId"
+      ],
+      "properties": {
+        "resourceSessionId": {
+          "type": "string",
+          "maxLength": 128
+        }
+      }
+    },
+    "paperclip.resources.close-session.result.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {}
+    },
+    "paperclip.resources.terminal-data.event.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "resourceSessionId",
+        "eventSequence",
+        "type",
+        "data"
+      ],
+      "properties": {
+        "resourceSessionId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "eventSequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "data"
+          ],
+          "maxLength": 4
+        },
+        "data": {
+          "type": "string",
+          "maxLength": 262144
+        }
+      }
+    },
+    "paperclip.resources.terminal-exit.event.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "resourceSessionId",
+        "eventSequence",
+        "type",
+        "exitCode",
+        "signal"
+      ],
+      "properties": {
+        "resourceSessionId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "eventSequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "exit"
+          ],
+          "maxLength": 4
+        },
+        "exitCode": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "signal": {
+          "type": "string",
+          "maxLength": 32
+        }
+      }
+    }
+  }
+}

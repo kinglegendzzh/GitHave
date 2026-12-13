@@ -1,0 +1,319 @@
+diff --git a/ui/src/App.tsx b/ui/src/App.tsx
+index 47cd416..d06eab5 100644
+--- a/ui/src/App.tsx
++++ b/ui/src/App.tsx
+@@ -101,6 +101,32 @@ import {
+ import { normalizeRememberedInstanceSettingsPath } from "./lib/instance-settings";
+ import { RuntimeUiPluginLoaderProvider } from "./plugins/slots";
+ import type { RuntimeUiPluginLoader } from "./plugins/runtime-loader";
++import {
++  EmbeddedRouteGate,
++  EmbeddedUnsupportedRoute,
++  useEmbeddedCapabilityProfile,
++} from "./context/EmbeddedCapabilityContext";
++
++function embeddedBoardRoutes() {
++  return (
++    <>
++      <Route element={<EmbeddedRouteGate />}>
++        <Route path="issues" element={<Issues />} />
++        <Route path="issues/:issueId" element={<IssueDetail />} />
++        <Route path="projects" element={<Projects />} />
++        <Route path="projects/:projectId" element={<ProjectDetail />} />
++        <Route path="projects/:projectId/overview" element={<ProjectDetail />} />
++        <Route path="agents/all" element={<Agents />} />
++        <Route path="agents/:agentId" element={<AgentDetail />} />
++        <Route path="agents/:agentId/:tab" element={<AgentDetail />} />
++        <Route path="approvals/pending" element={<Approvals />} />
++        <Route path="approvals/all" element={<Approvals />} />
++        <Route path="approvals/:approvalId" element={<ApprovalDetail />} />
++      </Route>
++      <Route path="*" element={<EmbeddedUnsupportedRoute />} />
++    </>
++  );
++}
+ 
+ function boardRoutes(runtimeUiPlugins: boolean, boardChatEnabled: boolean) {
+   return (
+@@ -565,6 +591,35 @@ export function App({
+   runtimeUiPluginLoader,
+   runtimeUiPlugins = false,
+ }: AppProps = {}) {
++  const embeddedProfile = useEmbeddedCapabilityProfile();
++
++  if (embeddedProfile) {
++    return (
++      <RuntimeUiPluginLoaderProvider loader={null}>
++        <Routes>
++          <Route index element={<Navigate to="/issues" replace />} />
++          <Route path="issues" element={<UnprefixedBoardRedirect />} />
++          <Route path="issues/:issueId" element={<UnprefixedBoardRedirect />} />
++          <Route path="projects" element={<UnprefixedBoardRedirect />} />
++          <Route path="projects/:projectId" element={<UnprefixedBoardRedirect />} />
++          <Route path="projects/:projectId/overview" element={<UnprefixedBoardRedirect />} />
++          <Route path="agents" element={<Navigate to="/agents/all" replace />} />
++          <Route path="agents/all" element={<UnprefixedBoardRedirect />} />
++          <Route path="agents/:agentId" element={<UnprefixedBoardRedirect />} />
++          <Route path="agents/:agentId/:tab" element={<UnprefixedBoardRedirect />} />
++          <Route path="approvals" element={<Navigate to="/approvals/pending" replace />} />
++          <Route path="approvals/pending" element={<UnprefixedBoardRedirect />} />
++          <Route path="approvals/all" element={<UnprefixedBoardRedirect />} />
++          <Route path="approvals/:approvalId" element={<UnprefixedBoardRedirect />} />
++          <Route path=":companyPrefix" element={<LayoutComponent />}>
++            {embeddedBoardRoutes()}
++          </Route>
++          <Route path="*" element={<EmbeddedUnsupportedRoute />} />
++        </Routes>
++      </RuntimeUiPluginLoaderProvider>
++    );
++  }
++
+   return (
+     <RuntimeUiPluginLoaderProvider
+       loader={runtimeUiPlugins ? runtimeUiPluginLoader ?? null : null}
+diff --git a/ui/src/components/EmbeddedLayout.tsx b/ui/src/components/EmbeddedLayout.tsx
+index f22f015..740142c 100644
+--- a/ui/src/components/EmbeddedLayout.tsx
++++ b/ui/src/components/EmbeddedLayout.tsx
+@@ -1,9 +1,53 @@
++import { Bot, CircleDot, FolderOpen, Plus, ShieldCheck } from "lucide-react";
+ import { Outlet } from "@/lib/router";
++import { useDialogActions } from "../context/DialogContext";
++import { useEmbeddedCapability } from "../context/EmbeddedCapabilityContext";
++import { BreadcrumbBar } from "./BreadcrumbBar";
++import { NewIssueDialog } from "./NewIssueDialog";
++import { RouteErrorBoundary } from "./RouteErrorBoundary";
++import { SidebarNavExpandedProvider, SidebarNavItem } from "./SidebarNavItem";
++import { ToastViewport } from "./ToastViewport";
+ 
+ export function EmbeddedLayout() {
++  const { openNewIssue } = useDialogActions();
++  const capability = useEmbeddedCapability();
++
+   return (
+-    <main className="min-h-0 min-w-0 flex-1 overflow-auto" data-paperclip-embedded-layout="v1">
+-      <Outlet />
+-    </main>
++    <div className="flex h-full min-h-0 min-w-0 bg-background text-foreground" data-paperclip-embedded-layout="v2">
++      <aside className="hidden w-56 shrink-0 border-r border-border bg-background md:flex md:flex-col">
++        <div className="border-b border-border px-5 py-4">
++          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Agent Workspace</p>
++          <p className="mt-1 text-sm font-semibold">GitHave Core</p>
++        </div>
++        <SidebarNavExpandedProvider>
++          <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-2 py-3" aria-label="Agent Workspace">
++            {capability.allowsAction("issue.create") ? (
++              <button
++                type="button"
++                className="mx-2 mb-2 flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
++                onClick={() => openNewIssue()}
++              >
++                <Plus className="h-4 w-4" />
++                New Task
++              </button>
++            ) : null}
++            <SidebarNavItem to="/issues" label="Tasks" icon={CircleDot} />
++            <SidebarNavItem to="/projects" label="Projects" icon={FolderOpen} />
++            <SidebarNavItem to="/agents/all" label="Agents" icon={Bot} />
++            <SidebarNavItem to="/approvals/pending" label="Approvals" icon={ShieldCheck} />
++          </nav>
++        </SidebarNavExpandedProvider>
++      </aside>
++      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
++        <BreadcrumbBar />
++        <main id="paperclip-main-content" className="min-h-0 min-w-0 flex-1 overflow-auto p-4 outline-none md:p-6" tabIndex={-1}>
++          <RouteErrorBoundary>
++            <Outlet />
++          </RouteErrorBoundary>
++        </main>
++      </div>
++      <NewIssueDialog />
++      <ToastViewport />
++    </div>
+   );
+ }
+diff --git a/ui/src/context/EmbeddedCapabilityContext.tsx b/ui/src/context/EmbeddedCapabilityContext.tsx
+new file mode 100644
+index 0000000..460f62f
+--- /dev/null
++++ b/ui/src/context/EmbeddedCapabilityContext.tsx
+@@ -0,0 +1,68 @@
++import { createContext, useContext, type ReactNode } from "react";
++import { Outlet, useLocation, useParams } from "@/lib/router";
++import {
++  allowsEmbeddedAction,
++  allowsEmbeddedRoute,
++  type EmbeddedCapabilityProfile,
++} from "@/embed/core-capability-profile";
++
++const EmbeddedCapabilityContext = createContext<EmbeddedCapabilityProfile | null>(null);
++
++export function EmbeddedCapabilityProvider({
++  children,
++  profile,
++}: {
++  children: ReactNode;
++  profile: EmbeddedCapabilityProfile;
++}) {
++  return (
++    <EmbeddedCapabilityContext.Provider value={profile}>
++      {children}
++    </EmbeddedCapabilityContext.Provider>
++  );
++}
++
++export function useEmbeddedCapabilityProfile() {
++  return useContext(EmbeddedCapabilityContext);
++}
++
++export function useEmbeddedCapability() {
++  const profile = useEmbeddedCapabilityProfile();
++  return Object.freeze({
++    allowsAction(action: string) {
++      if (!profile) return false;
++      return allowsEmbeddedAction(profile, action);
++    },
++    allowsRoute(route: string) {
++      if (!profile) return false;
++      return allowsEmbeddedRoute(profile, route);
++    },
++  });
++}
++
++export function EmbeddedRouteGate() {
++  const profile = useEmbeddedCapabilityProfile();
++  const location = useLocation();
++  const { companyPrefix } = useParams<{ companyPrefix?: string }>();
++  const prefix = companyPrefix ? `/${companyPrefix}` : "";
++  const embeddedPath = prefix && location.pathname.startsWith(`${prefix}/`)
++    ? location.pathname.slice(prefix.length)
++    : location.pathname;
++
++  return allowsEmbeddedRoute(profile, embeddedPath)
++    ? <Outlet />
++    : <EmbeddedUnsupportedRoute />;
++}
++
++export function EmbeddedUnsupportedRoute() {
++  return (
++    <section className="mx-auto max-w-xl py-10" data-paperclip-unsupported-route="true">
++      <div className="rounded-lg border border-border bg-card p-6">
++        <h1 className="text-xl font-semibold">Workspace view unavailable</h1>
++        <p className="mt-2 text-sm text-muted-foreground">
++          This view is outside the GitHave Agent Workspace capability profile.
++        </p>
++      </div>
++    </section>
++  );
++}
+diff --git a/ui/src/embed.tsx b/ui/src/embed.tsx
+index 2995412..bb9ae8d 100644
+--- a/ui/src/embed.tsx
++++ b/ui/src/embed.tsx
+@@ -337,6 +337,8 @@ export async function mountPaperclipEmbed(
+     { createEmbeddedHostAdapters },
+     { PortalHostProvider },
+     { EmbeddedTransportProvider },
++    { EmbeddedCapabilityProvider },
++    { CORE_EMBEDDED_CAPABILITY_PROFILE },
+   ] = await Promise.all([
+     import("react"),
+     import("react-dom/client"),
+@@ -359,6 +361,8 @@ export async function mountPaperclipEmbed(
+     import("./embed-host"),
+     import("./context/PortalHostContext"),
+     import("./context/EmbeddedTransportContext"),
++    import("./context/EmbeddedCapabilityContext"),
++    import("./embed/core-capability-profile"),
+     import("./embed.css"),
+   ]);
+ 
+@@ -434,8 +438,10 @@ export async function mountPaperclipEmbed(
+                             <SidebarProvider>
+                               <PanelProvider>
+                                 <DialogProvider>
+-                                  <App layout={EmbeddedLayout} runtimeUiPlugins={false} />
+-                                  <EmbeddedLifecycleNavigation />
++                                  <EmbeddedCapabilityProvider profile={CORE_EMBEDDED_CAPABILITY_PROFILE}>
++                                    <App layout={EmbeddedLayout} runtimeUiPlugins={false} />
++                                    <EmbeddedLifecycleNavigation />
++                                  </EmbeddedCapabilityProvider>
+                                 </DialogProvider>
+                               </PanelProvider>
+                             </SidebarProvider>
+diff --git a/ui/src/embed/core-capability-profile.ts b/ui/src/embed/core-capability-profile.ts
+new file mode 100644
+index 0000000..47b8c75
+--- /dev/null
++++ b/ui/src/embed/core-capability-profile.ts
+@@ -0,0 +1,70 @@
++export type EmbeddedCapabilityProfile = Readonly<{
++  actions: readonly string[];
++  kind: "githave-paperclip-core-v1";
++  routes: readonly string[];
++}>;
++
++const CORE_ROUTES = Object.freeze([
++  "/issues",
++  "/issues/:issueId",
++  "/projects",
++  "/projects/:projectId",
++  "/projects/:projectId/overview",
++  "/agents/all",
++  "/agents/:agentId",
++  "/agents/:agentId/:tab",
++  "/approvals/pending",
++  "/approvals/all",
++  "/approvals/:approvalId",
++] as const);
++
++const CORE_ACTIONS = Object.freeze([
++  "issue.create",
++  "issue.update",
++  "issue.comment",
++] as const);
++
++export const CORE_EMBEDDED_CAPABILITY_PROFILE: EmbeddedCapabilityProfile = Object.freeze({
++  actions: CORE_ACTIONS,
++  kind: "githave-paperclip-core-v1" as const,
++  routes: CORE_ROUTES,
++});
++
++function normalizeRoute(route: string): string | null {
++  if (typeof route !== "string" || !route.startsWith("/")) return null;
++  const pathname = route.split(/[?#]/u, 1)[0] ?? "";
++  if (pathname.length === 0 || pathname.includes("//")) return null;
++  const normalized = pathname.length > 1 ? pathname.replace(/\/$/u, "") : pathname;
++  const segments = normalized.split("/").slice(1);
++  if (segments.some((segment) => segment.length === 0 || segment === "." || segment === "..")) {
++    return null;
++  }
++  return normalized;
++}
++
++function matchesRouteTemplate(template: string, route: string): boolean {
++  const templateSegments = template.split("/").slice(1);
++  const routeSegments = route.split("/").slice(1);
++  if (templateSegments.length !== routeSegments.length) return false;
++  return templateSegments.every((segment, index) => {
++    const candidate = routeSegments[index] ?? "";
++    return segment.startsWith(":") ? candidate.length > 0 : segment === candidate;
++  });
++}
++
++export function allowsEmbeddedRoute(
++  profile: EmbeddedCapabilityProfile | null | undefined,
++  route: string,
++): boolean {
++  const normalized = normalizeRoute(route);
++  if (!profile || profile.kind !== "githave-paperclip-core-v1" || !normalized) return false;
++  return profile.routes.some((template) => matchesRouteTemplate(template, normalized));
++}
++
++export function allowsEmbeddedAction(
++  profile: EmbeddedCapabilityProfile | null | undefined,
++  action: string,
++): boolean {
++  if (!profile || profile.kind !== "githave-paperclip-core-v1") return false;
++  return profile.actions.includes(action);
++}

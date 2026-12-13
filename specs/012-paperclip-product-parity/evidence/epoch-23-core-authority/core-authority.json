@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "sourceTree": "43c60f4c1a0b1610070ce407addbed2482d9ee68",
+  "coverageEvidence": {
+    "path": "specs/012-paperclip-product-parity/evidence/epoch-23-core-authority/operation-coverage.json",
+    "sha256": "59884ec189ade806c4c2f3b7d9f65931273cd5da0440a2a1c05c0a4a31fcca71"
+  },
+  "artifacts": [
+    {
+      "kind": "iife",
+      "path": "specs/012-paperclip-product-parity/evidence/epoch-23-core-authority/paperclip-core.iife.js",
+      "sha256": "b94bb4848be20ebe1425c76897d42cc2cb2a563045a96c584291e4219474ee1b"
+    },
+    {
+      "kind": "stylesheet",
+      "path": "specs/012-paperclip-product-parity/evidence/epoch-23-core-authority/paperclip-core.css",
+      "sha256": "21dd4260993f92d4e312131b3609da4fcbbacb3a19c6c620a990b13e10ec246f"
+    },
+    {
+      "kind": "profile",
+      "path": "specs/012-paperclip-product-parity/evidence/epoch-23-core-authority/paperclip-core-profile.json",
+      "sha256": "164dcef5892e464284824c7c1e09499af796111af11a9aae68bc33e917e7624d"
+    },
+    {
+      "kind": "operation-catalog",
+      "path": "specs/012-paperclip-product-parity/evidence/epoch-23-core-authority/paperclip-transport-operations.json",
+      "sha256": "855643919cf227d9c70ef3785abb74ee9d5d800cbb1beebabd16fce938f4468b"
+    },
+    {
+      "kind": "operation-schema-registry",
+      "path": "specs/012-paperclip-product-parity/evidence/epoch-23-core-authority/paperclip-transport-schemas.json",
+      "sha256": "6b4062c5c7e67798a5b9b5b606596628623df367c4f516058e3e158731baefa9"
+    },
+    {
+      "kind": "projector",
+      "path": "specs/012-paperclip-product-parity/evidence/epoch-23-core-authority/PaperclipOperationResponseProjector.js",
+      "sha256": "b2fab36e4e522465a33f4b5245bce3abe51734def2e54e516b06d3911fc652ec"
+    },
+    {
+      "kind": "ui-callsite-closure",
+      "path": "specs/012-paperclip-product-parity/evidence/epoch-23-core-authority/ui-callsite-closure.json",
+      "sha256": "ae672b6e7b609c54622dc4ce57445d5515c1bcebd6d546b1e353ba4163c1ec1e"
+    },
+    {
+      "kind": "server-route-closure",
+      "path": "specs/012-paperclip-product-parity/evidence/epoch-23-core-authority/server-route-closure.json",
+      "sha256": "8b1835c04aac86977ad448239a924b3c5d8bf39358bac242a7718702f4a82bb6"
+    },
+    {
+      "kind": "sbom",
+      "path": "specs/012-paperclip-product-parity/evidence/epoch-23-core-authority/sbom.spdx.json",
+      "sha256": "2334587afd43f850a8a7639db7a1c4cc2ebeef84bc56b6f235e74f9e25cb0599"
+    },
+    {
+      "kind": "license",
+      "path": "specs/012-paperclip-product-parity/evidence/epoch-23-core-authority/Paperclip-MIT.txt",
+      "sha256": "7f8a27f0979bded50e240caa8c8c29f3088ddf87032cb83e5a9732bff91d18b4"
+    }
+  ]
+}

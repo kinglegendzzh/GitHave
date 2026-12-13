@@ -1,0 +1,227 @@
+diff --git a/server/src/app.ts b/server/src/app.ts
+index 215cb527b9f34ac602bedea76dbd60d3caf95a26..98e13226e6dc61d1bd2958392855e51aab4445c3 100644
+--- a/server/src/app.ts
++++ b/server/src/app.ts
+@@ -95,6 +95,8 @@ import { DEFAULT_JSON_BODY_LIMIT, PORTABLE_JSON_BODY_LIMIT } from "./http/body-l
+ import { COMPANY_IMPORT_API_PATH } from "./routes/company-import-paths.js";
+ import { apiCompression } from "./middleware/api-compression.js";
+ import type { EmbeddedGuard } from "./embedded-guard.js";
++import type { GitHaveEmbeddedPolicy } from "./embedded-policy.js";
++import { resolveBoardChatPolicy } from "./board-chat-policy.js";
+ 
+ type UiMode = "none" | "static" | "vite-dev";
+ const FEEDBACK_EXPORT_FLUSH_INTERVAL_MS = 5_000;
+@@ -274,11 +276,16 @@ export async function createApp(
+     /** Test override for the bundled plugin catalog root. */
+     bundledPluginCatalogRoot?: string;
+     embeddedGuard?: EmbeddedGuard | null;
++    embeddedPolicy?: GitHaveEmbeddedPolicy | null;
+   },
+ ) {
+   const app = express();
+   app.locals.paperclipDb = db;
+   const embeddedGuard = opts.embeddedGuard ?? null;
++  if (embeddedGuard !== null && opts.embeddedPolicy == null) {
++    resolveBoardChatPolicy(undefined);
++  }
++  const boardChatPolicy = resolveBoardChatPolicy(opts.embeddedPolicy ?? null);
+   const captureRawBody = (req: express.Request, _res: express.Response, buf: Buffer) => {
+     (req as unknown as { rawBody: Buffer }).rawBody = buf;
+   };
+@@ -403,7 +410,12 @@ export async function createApp(
+   }));
+   api.use(executionWorkspaceRoutes(db, { pluginWorkerManager: workerManager }));
+   api.use(goalRoutes(db));
+-  api.use(boardChatRoutes(db, { deploymentMode: opts.deploymentMode }));
++  if (boardChatPolicy.apiEnabled) {
++    api.use(boardChatRoutes(db, {
++      deploymentMode: opts.deploymentMode,
++      policy: boardChatPolicy,
++    }));
++  }
+   api.use(approvalRoutes(db, { pluginWorkerManager: workerManager }));
+   api.use(secretRoutes(db));
+   const trustedLocalStdioRuntimeHost =
+diff --git a/server/src/board-chat-policy.ts b/server/src/board-chat-policy.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..5c5f9f5094640e340874bbd9ac6c93197fbea0f9
+--- /dev/null
++++ b/server/src/board-chat-policy.ts
+@@ -0,0 +1,70 @@
++import {
++  assertEmbeddedResolvedPolicy,
++  type GitHaveEmbeddedPolicy,
++} from "./embedded-policy.js";
++
++export type BoardChatPolicy = Readonly<{
++  apiEnabled: boolean;
++  directClaudeSpawn: boolean;
++  permissionPolicy: "disabled" | "standalone-legacy";
++  profile: "embedded" | "standalone";
++  uiEnabled: boolean;
++}>;
++
++class BoardChatPolicyError extends Error {
++  readonly code: "BOARD_CHAT_DISABLED" | "INVALID_BOARD_CHAT_POLICY";
++
++  constructor(
++    code: "BOARD_CHAT_DISABLED" | "INVALID_BOARD_CHAT_POLICY",
++    message: string,
++  ) {
++    super(message);
++    this.name = "BoardChatPolicyError";
++    this.code = code;
++  }
++}
++
++const EMBEDDED_BOARD_CHAT_POLICY: BoardChatPolicy = Object.freeze({
++  apiEnabled: false,
++  directClaudeSpawn: false,
++  permissionPolicy: "disabled",
++  profile: "embedded",
++  uiEnabled: false,
++});
++
++const STANDALONE_BOARD_CHAT_POLICY: BoardChatPolicy = Object.freeze({
++  apiEnabled: true,
++  directClaudeSpawn: true,
++  permissionPolicy: "standalone-legacy",
++  profile: "standalone",
++  uiEnabled: true,
++});
++
++export function resolveBoardChatPolicy(
++  embeddedPolicy: GitHaveEmbeddedPolicy | null | unknown,
++): BoardChatPolicy {
++  if (embeddedPolicy === null) return STANDALONE_BOARD_CHAT_POLICY;
++  try {
++    assertEmbeddedResolvedPolicy(embeddedPolicy);
++  } catch {
++    throw new BoardChatPolicyError(
++      "INVALID_BOARD_CHAT_POLICY",
++      "Board Chat requires either standalone mode or the exact resolved embedded policy",
++    );
++  }
++  return EMBEDDED_BOARD_CHAT_POLICY;
++}
++
++export function assertBoardChatDirectSpawnAllowed(policy: BoardChatPolicy): void {
++  if (policy === STANDALONE_BOARD_CHAT_POLICY) return;
++  if (policy === EMBEDDED_BOARD_CHAT_POLICY) {
++    throw new BoardChatPolicyError(
++      "BOARD_CHAT_DISABLED",
++      "Board Chat is disabled in the GitHave embedded profile",
++    );
++  }
++  throw new BoardChatPolicyError(
++    "INVALID_BOARD_CHAT_POLICY",
++    "Board Chat direct spawn requires a policy issued by the resolver",
++  );
++}
+diff --git a/server/src/index.ts b/server/src/index.ts
+index 75e2349391e47b62646dd4a9d9e4eefcf7f2ef50..7867da741723894e5a3c3ce5dd87042d35c3a8df 100644
+--- a/server/src/index.ts
++++ b/server/src/index.ts
+@@ -804,6 +804,7 @@ export async function startServer(): Promise<StartedServer> {
+     decisionServiceOptions,
+     managedPluginAutoInstall,
+     embeddedGuard,
++    embeddedPolicy: config.embeddedPolicy,
+   });
+   const server = createServer(app as unknown as Parameters<typeof createServer>[0]);
+ 
+diff --git a/server/src/routes/board-chat.ts b/server/src/routes/board-chat.ts
+index 1fe86a802738bf25c177cac44eac3a15d1b0f0fb..ff018567a7aea2955810531568041c269f4b19f9 100644
+--- a/server/src/routes/board-chat.ts
++++ b/server/src/routes/board-chat.ts
+@@ -7,6 +7,10 @@ import type { Db } from "@paperclipai/db";
+ import { buildScrubbedChildEnv } from "@paperclipai/adapter-utils/child-env";
+ import type { DeploymentMode } from "@paperclipai/shared";
+ import { instanceSettingsService, issueService } from "../services/index.js";
++import {
++  assertBoardChatDirectSpawnAllowed,
++  type BoardChatPolicy,
++} from "../board-chat-policy.js";
+ import { assertCompanyAccess, getActorInfo } from "./authz.js";
+ 
+ /**
+@@ -65,9 +69,10 @@ const MAX_CONCURRENT_BOARD_CHATS = 3;
+ 
+ export function boardChatRoutes(
+   db: Db,
+-  opts: { deploymentMode: DeploymentMode },
++  opts: { deploymentMode: DeploymentMode; policy: BoardChatPolicy },
+ ) {
+   const router = Router();
++  if (!opts.policy.apiEnabled) return router;
+   let liveBoardChats = 0;
+ 
+   // The board skill is read from disk once and cached. Resolves to the
+@@ -248,6 +253,7 @@ export function boardChatRoutes(
+       liveBoardChats -= 1;
+     };
+ 
++    assertBoardChatDirectSpawnAllowed(opts.policy);
+     const proc = spawn("claude", args, {
+       stdio: ["pipe", "pipe", "pipe"],
+       cwd: "/tmp",
+diff --git a/ui/src/App.tsx b/ui/src/App.tsx
+index 9f2799d21c87095c8ec5ff653e91a90cf6d69151..913caefb13b28f4a8f55b3c5f0492081aa63c8e1 100644
+--- a/ui/src/App.tsx
++++ b/ui/src/App.tsx
+@@ -100,7 +100,7 @@ import {
+ } from "./lib/onboarding-route";
+ import { normalizeRememberedInstanceSettingsPath } from "./lib/instance-settings";
+ 
+-function boardRoutes(runtimeUiPlugins: boolean) {
++function boardRoutes(runtimeUiPlugins: boolean, boardChatEnabled: boolean) {
+   return (
+     <>
+       <Route index element={<Navigate to="dashboard" replace />} />
+@@ -280,7 +280,9 @@ function boardRoutes(runtimeUiPlugins: boolean) {
+           conference-room one; the master-level mount above it still serves
+           `/artifacts` in both modes. */}
+       <Route element={<ConferenceRoomChatGate />}>
+-        <Route path="board-chat" element={<BoardChat />} />
++        {boardChatEnabled ? (
++          <Route path="board-chat" element={<BoardChat />} />
++        ) : null}
+         <Route path="artifacts" element={<Artifacts />} />
+       </Route>
+       {/* Task Chat Redesign dev harness — dev builds only, and additionally
+@@ -549,11 +551,13 @@ function NoCompaniesStartPage() {
+ }
+ 
+ type AppProps = {
++  boardChatEnabled?: boolean;
+   layout?: ComponentType;
+   runtimeUiPlugins?: boolean;
+ };
+ 
+ export function App({
++  boardChatEnabled = false,
+   layout: LayoutComponent = Layout,
+   runtimeUiPlugins = false,
+ }: AppProps = {}) {
+@@ -629,7 +633,7 @@ export function App({
+           <Route path="execution-workspaces/:workspaceId/issues" element={<UnprefixedBoardRedirect />} />
+           <Route path="execution-workspaces/:workspaceId/routines" element={<UnprefixedBoardRedirect />} />
+           <Route path=":companyPrefix" element={<LayoutComponent />}>
+-            {boardRoutes(runtimeUiPlugins)}
++            {boardRoutes(runtimeUiPlugins, boardChatEnabled)}
+           </Route>
+           <Route path="*" element={<NotFoundPage scope="global" />} />
+         </Route>
+diff --git a/ui/src/main.tsx b/ui/src/main.tsx
+index 34683ecccb135ac950dfc76fd42cbfa64fcda0d1..8dcde391a8121101fd72e73b95171de7a69d0ddd 100644
+--- a/ui/src/main.tsx
++++ b/ui/src/main.tsx
+@@ -67,7 +67,7 @@ createRoot(document.getElementById("root")!).render(
+                         <PanelProvider>
+                           <PluginLauncherProvider>
+                             <DialogProvider>
+-                              <App runtimeUiPlugins />
++                              <App runtimeUiPlugins boardChatEnabled />
+                             </DialogProvider>
+                           </PluginLauncherProvider>
+                         </PanelProvider>

@@ -1,0 +1,313 @@
+diff --git a/ui/src/components/ui/dialog.tsx b/ui/src/components/ui/dialog.tsx
+index 6fa11aa..0bdd9a8 100644
+--- a/ui/src/components/ui/dialog.tsx
++++ b/ui/src/components/ui/dialog.tsx
+@@ -4,6 +4,7 @@ import { Dialog as DialogPrimitive } from "radix-ui"
+ 
+ import { cn } from "@/lib/utils"
+ import { Button } from "@/components/ui/button"
++import { usePortalHost } from "@/context/PortalHostContext"
+ 
+ function Dialog({
+   ...props
+@@ -18,9 +19,12 @@ function DialogTrigger({
+ }
+ 
+ function DialogPortal({
++  container,
+   ...props
+ }: React.ComponentProps<typeof DialogPrimitive.Portal>) {
+-  return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />
++  const contextPortalHost = usePortalHost()
++  const portalHost = container ?? contextPortalHost
++  return <DialogPrimitive.Portal container={portalHost} data-slot="dialog-portal" {...props} />
+ }
+ 
+ function DialogClose({
+diff --git a/ui/src/context/EmbeddedTransportContext.tsx b/ui/src/context/EmbeddedTransportContext.tsx
+new file mode 100644
+index 0000000..e525c28
+--- /dev/null
++++ b/ui/src/context/EmbeddedTransportContext.tsx
+@@ -0,0 +1,23 @@
++import { createContext, useContext, type ReactNode } from "react";
++
++const EmbeddedTransportContext = createContext<object | null>(null);
++
++export function EmbeddedTransportProvider({
++  children,
++  transport,
++}: {
++  children: ReactNode;
++  transport: object;
++}) {
++  return (
++    <EmbeddedTransportContext.Provider value={transport}>
++      {children}
++    </EmbeddedTransportContext.Provider>
++  );
++}
++
++export function useEmbeddedTransport<TTransport extends object>(): TTransport {
++  const transport = useContext(EmbeddedTransportContext);
++  if (!transport) throw new Error("Embedded transport is unavailable");
++  return transport as TTransport;
++}
+diff --git a/ui/src/context/PortalHostContext.tsx b/ui/src/context/PortalHostContext.tsx
+new file mode 100644
+index 0000000..471eca6
+--- /dev/null
++++ b/ui/src/context/PortalHostContext.tsx
+@@ -0,0 +1,21 @@
++import { createContext, useContext, type ReactNode } from "react";
++
++const PortalHostContext = createContext<HTMLElement | undefined>(undefined);
++
++export function PortalHostProvider({
++  children,
++  portalHost,
++}: {
++  children: ReactNode;
++  portalHost: HTMLElement;
++}) {
++  return (
++    <PortalHostContext.Provider value={portalHost}>
++      {children}
++    </PortalHostContext.Provider>
++  );
++}
++
++export function usePortalHost(): HTMLElement | undefined {
++  return useContext(PortalHostContext);
++}
+diff --git a/ui/src/embed-host.ts b/ui/src/embed-host.ts
+new file mode 100644
+index 0000000..b6f58b0
+--- /dev/null
++++ b/ui/src/embed-host.ts
+@@ -0,0 +1,91 @@
++export type EmbeddedTheme = "dark" | "light";
++
++type HostSurface = {
++  addEventListener(
++    type: string,
++    listener: () => void,
++    options: { signal: AbortSignal },
++  ): void;
++  classList: {
++    add(token: string): void;
++    remove(token: string): void;
++  };
++  removeAttribute(name: string): void;
++  setAttribute(name: string, value: string): void;
++};
++
++type EmbeddedHostAdapterInput<TTransport extends object> = {
++  portalRoot: HostSurface;
++  root: HostSurface;
++  theme: EmbeddedTheme;
++  transport: TTransport;
++};
++
++const ROOT_CLASS = "githave-paperclip-root";
++const THEME_ATTRIBUTE = "data-paperclip-theme";
++const FOCUS_ATTRIBUTE = "data-paperclip-focus-within";
++const DRAG_ATTRIBUTE = "data-paperclip-drag-active";
++
++function assertTheme(theme: unknown): asserts theme is EmbeddedTheme {
++  if (theme !== "dark" && theme !== "light") {
++    throw new Error("Embedded theme must be light or dark");
++  }
++}
++
++function applyTheme(surface: HostSurface, theme: EmbeddedTheme): void {
++  surface.setAttribute(THEME_ATTRIBUTE, theme);
++}
++
++function clearSurface(surface: HostSurface): void {
++  surface.classList.remove(ROOT_CLASS);
++  surface.removeAttribute(THEME_ATTRIBUTE);
++  surface.removeAttribute(FOCUS_ATTRIBUTE);
++  surface.removeAttribute(DRAG_ATTRIBUTE);
++}
++
++export function createEmbeddedHostAdapters<TTransport extends object>({
++  portalRoot,
++  root,
++  theme,
++  transport,
++}: EmbeddedHostAdapterInput<TTransport>) {
++  assertTheme(theme);
++  if (!transport || typeof transport !== "object") {
++    throw new Error("Embedded transport must be an injected object");
++  }
++  if (root === portalRoot) {
++    throw new Error("Embedded root and portal root must be distinct");
++  }
++
++  const controller = new AbortController();
++  let disposed = false;
++  root.classList.add(ROOT_CLASS);
++  portalRoot.classList.add(ROOT_CLASS);
++  applyTheme(root, theme);
++  applyTheme(portalRoot, theme);
++
++  const listenerOptions = { signal: controller.signal };
++  root.addEventListener("focusin", () => root.setAttribute(FOCUS_ATTRIBUTE, "true"), listenerOptions);
++  root.addEventListener("focusout", () => root.removeAttribute(FOCUS_ATTRIBUTE), listenerOptions);
++  root.addEventListener("dragenter", () => root.setAttribute(DRAG_ATTRIBUTE, "true"), listenerOptions);
++  root.addEventListener("dragleave", () => root.removeAttribute(DRAG_ATTRIBUTE), listenerOptions);
++  root.addEventListener("drop", () => root.removeAttribute(DRAG_ATTRIBUTE), listenerOptions);
++
++  return {
++    portalHost: portalRoot,
++    transport,
++    setTheme(nextTheme: EmbeddedTheme) {
++      if (disposed) return;
++      assertTheme(nextTheme);
++      applyTheme(root, nextTheme);
++      applyTheme(portalRoot, nextTheme);
++    },
++    dispose() {
++      if (disposed) return;
++      disposed = true;
++      controller.abort();
++      clearSurface(root);
++      clearSurface(portalRoot);
++    },
++  };
++}
+diff --git a/ui/src/embed.css b/ui/src/embed.css
+new file mode 100644
+index 0000000..dc81c74
+--- /dev/null
++++ b/ui/src/embed.css
+@@ -0,0 +1,17 @@
++.githave-paperclip-root {
++  color-scheme: light;
++  min-height: 0;
++  min-width: 0;
++}
++
++.githave-paperclip-root[data-paperclip-theme="dark"] {
++  color-scheme: dark;
++}
++
++.githave-paperclip-root[data-paperclip-focus-within="true"] {
++  outline: none;
++}
++
++.githave-paperclip-root[data-paperclip-drag-active="true"] {
++  isolation: isolate;
++}
+diff --git a/ui/src/embed.tsx b/ui/src/embed.tsx
+index ac19fe6..cf98967 100644
+--- a/ui/src/embed.tsx
++++ b/ui/src/embed.tsx
+@@ -78,7 +78,10 @@ export async function mountPaperclipEmbed(
+   container: HTMLElement,
+   input: {
+     initialEntries: readonly string[];
++    portalContainer: HTMLElement;
+     runtimePlugins?: unknown;
++    theme: "dark" | "light";
++    transport: object;
+   },
+ ) {
+   assertRuntimePluginsDisabled(input.runtimePlugins);
+@@ -98,6 +101,9 @@ export async function mountPaperclipEmbed(
+     { DialogProvider },
+     { EditorAutocompleteProvider },
+     { ToastProvider },
++    { createEmbeddedHostAdapters },
++    { PortalHostProvider },
++    { EmbeddedTransportProvider },
+   ] = await Promise.all([
+     import("react"),
+     import("react-dom/client"),
+@@ -113,8 +119,19 @@ export async function mountPaperclipEmbed(
+     import("./context/DialogContext"),
+     import("./context/EditorAutocompleteContext"),
+     import("./context/ToastContext"),
++    import("./embed-host"),
++    import("./context/PortalHostContext"),
++    import("./context/EmbeddedTransportContext"),
++    import("./embed.css"),
+   ]);
+ 
++  const hostAdapters = createEmbeddedHostAdapters({
++    portalRoot: input.portalContainer,
++    root: container,
++    theme: input.theme,
++    transport: input.transport,
++  });
++
+   function CompanyAwareBreadcrumbProvider({ children }: { children: ReactNode }) {
+     const { selectedCompany } = useCompany();
+     return (
+@@ -139,29 +156,45 @@ export async function mountPaperclipEmbed(
+     renderTree: ({ initialEntries, queryClient }) => (
+       <StrictMode>
+         <QueryClientProvider client={queryClient}>
+-          <MemoryRouter initialEntries={[...initialEntries]}>
+-            <CompanyProvider>
+-              <EditorAutocompleteProvider>
+-                <ToastProvider>
+-                  <TooltipProvider>
+-                    <CompanyAwareBreadcrumbProvider>
+-                      <SidebarProvider>
+-                        <PanelProvider>
+-                          <DialogProvider>
+-                            <App layout={EmbeddedLayout} />
+-                          </DialogProvider>
+-                        </PanelProvider>
+-                      </SidebarProvider>
+-                    </CompanyAwareBreadcrumbProvider>
+-                  </TooltipProvider>
+-                </ToastProvider>
+-              </EditorAutocompleteProvider>
+-            </CompanyProvider>
+-          </MemoryRouter>
++          <EmbeddedTransportProvider transport={hostAdapters.transport}>
++            <PortalHostProvider portalHost={hostAdapters.portalHost}>
++              <MemoryRouter initialEntries={[...initialEntries]}>
++                <CompanyProvider>
++                  <EditorAutocompleteProvider>
++                    <ToastProvider>
++                      <TooltipProvider>
++                        <CompanyAwareBreadcrumbProvider>
++                          <SidebarProvider>
++                            <PanelProvider>
++                              <DialogProvider>
++                                <App layout={EmbeddedLayout} />
++                              </DialogProvider>
++                            </PanelProvider>
++                          </SidebarProvider>
++                        </CompanyAwareBreadcrumbProvider>
++                      </TooltipProvider>
++                    </ToastProvider>
++                  </EditorAutocompleteProvider>
++                </CompanyProvider>
++              </MemoryRouter>
++            </PortalHostProvider>
++          </EmbeddedTransportProvider>
+         </QueryClientProvider>
+       </StrictMode>
+     ),
+   });
+ 
+-  return productionController.mount({ container, ...input });
++  try {
++    const mounted = productionController.mount({ container, ...input });
++    return {
++      setTheme: hostAdapters.setTheme,
++      dispose() {
++        mounted.dispose();
++        hostAdapters.dispose();
++      },
++    };
++  } catch (error) {
++    hostAdapters.dispose();
++    throw error;
++  }
+ }

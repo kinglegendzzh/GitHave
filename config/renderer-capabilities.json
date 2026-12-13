@@ -1,0 +1,6221 @@
+{
+  "inventorySemantics": "source-truth-only",
+  "mainChannelPatterns": [],
+  "mainChannels": [
+    {
+      "channel": "api-token:clear",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "config-secret"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "api-token:get",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "config-secret"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "api-token:set",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "config-secret"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "app:getLocale",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "config-secret",
+        "service-process",
+        "update-window"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "app:setLocale",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "config-secret",
+        "service-process",
+        "update-window"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "cancel-update-download",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "update-window"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "check-app-health",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "check-bot-health",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "check-brew-installed",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "service-process",
+        "terminal-git-command"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "check-dependencies-status",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "file",
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "check-fm_http-health",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "check-memory-flash",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "check-model-deployment",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "check-model-installed",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "check-ollama",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "service-process",
+        "terminal-git-command"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "check-path-exists",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "check-python",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "service-process",
+        "terminal-git-command"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "check-update",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "update-window"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "checkGitIPC",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "checkPandocIPC",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "service-process",
+        "terminal-git-command"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "clear-proxy",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "proxy-network"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "copy-file",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "create-directory",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "debug-proxy-detection",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "proxy-network"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "delete-file",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "dialog:openDirectory",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "file",
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "execute-command",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "terminal-git-command"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "fm-config",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "config-secret",
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "get-app-path",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "file",
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "get-documents-path",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "get-network-speed",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "proxy-network"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "get-proxy-config",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "config-secret",
+        "proxy-network"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "get-resource-path",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "get-static-file-list",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "get-user-data-path",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "get-zoom-factor",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "update-window"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "git-command",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "terminal-git-command"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "githave-agent-graphs:export-plan-package",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "package-archive"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/agentGraphs/AgentGraphIpc.js"
+    },
+    {
+      "channel": "githave-agent-graphs:get",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/agentGraphs/AgentGraphIpc.js"
+    },
+    {
+      "channel": "githave-agent-graphs:import-plan-package",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "package-archive"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/agentGraphs/AgentGraphIpc.js"
+    },
+    {
+      "channel": "githave-agent-graphs:import-wayfinder-tickets",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/agentGraphs/AgentGraphIpc.js"
+    },
+    {
+      "channel": "githave-agent-graphs:run",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/agentGraphs/AgentGraphIpc.js"
+    },
+    {
+      "channel": "githave-agent-graphs:save",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/agentGraphs/AgentGraphIpc.js"
+    },
+    {
+      "channel": "githave-agent-toolchains:cc-switch-mutate",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/agentToolchains/AgentToolchainIpc.js"
+    },
+    {
+      "channel": "githave-agent-toolchains:cc-switch-read",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/agentToolchains/AgentToolchainIpc.js"
+    },
+    {
+      "channel": "githave-agent-toolchains:list",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/agentToolchains/AgentToolchainIpc.js"
+    },
+    {
+      "channel": "githave-agent-toolchains:mutate",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/agentToolchains/AgentToolchainIpc.js"
+    },
+    {
+      "channel": "githave-agent-workflows:create-task",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/agentWorkflows/AgentWorkflowIpc.js"
+    },
+    {
+      "channel": "githave-agent-workflows:snapshot",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/agentWorkflows/AgentWorkflowIpc.js"
+    },
+    {
+      "channel": "githave-paperclip-activation:redeem",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "paperclip.activation.redeem.v1",
+      "scope": "paperclip-private-preload",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "githave-paperclip-native-view:set-presentation",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "githave-paperclip-resource:file-list",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "githave-paperclip-resource:file-read-chunk",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "githave-paperclip-resource:review-document",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "githave-paperclip-resource:session-close",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "githave-paperclip-resource:terminal-resize",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "file",
+        "terminal-git-command"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "githave-paperclip-resource:terminal-write",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "file",
+        "terminal-git-command"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "githave-paperclip-shell:dispose",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "terminal-git-command"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "githave-paperclip-shell:host-intent-ack",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "terminal-git-command"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "githave-paperclip-shell:launch-grant-redeem",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "terminal-git-command"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "githave-paperclip-shell:mount",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "terminal-git-command"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "githave-paperclip-shell:navigate",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "terminal-git-command"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "githave-paperclip-shell:set-locale",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "config-secret",
+        "terminal-git-command",
+        "update-window"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "githave-paperclip-shell:set-theme",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "terminal-git-command"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "githave-project-memory:preview",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "githave.project-memory.preview.v1",
+      "scope": "legacy-main-world",
+      "source": "src/main/agentWorkflows/ProjectMemory.js"
+    },
+    {
+      "channel": "githave-startup:retry",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "service-process",
+        "package-archive"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "startup-window",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "install-models",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "install-package",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "service-process",
+        "package-archive"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "install-required-packages",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "service-process",
+        "package-archive"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "is-text-file",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "list-models",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "move-file",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "open-mac-release-page",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "open-mac-update-and-quit",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "update-window"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "open-mac-update",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "update-window"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "open-new-window-ide",
+      "paperclipWorld": "forbidden",
+      "registration": "on",
+      "riskDomains": [
+        "update-window"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "open-new-window",
+      "paperclipWorld": "forbidden",
+      "registration": "on",
+      "riskDomains": [
+        "update-window"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "open-path-with-app",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "file",
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "open-path-with-bot",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "file",
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "quit-install",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "re-detect-proxy",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "proxy-network"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "read-config",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "config-secret"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "read-directory",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "read-file-chunks",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "read-file",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "read-fm-config",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "config-secret",
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "read-image-blob",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "remove-models",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "save-file",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "set-proxy",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "proxy-network"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "set-zoom-factor",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "update-window"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "show-item-in-folder",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "show-mac-update-in-folder",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "file",
+        "update-window"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "show-message-box",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "update-window"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "start-app",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "service-process",
+        "package-archive"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "start-bot",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "service-process",
+        "package-archive"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "start-child-process-log",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "service-process",
+        "package-archive"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "start-download",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "service-process",
+        "package-archive",
+        "update-window"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "start-fm_http",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "service-process",
+        "package-archive"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "start-network-monitor",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "service-process",
+        "proxy-network",
+        "package-archive"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "start-service-log",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "service-process",
+        "package-archive"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "start-winston-log",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "service-process",
+        "package-archive"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "stop-app",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "stop-bot",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "stop-child-process-log",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "stop-fm_http",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "stop-network-monitor",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "service-process",
+        "proxy-network"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "stop-service-log",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "stop-winston-log",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "sys-config",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "config-secret"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "tar-gz-files",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "file",
+        "package-archive"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "terminal-destroy",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "terminal-git-command"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "terminal-init",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "terminal-git-command"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "terminal-resize",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "terminal-git-command"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "terminal-write",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "terminal-git-command"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "untar-gz-file",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "file",
+        "package-archive"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "unzip-file",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "file",
+        "package-archive"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "workspace-tabs:acknowledge",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "workspace-tabs:begin",
+      "paperclipWorld": "forbidden",
+      "registration": "on",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "workspace-tabs:bootstrap",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "workspace-tabs:cancel",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "workspace-tabs:claim",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "workspace-tabs:detach",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "write-config",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "config-secret"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    },
+    {
+      "channel": "zip-files",
+      "paperclipWorld": "forbidden",
+      "registration": "handle",
+      "riskDomains": [
+        "file",
+        "package-archive"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "source": "src/main/index.js"
+    }
+  ],
+  "mainWorldGlobals": [
+    {
+      "entries": [
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue"
+          ],
+          "ipcChannels": [
+            "cancel-update-download"
+          ],
+          "key": "cancelUpdateDownload",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "update-window"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue",
+            "src/renderer/src/components/MainLayout_bak.vue",
+            "src/renderer/src/views3/OnboardingGuide.vue"
+          ],
+          "ipcChannels": [
+            "check-app-health"
+          ],
+          "key": "checkAppHealth",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views/MsgSender.vue"
+          ],
+          "ipcChannels": [
+            "check-bot-health"
+          ],
+          "key": "checkBotHealth",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/ModelConfig.vue",
+            "src/renderer/src/views3/ModelConfigV2.vue",
+            "src/renderer/src/views3/OnboardingGuide.vue"
+          ],
+          "ipcChannels": [
+            "check-brew-installed"
+          ],
+          "key": "checkBrewInstalled",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process",
+            "terminal-git-command"
+          ]
+        },
+        {
+          "consumers": [],
+          "ipcChannels": [
+            "check-brew-installed"
+          ],
+          "key": "checkBrewInstalledIPC",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process",
+            "terminal-git-command"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/ModelConfig.vue",
+            "src/renderer/src/views3/ModelConfigV2.vue",
+            "src/renderer/src/views3/OnboardingGuide.vue"
+          ],
+          "ipcChannels": [
+            "check-dependencies-status"
+          ],
+          "key": "checkDependenciesStatus",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file",
+            "service-process"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue",
+            "src/renderer/src/components/MainLayout_bak.vue",
+            "src/renderer/src/composables/useEngineConfig.js",
+            "src/renderer/src/views3/OnboardingGuide.vue"
+          ],
+          "ipcChannels": [
+            "check-fm_http-health"
+          ],
+          "key": "checkFmHttpHealth",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue",
+            "src/renderer/src/components/MainLayout_bak.vue",
+            "src/renderer/src/views3/ModelConfig.vue",
+            "src/renderer/src/views3/ModelConfigV2.vue",
+            "src/renderer/src/views3/OnboardingGuide.vue"
+          ],
+          "ipcChannels": [
+            "checkGitIPC"
+          ],
+          "key": "checkGitIPC",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "general"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/SpaceLens/SlActionSheet.vue",
+            "src/renderer/src/composables/useMemoryCard.js",
+            "src/renderer/src/composables/useSpaceLens.js",
+            "src/renderer/src/views/DeepSearch.vue",
+            "src/renderer/src/views/MemoryCard.vue",
+            "src/renderer/src/views3/FileBrowser.vue",
+            "src/renderer/src/views3/ModuleGraphs.vue",
+            "src/renderer/src/views3/SpaceLens.vue",
+            "src/renderer/src/views3/workspace/workspace.js"
+          ],
+          "ipcChannels": [
+            "check-memory-flash"
+          ],
+          "key": "checkMemoryFlashStatus",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/ModelConfig.vue",
+            "src/renderer/src/views3/ModelConfigV2.vue"
+          ],
+          "ipcChannels": [
+            "check-model-deployment"
+          ],
+          "key": "checkModelDeployment",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/ModelConfig.vue",
+            "src/renderer/src/views3/ModelConfigV2.vue"
+          ],
+          "ipcChannels": [
+            "check-model-installed"
+          ],
+          "key": "checkModelInstalled",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue",
+            "src/renderer/src/components/MainLayout_bak.vue",
+            "src/renderer/src/views3/ModelConfig.vue",
+            "src/renderer/src/views3/ModelConfigV2.vue",
+            "src/renderer/src/views3/OnboardingGuide.vue"
+          ],
+          "ipcChannels": [
+            "check-ollama"
+          ],
+          "key": "checkOllamaIPC",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process",
+            "terminal-git-command"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue",
+            "src/renderer/src/components/MainLayout_bak.vue",
+            "src/renderer/src/views3/ModelConfig.vue",
+            "src/renderer/src/views3/ModelConfigV2.vue",
+            "src/renderer/src/views3/OnboardingGuide.vue"
+          ],
+          "ipcChannels": [
+            "checkPandocIPC"
+          ],
+          "key": "checkPandocIPC",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process",
+            "terminal-git-command"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/ClipboardRepoImporter.vue",
+            "src/renderer/src/components/MainLayout.vue",
+            "src/renderer/src/views/GitResearch-ant.vue",
+            "src/renderer/src/views/GitResearch.vue",
+            "src/renderer/src/views3/CodeRepoManagement.vue",
+            "src/renderer/src/views3/FileBrowser.vue",
+            "src/renderer/src/views3/IDE.vue"
+          ],
+          "ipcChannels": [
+            "check-path-exists"
+          ],
+          "key": "checkPathExists",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue",
+            "src/renderer/src/components/MainLayout_bak.vue",
+            "src/renderer/src/views3/ModelConfig.vue",
+            "src/renderer/src/views3/ModelConfigV2.vue",
+            "src/renderer/src/views3/OnboardingGuide.vue"
+          ],
+          "ipcChannels": [
+            "check-python"
+          ],
+          "key": "checkPythonIPC",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process",
+            "terminal-git-command"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue"
+          ],
+          "ipcChannels": [
+            "check-update"
+          ],
+          "key": "checkUpdate",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "update-window"
+          ]
+        },
+        {
+          "consumers": [],
+          "ipcChannels": [
+            "api-token:clear"
+          ],
+          "key": "clearApiToken",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "config-secret"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/ModelConfig.vue",
+            "src/renderer/src/views3/ModelConfigV2.vue"
+          ],
+          "ipcChannels": [],
+          "key": "clearInstallProgressListeners",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process"
+          ]
+        },
+        {
+          "consumers": [],
+          "ipcChannels": [
+            "clear-proxy"
+          ],
+          "key": "clearProxy",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "proxy-network"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/FileBrowser.vue",
+            "src/renderer/src/views3/IDE.vue"
+          ],
+          "ipcChannels": [
+            "copy-file"
+          ],
+          "key": "copyFile",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/FileBrowser.vue",
+            "src/renderer/src/views3/IDE.vue"
+          ],
+          "ipcChannels": [
+            "create-directory"
+          ],
+          "key": "createDirectory",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/FileBrowser.vue"
+          ],
+          "ipcChannels": [
+            "read-file-chunks"
+          ],
+          "key": "createReadStream",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/ProxyStatus.vue"
+          ],
+          "ipcChannels": [
+            "debug-proxy-detection"
+          ],
+          "key": "debugProxyDetection",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "proxy-network"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views/GitResearch-ant.vue",
+            "src/renderer/src/views/GitResearch.vue",
+            "src/renderer/src/views3/FileBrowser.vue",
+            "src/renderer/src/views3/IDE.vue"
+          ],
+          "ipcChannels": [
+            "delete-file"
+          ],
+          "key": "deleteFile",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file"
+          ]
+        },
+        {
+          "consumers": [],
+          "ipcChannels": [],
+          "key": "env",
+          "kind": "object",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "config-secret"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/utils/terminal.js"
+          ],
+          "ipcChannels": [
+            "execute-command"
+          ],
+          "key": "executeCommand",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "terminal-git-command"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue",
+            "src/renderer/src/components/MainLayout_bak.vue"
+          ],
+          "ipcChannels": [
+            "untar-gz-file"
+          ],
+          "key": "extractTarGz",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file",
+            "package-archive"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue",
+            "src/renderer/src/components/MainLayout_bak.vue",
+            "src/renderer/src/composables/useEngineConfig.js",
+            "src/renderer/src/composables/useMemoryCard.js",
+            "src/renderer/src/views/MemoryCard.vue",
+            "src/renderer/src/views3/ModelConfig.vue",
+            "src/renderer/src/views3/ModelConfigV2.vue",
+            "src/renderer/src/views3/OnboardingGuide.vue"
+          ],
+          "ipcChannels": [
+            "fm-config"
+          ],
+          "key": "fmConfig",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "config-secret",
+            "service-process"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/ClipboardRepoImporter.vue",
+            "src/renderer/src/components/MainLayout.vue",
+            "src/renderer/src/components/MainLayout_bak.vue",
+            "src/renderer/src/composables/useMemoryCard.js",
+            "src/renderer/src/utils/sunburstScan.js",
+            "src/renderer/src/views/GitResearch-ant.vue",
+            "src/renderer/src/views/GitResearch.vue",
+            "src/renderer/src/views3/AgentConfig.vue",
+            "src/renderer/src/views3/CodeRepoManagement.vue",
+            "src/renderer/src/views3/SpaceLens.vue"
+          ],
+          "ipcChannels": [],
+          "key": "fs",
+          "kind": "object",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file"
+          ]
+        },
+        {
+          "consumers": [],
+          "ipcChannels": [
+            "api-token:get"
+          ],
+          "key": "getApiToken",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "config-secret"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views/GitResearch-ant.vue",
+            "src/renderer/src/views/GitResearch.vue",
+            "src/renderer/src/views3/IDE.vue"
+          ],
+          "ipcChannels": [
+            "get-app-path"
+          ],
+          "key": "getAppPathIPC",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file",
+            "service-process"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/ClipboardRepoImporter.vue",
+            "src/renderer/src/components/MainLayout.vue",
+            "src/renderer/src/components/MainLayout_bak.vue",
+            "src/renderer/src/views3/CodeRepoManagement.vue"
+          ],
+          "ipcChannels": [
+            "get-documents-path"
+          ],
+          "key": "getDocumentsPath",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/utils/sunburstScan.js",
+            "src/renderer/src/views3/FileBrowser.vue",
+            "src/renderer/src/views3/IDE.vue",
+            "src/renderer/src/views3/SpaceLens.vue"
+          ],
+          "ipcChannels": [],
+          "key": "getFileStats",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/utils/sunburstScan.js"
+          ],
+          "ipcChannels": [],
+          "key": "getFileStatsBatch",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/ModelConfig.vue",
+            "src/renderer/src/views3/ModelConfigV2.vue"
+          ],
+          "ipcChannels": [
+            "get-network-speed"
+          ],
+          "key": "getNetworkSpeed",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "proxy-network"
+          ]
+        },
+        {
+          "consumers": [],
+          "ipcChannels": [],
+          "key": "getPathForFile",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/ClipboardRepoImporter.vue",
+            "src/renderer/src/components/MainLayout.vue",
+            "src/renderer/src/components/MainLayout_bak.vue",
+            "src/renderer/src/components/ProxyStatus.vue",
+            "src/renderer/src/views3/CodeRepoManagement.vue"
+          ],
+          "ipcChannels": [
+            "get-proxy-config"
+          ],
+          "key": "getProxyConfig",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "config-secret",
+            "proxy-network"
+          ]
+        },
+        {
+          "consumers": [],
+          "ipcChannels": [
+            "get-resource-path"
+          ],
+          "key": "getResourcePath",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views/GitResearch-ant.vue",
+            "src/renderer/src/views/GitResearch.vue"
+          ],
+          "ipcChannels": [
+            "get-static-file-list"
+          ],
+          "key": "getStaticFileList",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/AgentConfig.vue"
+          ],
+          "ipcChannels": [
+            "get-user-data-path"
+          ],
+          "key": "getUserDataPath",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file"
+          ]
+        },
+        {
+          "consumers": [],
+          "ipcChannels": [
+            "get-zoom-factor"
+          ],
+          "key": "getZoomFactor",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "update-window"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/IDE.vue"
+          ],
+          "ipcChannels": [
+            "git-command"
+          ],
+          "key": "gitCommand",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "terminal-git-command"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/ClipboardRepoImporter.vue",
+            "src/renderer/src/components/MainLayout.vue",
+            "src/renderer/src/components/MainLayout_bak.vue",
+            "src/renderer/src/components/VirtualTerminal.vue",
+            "src/renderer/src/utils/terminal.js",
+            "src/renderer/src/views/TerminalDemo.vue",
+            "src/renderer/src/views3/CodeRepoManagement.vue",
+            "src/renderer/src/views3/IDE.vue"
+          ],
+          "ipcChannels": [],
+          "key": "homeDir",
+          "kind": "string",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/ModelConfig.vue",
+            "src/renderer/src/views3/ModelConfigV2.vue"
+          ],
+          "ipcChannels": [
+            "install-models"
+          ],
+          "key": "installModels",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/ModelConfig.vue",
+            "src/renderer/src/views3/ModelConfigV2.vue",
+            "src/renderer/src/views3/OnboardingGuide.vue"
+          ],
+          "ipcChannels": [
+            "install-package"
+          ],
+          "key": "installPackage",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process",
+            "package-archive"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/ModelConfig.vue",
+            "src/renderer/src/views3/ModelConfigV2.vue",
+            "src/renderer/src/views3/OnboardingGuide.vue"
+          ],
+          "ipcChannels": [
+            "install-required-packages"
+          ],
+          "key": "installRequiredPackages",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process",
+            "package-archive"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/ClipboardRepoImporter.vue",
+            "src/renderer/src/components/MainLayout.vue",
+            "src/renderer/src/components/MainLayout_bak.vue",
+            "src/renderer/src/composables/useMemoryCard.js",
+            "src/renderer/src/i18n/index.js",
+            "src/renderer/src/store/modules/language.js",
+            "src/renderer/src/views/GitResearch-ant.vue",
+            "src/renderer/src/views/GitResearch.vue",
+            "src/renderer/src/views/MemoryCard.vue",
+            "src/renderer/src/views3/AgentConfig.vue",
+            "src/renderer/src/views3/CodeRepoManagement.vue"
+          ],
+          "ipcChannels": [
+            "dynamic:*"
+          ],
+          "key": "invoke",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "general",
+            "file",
+            "config-secret",
+            "service-process",
+            "terminal-git-command",
+            "proxy-network",
+            "package-archive",
+            "update-window"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/FileBrowser.vue"
+          ],
+          "ipcChannels": [
+            "is-text-file"
+          ],
+          "key": "isText",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/AgentProviderCoverage.vue",
+            "src/renderer/src/views3/ModelConfig.vue",
+            "src/renderer/src/views3/ModelConfigV2.vue"
+          ],
+          "ipcChannels": [
+            "list-models"
+          ],
+          "key": "listModels",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/FileBrowser.vue",
+            "src/renderer/src/views3/IDE.vue"
+          ],
+          "ipcChannels": [
+            "move-file"
+          ],
+          "key": "moveFile",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/composables/useSpaceLens.js",
+            "src/renderer/src/views3/SpaceLens.vue"
+          ],
+          "ipcChannels": [],
+          "key": "normalize",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "general"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue"
+          ],
+          "ipcChannels": [
+            "child-process-log"
+          ],
+          "key": "onChildProcessLog",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue"
+          ],
+          "ipcChannels": [
+            "downloadProgress"
+          ],
+          "key": "onDownloadProgress",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "update-window"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/ModelConfig.vue",
+            "src/renderer/src/views3/ModelConfigV2.vue",
+            "src/renderer/src/views3/OnboardingGuide.vue"
+          ],
+          "ipcChannels": [
+            "install-log"
+          ],
+          "key": "onInstallLog",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/ModelConfig.vue",
+            "src/renderer/src/views3/ModelConfigV2.vue"
+          ],
+          "ipcChannels": [
+            "install-progress"
+          ],
+          "key": "onInstallProgress",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/ClipboardRepoImporter.vue",
+            "src/renderer/src/components/MainLayout.vue",
+            "src/renderer/src/components/MainLayout_bak.vue",
+            "src/renderer/src/views3/CodeRepoManagement.vue",
+            "src/renderer/src/views3/ModelConfig.vue",
+            "src/renderer/src/views3/ModelConfigV2.vue",
+            "src/renderer/src/views3/OnboardingGuide.vue"
+          ],
+          "ipcChannels": [
+            "network-speed-update"
+          ],
+          "key": "onNetworkSpeedUpdate",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "proxy-network",
+            "update-window"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue",
+            "src/renderer/src/components/MainLayout_bak.vue",
+            "src/renderer/src/views3/ModelConfig.vue",
+            "src/renderer/src/views3/ModelConfigV2.vue",
+            "src/renderer/src/views3/OnboardingGuide.vue"
+          ],
+          "ipcChannels": [
+            "protocol-url"
+          ],
+          "key": "onProtocolUrl",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "config-secret"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue",
+            "src/renderer/src/components/MainLayout_bak.vue",
+            "src/renderer/src/views3/OnboardingGuide.vue"
+          ],
+          "ipcChannels": [
+            "service-log"
+          ],
+          "key": "onServiceLog",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/utils/terminal.js"
+          ],
+          "ipcChannels": [
+            "terminal-exit"
+          ],
+          "key": "onTerminalExit",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "terminal-git-command"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/utils/terminal.js"
+          ],
+          "ipcChannels": [
+            "terminal-data"
+          ],
+          "key": "onTerminalOutput",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "terminal-git-command"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue"
+          ],
+          "ipcChannels": [
+            "isUpdateNow"
+          ],
+          "key": "onUpdateDownloaded",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "update-window"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue"
+          ],
+          "ipcChannels": [
+            "message"
+          ],
+          "key": "onUpdateMessage",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "update-window"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue"
+          ],
+          "ipcChannels": [
+            "winston-log"
+          ],
+          "key": "onWinstonLog",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process"
+          ]
+        },
+        {
+          "consumers": [],
+          "ipcChannels": [
+            "protocol-url"
+          ],
+          "key": "onceProtocolUrl",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "config-secret"
+          ]
+        },
+        {
+          "consumers": [],
+          "ipcChannels": [
+            "dialog:openDirectory"
+          ],
+          "key": "openDirectory",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file",
+            "service-process"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue"
+          ],
+          "ipcChannels": [
+            "open-mac-release-page"
+          ],
+          "key": "openMacReleasePage",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "general"
+          ]
+        },
+        {
+          "consumers": [],
+          "ipcChannels": [
+            "open-mac-update"
+          ],
+          "key": "openMacUpdate",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "update-window"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue"
+          ],
+          "ipcChannels": [
+            "open-mac-update-and-quit"
+          ],
+          "key": "openMacUpdateAndQuit",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "update-window"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/CodeRepoManagement.vue",
+            "src/renderer/src/views3/FileBrowser.vue",
+            "src/renderer/src/views3/IDE.vue"
+          ],
+          "ipcChannels": [
+            "open-new-window"
+          ],
+          "key": "openNewWindow",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "update-window"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue",
+            "src/renderer/src/components/MainLayout_bak.vue",
+            "src/renderer/src/views3/FileBrowser.vue",
+            "src/renderer/src/views3/QuickStartTimeline.vue"
+          ],
+          "ipcChannels": [
+            "open-new-window-ide"
+          ],
+          "key": "openNewWindowIDE",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "update-window"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views/GitResearch-ant.vue",
+            "src/renderer/src/views/GitResearch.vue",
+            "src/renderer/src/views3/FileBrowser.vue",
+            "src/renderer/src/views3/IDE.vue"
+          ],
+          "ipcChannels": [
+            "open-path-with-app"
+          ],
+          "key": "openPathWithApp",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file",
+            "service-process"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/ClipboardRepoImporter.vue",
+            "src/renderer/src/components/MainLayout.vue",
+            "src/renderer/src/components/MainLayout_bak.vue",
+            "src/renderer/src/composables/useMemoryCard.js",
+            "src/renderer/src/service/file.js",
+            "src/renderer/src/utils/sunburstScan.js",
+            "src/renderer/src/views/DeepSearch.vue",
+            "src/renderer/src/views/GitResearch-ant.vue",
+            "src/renderer/src/views/GitResearch.vue",
+            "src/renderer/src/views/MemoryCard.vue",
+            "src/renderer/src/views3/AgentConfig.vue",
+            "src/renderer/src/views3/CodeRepoManagement.vue",
+            "src/renderer/src/views3/FileBrowser.vue",
+            "src/renderer/src/views3/IDE.vue",
+            "src/renderer/src/views3/SpaceLens.vue"
+          ],
+          "ipcChannels": [],
+          "key": "path",
+          "kind": "object",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/ClipboardRepoImporter.vue",
+            "src/renderer/src/components/MainLayout.vue",
+            "src/renderer/src/components/MainLayout_bak.vue",
+            "src/renderer/src/views/GitResearch-ant.vue",
+            "src/renderer/src/views/GitResearch.vue",
+            "src/renderer/src/views3/CodeRepoManagement.vue",
+            "src/renderer/src/views3/FileBrowser.vue",
+            "src/renderer/src/views3/IDE.vue"
+          ],
+          "ipcChannels": [],
+          "key": "platform",
+          "kind": "string",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "general"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue"
+          ],
+          "ipcChannels": [
+            "quit-install"
+          ],
+          "key": "quitInstall",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/ProxyStatus.vue"
+          ],
+          "ipcChannels": [
+            "re-detect-proxy"
+          ],
+          "key": "reDetectProxy",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "proxy-network"
+          ]
+        },
+        {
+          "consumers": [],
+          "ipcChannels": [
+            "read-config"
+          ],
+          "key": "readConfig",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "config-secret"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views/GitResearch-ant.vue",
+            "src/renderer/src/views/GitResearch.vue",
+            "src/renderer/src/views3/FileBrowser.vue",
+            "src/renderer/src/views3/IDE.vue"
+          ],
+          "ipcChannels": [
+            "read-directory"
+          ],
+          "key": "readDirectory",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/composables/useMemoryCard.js",
+            "src/renderer/src/views/GitResearch-ant.vue",
+            "src/renderer/src/views/GitResearch.vue",
+            "src/renderer/src/views3/FileBrowser.vue",
+            "src/renderer/src/views3/IDE.vue"
+          ],
+          "ipcChannels": [
+            "read-file"
+          ],
+          "key": "readFile",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file"
+          ]
+        },
+        {
+          "consumers": [],
+          "ipcChannels": [
+            "read-fm-config"
+          ],
+          "key": "readFmConfig",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "config-secret",
+            "service-process"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views/GitResearch-ant.vue",
+            "src/renderer/src/views/GitResearch.vue",
+            "src/renderer/src/views3/FileBrowser.vue"
+          ],
+          "ipcChannels": [
+            "read-image-blob"
+          ],
+          "key": "readImageBlob",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file"
+          ]
+        },
+        {
+          "consumers": [],
+          "ipcChannels": [],
+          "key": "removeInstallProgressListener",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/ModelConfig.vue",
+            "src/renderer/src/views3/ModelConfigV2.vue"
+          ],
+          "ipcChannels": [
+            "remove-models"
+          ],
+          "key": "removeModels",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/ClipboardRepoImporter.vue",
+            "src/renderer/src/components/MainLayout.vue",
+            "src/renderer/src/components/MainLayout_bak.vue",
+            "src/renderer/src/views3/CodeRepoManagement.vue",
+            "src/renderer/src/views3/ModelConfig.vue",
+            "src/renderer/src/views3/ModelConfigV2.vue",
+            "src/renderer/src/views3/OnboardingGuide.vue"
+          ],
+          "ipcChannels": [],
+          "key": "removeNetworkSpeedListener",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "proxy-network"
+          ]
+        },
+        {
+          "consumers": [],
+          "ipcChannels": [],
+          "key": "removeProtocolListener",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "config-secret"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/utils/terminal.js"
+          ],
+          "ipcChannels": [],
+          "key": "removeTerminalOutputListener",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "terminal-git-command"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/FileBrowser.vue",
+            "src/renderer/src/views3/IDE.vue"
+          ],
+          "ipcChannels": [
+            "save-file"
+          ],
+          "key": "saveFile",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/SpaceLens.vue"
+          ],
+          "ipcChannels": [],
+          "key": "sep",
+          "kind": "string",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "general"
+          ]
+        },
+        {
+          "consumers": [],
+          "ipcChannels": [
+            "api-token:set"
+          ],
+          "key": "setApiToken",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "config-secret"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/PaperclipWorkspaceHost.vue"
+          ],
+          "ipcChannels": [
+            "githave-paperclip-native-view:set-presentation"
+          ],
+          "key": "setPaperclipProfessionalView",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "general"
+          ]
+        },
+        {
+          "consumers": [],
+          "ipcChannels": [
+            "set-proxy"
+          ],
+          "key": "setProxy",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "proxy-network"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue",
+            "src/renderer/src/components/MainLayout_bak.vue"
+          ],
+          "ipcChannels": [
+            "set-zoom-factor"
+          ],
+          "key": "setZoomFactor",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "update-window"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/ClipboardRepoImporter.vue",
+            "src/renderer/src/components/MainLayout.vue",
+            "src/renderer/src/components/MemoryCard/McLoginCard.vue",
+            "src/renderer/src/components/SpaceLens/SlAlphaBanner.vue",
+            "src/renderer/src/components/SpaceLens/SlNodeSheet.vue",
+            "src/renderer/src/composables/useMemoryCard.js",
+            "src/renderer/src/views/GitResearch-ant.vue",
+            "src/renderer/src/views/GitResearch.vue",
+            "src/renderer/src/views/MemoryCard.vue",
+            "src/renderer/src/views3/CodeRepoManagement.vue",
+            "src/renderer/src/views3/FileBrowser.vue",
+            "src/renderer/src/views3/IDE.vue",
+            "src/renderer/src/views3/ModelConfig.vue",
+            "src/renderer/src/views3/ModelConfigV2.vue",
+            "src/renderer/src/views3/OnboardingGuide.vue",
+            "src/renderer/src/views3/SpaceLens.vue"
+          ],
+          "ipcChannels": [],
+          "key": "shell",
+          "kind": "object",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "terminal-git-command"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/FileBrowser.vue",
+            "src/renderer/src/views3/IDE.vue"
+          ],
+          "ipcChannels": [
+            "show-item-in-folder"
+          ],
+          "key": "showItemInFolder",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue"
+          ],
+          "ipcChannels": [
+            "show-mac-update-in-folder"
+          ],
+          "key": "showMacUpdateInFolder",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file",
+            "update-window"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/FileBrowser.vue",
+            "src/renderer/src/views3/IDE.vue",
+            "src/renderer/src/views3/ModelConfig.vue",
+            "src/renderer/src/views3/ModelConfigV2.vue",
+            "src/renderer/src/views3/ModuleGraphs.vue"
+          ],
+          "ipcChannels": [
+            "show-message-box"
+          ],
+          "key": "showMessageBox",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "update-window"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue",
+            "src/renderer/src/components/MainLayout_bak.vue",
+            "src/renderer/src/composables/useMemoryCard.js",
+            "src/renderer/src/views/MemoryCard.vue",
+            "src/renderer/src/views3/ModelConfig.vue",
+            "src/renderer/src/views3/ModelConfigV2.vue",
+            "src/renderer/src/views3/OnboardingGuide.vue"
+          ],
+          "ipcChannels": [
+            "start-app"
+          ],
+          "key": "startApp",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process",
+            "package-archive"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views/MsgSender.vue"
+          ],
+          "ipcChannels": [
+            "start-bot"
+          ],
+          "key": "startBot",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process",
+            "package-archive"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue"
+          ],
+          "ipcChannels": [
+            "start-child-process-log"
+          ],
+          "key": "startChildProcessLog",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process",
+            "package-archive"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue"
+          ],
+          "ipcChannels": [
+            "start-download"
+          ],
+          "key": "startDownload",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process",
+            "package-archive",
+            "update-window"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue",
+            "src/renderer/src/components/MainLayout_bak.vue",
+            "src/renderer/src/composables/useEngineConfig.js",
+            "src/renderer/src/composables/useMemoryCard.js",
+            "src/renderer/src/views/MemoryCard.vue",
+            "src/renderer/src/views3/ModelConfigV2.vue",
+            "src/renderer/src/views3/OnboardingGuide.vue"
+          ],
+          "ipcChannels": [
+            "start-fm_http"
+          ],
+          "key": "startFmHttp",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process",
+            "package-archive"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/ClipboardRepoImporter.vue",
+            "src/renderer/src/components/MainLayout.vue",
+            "src/renderer/src/components/MainLayout_bak.vue",
+            "src/renderer/src/views3/CodeRepoManagement.vue",
+            "src/renderer/src/views3/OnboardingGuide.vue"
+          ],
+          "ipcChannels": [
+            "start-network-monitor"
+          ],
+          "key": "startNetworkMonitor",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process",
+            "proxy-network",
+            "package-archive"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue",
+            "src/renderer/src/components/MainLayout_bak.vue"
+          ],
+          "ipcChannels": [
+            "start-service-log"
+          ],
+          "key": "startServiceLog",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process",
+            "package-archive"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue"
+          ],
+          "ipcChannels": [
+            "start-winston-log"
+          ],
+          "key": "startWinstonLog",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process",
+            "package-archive"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/FileBrowser.vue"
+          ],
+          "ipcChannels": [],
+          "key": "stat",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue",
+            "src/renderer/src/components/MainLayout_bak.vue",
+            "src/renderer/src/composables/useMemoryCard.js",
+            "src/renderer/src/views/MemoryCard.vue",
+            "src/renderer/src/views3/ModelConfig.vue",
+            "src/renderer/src/views3/ModelConfigV2.vue",
+            "src/renderer/src/views3/OnboardingGuide.vue"
+          ],
+          "ipcChannels": [
+            "stop-app"
+          ],
+          "key": "stopApp",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views/MsgSender.vue"
+          ],
+          "ipcChannels": [
+            "stop-bot"
+          ],
+          "key": "stopBot",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue"
+          ],
+          "ipcChannels": [
+            "stop-child-process-log"
+          ],
+          "key": "stopChildProcessLog",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue",
+            "src/renderer/src/components/MainLayout_bak.vue",
+            "src/renderer/src/composables/useEngineConfig.js",
+            "src/renderer/src/composables/useMemoryCard.js",
+            "src/renderer/src/views/MemoryCard.vue",
+            "src/renderer/src/views3/ModelConfigV2.vue",
+            "src/renderer/src/views3/OnboardingGuide.vue"
+          ],
+          "ipcChannels": [
+            "stop-fm_http"
+          ],
+          "key": "stopFmHttp",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/ClipboardRepoImporter.vue",
+            "src/renderer/src/components/MainLayout.vue",
+            "src/renderer/src/components/MainLayout_bak.vue",
+            "src/renderer/src/views3/CodeRepoManagement.vue",
+            "src/renderer/src/views3/OnboardingGuide.vue"
+          ],
+          "ipcChannels": [
+            "stop-network-monitor"
+          ],
+          "key": "stopNetworkMonitor",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process",
+            "proxy-network"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue",
+            "src/renderer/src/components/MainLayout_bak.vue"
+          ],
+          "ipcChannels": [
+            "stop-service-log"
+          ],
+          "key": "stopServiceLog",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue"
+          ],
+          "ipcChannels": [
+            "stop-winston-log"
+          ],
+          "key": "stopWinstonLog",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue",
+            "src/renderer/src/components/MainLayout_bak.vue",
+            "src/renderer/src/composables/useMemoryCard.js",
+            "src/renderer/src/views/MemoryCard.vue",
+            "src/renderer/src/views/MsgSender.vue",
+            "src/renderer/src/views3/ModelConfig.vue",
+            "src/renderer/src/views3/ModelConfigV2.vue",
+            "src/renderer/src/views3/OnboardingGuide.vue"
+          ],
+          "ipcChannels": [
+            "sys-config"
+          ],
+          "key": "sysConfig",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "config-secret"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/composables/useMemoryCard.js",
+            "src/renderer/src/views/MemoryCard.vue"
+          ],
+          "ipcChannels": [
+            "tar-gz-files"
+          ],
+          "key": "tarGzFiles",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file",
+            "package-archive"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/utils/terminal.js"
+          ],
+          "ipcChannels": [
+            "terminal-destroy"
+          ],
+          "key": "terminalDestroy",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "terminal-git-command"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/utils/terminal.js"
+          ],
+          "ipcChannels": [
+            "terminal-init"
+          ],
+          "key": "terminalInit",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "terminal-git-command"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/utils/terminal.js"
+          ],
+          "ipcChannels": [
+            "terminal-resize"
+          ],
+          "key": "terminalResize",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "terminal-git-command"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/utils/terminal.js"
+          ],
+          "ipcChannels": [
+            "terminal-write"
+          ],
+          "key": "terminalWrite",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "terminal-git-command"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue",
+            "src/renderer/src/components/MainLayout_bak.vue"
+          ],
+          "ipcChannels": [],
+          "key": "tmpdir",
+          "kind": "string",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file"
+          ]
+        },
+        {
+          "consumers": [],
+          "ipcChannels": [
+            "untar-gz-file"
+          ],
+          "key": "untarGzFile",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file",
+            "package-archive"
+          ]
+        },
+        {
+          "consumers": [],
+          "ipcChannels": [
+            "unzip-file"
+          ],
+          "key": "unzipFile",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file",
+            "package-archive"
+          ]
+        },
+        {
+          "consumers": [],
+          "ipcChannels": [
+            "write-config"
+          ],
+          "key": "writeConfig",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "config-secret"
+          ]
+        },
+        {
+          "consumers": [],
+          "ipcChannels": [
+            "zip-files"
+          ],
+          "key": "zipFiles",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file",
+            "package-archive"
+          ]
+        }
+      ],
+      "globalName": "electron",
+      "paperclipWorld": "forbidden"
+    },
+    {
+      "entries": [
+        {
+          "consumers": [
+            "src/renderer/src/service/agentGraphs.js"
+          ],
+          "ipcChannels": [
+            "githave-agent-graphs:export-plan-package"
+          ],
+          "key": "exportPlanPackage",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "package-archive"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/service/agentGraphs.js"
+          ],
+          "ipcChannels": [
+            "githave-agent-graphs:get"
+          ],
+          "key": "get",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "general"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/service/agentGraphs.js"
+          ],
+          "ipcChannels": [
+            "githave-agent-graphs:import-plan-package"
+          ],
+          "key": "importPlanPackage",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "package-archive"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/service/agentGraphs.js"
+          ],
+          "ipcChannels": [
+            "githave-agent-graphs:import-wayfinder-tickets"
+          ],
+          "key": "importWayfinderTickets",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "general"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/service/agentGraphs.js"
+          ],
+          "ipcChannels": [
+            "githave-agent-graphs:run"
+          ],
+          "key": "run",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "general"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/service/agentGraphs.js"
+          ],
+          "ipcChannels": [
+            "githave-agent-graphs:save"
+          ],
+          "key": "save",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "general"
+          ]
+        }
+      ],
+      "globalName": "githaveAgentGraphs",
+      "paperclipWorld": "forbidden"
+    },
+    {
+      "entries": [
+        {
+          "consumers": [
+            "src/renderer/src/views3/AgentRuntimeManager.vue"
+          ],
+          "ipcChannels": [
+            "githave-agent-toolchains:list"
+          ],
+          "key": "list",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "general"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/AgentRuntimeManager.vue"
+          ],
+          "ipcChannels": [
+            "githave-agent-toolchains:mutate"
+          ],
+          "key": "mutate",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "general"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/AgentRuntimeManager.vue"
+          ],
+          "ipcChannels": [
+            "githave-agent-toolchains:cc-switch-mutate"
+          ],
+          "key": "mutateCcSwitch",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "general"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/AgentRuntimeManager.vue"
+          ],
+          "ipcChannels": [
+            "githave-agent-toolchains:progress"
+          ],
+          "key": "onProgress",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "general"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/AgentRuntimeManager.vue"
+          ],
+          "ipcChannels": [
+            "githave-agent-toolchains:cc-switch-read"
+          ],
+          "key": "readCcSwitch",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "general"
+          ]
+        }
+      ],
+      "globalName": "githaveAgentToolchains",
+      "paperclipWorld": "forbidden"
+    },
+    {
+      "entries": [
+        {
+          "consumers": [
+            "src/renderer/src/service/agentWorkflows.js"
+          ],
+          "ipcChannels": [
+            "githave-agent-workflows:create-task"
+          ],
+          "key": "createTask",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "general"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/service/agentWorkflows.js"
+          ],
+          "ipcChannels": [
+            "githave-agent-workflows:snapshot"
+          ],
+          "key": "snapshot",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "general"
+          ]
+        }
+      ],
+      "globalName": "githaveAgentWorkflows",
+      "paperclipWorld": "forbidden"
+    },
+    {
+      "entries": [
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue",
+            "src/renderer/src/utils/terminal.js",
+            "src/renderer/src/views3/FileBrowser.vue",
+            "src/renderer/src/views3/PaperclipReview.vue"
+          ],
+          "ipcChannels": [],
+          "key": "closeSession",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "general"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/PaperclipReview.vue"
+          ],
+          "ipcChannels": [],
+          "key": "getReviewDocument",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/FileBrowser.vue"
+          ],
+          "ipcChannels": [],
+          "key": "listFiles",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/utils/terminal.js"
+          ],
+          "ipcChannels": [],
+          "key": "onTerminalEvent",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "terminal-git-command"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/FileBrowser.vue"
+          ],
+          "ipcChannels": [],
+          "key": "readFileChunk",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/utils/terminal.js"
+          ],
+          "ipcChannels": [],
+          "key": "resizeTerminal",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "terminal-git-command"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/utils/terminal.js"
+          ],
+          "ipcChannels": [],
+          "key": "writeTerminal",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "terminal-git-command"
+          ]
+        }
+      ],
+      "globalName": "githavePaperclipResources",
+      "paperclipWorld": "forbidden"
+    },
+    {
+      "entries": [
+        {
+          "consumers": [
+            "src/renderer/src/views3/PaperclipWorkspaceHost.vue"
+          ],
+          "ipcChannels": [],
+          "key": "ackHostIntent",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "general"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/PaperclipWorkspaceHost.vue"
+          ],
+          "ipcChannels": [],
+          "key": "dispose",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "general"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/PaperclipWorkspaceHost.vue"
+          ],
+          "ipcChannels": [],
+          "key": "mount",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "general"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/PaperclipWorkspaceHost.vue"
+          ],
+          "ipcChannels": [],
+          "key": "navigate",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "general"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/PaperclipWorkspaceHost.vue"
+          ],
+          "ipcChannels": [],
+          "key": "onHostIntent",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "general"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue"
+          ],
+          "ipcChannels": [],
+          "key": "redeemLaunchGrant",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "general"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/PaperclipWorkspaceHost.vue"
+          ],
+          "ipcChannels": [],
+          "key": "setLocale",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "config-secret",
+            "update-window"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/views3/PaperclipWorkspaceHost.vue"
+          ],
+          "ipcChannels": [],
+          "key": "setTheme",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "general"
+          ]
+        }
+      ],
+      "globalName": "githavePaperclipShell",
+      "paperclipWorld": "forbidden"
+    },
+    {
+      "entries": [
+        {
+          "consumers": [
+            "src/renderer/src/service/agentWorkflows.js"
+          ],
+          "ipcChannels": [
+            "githave-project-memory:preview"
+          ],
+          "key": "preview",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file"
+          ]
+        }
+      ],
+      "globalName": "githaveProjectMemory",
+      "paperclipWorld": "forbidden"
+    },
+    {
+      "entries": [
+        {
+          "consumers": [
+            "src/renderer/src/startup/main.js"
+          ],
+          "ipcChannels": [
+            "githave-startup:state"
+          ],
+          "key": "onStageChange",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "file",
+            "service-process",
+            "package-archive"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/startup/main.js"
+          ],
+          "ipcChannels": [
+            "githave-startup:retry"
+          ],
+          "key": "retry",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "service-process",
+            "package-archive"
+          ]
+        }
+      ],
+      "globalName": "githaveStartup",
+      "paperclipWorld": "forbidden"
+    },
+    {
+      "entries": [
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue"
+          ],
+          "ipcChannels": [
+            "workspace-tabs:acknowledge"
+          ],
+          "key": "acknowledgeTransfer",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "general"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue"
+          ],
+          "ipcChannels": [
+            "workspace-tabs:begin"
+          ],
+          "key": "beginTransfer",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "general"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue"
+          ],
+          "ipcChannels": [
+            "workspace-tabs:cancel"
+          ],
+          "key": "cancelTransfer",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "general"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue"
+          ],
+          "ipcChannels": [
+            "workspace-tabs:claim"
+          ],
+          "key": "claimTransfer",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "general"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue"
+          ],
+          "ipcChannels": [
+            "workspace-tabs:detach"
+          ],
+          "key": "detachTransfer",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "general"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue"
+          ],
+          "ipcChannels": [
+            "workspace-tabs:bootstrap"
+          ],
+          "key": "getBootstrap",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "general"
+          ]
+        },
+        {
+          "consumers": [
+            "src/renderer/src/components/MainLayout.vue"
+          ],
+          "ipcChannels": [
+            "workspace-tabs:completed"
+          ],
+          "key": "onTransferCompleted",
+          "kind": "function",
+          "paperclipWorld": "forbidden",
+          "riskDomains": [
+            "general"
+          ]
+        }
+      ],
+      "globalName": "githaveWorkspaceTabs",
+      "paperclipWorld": "forbidden"
+    }
+  ],
+  "preloadChannels": [
+    {
+      "channel": "api-token:clear",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "config-secret"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "api-token:get",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "config-secret"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "api-token:set",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "config-secret"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "cancel-update-download",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "update-window"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "check-app-health",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "check-bot-health",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "check-brew-installed",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "service-process",
+        "terminal-git-command"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "check-dependencies-status",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "file",
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "check-fm_http-health",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "check-memory-flash",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "check-model-deployment",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "check-model-installed",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "check-ollama",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "service-process",
+        "terminal-git-command"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "check-path-exists",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "check-python",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "service-process",
+        "terminal-git-command"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "check-update",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "update-window"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "checkGitIPC",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "checkPandocIPC",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "service-process",
+        "terminal-git-command"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "child-process-log",
+      "directions": [
+        "main-to-preload"
+      ],
+      "methods": [
+        "on"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "clear-proxy",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "proxy-network"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "copy-file",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "create-directory",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "debug-proxy-detection",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "proxy-network"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "delete-file",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "dialog:openDirectory",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "file",
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "downloadProgress",
+      "directions": [
+        "main-to-preload"
+      ],
+      "methods": [
+        "on"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "update-window"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "dynamic:*",
+      "directions": [
+        "main-to-preload",
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke",
+        "on"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "general",
+        "file",
+        "config-secret",
+        "service-process",
+        "terminal-git-command",
+        "proxy-network",
+        "package-archive",
+        "update-window"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "execute-command",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "terminal-git-command"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "fm-config",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "config-secret",
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "get-app-path",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "file",
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "get-documents-path",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "get-network-speed",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "proxy-network"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "get-proxy-config",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "config-secret",
+        "proxy-network"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "get-resource-path",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "get-static-file-list",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "get-user-data-path",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "get-zoom-factor",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "update-window"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "git-command",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "terminal-git-command"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "githave-agent-graphs:export-plan-package",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "package-archive"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/agentGraphs.js"
+      ]
+    },
+    {
+      "channel": "githave-agent-graphs:get",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/agentGraphs.js"
+      ]
+    },
+    {
+      "channel": "githave-agent-graphs:import-plan-package",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "package-archive"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/agentGraphs.js"
+      ]
+    },
+    {
+      "channel": "githave-agent-graphs:import-wayfinder-tickets",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/agentGraphs.js"
+      ]
+    },
+    {
+      "channel": "githave-agent-graphs:run",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/agentGraphs.js"
+      ]
+    },
+    {
+      "channel": "githave-agent-graphs:save",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/agentGraphs.js"
+      ]
+    },
+    {
+      "channel": "githave-agent-toolchains:cc-switch-mutate",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/agentToolchains.js"
+      ]
+    },
+    {
+      "channel": "githave-agent-toolchains:cc-switch-read",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/agentToolchains.js"
+      ]
+    },
+    {
+      "channel": "githave-agent-toolchains:list",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/agentToolchains.js"
+      ]
+    },
+    {
+      "channel": "githave-agent-toolchains:mutate",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/agentToolchains.js"
+      ]
+    },
+    {
+      "channel": "githave-agent-toolchains:progress",
+      "directions": [
+        "main-to-preload"
+      ],
+      "methods": [
+        "on"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/agentToolchains.js"
+      ]
+    },
+    {
+      "channel": "githave-agent-workflows:create-task",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/agentWorkflows.js"
+      ]
+    },
+    {
+      "channel": "githave-agent-workflows:snapshot",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/agentWorkflows.js"
+      ]
+    },
+    {
+      "channel": "githave-paperclip-activation:nonce",
+      "directions": [
+        "main-to-preload"
+      ],
+      "methods": [
+        "on"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "paperclip.activation.challenge.v1",
+      "scope": "paperclip-private-preload",
+      "sources": [
+        "src/preload/paperclipWorld.js"
+      ]
+    },
+    {
+      "channel": "githave-paperclip-activation:redeem",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "paperclip.activation.redeem.v1",
+      "scope": "paperclip-private-preload",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "githave-paperclip-native-view:set-presentation",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "githave-project-memory:preview",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "githave.project-memory.preview.v1",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/projectMemory.js"
+      ]
+    },
+    {
+      "channel": "githave-startup:retry",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "service-process",
+        "package-archive"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "startup-window",
+      "sources": [
+        "src/preload/startup.js"
+      ]
+    },
+    {
+      "channel": "githave-startup:state",
+      "directions": [
+        "main-to-preload"
+      ],
+      "methods": [
+        "on"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "file",
+        "service-process",
+        "package-archive"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "startup-window",
+      "sources": [
+        "src/preload/startup.js"
+      ]
+    },
+    {
+      "channel": "install-log",
+      "directions": [
+        "main-to-preload"
+      ],
+      "methods": [
+        "on"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "install-models",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "install-package",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "service-process",
+        "package-archive"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "install-progress",
+      "directions": [
+        "main-to-preload"
+      ],
+      "methods": [
+        "on"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "install-required-packages",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "service-process",
+        "package-archive"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "is-text-file",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "isUpdateNow",
+      "directions": [
+        "main-to-preload"
+      ],
+      "methods": [
+        "on"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "update-window"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "list-models",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "message",
+      "directions": [
+        "main-to-preload"
+      ],
+      "methods": [
+        "on"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "update-window"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "move-file",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "network-speed-update",
+      "directions": [
+        "main-to-preload"
+      ],
+      "methods": [
+        "on"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "proxy-network",
+        "update-window"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "open-mac-release-page",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "open-mac-update",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "update-window"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "open-mac-update-and-quit",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "update-window"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "open-new-window",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "send"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "update-window"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "open-new-window-ide",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "send"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "update-window"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "open-path-with-app",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "file",
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "paperclip-world:bootstrap",
+      "directions": [
+        "main-to-preload"
+      ],
+      "methods": [
+        "on"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "paperclip.world.bootstrap.v1",
+      "scope": "paperclip-private-preload",
+      "sources": [
+        "src/preload/paperclipWorld.js"
+      ]
+    },
+    {
+      "channel": "protocol-url",
+      "directions": [
+        "main-to-preload"
+      ],
+      "methods": [
+        "on"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "config-secret"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "quit-install",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "re-detect-proxy",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "proxy-network"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "read-config",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "config-secret"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "read-directory",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "read-file",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "read-file-chunks",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "read-fm-config",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "config-secret",
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "read-image-blob",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "remove-models",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "save-file",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "service-log",
+      "directions": [
+        "main-to-preload"
+      ],
+      "methods": [
+        "on"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "set-proxy",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "proxy-network"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "set-zoom-factor",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "update-window"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "show-item-in-folder",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "file"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "show-mac-update-in-folder",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "file",
+        "update-window"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "show-message-box",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "update-window"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "start-app",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "service-process",
+        "package-archive"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "start-bot",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "service-process",
+        "package-archive"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "start-child-process-log",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "service-process",
+        "package-archive"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "start-download",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "service-process",
+        "package-archive",
+        "update-window"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "start-fm_http",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "service-process",
+        "package-archive"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "start-network-monitor",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "service-process",
+        "proxy-network",
+        "package-archive"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "start-service-log",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "service-process",
+        "package-archive"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "start-winston-log",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "service-process",
+        "package-archive"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "stop-app",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "stop-bot",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "stop-child-process-log",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "stop-fm_http",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "stop-network-monitor",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "service-process",
+        "proxy-network"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "stop-service-log",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "stop-winston-log",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "sys-config",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "config-secret"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "tar-gz-files",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "file",
+        "package-archive"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "terminal-data",
+      "directions": [
+        "main-to-preload"
+      ],
+      "methods": [
+        "on"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "terminal-git-command"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "terminal-destroy",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "terminal-git-command"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "terminal-exit",
+      "directions": [
+        "main-to-preload"
+      ],
+      "methods": [
+        "on"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "terminal-git-command"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "terminal-init",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "terminal-git-command"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "terminal-resize",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "terminal-git-command"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "terminal-write",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "terminal-git-command"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "untar-gz-file",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "file",
+        "package-archive"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "unzip-file",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "file",
+        "package-archive"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "winston-log",
+      "directions": [
+        "main-to-preload"
+      ],
+      "methods": [
+        "on"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "service-process"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "workspace-tabs:acknowledge",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "workspace-tabs:bootstrap",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "workspace-tabs:cancel",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "workspace-tabs:claim",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "workspace-tabs:completed",
+      "directions": [
+        "main-to-preload"
+      ],
+      "methods": [
+        "on"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "workspace-tabs:detach",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "general"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "write-config",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "config-secret"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    },
+    {
+      "channel": "zip-files",
+      "directions": [
+        "preload-to-main"
+      ],
+      "methods": [
+        "invoke"
+      ],
+      "paperclipWorld": "forbidden",
+      "riskDomains": [
+        "file",
+        "package-archive"
+      ],
+      "schemaId": "legacy.unvalidated",
+      "scope": "legacy-main-world",
+      "sources": [
+        "src/preload/index.js"
+      ]
+    }
+  ],
+  "schemaVersion": 1,
+  "unresolvedRendererReferences": [
+    {
+      "consumers": [
+        "src/renderer/src/views3/ModelConfig.vue",
+        "src/renderer/src/views3/ModelConfigV2.vue"
+      ],
+      "globalName": "electron",
+      "key": "ipcRenderer"
+    },
+    {
+      "consumers": [
+        "src/renderer/src/views3/OnboardingGuide.vue"
+      ],
+      "globalName": "electron",
+      "key": "onProtocolCallback"
+    },
+    {
+      "consumers": [
+        "src/renderer/src/views3/ModelConfig.vue",
+        "src/renderer/src/views3/ModelConfigV2.vue"
+      ],
+      "globalName": "electron",
+      "key": "removeInstallLogListener"
+    }
+  ]
+}

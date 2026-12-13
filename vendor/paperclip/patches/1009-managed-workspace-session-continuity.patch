@@ -1,0 +1,61 @@
+diff --git a/server/src/services/heartbeat.ts b/server/src/services/heartbeat.ts
+--- a/server/src/services/heartbeat.ts
++++ b/server/src/services/heartbeat.ts
+@@ -4737,6 +4737,23 @@
+     }
+   }
+   return metadata;
++}
++
++export function buildSessionWorkspaceConfigFingerprintValue(input: {
++  requestedMode: ReturnType<typeof resolveExecutionWorkspaceMode>;
++  effectiveMode: ReturnType<typeof resolveExecutionWorkspaceMode>;
++  projectPolicy: ReturnType<typeof parseProjectExecutionWorkspacePolicy>;
++  issueSettings: ReturnType<typeof parseIssueExecutionWorkspaceSettings>;
++}) {
++  return {
++    requestedMode: input.requestedMode,
++    effectiveMode: input.effectiveMode,
++    projectPolicy: input.projectPolicy,
++    issueSettings: {
++      ...(input.issueSettings ?? {}),
++      mode: input.requestedMode,
++    },
++  };
+ }
+ 
+ function buildSessionConfigCategoryValues(input: {
+@@ -14217,31 +14234,12 @@
+       agentRuntimeConfig: agent.runtimeConfig,
+       modelProfile: modelProfileMetadata,
+       issueOverrides: issueAssigneeOverrides,
+-      workspaceConfig: {
++      workspaceConfig: buildSessionWorkspaceConfigFingerprintValue({
+         requestedMode: requestedExecutionWorkspaceMode,
+         effectiveMode: effectiveExecutionWorkspaceMode,
+-        issueConfigRevisionAt: issueContext?.updatedAt instanceof Date
+-          ? issueContext.updatedAt.toISOString()
+-          : issueContext?.updatedAt ?? null,
+-        projectConfigRevisionAt: projectContext?.updatedAt instanceof Date
+-          ? projectContext.updatedAt.toISOString()
+-          : projectContext?.updatedAt ?? null,
+         projectPolicy: projectExecutionWorkspacePolicy,
+         issueSettings: issueExecutionWorkspaceSettings,
+-        reusableExecutionWorkspaceConfig: requestedReusableExecutionWorkspaceConfig,
+-        existingExecutionWorkspace: reusableExistingExecutionWorkspace
+-          ? {
+-              id: reusableExistingExecutionWorkspace.id,
+-              mode: reusableExistingExecutionWorkspace.mode,
+-              strategyType: reusableExistingExecutionWorkspace.strategyType,
+-              projectWorkspaceId: reusableExistingExecutionWorkspace.projectWorkspaceId,
+-              repoUrl: reusableExistingExecutionWorkspace.repoUrl,
+-              baseRef: reusableExistingExecutionWorkspace.baseRef,
+-              branchName: reusableExistingExecutionWorkspace.branchName,
+-              config: reusableExistingExecutionWorkspace.config,
+-            }
+-          : null,
+-      },
++      }),
+       environment: {
+         selectionSource: environmentResolution.source,
+         selectedEnvironmentId,

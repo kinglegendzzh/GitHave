@@ -1,0 +1,392 @@
+diff --git a/server/src/index.ts b/server/src/index.ts
+index 7867da741723894e5a3c3ce5dd87042d35c3a8df..3f23c8da187369a10ab262fa92ab3397d6840259 100644
+--- a/server/src/index.ts
++++ b/server/src/index.ts
+@@ -91,6 +91,10 @@ import type {
+   InstanceDatabaseBackupTrigger,
+ } from "./routes/instance-database-backups.js";
+ import { consumeInheritedGuardSecret } from "./embedded-policy.js";
++import {
++  automaticWorkspaceMutationEnabled,
++  resolveNoAutoWorkspacePolicy,
++} from "./no-auto-workspace-policy.js";
+ import {
+   createEmbeddedGuard,
+   createEmbeddedTokenVerifiers,
+@@ -141,6 +145,7 @@ export async function startServer(): Promise<StartedServer> {
+   await instrumentationReady;
+   ensureDecisionSigningSecret();
+   let config = loadConfig();
++  const noAutoWorkspacePolicy = resolveNoAutoWorkspacePolicy(config.embeddedPolicy);
+   initTelemetry({ enabled: config.telemetryEnabled });
+   if (process.env.PAPERCLIP_SECRETS_PROVIDER === undefined) {
+     process.env.PAPERCLIP_SECRETS_PROVIDER = config.secretsProvider;
+@@ -1005,7 +1010,12 @@ export async function startServer(): Promise<StartedServer> {
+     drainHeartbeatRunsForShutdown = (signal, runIds) => (
+       heartbeat.drainRunningRunsForShutdown(signal, new Date(), runIds)
+     );
+-    prepareHotRestartShutdown = heartbeat.prepareHotRestartShutdown;
++    prepareHotRestartShutdown = automaticWorkspaceMutationEnabled(
++      noAutoWorkspacePolicy,
++      "update-restart"
++    )
++      ? heartbeat.prepareHotRestartShutdown
++      : async () => null as never;
+     const environmentCustomImages = environmentCustomImageService(db as any, { pluginWorkerManager });
+     const routines = routineService(db as any, { pluginWorkerManager });
+     const statusCards = statusCardService(db as any);
+@@ -1029,6 +1039,10 @@ export async function startServer(): Promise<StartedServer> {
+     };
+     const scheduleTerminalWorkspaceSweep = () => {
+       if (heartbeatSchedulerStopped) return;
++      if (!automaticWorkspaceMutationEnabled(
++        noAutoWorkspacePolicy,
++        "scheduler-reaper"
++      )) return;
+       trackHeartbeatSchedulerWork(terminalWorkspaces
+         .sweepTerminalWorkspaces()
+         .then((result) => {
+@@ -1069,12 +1083,17 @@ export async function startServer(): Promise<StartedServer> {
+     } else {
+       const startupHeartbeatRecovery = (async () => {
+         try {
+-          const hotRestart = await heartbeat.reconcileHotRestartAdoption();
+-          if (hotRestart.mode === "reported") {
+-            logger.info(
+-              hotRestart,
+-              "startup hot-restart adoption reconciliation complete",
+-            );
++          if (automaticWorkspaceMutationEnabled(
++            noAutoWorkspacePolicy,
++            "update-restart"
++          )) {
++            const hotRestart = await heartbeat.reconcileHotRestartAdoption();
++            if (hotRestart.mode === "reported") {
++              logger.info(
++                hotRestart,
++                "startup hot-restart adoption reconciliation complete",
++              );
++            }
+           }
+         } catch (err) {
+           logger.error(
+diff --git a/server/src/no-auto-workspace-policy.ts b/server/src/no-auto-workspace-policy.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..c02f35841085925b7ce501bdf83650d85a72d6ac
+--- /dev/null
++++ b/server/src/no-auto-workspace-policy.ts
+@@ -0,0 +1,145 @@
++import type { GitHaveEmbeddedPolicy } from "./embedded-policy.js";
++import { assertEmbeddedResolvedPolicy } from "./embedded-policy.js";
++
++export const AUTOMATIC_WORKSPACE_TRIGGERS = [
++  "run-end",
++  "issue-terminal",
++  "scheduler-reaper",
++  "update-restart",
++] as const;
++
++export type AutomaticWorkspaceTrigger =
++  (typeof AUTOMATIC_WORKSPACE_TRIGGERS)[number];
++
++export type NoAutoWorkspacePolicy = Readonly<{
++  profile: "embedded" | "standalone";
++  triggers: Readonly<Record<AutomaticWorkspaceTrigger, boolean>>;
++}>;
++
++type AutomaticWorkspaceRepairOptions = {
++  enableWorkspaceBranchReconcileForward: boolean;
++  enableWorkspaceDirtyQuarantineRepair: boolean;
++};
++
++export class NoAutoWorkspacePolicyError extends Error {
++  readonly code = "INVALID_NO_AUTO_WORKSPACE_POLICY";
++
++  constructor(message: string) {
++    super(message);
++    this.name = "NoAutoWorkspacePolicyError";
++  }
++}
++
++const issuedPolicies = new WeakSet<object>();
++const triggerSet = new Set<string>(AUTOMATIC_WORKSPACE_TRIGGERS);
++
++function fail(message: string): never {
++  throw new NoAutoWorkspacePolicyError(message);
++}
++
++function issuePolicy(
++  profile: NoAutoWorkspacePolicy["profile"],
++  enabled: boolean,
++): NoAutoWorkspacePolicy {
++  const policy = Object.freeze({
++    profile,
++    triggers: Object.freeze({
++      "issue-terminal": enabled,
++      "run-end": enabled,
++      "scheduler-reaper": enabled,
++      "update-restart": enabled,
++    }),
++  });
++  issuedPolicies.add(policy);
++  return policy;
++}
++
++function assertIssuedPolicy(policy: NoAutoWorkspacePolicy): void {
++  if (
++    policy === null ||
++    typeof policy !== "object" ||
++    !issuedPolicies.has(policy) ||
++    !Object.isFrozen(policy) ||
++    !Object.isFrozen(policy.triggers)
++  ) {
++    fail("No-auto workspace policy was not issued by the closed resolver");
++  }
++}
++
++function assertTrigger(trigger: AutomaticWorkspaceTrigger): void {
++  if (typeof trigger !== "string" || !triggerSet.has(trigger)) {
++    fail("Automatic workspace trigger is unknown");
++  }
++}
++
++export function resolveNoAutoWorkspacePolicy(
++  embeddedPolicy: GitHaveEmbeddedPolicy | null | undefined,
++): NoAutoWorkspacePolicy {
++  if (embeddedPolicy === undefined) {
++    fail("Embedded policy must be explicitly resolved before no-auto policy");
++  }
++  if (embeddedPolicy === null) return issuePolicy("standalone", true);
++  try {
++    assertEmbeddedResolvedPolicy(embeddedPolicy);
++  } catch {
++    fail("Embedded no-auto workspace policy is incomplete or unsafe");
++  }
++  if (
++    embeddedPolicy.terminalWorkspaceAutoArchive !== false ||
++    embeddedPolicy.terminalWorkspaceAutoCleanup !== false ||
++    embeddedPolicy.workspaceBranchReconcileForward !== false ||
++    embeddedPolicy.workspaceDirtyQuarantineRepair !== false
++  ) {
++    fail("Embedded automatic workspace mutation must remain disabled");
++  }
++  return issuePolicy("embedded", false);
++}
++
++export function automaticWorkspaceMutationEnabled(
++  policy: NoAutoWorkspacePolicy,
++  trigger: AutomaticWorkspaceTrigger,
++): boolean {
++  assertIssuedPolicy(policy);
++  assertTrigger(trigger);
++  return policy.triggers[trigger];
++}
++
++export async function executeAutomaticWorkspaceMutation<T>(
++  policy: NoAutoWorkspacePolicy,
++  trigger: AutomaticWorkspaceTrigger,
++  mutation: () => Promise<T> | T,
++): Promise<
++  | { status: "disabled"; trigger: AutomaticWorkspaceTrigger }
++  | { status: "executed"; trigger: AutomaticWorkspaceTrigger; value: T }
++> {
++  if (typeof mutation !== "function")
++    fail("Automatic workspace mutation callback is invalid");
++  if (!automaticWorkspaceMutationEnabled(policy, trigger)) {
++    return Object.freeze({ status: "disabled", trigger });
++  }
++  const value = await mutation();
++  return Object.freeze({ status: "executed", trigger, value });
++}
++
++export function resolveAutomaticWorkspaceRepairOptions(
++  policy: NoAutoWorkspacePolicy,
++  requested: AutomaticWorkspaceRepairOptions,
++): AutomaticWorkspaceRepairOptions {
++  assertIssuedPolicy(policy);
++  if (
++    requested === null ||
++    typeof requested !== "object" ||
++    typeof requested.enableWorkspaceBranchReconcileForward !== "boolean" ||
++    typeof requested.enableWorkspaceDirtyQuarantineRepair !== "boolean" ||
++    Object.keys(requested).length !== 2
++  ) {
++    fail("Automatic workspace repair options are not closed");
++  }
++  if (policy.profile === "embedded") {
++    return {
++      enableWorkspaceBranchReconcileForward: false,
++      enableWorkspaceDirtyQuarantineRepair: false,
++    };
++  }
++  return { ...requested };
++}
+diff --git a/server/src/services/execution-workspaces.ts b/server/src/services/execution-workspaces.ts
+index e9bb355a0cbadf6a48d0421c52876d3a8f5766b5..8a8b4b6294b43235dd3d27e12f0e22c172a09a3c 100644
+--- a/server/src/services/execution-workspaces.ts
++++ b/server/src/services/execution-workspaces.ts
+@@ -35,6 +35,11 @@ import type {
+ } from "@paperclipai/shared";
+ import { deriveProjectUrlKey, WORKSPACE_OVERVIEW_LINKED_ISSUE_LIMIT } from "@paperclipai/shared";
+ import { conflict, notFound, unprocessable } from "../errors.js";
++import { resolveEmbeddedPolicy } from "../embedded-policy.js";
++import {
++  executeAutomaticWorkspaceMutation,
++  resolveNoAutoWorkspacePolicy,
++} from "../no-auto-workspace-policy.js";
+ import {
+   applyIssueExecutionPolicyTransition,
+   normalizeIssueExecutionPolicy,
+@@ -71,6 +76,7 @@ export type ExecutionWorkspaceServiceOptions = {
+   resolvePullRequestDetails?: PullRequestMergeDetailsResolver;
+   now?: () => Date;
+   beforeTerminalWorkspaceCleanup?: (workspace: ExecutionWorkspaceRow) => Promise<void>;
++  runtimeEnv?: Record<string, string | undefined>;
+ };
+ 
+ function parseGitHubRepository(repoUrl: string | null) {
+@@ -1054,6 +1060,9 @@ export function executionWorkspaceService(db: Db, opts: ExecutionWorkspaceServic
+   const recoveryActionsSvc = issueRecoveryActionService(db);
+   const resolvePullRequestDetails = opts.resolvePullRequestDetails ?? createPullRequestMergeDetailsResolver(db);
+   const now = opts.now ?? (() => new Date());
++  const noAutoWorkspacePolicy = resolveNoAutoWorkspacePolicy(
++    resolveEmbeddedPolicy(opts.runtimeEnv ?? process.env),
++  );
+   const pullRequestStateCache = new Map<
+     string,
+     {
+@@ -2032,7 +2041,10 @@ export function executionWorkspaceService(db: Db, opts: ExecutionWorkspaceServic
+       };
+     },
+ 
+-    sweepTerminalWorkspaces: async (limit = 50) => {
++    sweepTerminalWorkspaces: async (limit = 50) => executeAutomaticWorkspaceMutation(
++      noAutoWorkspacePolicy,
++      "issue-terminal",
++      async () => {
+       const candidates = await db
+         .select()
+         .from(executionWorkspaces)
+@@ -2177,8 +2189,18 @@ export function executionWorkspaceService(db: Db, opts: ExecutionWorkspaceServic
+           });
+         }
+       }
+-      return result;
+-    },
++        return result;
++      },
++    ).then((outcome) => outcome.status === "executed" ? outcome.value : ({
++      checked: 0,
++      eligible: 0,
++      archived: 0,
++      cleanupFailed: 0,
++      skippedActiveRun: 0,
++      skippedNonTerminalTree: 0,
++      skippedUndelivered: 0,
++      skippedRace: 0,
++    })),
+ 
+     create: async (data: typeof executionWorkspaces.$inferInsert) => {
+       const row = await db
+diff --git a/server/src/services/heartbeat.ts b/server/src/services/heartbeat.ts
+index 5ffbfe143b847dc8657a69ee856efcfdfbae255f..6404f0f16ffd6fb7e42fb2e594cf588723eb13a9 100644
+--- a/server/src/services/heartbeat.ts
++++ b/server/src/services/heartbeat.ts
+@@ -127,6 +127,12 @@ import {
+   isThrottleCandidateIssueRewake,
+ } from "./issue-rewake-throttle.js";
+ import { logActivity, publishPluginDomainEvent, type LogActivityInput } from "./activity-log.js";
++import { resolveEmbeddedPolicy } from "../embedded-policy.js";
++import {
++  executeAutomaticWorkspaceMutation,
++  resolveAutomaticWorkspaceRepairOptions,
++  resolveNoAutoWorkspacePolicy,
++} from "../no-auto-workspace-policy.js";
+ import {
+   buildWorkspaceReadyComment,
+   buildWorkspaceReadyMetadata,
+@@ -6571,6 +6577,7 @@ export function heartbeatService(db: Db, options: HeartbeatServiceOptions = {})
+     enabled: (await instanceSettings.getGeneral()).censorUsernameInLogs,
+   });
+   const runtimeEnv = options.runtimeEnv ?? process.env;
++  const noAutoWorkspacePolicy = resolveNoAutoWorkspacePolicy(resolveEmbeddedPolicy(runtimeEnv));
+   const inWorktreeRuntime = isTruthyRuntimeEnvValue(runtimeEnv.PAPERCLIP_IN_WORKTREE);
+   // Preview worktree instances suppress the run engine by default. Users can lift
+   // that per-worktree via the `enableWorktreeRunExecution` experimental setting
+@@ -14488,10 +14495,12 @@ export function heartbeatService(db: Db, options: HeartbeatServiceOptions = {})
+                 companyId: agent.companyId,
+               },
+               heartbeatRunId: run.id,
+-              enableWorkspaceBranchReconcileForward:
+-                resolvedInstanceSettings.experimental.enableWorkspaceBranchReconcileForward,
+-              enableWorkspaceDirtyQuarantineRepair:
+-                resolvedInstanceSettings.experimental.enableWorkspaceDirtyQuarantineRepair,
++              ...resolveAutomaticWorkspaceRepairOptions(noAutoWorkspacePolicy, {
++                enableWorkspaceBranchReconcileForward:
++                  resolvedInstanceSettings.experimental.enableWorkspaceBranchReconcileForward,
++                enableWorkspaceDirtyQuarantineRepair:
++                  resolvedInstanceSettings.experimental.enableWorkspaceDirtyQuarantineRepair,
++              }),
+               recorder: workspaceOperationRecorder,
+               resolveGitAuth: workspaceGitAuthProvider,
+             })
+@@ -14507,10 +14516,12 @@ export function heartbeatService(db: Db, options: HeartbeatServiceOptions = {})
+             companyId: agent.companyId,
+           },
+           heartbeatRunId: run.id,
+-          enableWorkspaceBranchReconcileForward:
+-            resolvedInstanceSettings.experimental.enableWorkspaceBranchReconcileForward,
+-          enableWorkspaceDirtyQuarantineRepair:
+-            resolvedInstanceSettings.experimental.enableWorkspaceDirtyQuarantineRepair,
++          ...resolveAutomaticWorkspaceRepairOptions(noAutoWorkspacePolicy, {
++            enableWorkspaceBranchReconcileForward:
++              resolvedInstanceSettings.experimental.enableWorkspaceBranchReconcileForward,
++            enableWorkspaceDirtyQuarantineRepair:
++              resolvedInstanceSettings.experimental.enableWorkspaceDirtyQuarantineRepair,
++          }),
+           recorder: workspaceOperationRecorder,
+           resolveGitAuth: workspaceGitAuthProvider,
+         }),
+@@ -15394,8 +15405,12 @@ export function heartbeatService(db: Db, options: HeartbeatServiceOptions = {})
+         let finalizeBranchMetadata: Record<string, unknown> | null = null;
+         let finalizeBranchRepairMetadata: Record<string, unknown> | null = null;
+         if (status === "succeeded") {
+-          const branchInspection = await inspectFinalizeWorkspaceBranch();
+-          if (branchInspection) {
++          await executeAutomaticWorkspaceMutation(
++            noAutoWorkspacePolicy,
++            "run-end",
++            async () => {
++              const branchInspection = await inspectFinalizeWorkspaceBranch();
++              if (branchInspection) {
+             let inspection = branchInspection.inspection;
+             const initialManagedGitWorktreeBranch = formatManagedGitWorktreeBranchInspection(inspection);
+             if (!inspection.valid && inspection.reasonCode === "branch_mismatch" && inspection.repoRoot) {
+@@ -15417,10 +15432,12 @@ export function heartbeatService(db: Db, options: HeartbeatServiceOptions = {})
+                     : null,
+                   executionWorkspaceId: branchInspection.workspaceRecord.id,
+                   heartbeatRunId: run.id,
+-                  enableWorkspaceBranchReconcileForward:
+-                    resolvedInstanceSettings.experimental.enableWorkspaceBranchReconcileForward,
+-                  enableWorkspaceDirtyQuarantineRepair:
+-                    resolvedInstanceSettings.experimental.enableWorkspaceDirtyQuarantineRepair,
++                  ...resolveAutomaticWorkspaceRepairOptions(noAutoWorkspacePolicy, {
++                    enableWorkspaceBranchReconcileForward:
++                      resolvedInstanceSettings.experimental.enableWorkspaceBranchReconcileForward,
++                    enableWorkspaceDirtyQuarantineRepair:
++                      resolvedInstanceSettings.experimental.enableWorkspaceDirtyQuarantineRepair,
++                  }),
+                   persistForwardReconcile: false,
+                   reconcileOperationPhase: "workspace_finalize",
+                   recorder: workspaceOperationRecorder,
+@@ -15521,7 +15538,9 @@ export function heartbeatService(db: Db, options: HeartbeatServiceOptions = {})
+                 },
+               );
+             }
+-          }
++              }
++            },
++          );
+         }
+         await workspaceOperationRecorder.recordOperation({
+           phase: "workspace_finalize",

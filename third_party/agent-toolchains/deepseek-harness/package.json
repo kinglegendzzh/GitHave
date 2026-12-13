@@ -1,0 +1,11 @@
+{
+  "name": "githave-deepseek-harness-closure",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Frozen GitHave application-private DeepSeek Harness dependency closure.",
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "dependencies": {
+    "@deepseek-ai/dsh": "0.1.1-rc.2"
+  }
+}

@@ -1983,8 +1983,11 @@ watch(
 <style scoped>
 .commit-review {
   width: 100%;
-  min-height: 100%;
+  height: 100%;
+  min-height: 0;
   padding: clamp(var(--gh-space-4), 2vw, var(--gh-space-8));
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
   color: var(--gh-text-2);
   background: var(--gh-bg-0);
   font-family: var(--gh-font-sans);

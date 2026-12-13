@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN" style="background: #f5edcf">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'"
+    />
+    <title>GitHave</title>
+    <!-- Both sheets are render-blocking so the hidden BrowserWindow has a complete static frame. -->
+    <link rel="stylesheet" href="/src/startup/startup.css" />
+    <link rel="stylesheet" href="/src/startup/startupArt.css" />
+  </head>
+  <body>
+    <main class="startup-shell" data-stage="boot" aria-busy="true">
+      <section class="signal-region" aria-hidden="true">
+        <div id="art-startup" class="art-startup" data-stage="boot" data-variant="A">
+          <section class="startup-scene startup-scene--repository-seal" data-scene="A">
+            <svg
+              class="repository-structure"
+              viewBox="0 0 960 560"
+              preserveAspectRatio="xMidYMid slice"
+              focusable="false"
+            >
+              <path class="repository-plane" d="M54 268 848 130l86 350-820 70z" />
+              <path
+                class="repository-grid"
+                d="m111 302 759-132M94 374l796-138M78 452l830-143M252 233l31 287M444 200l32 287M637 166l34 288M814 138l37 287"
+              />
+              <path class="repository-slot" d="m244 381 238-42 21 91-241 36z" />
+              <ellipse class="repository-impact" cx="469" cy="338" rx="82" ry="23" />
+              <g class="repository-particles">
+                <circle cx="344" cy="332" r="7" />
+                <circle cx="386" cy="291" r="5" />
+                <circle cx="566" cy="300" r="6" />
+                <circle cx="610" cy="350" r="5" />
+              </g>
+            </svg>
+            <div class="startup-brand-emblem">
+              <img src="/src/assets/banner_v3_low.png" alt="" />
+            </div>
+          </section>
+
+          <section class="startup-scene startup-scene--module-flip" data-scene="B">
+            <div class="module-axis"></div>
+            <div class="module-card module-card--back"></div>
+            <div class="module-card module-card--front"></div>
+            <div class="startup-brand-emblem">
+              <span class="module-glint"></span>
+              <img src="/src/assets/banner_v3_low.png" alt="" />
+            </div>
+          </section>
+
+          <section class="startup-scene startup-scene--command-press" data-scene="C">
+            <div class="command-grid">
+              <i></i><i></i><i></i><i></i><i></i> <i></i><i></i><i class="command-key"></i><i></i
+              ><i></i> <i></i><i></i><i></i><i></i><i></i>
+            </div>
+            <span class="command-signal"></span>
+            <span class="command-particles"> <i></i><i></i><i></i><i></i> </span>
+            <div class="startup-brand-emblem">
+              <img src="/src/assets/banner_v3_low.png" alt="" />
+            </div>
+          </section>
+
+          <div class="startup-brand-loader" aria-hidden="true">
+            <span class="startup-brand-loader__dots">
+              <i data-loading-dot></i>
+              <i data-loading-dot></i>
+              <i data-loading-dot></i>
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <div class="status-region" role="status" aria-live="polite">
+        <span id="stage-label" class="visually-hidden">正在启动</span>
+        <button id="retry" type="button" hidden>重试</button>
+      </div>
+    </main>
+    <script type="module" src="/src/startup/main.js"></script>
+  </body>
+</html>

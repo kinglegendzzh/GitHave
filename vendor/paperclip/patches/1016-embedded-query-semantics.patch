@@ -1,0 +1,256 @@
+diff --git a/ui/src/embed/api-adapter.ts b/ui/src/embed/api-adapter.ts
+index 8ab598d3d..7d5273875 100644
+--- a/ui/src/embed/api-adapter.ts
++++ b/ui/src/embed/api-adapter.ts
+@@ -69,8 +69,13 @@ type EmbeddedApiCall = Readonly<{
+   input: Readonly<Record<string, unknown>>;
+ }>;
+ 
++type EmbeddedApiRequestPromise<T> = Promise<T> &
++  Readonly<{
++    cancel?: () => void;
++  }>;
++
+ type EmbeddedApiBridge = Readonly<{
+-  request<T>(call: EmbeddedApiCall): Promise<T>;
++  request<T>(call: EmbeddedApiCall): EmbeddedApiRequestPromise<T>;
+ }>;
+ 
+ export type EmbeddedApiAdapter = Readonly<{
+@@ -212,16 +217,24 @@ function abortError(): DOMException {
+   return new DOMException("The operation was aborted.", "AbortError");
+ }
+ 
+-function withAbort<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
+-  if (signal?.aborted) return Promise.reject(abortError());
+-  if (signal === undefined) return promise;
++function cancelRequest<T>(request: EmbeddedApiRequestPromise<T>): void {
++  if (typeof request.cancel === "function") request.cancel();
++}
++
++function withAbort<T>(request: EmbeddedApiRequestPromise<T>, signal?: AbortSignal): Promise<T> {
++  if (signal?.aborted) {
++    cancelRequest(request);
++    return Promise.reject(abortError());
++  }
++  if (signal === undefined) return request;
+   return new Promise<T>((resolve, reject) => {
+     const onAbort = () => {
+       signal.removeEventListener("abort", onAbort);
++      cancelRequest(request);
+       reject(abortError());
+     };
+     signal.addEventListener("abort", onAbort, { once: true });
+-    promise.then(
++    request.then(
+       (value) => {
+         signal.removeEventListener("abort", onAbort);
+         resolve(value);
+@@ -265,12 +278,10 @@ export function createEmbeddedApiAdapter(bridge: EmbeddedApiBridge): EmbeddedApi
+       }
+       const { definition, segments } = matchDefinition(request.method, request.path);
+       const input = buildInput(definition, segments, request.body);
+-      return withAbort(
+-        Promise.resolve(
+-          bridge.request<T>(Object.freeze({ operationId: definition.operationId, input })),
+-        ),
+-        request.signal,
++      const bridgeRequest = bridge.request<T>(
++        Object.freeze({ operationId: definition.operationId, input }),
+       );
++      return withAbort(bridgeRequest, request.signal);
+     },
+   });
+   trustedAdapters.add(adapter);
+diff --git a/ui/src/embed/locked-operation-transport.ts b/ui/src/embed/locked-operation-transport.ts
+index 02ae42885..ce29c2f89 100644
+--- a/ui/src/embed/locked-operation-transport.ts
++++ b/ui/src/embed/locked-operation-transport.ts
+@@ -5,6 +5,11 @@ export type LockedTransportCall<TInput extends LockedTransportInput> = Readonly<{
+   input: TInput;
+ }>;
+ 
++export type LockedRequestPromise<TResponse> = Promise<TResponse> &
++  Readonly<{
++    cancel(): void;
++  }>;
++
+ export type LockedByteStream = Readonly<{
+   cancel(): void;
+   read(): Promise<Uint8Array | null>;
+@@ -30,7 +35,7 @@ export type LockedOperationTransport = Readonly<{
+   ): Promise<LockedTerminalStream>;
+   request<TInput extends LockedTransportInput, TResponse>(
+     call: LockedTransportCall<TInput>,
+-  ): Promise<TResponse>;
++  ): LockedRequestPromise<TResponse>;
+   subscribeLive<TInput extends LockedTransportInput, TEvent>(
+     call: LockedTransportCall<TInput>,
+   ): Promise<LockedEventSubscription<TEvent>>;
+diff --git a/ui/src/context/EmbeddedTransportContext.tsx b/ui/src/context/EmbeddedTransportContext.tsx
+index bd7341646..17c727973 100644
+--- a/ui/src/context/EmbeddedTransportContext.tsx
++++ b/ui/src/context/EmbeddedTransportContext.tsx
+@@ -17,8 +17,6 @@ export function EmbeddedTransportProvider({
+   );
+ }
+ 
+-export function useEmbeddedTransport(): LockedOperationTransport {
+-  const transport = useContext(EmbeddedTransportContext);
+-  if (!transport) throw new Error("Embedded transport is unavailable");
+-  return transport;
++export function useEmbeddedTransport(): LockedOperationTransport | null {
++  return useContext(EmbeddedTransportContext);
+ }
+diff --git a/ui/src/context/LiveUpdatesProvider.tsx b/ui/src/context/LiveUpdatesProvider.tsx
+index b7ffeec36..4d5aeb8bf 100644
+--- a/ui/src/context/LiveUpdatesProvider.tsx
++++ b/ui/src/context/LiveUpdatesProvider.tsx
+@@ -25,6 +25,8 @@ import { queryKeys } from "../lib/queryKeys";
+ import { toCompanyRelativePath } from "../lib/company-routes";
+ import { useLocation } from "../lib/router";
+ import { buildSameOriginWebSocketUrl } from "../lib/websocket-url";
++import { subscribeCompanyEvents } from "../embed/operations";
++import { useEmbeddedTransport } from "./EmbeddedTransportContext";
+ 
+ const TOAST_COOLDOWN_WINDOW_MS = 10_000;
+ const TOAST_COOLDOWN_MAX = 3;
+@@ -1300,6 +1302,7 @@ export const __liveUpdatesTestUtils = {
+ 
+ export function LiveUpdatesProvider({ children }: { children: ReactNode }) {
+   const { selectedCompanyId, selectedCompany } = useCompany();
++  const embeddedTransport = useEmbeddedTransport();
+   const queryClient = useQueryClient();
+   const { pushToast } = useToastActions();
+   const location = useLocation();
+@@ -1308,6 +1311,7 @@ export function LiveUpdatesProvider({ children }: { children: ReactNode }) {
+   const { data: session, status: sessionStatus } = useQuery({
+     queryKey: queryKeys.auth.session,
+     queryFn: () => authApi.getSession(),
++    enabled: embeddedTransport === null,
+     retry: false,
+   });
+   const currentUserId = session?.user?.id ?? session?.session?.userId ?? null;
+@@ -1349,7 +1353,52 @@ export function LiveUpdatesProvider({ children }: { children: ReactNode }) {
+   }, [currentUserId]);
+ 
+   useEffect(() => {
+-    if (!canConnectSocket || !liveCompanyId) return;
++    if (!liveCompanyId) return;
++
++    if (embeddedTransport !== null) {
++      let closed = false;
++      let activeSubscription: Awaited<ReturnType<typeof subscribeCompanyEvents>> | null = null;
++
++      const consume = async () => {
++        try {
++          const subscription = await subscribeCompanyEvents(embeddedTransport, liveCompanyId);
++          if (closed) {
++            subscription.close();
++            return;
++          }
++          activeSubscription = subscription;
++          while (!closed) {
++            const event = await subscription.next();
++            if (event === null || closed) return;
++            const parsed = { ...event, companyId: liveCompanyId } as LiveEvent;
++            handleLiveEvent(
++              coalescingClient,
++              liveCompanyId,
++              pathnameRef.current,
++              parsed,
++              pushToast,
++              gateRef.current,
++              {
++                userId: currentActorRef.current.userId,
++                agentId: currentActorRef.current.agentId,
++              },
++            );
++            dispatchLiveEventToSubscribers(subscribersRef.current, liveCompanyId, parsed);
++          }
++        } catch {
++          // Main owns reconnect/backoff for the locked live subscription.
++        }
++      };
++
++      void consume();
++      return () => {
++        closed = true;
++        activeSubscription?.close();
++        activeSubscription = null;
++      };
++    }
++
++    if (!canConnectSocket) return;
+ 
+     let closed = false;
+     let reconnectAttempt = 0;
+@@ -1439,7 +1488,14 @@ export function LiveUpdatesProvider({ children }: { children: ReactNode }) {
+       socket = null;
+       closeSocketQuietly(activeSocket, "provider_unmount");
+     };
+-  }, [coalescingClient, liveCompanyId, pushToast, canConnectSocket, socketAuthKey]);
++  }, [
++    coalescingClient,
++    liveCompanyId,
++    pushToast,
++    canConnectSocket,
++    socketAuthKey,
++    embeddedTransport,
++  ]);
+ 
+   return (
+     <LiveEventSubscriptionContext.Provider value={subscriptionValue}>
+diff --git a/ui/src/embed.tsx b/ui/src/embed.tsx
+index 6f5940b18..299541289 100644
+--- a/ui/src/embed.tsx
++++ b/ui/src/embed.tsx
+@@ -324,6 +324,7 @@ export async function mountPaperclipEmbed(
+     { App },
+     { EmbeddedLayout },
+     { CompanyProvider, useCompany },
++    { LiveUpdatesProvider },
+     { BreadcrumbProvider },
+     { PanelProvider },
+     { SidebarProvider },
+@@ -345,6 +346,7 @@ export async function mountPaperclipEmbed(
+     import("./App"),
+     import("./components/EmbeddedLayout"),
+     import("./context/CompanyContext"),
++    import("./context/LiveUpdatesProvider"),
+     import("./context/BreadcrumbContext"),
+     import("./context/PanelContext"),
+     import("./context/SidebarContext"),
+@@ -426,18 +428,20 @@ export async function mountPaperclipEmbed(
+                 <CompanyProvider bootstrapCompanyId={input.bootstrapCompanyId}>
+                   <EditorAutocompleteProvider>
+                     <ToastProvider>
+-                      <TooltipProvider>
+-                        <CompanyAwareBreadcrumbProvider>
+-                          <SidebarProvider>
+-                            <PanelProvider>
+-                              <DialogProvider>
+-                                <App layout={EmbeddedLayout} runtimeUiPlugins={false} />
+-                                <EmbeddedLifecycleNavigation />
+-                              </DialogProvider>
+-                            </PanelProvider>
+-                          </SidebarProvider>
+-                        </CompanyAwareBreadcrumbProvider>
+-                      </TooltipProvider>
++                      <LiveUpdatesProvider>
++                        <TooltipProvider>
++                          <CompanyAwareBreadcrumbProvider>
++                            <SidebarProvider>
++                              <PanelProvider>
++                                <DialogProvider>
++                                  <App layout={EmbeddedLayout} runtimeUiPlugins={false} />
++                                  <EmbeddedLifecycleNavigation />
++                                </DialogProvider>
++                              </PanelProvider>
++                            </SidebarProvider>
++                          </CompanyAwareBreadcrumbProvider>
++                        </TooltipProvider>
++                      </LiveUpdatesProvider>
+                     </ToastProvider>
+                   </EditorAutocompleteProvider>
+                 </CompanyProvider>

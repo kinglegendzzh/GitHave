@@ -1,0 +1,541 @@
+diff --git a/ui/src/embed.tsx b/ui/src/embed.tsx
+index afde098..14b834d 100644
+--- a/ui/src/embed.tsx
++++ b/ui/src/embed.tsx
+@@ -2,6 +2,224 @@ import type { ReactNode } from "react";
+ 
+ export const EMBEDDED_UI_RUNTIME_PLUGIN_ERROR = "EMBEDDED_UI_RUNTIME_PLUGIN_DISABLED";
+ 
++const HOST_EVENT_KEYS = Object.freeze(["action", "commandEventId", "instanceId", "payload"]);
++const LIFECYCLE_ACTIONS = Object.freeze([
++  "mount",
++  "navigate",
++  "theme",
++  "dispose",
++] as const);
++const LIFECYCLE_CODES = Object.freeze([
++  "OK",
++  "INVALID_LIFECYCLE",
++  "UNKNOWN_INSTANCE",
++  "STALE_REVISION",
++  "MOUNT_FAILED",
++] as const);
++const LOCATION_KEYS = Object.freeze(["entityIds", "revision", "view"]);
++const ENTITY_ID_KEYS = Object.freeze([
++  "companyId",
++  "issueId",
++  "projectId",
++  "runId",
++  "skillId",
++]);
++const VIEWS = Object.freeze([
++  "tasks",
++  "agents",
++  "skills",
++  "approvals",
++  "costs",
++  "activity",
++  "project",
++  "settings",
++] as const);
++const TRANSPORT_METHODS = Object.freeze([
++  "openByteStream",
++  "openTerminal",
++  "request",
++  "subscribeLive",
++  "subscribePlugin",
++] as const);
++
++type LifecycleAction = (typeof LIFECYCLE_ACTIONS)[number];
++type LifecycleCode = (typeof LIFECYCLE_CODES)[number];
++type EmbeddedView = (typeof VIEWS)[number];
++type EmbeddedTheme = "dark" | "light" | "system";
++type EmbeddedLocation = Readonly<{
++  entityIds: Readonly<Record<string, string>>;
++  revision: number;
++  view: EmbeddedView;
++}>;
++type LocalHostEvent = Readonly<{
++  action: LifecycleAction;
++  commandEventId: string;
++  instanceId: string;
++  payload: Readonly<Record<string, unknown>>;
++}>;
++type LocalLifecycleResult = Readonly<{
++  action: LifecycleAction;
++  revision: number;
++  status: "ok" | "error";
++  code: LifecycleCode;
++}>;
++type EmbeddedHandle = Readonly<{
++  dispose(): void;
++  navigate(location: string): void;
++  setTheme(theme: "dark" | "light"): void;
++}>;
++type PaperclipHost = Readonly<{
++  lifecycle: Readonly<{
++    onHostEvent(
++      listener: (
++        event: unknown,
++      ) => Promise<LocalLifecycleResult> | LocalLifecycleResult,
++    ): () => void;
++  }>;
++  transport: Readonly<
++    Record<(typeof TRANSPORT_METHODS)[number], (...args: unknown[]) => unknown>
++  >;
++}>;
++
++declare const paperclipHost: PaperclipHost;
++
++const mountedInstances = new Map<string, { handle: EmbeddedHandle; revision: number }>();
++
++function lifecycleError(
++  code: Exclude<LifecycleCode, "OK">,
++  message: string,
++): Error & { code: string } {
++  const error = new Error(message) as Error & { code: string };
++  error.code = code;
++  return error;
++}
++
++function isPlainObject(value: unknown): value is Record<string, unknown> {
++  if (value === null || typeof value !== "object" || Array.isArray(value))
++    return false;
++  const prototype = Object.getPrototypeOf(value);
++  return (
++    prototype === null ||
++    prototype === Object.prototype ||
++    (Object.getPrototypeOf(prototype) === null && prototype.constructor?.name === "Object")
++  );
++}
++
++function hasExactKeys(
++  value: unknown,
++  expected: readonly string[],
++): value is Record<string, unknown> {
++  if (!isPlainObject(value)) return false;
++  const keys = Reflect.ownKeys(value);
++  if (
++    keys.some((key) => typeof key !== "string") ||
++    keys.length !== expected.length
++  )
++    return false;
++  const actual = [...keys].sort();
++  const wanted = [...expected].sort();
++  return actual.every((key, index) => key === wanted[index]);
++}
++
++function isOpaqueId(value: unknown): value is string {
++  return (
++    typeof value === "string" &&
++    value.length > 0 &&
++    value.length <= 128 &&
++    /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(value)
++  );
++}
++
++function isRevision(value: unknown): value is number {
++  return Number.isSafeInteger(value) && (value as number) >= 0;
++}
++
++function normalizeLocation(value: unknown): EmbeddedLocation {
++  if (
++    !hasExactKeys(value, LOCATION_KEYS) ||
++    !VIEWS.includes(value.view as EmbeddedView) ||
++    !isRevision(value.revision) ||
++    !isPlainObject(value.entityIds)
++  ) {
++    throw lifecycleError("INVALID_LIFECYCLE", "Embedded location is invalid");
++  }
++  const entityKeys = Reflect.ownKeys(value.entityIds);
++  if (
++    entityKeys.some(
++      (key) =>
++        typeof key !== "string" ||
++        !ENTITY_ID_KEYS.includes(key) ||
++        !isOpaqueId(value.entityIds[key]),
++    )
++  ) {
++    throw lifecycleError(
++      "INVALID_LIFECYCLE",
++      "Embedded entity IDs are invalid",
++    );
++  }
++  return Object.freeze({
++    entityIds: Object.freeze({ ...value.entityIds }) as Readonly<
++      Record<string, string>
++    >,
++    revision: value.revision,
++    view: value.view as EmbeddedView,
++  });
++}
++
++export function resolveEmbeddedLocation(value: unknown): string {
++  const location = normalizeLocation(value);
++  const id = (key: string) => {
++    const value = location.entityIds[key];
++    return value === undefined ? null : encodeURIComponent(value);
++  };
++  if (location.view === "tasks")
++    return id("issueId") === null ? "/issues" : `/issues/${id("issueId")}`;
++  if (location.view === "agents") return "/agents/all";
++  if (location.view === "skills")
++    return id("skillId") === null
++      ? "/skills"
++      : `/skills/studio/${id("skillId")}`;
++  if (location.view === "approvals") return "/approvals/pending";
++  if (location.view === "costs") return "/costs";
++  if (location.view === "activity") return "/activity";
++  if (location.view === "project")
++    return id("projectId") === null
++      ? "/projects"
++      : `/projects/${id("projectId")}`;
++  return "/company/settings";
++}
++
++function lifecycleResult(
++  action: LifecycleAction,
++  revision: number,
++  status: "ok" | "error",
++  code: LifecycleCode,
++): LocalLifecycleResult {
++  return Object.freeze({ action, revision, status, code });
++}
++
++function resolveTheme(theme: EmbeddedTheme): "dark" | "light" {
++  if (theme === "dark" || theme === "light") return theme;
++  if (theme !== "system") {
++    throw lifecycleError("INVALID_LIFECYCLE", "Embedded theme is invalid");
++  }
++  return globalThis.matchMedia?.("(prefers-color-scheme: dark)").matches ===
++    true
++    ? "dark"
++    : "light";
++}
++
++function createInstanceTransport(instanceId: string) {
++  return Object.freeze(
++    Object.fromEntries(
++      TRANSPORT_METHODS.map((method) => [
++        method,
++        (call: unknown) => paperclipHost.transport[method](instanceId, call),
++      ]),
++    ),
++  );
++}
++
+ type QueryClientHandle = {
+   clear(): void;
+ };
+@@ -87,9 +305,10 @@ export async function mountPaperclipEmbed(
+   assertRuntimePluginsDisabled(input.runtimePlugins);
+ 
+   const [
+-    { StrictMode },
++    { StrictMode, useLayoutEffect },
+     { createRoot },
+     { QueryClient, QueryClientProvider },
++    { MemoryRouter, useNavigate },
+     { EmbeddedWorkspaceApp },
+     { createLockedOperationTransport },
+     { createEmbeddedHostAdapters },
+@@ -99,6 +318,7 @@ export async function mountPaperclipEmbed(
+     import("react"),
+     import("react-dom/client"),
+     import("@tanstack/react-query"),
++    import("./lib/router"),
+     import("./embed/EmbeddedWorkspaceApp"),
+     import("./embed/locked-operation-transport"),
+     import("./embed-host"),
+@@ -113,7 +333,29 @@ export async function mountPaperclipEmbed(
+     theme: input.theme,
+     transport: input.transport,
+   });
+-  const lockedTransport = createLockedOperationTransport(hostAdapters.transport);
++  const lockedTransport = createLockedOperationTransport(
++    hostAdapters.transport,
++  );
++  let activeNavigate: ((location: string) => void) | null = null;
++  let markNavigatorReady:
++    | ((navigate: (location: string) => void) => void)
++    | null = null;
++  const navigatorReady = new Promise<(location: string) => void>((resolve) => {
++    markNavigatorReady = resolve;
++  });
++
++  function EmbeddedLifecycleNavigation() {
++    const navigate = useNavigate();
++    useLayoutEffect(() => {
++      activeNavigate = navigate;
++      markNavigatorReady?.(navigate);
++      markNavigatorReady = null;
++      return () => {
++        if (activeNavigate === navigate) activeNavigate = null;
++      };
++    }, [navigate]);
++    return null;
++  }
+ 
+   // Compatibility anchors for the preceding embed contract remain source-visible:
+   // MemoryRouter renders <App layout={EmbeddedLayout} /> inside CompanyProvider, TooltipProvider,
+@@ -121,7 +363,10 @@ export async function mountPaperclipEmbed(
+   // EditorAutocompleteProvider and ToastProvider. Epoch 2 deliberately removes
+   // those browser-authority dependencies from the embedded static graph.
+ 
+-  const productionController = createEmbeddedMountController<HTMLElement, InstanceType<typeof QueryClient>>({
++  const productionController = createEmbeddedMountController<
++    HTMLElement,
++    InstanceType<typeof QueryClient>
++  >({
+     createQueryClient: () =>
+       new QueryClient({
+         defaultOptions: {
+@@ -138,7 +383,10 @@ export async function mountPaperclipEmbed(
+         <QueryClientProvider client={queryClient}>
+           <EmbeddedTransportProvider transport={lockedTransport}>
+             <PortalHostProvider portalHost={hostAdapters.portalHost}>
+-              <EmbeddedWorkspaceApp transport={lockedTransport} />
++              <MemoryRouter initialEntries={[...initialEntries]}>
++                <EmbeddedWorkspaceApp transport={lockedTransport} />
++                <EmbeddedLifecycleNavigation />
++              </MemoryRouter>
+             </PortalHostProvider>
+           </EmbeddedTransportProvider>
+         </QueryClientProvider>
+@@ -148,7 +396,9 @@ export async function mountPaperclipEmbed(
+ 
+   try {
+     const mounted = productionController.mount({ container, ...input });
++    const navigate = await navigatorReady;
+     return {
++      navigate,
+       setTheme: hostAdapters.setTheme,
+       dispose() {
+         mounted.dispose();
+@@ -160,3 +410,226 @@ export async function mountPaperclipEmbed(
+     throw error;
+   }
+ }
++
++function normalizeHostEvent(value: unknown): LocalHostEvent {
++  if (
++    !hasExactKeys(value, HOST_EVENT_KEYS) ||
++    !LIFECYCLE_ACTIONS.includes(value.action as LifecycleAction) ||
++    !isOpaqueId(value.commandEventId) ||
++    !isOpaqueId(value.instanceId) ||
++    !isPlainObject(value.payload)
++  ) {
++    throw lifecycleError(
++      "INVALID_LIFECYCLE",
++      "Lifecycle host event is invalid",
++    );
++  }
++  const action = value.action as LifecycleAction;
++  const payload = value.payload;
++  if (action === "mount") {
++    if (
++      !hasExactKeys(payload, [
++        "initialLocation",
++        "portalId",
++        "revision",
++        "rootId",
++        "theme",
++      ]) ||
++      !isOpaqueId(payload.rootId) ||
++      !isOpaqueId(payload.portalId) ||
++      payload.rootId === payload.portalId ||
++      !isRevision(payload.revision) ||
++      !["dark", "light", "system"].includes(payload.theme as string)
++    ) {
++      throw lifecycleError(
++        "INVALID_LIFECYCLE",
++        "Lifecycle mount payload is invalid",
++      );
++    }
++    const initialLocation = normalizeLocation(payload.initialLocation);
++    if (initialLocation.revision !== payload.revision) {
++      throw lifecycleError(
++        "INVALID_LIFECYCLE",
++        "Lifecycle mount revisions do not match",
++      );
++    }
++    return Object.freeze({
++      action,
++      commandEventId: value.commandEventId,
++      instanceId: value.instanceId,
++      payload: Object.freeze({ ...payload, initialLocation }),
++    });
++  }
++  if (action === "navigate") {
++    if (
++      !hasExactKeys(payload, ["location", "revision"]) ||
++      !isRevision(payload.revision)
++    ) {
++      throw lifecycleError(
++        "INVALID_LIFECYCLE",
++        "Lifecycle navigation payload is invalid",
++      );
++    }
++    const location = normalizeLocation(payload.location);
++    if (location.revision !== payload.revision) {
++      throw lifecycleError(
++        "INVALID_LIFECYCLE",
++        "Lifecycle navigation revisions do not match",
++      );
++    }
++    return Object.freeze({
++      action,
++      commandEventId: value.commandEventId,
++      instanceId: value.instanceId,
++      payload: Object.freeze({ location, revision: payload.revision }),
++    });
++  }
++  if (action === "theme") {
++    if (
++      !hasExactKeys(payload, ["revision", "theme"]) ||
++      !isRevision(payload.revision) ||
++      !["dark", "light", "system"].includes(payload.theme as string)
++    ) {
++      throw lifecycleError(
++        "INVALID_LIFECYCLE",
++        "Lifecycle theme payload is invalid",
++      );
++    }
++    return Object.freeze({
++      action,
++      commandEventId: value.commandEventId,
++      instanceId: value.instanceId,
++      payload: Object.freeze({ ...payload }),
++    });
++  }
++  if (!hasExactKeys(payload, ["revision"]) || !isRevision(payload.revision)) {
++    throw lifecycleError(
++      "INVALID_LIFECYCLE",
++      "Lifecycle dispose payload is invalid",
++    );
++  }
++  return Object.freeze({
++    action,
++    commandEventId: value.commandEventId,
++    instanceId: value.instanceId,
++    payload: Object.freeze({ revision: payload.revision }),
++  });
++}
++
++function getMountedInstance(instanceId: string) {
++  const mounted = mountedInstances.get(instanceId);
++  if (mounted === undefined) {
++    throw lifecycleError("UNKNOWN_INSTANCE", "Embedded instance is unknown");
++  }
++  return mounted;
++}
++
++function assertNextRevision(mounted: { revision: number }, revision: number) {
++  if (revision <= mounted.revision) {
++    throw lifecycleError(
++      "STALE_REVISION",
++      "Lifecycle revision did not advance",
++    );
++  }
++}
++
++function stableErrorCode(event: LocalHostEvent, error: unknown): LifecycleCode {
++  const code =
++    error !== null && typeof error === "object" && "code" in error
++      ? (error as { code?: unknown }).code
++      : null;
++  if (
++    typeof code === "string" &&
++    code !== "OK" &&
++    LIFECYCLE_CODES.includes(code as LifecycleCode)
++  ) {
++    return code as LifecycleCode;
++  }
++  return event.action === "mount" ? "MOUNT_FAILED" : "INVALID_LIFECYCLE";
++}
++
++async function handleLifecycleEvent(
++  value: unknown,
++): Promise<LocalLifecycleResult> {
++  let event: LocalHostEvent;
++  try {
++    event = normalizeHostEvent(value);
++  } catch (error) {
++    if (
++      isPlainObject(value) &&
++      LIFECYCLE_ACTIONS.includes(value.action as LifecycleAction) &&
++      isPlainObject(value.payload) &&
++      isRevision(value.payload.revision)
++    ) {
++      return lifecycleResult(
++        value.action as LifecycleAction,
++        value.payload.revision,
++        "error",
++        "INVALID_LIFECYCLE",
++      );
++    }
++    throw error;
++  }
++
++  const revision = event.payload.revision as number;
++  try {
++    if (event.action === "mount") {
++      if (mountedInstances.has(event.instanceId)) {
++        throw lifecycleError(
++          "INVALID_LIFECYCLE",
++          "Embedded instance is already mounted",
++        );
++      }
++      const root = document.getElementById(event.payload.rootId as string);
++      const portalContainer = document.getElementById(
++        event.payload.portalId as string,
++      );
++      if (
++        root === null ||
++        portalContainer === null ||
++        root === portalContainer
++      ) {
++        throw lifecycleError(
++          "MOUNT_FAILED",
++          "Embedded mount surfaces are unavailable",
++        );
++      }
++      const handle = await mountPaperclipEmbed(root, {
++        initialEntries: [
++          resolveEmbeddedLocation(event.payload.initialLocation),
++        ],
++        portalContainer,
++        runtimePlugins: [],
++        theme: resolveTheme(event.payload.theme as EmbeddedTheme),
++        transport: createInstanceTransport(event.instanceId),
++      });
++      mountedInstances.set(event.instanceId, { handle, revision });
++    } else {
++      const mounted = getMountedInstance(event.instanceId);
++      assertNextRevision(mounted, revision);
++      if (event.action === "navigate") {
++        mounted.handle.navigate(
++          resolveEmbeddedLocation(event.payload.location),
++        );
++      } else if (event.action === "theme") {
++        mounted.handle.setTheme(
++          resolveTheme(event.payload.theme as EmbeddedTheme),
++        );
++      } else {
++        mounted.handle.dispose();
++        mountedInstances.delete(event.instanceId);
++      }
++      if (event.action !== "dispose") mounted.revision = revision;
++    }
++    return lifecycleResult(event.action, revision, "ok", "OK");
++  } catch (error) {
++    return lifecycleResult(
++      event.action,
++      revision,
++      "error",
++      stableErrorCode(event, error),
++    );
++  }
++}
++
++paperclipHost.lifecycle.onHostEvent(handleLifecycleEvent);

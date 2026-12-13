@@ -1,0 +1,1627 @@
+diff --git a/ui/src/App.tsx b/ui/src/App.tsx
+index d06eab5..398e8cb 100644
+--- a/ui/src/App.tsx
++++ b/ui/src/App.tsx
+@@ -106,11 +106,13 @@ import {
+   EmbeddedUnsupportedRoute,
+   useEmbeddedCapabilityProfile,
+ } from "./context/EmbeddedCapabilityContext";
++import { EmbeddedDashboard } from "./embed/EmbeddedDashboard";
+ 
+ function embeddedBoardRoutes() {
+   return (
+     <>
+       <Route element={<EmbeddedRouteGate />}>
++        <Route path="dashboard" element={<EmbeddedDashboard />} />
+         <Route path="issues" element={<Issues />} />
+         <Route path="issues/:issueId" element={<IssueDetail />} />
+         <Route path="projects" element={<Projects />} />
+@@ -597,7 +599,8 @@ export function App({
+     return (
+       <RuntimeUiPluginLoaderProvider loader={null}>
+         <Routes>
+-          <Route index element={<Navigate to="/issues" replace />} />
++          <Route index element={<Navigate to="/dashboard" replace />} />
++          <Route path="dashboard" element={<UnprefixedBoardRedirect />} />
+           <Route path="issues" element={<UnprefixedBoardRedirect />} />
+           <Route path="issues/:issueId" element={<UnprefixedBoardRedirect />} />
+           <Route path="projects" element={<UnprefixedBoardRedirect />} />
+diff --git a/ui/src/components/EmbeddedLayout.tsx b/ui/src/components/EmbeddedLayout.tsx
+index 29afbdb..0d30770 100644
+--- a/ui/src/components/EmbeddedLayout.tsx
++++ b/ui/src/components/EmbeddedLayout.tsx
+@@ -1,7 +1,7 @@
+ import { useState } from "react";
+ import { useQueryClient } from "@tanstack/react-query";
+-import { Bot, CircleDot, FolderOpen, Plus, RefreshCw, ShieldCheck } from "lucide-react";
+-import { NavLink, Outlet } from "@/lib/router";
++import { Bot, CircleDot, FolderOpen, LayoutDashboard, Plus, RefreshCw, ShieldCheck } from "lucide-react";
++import { Link, NavLink, Outlet } from "@/lib/router";
+ import { useDialogActions } from "../context/DialogContext";
+ import { useEmbeddedCapability } from "../context/EmbeddedCapabilityContext";
+ import { BreadcrumbBar } from "./BreadcrumbBar";
+@@ -33,43 +33,34 @@ export function EmbeddedLayout() {
+   return (
+     <div
+       className="githave-paperclip-app-shell flex h-full min-h-0 min-w-0 bg-background text-foreground"
+-      data-paperclip-embedded-layout="v5"
+-      data-paperclip-visual-system="v5"
++      data-paperclip-embedded-layout="v6"
++      data-paperclip-visual-system="v6"
+     >
+       <aside
+-        className="githave-paperclip-sidebar hidden w-64 shrink-0 bg-sidebar md:flex md:flex-col"
++        className="githave-paperclip-sidebar hidden w-56 shrink-0 bg-sidebar md:flex md:flex-col"
+         data-paperclip-workspace-sidebar="true"
+       >
+-        <div className="githave-paperclip-brand px-5 pb-5 pt-6">
+-          <div className="flex items-center gap-3">
+-            <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm ring-1 ring-primary/15">
+-              <Bot className="h-[18px] w-[18px]" />
++        <div className="githave-paperclip-brand flex h-14 items-center px-4">
++          <Link to="/dashboard" className="flex items-center gap-2.5 text-sm font-semibold text-foreground no-underline">
++            <span className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground shadow-sm">
++              <LayoutDashboard className="h-4 w-4" />
+             </span>
+-            <div className="min-w-0">
+-              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+-                {t("embedded.workspace.eyebrow")}
+-              </p>
+-              <p className="mt-0.5 truncate text-sm font-semibold tracking-tight">
+-                {t("embedded.workspace.title")}
+-              </p>
+-            </div>
+-          </div>
++            <span>{t("embedded.nav.dashboard")}</span>
++          </Link>
+         </div>
+         <SidebarNavExpandedProvider>
+-          <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-2" aria-label={navigationLabel}>
++          <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-3" aria-label={navigationLabel}>
+             {capability.allowsAction("issue.create") ? (
+               <button
+                 type="button"
+-                className="mb-4 flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/92 active:translate-y-px"
++                className="mb-3 flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/92 active:translate-y-px"
+                 onClick={() => openNewIssue()}
+               >
+                 <Plus className="h-4 w-4" />
+                 {t("embedded.nav.newTask")}
+               </button>
+             ) : null}
+-            <p className="px-3 pb-1.5 pt-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground/80">
+-              {navigationLabel}
+-            </p>
++            <SidebarNavItem to="/dashboard" label={t("embedded.nav.dashboard")} icon={LayoutDashboard} />
+             <SidebarNavItem to="/issues" label={t("embedded.nav.tasks")} icon={CircleDot} />
+             <SidebarNavItem to="/projects" label={t("embedded.nav.projects")} icon={FolderOpen} />
+             <SidebarNavItem to="/agents/all" label={t("embedded.nav.agents")} icon={Bot} />
+@@ -101,6 +92,7 @@ export function EmbeddedLayout() {
+             </button>
+           ) : null}
+           {([
++            ["/dashboard", t("embedded.nav.dashboard"), LayoutDashboard],
+             ["/issues", t("embedded.nav.tasks"), CircleDot],
+             ["/projects", t("embedded.nav.projects"), FolderOpen],
+             ["/agents/all", t("embedded.nav.agents"), Bot],
+diff --git a/ui/src/components/IssueColumns.tsx b/ui/src/components/IssueColumns.tsx
+index 5f1f328..42b05e8 100644
+--- a/ui/src/components/IssueColumns.tsx
++++ b/ui/src/components/IssueColumns.tsx
+@@ -20,6 +20,7 @@ import { timeAgo } from "../lib/timeAgo";
+ import { Identity } from "./Identity";
+ import { StatusIcon } from "./StatusIcon";
+ import { Badge } from "@/components/ui/badge";
++import { useTranslation } from "../i18n";
+ 
+ export const issueTrailingColumns: InboxIssueColumn[] = ["assignee", "kickedOffBy", "project", "workspace", "parent", "labels", "updated"];
+ 
+@@ -80,6 +81,7 @@ export function IssueColumnPicker({
+   title: string;
+   iconOnly?: boolean;
+ }) {
++  const { t } = useTranslation();
+   return (
+     <DropdownMenu>
+       <DropdownMenuTrigger asChild>
+@@ -88,17 +90,17 @@ export function IssueColumnPicker({
+           variant={iconOnly ? "outline" : "ghost"}
+           size={iconOnly ? "icon" : "sm"}
+           className={iconOnly ? "h-8 w-8 shrink-0" : "hidden h-8 shrink-0 px-2 text-xs sm:inline-flex"}
+-          title="Columns"
++          title={t("embedded.issueColumns.columns")}
+         >
+           <Columns3 className={iconOnly ? "h-3.5 w-3.5" : "mr-1 h-3.5 w-3.5"} />
+-          {!iconOnly && "Columns"}
++          {!iconOnly && t("embedded.issueColumns.columns")}
+         </Button>
+       </DropdownMenuTrigger>
+       <DropdownMenuContent align="end" className="w-(--sz-300px) rounded-xl border-border/70 p-1.5 shadow-xl shadow-black/10">
+         <DropdownMenuLabel className="px-2 pb-1 pt-1.5">
+           <div className="space-y-1">
+             <div className="text-(length:--text-nano) font-semibold uppercase tracking-(--tracking-caps) text-muted-foreground">
+-              Desktop task rows
++              {t("embedded.issueColumns.desktopRows")}
+             </div>
+             <div className="text-sm font-medium text-foreground">
+               {title}
+@@ -116,10 +118,10 @@ export function IssueColumnPicker({
+           >
+             <span className="flex flex-col gap-0.5">
+               <span className="text-sm font-medium text-foreground">
+-                {issueColumnLabels[column]}
++                {t(`embedded.issueColumns.labels.${column}`, { defaultValue: issueColumnLabels[column] })}
+               </span>
+               <span className="text-xs leading-relaxed text-muted-foreground">
+-                {issueColumnDescriptions[column]}
++                {t(`embedded.issueColumns.descriptions.${column}`, { defaultValue: issueColumnDescriptions[column] })}
+               </span>
+             </span>
+           </DropdownMenuCheckboxItem>
+@@ -129,8 +131,8 @@ export function IssueColumnPicker({
+           onSelect={onResetColumns}
+           className="rounded-lg px-3 py-2 text-sm"
+         >
+-          Reset defaults
+-          <span className="ml-auto text-xs text-muted-foreground">status, id, updated</span>
++          {t("embedded.issueColumns.reset")}
++          <span className="ml-auto text-xs text-muted-foreground">{t("embedded.issueColumns.resetHint")}</span>
+         </DropdownMenuItem>
+       </DropdownMenuContent>
+     </DropdownMenu>
+diff --git a/ui/src/components/IssueFiltersPopover.tsx b/ui/src/components/IssueFiltersPopover.tsx
+index d491c74..5c50626 100644
+--- a/ui/src/components/IssueFiltersPopover.tsx
++++ b/ui/src/components/IssueFiltersPopover.tsx
+@@ -23,6 +23,7 @@ import {
+ import { externalObjectIconForCategory } from "../lib/external-objects";
+ import { externalObjectStatusIcon } from "../lib/status-colors";
+ import { formatAssigneeUserLabel } from "../lib/assignees";
++import { useTranslation } from "../i18n";
+ 
+ type AgentOption = {
+   id: string;
+@@ -81,6 +82,7 @@ export function IssueFiltersPopover({
+   workspaces?: WorkspaceOption[];
+   creators?: CreatorOption[];
+ }) {
++  const { t } = useTranslation();
+   const [creatorSearch, setCreatorSearch] = useState("");
+   const creatorOptions = creators ?? [];
+   const creatorOptionById = useMemo(
+@@ -115,9 +117,9 @@ export function IssueFiltersPopover({
+   return (
+     <Popover>
+       <PopoverTrigger asChild>
+-        <Button variant={buttonVariant} size={iconOnly ? "icon" : "sm"} className={`text-xs ${iconOnly ? "relative h-8 w-8 shrink-0" : ""} ${activeFilterCount > 0 ? "text-blue-600 dark:text-blue-400" : ""}`} title={iconOnly ? (activeFilterCount > 0 ? `Filters: ${activeFilterCount}` : "Filter") : undefined}>
++        <Button variant={buttonVariant} size={iconOnly ? "icon" : "sm"} className={`text-xs ${iconOnly ? "relative h-8 w-8 shrink-0" : ""} ${activeFilterCount > 0 ? "text-blue-600 dark:text-blue-400" : ""}`} title={iconOnly ? `${t("embedded.issueFilters.filters")}${activeFilterCount > 0 ? `: ${activeFilterCount}` : ""}` : undefined}>
+           <Filter className={iconOnly ? "h-3.5 w-3.5" : "h-3.5 w-3.5 sm:h-3 sm:w-3 sm:mr-1"} />
+-          {!iconOnly && <span className="hidden sm:inline">{activeFilterCount > 0 ? `Filters: ${activeFilterCount}` : "Filter"}</span>}
++          {!iconOnly && <span className="hidden sm:inline">{activeFilterCount > 0 ? `${t("embedded.issueFilters.filters")}: ${activeFilterCount}` : t("embedded.issueFilters.filter")}</span>}
+           {!iconOnly && activeFilterCount > 0 ? <span className="ml-0.5 text-(length:--text-nano) font-medium sm:hidden">{activeFilterCount}</span> : null}
+           {iconOnly && activeFilterCount > 0 ? <span className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-blue-600 text-(length:--text-nano) font-bold text-white">{activeFilterCount}</span> : null}
+           {!iconOnly && activeFilterCount > 0 ? (
+@@ -137,20 +139,20 @@ export function IssueFiltersPopover({
+       >
+         <div className="space-y-3 p-3">
+           <div className="flex items-center justify-between">
+-            <span className="text-sm font-medium">Filters</span>
++            <span className="text-sm font-medium">{t("embedded.issueFilters.filters")}</span>
+             {activeFilterCount > 0 ? (
+               <button
+                 type="button"
+                 className="text-xs text-muted-foreground hover:text-foreground"
+                 onClick={() => onChange(defaultIssueFilterState)}
+               >
+-                Clear
++                {t("embedded.issueFilters.clear")}
+               </button>
+             ) : null}
+           </div>
+ 
+           <div className="space-y-1.5">
+-            <span className="text-xs text-muted-foreground">Quick filters</span>
++            <span className="text-xs text-muted-foreground">{t("embedded.issueFilters.quick")}</span>
+             <div className="flex flex-wrap gap-1.5">
+               {issueQuickFilterPresets.map((preset) => {
+                 const isActive = issueFilterArraysEqual(state.statuses, preset.statuses);
+@@ -165,7 +167,7 @@ export function IssueFiltersPopover({
+                     }`}
+                     onClick={() => onChange({ statuses: isActive ? [] : [...preset.statuses] })}
+                   >
+-                    {preset.label}
++                    {t(`embedded.issueFilters.quick${preset.label}`, { defaultValue: preset.label })}
+                   </button>
+                 );
+               })}
+@@ -177,7 +179,7 @@ export function IssueFiltersPopover({
+           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+             <div className="min-w-0 space-y-3">
+               <div className="space-y-1">
+-                <span className="text-xs text-muted-foreground">Status</span>
++                <span className="text-xs text-muted-foreground">{t("embedded.issueFilters.status")}</span>
+                 <div className="space-y-0.5">
+                   {issueStatusOrder.map((status) => (
+                     <label key={status} className="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1 hover:bg-accent/50">
+@@ -186,7 +188,7 @@ export function IssueFiltersPopover({
+                         onCheckedChange={() => onChange({ statuses: toggleIssueFilterValue(state.statuses, status) })}
+                       />
+                       <StatusIcon status={status} />
+-                      <span className="text-sm">{issueFilterLabel(status)}</span>
++                      <span className="text-sm">{t(`embedded.production.statuses.${status}`, { defaultValue: issueFilterLabel(status) })}</span>
+                     </label>
+                   ))}
+                 </div>
+@@ -195,7 +197,7 @@ export function IssueFiltersPopover({
+               {/* PAP-411: Priority filter section hidden behind SHOW_TASK_PRIORITY_UI (filter state stays intact). */}
+               {SHOW_TASK_PRIORITY_UI && (
+               <div className="space-y-1">
+-                <span className="text-xs text-muted-foreground">Priority</span>
++                <span className="text-xs text-muted-foreground">{t("embedded.issueFilters.priority")}</span>
+                 <div className="space-y-0.5">
+                   {issuePriorityOrder.map((priority) => (
+                     <label key={priority} className="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1 hover:bg-accent/50">
+@@ -214,14 +216,14 @@ export function IssueFiltersPopover({
+ 
+             <div className="min-w-0 space-y-3">
+               <div className="space-y-1">
+-                <span className="text-xs text-muted-foreground">Responsible</span>
++                <span className="text-xs text-muted-foreground">{t("embedded.issueFilters.responsible")}</span>
+                 <div className="max-h-32 space-y-0.5 overflow-y-auto">
+                   <label className="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1 hover:bg-accent/50">
+                     <Checkbox
+                       checked={state.assignees.includes("__unassigned")}
+                       onCheckedChange={() => onChange({ assignees: toggleIssueFilterValue(state.assignees, "__unassigned") })}
+                     />
+-                    <span className="text-sm">No responsible</span>
++                    <span className="text-sm">{t("embedded.issueFilters.noResponsible")}</span>
+                   </label>
+                   {currentUserId ? (
+                     <label className="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1 hover:bg-accent/50">
+@@ -230,7 +232,7 @@ export function IssueFiltersPopover({
+                         onCheckedChange={() => onChange({ assignees: toggleIssueFilterValue(state.assignees, "__me") })}
+                       />
+                       <User className="h-3.5 w-3.5 text-muted-foreground" />
+-                      <span className="text-sm">Me</span>
++                      <span className="text-sm">{t("embedded.issueFilters.me")}</span>
+                     </label>
+                   ) : null}
+                   {(agents ?? []).map((agent) => (
+@@ -247,7 +249,7 @@ export function IssueFiltersPopover({
+ 
+               {creatorOptions.length > 0 ? (
+                 <div className="space-y-1">
+-                  <span className="text-xs text-muted-foreground">Creator</span>
++                  <span className="text-xs text-muted-foreground">{t("embedded.issueFilters.creator")}</span>
+                   {selectedCreatorOptions.length > 0 ? (
+                     <div className="flex flex-wrap gap-1">
+                       {selectedCreatorOptions.map((creator) => (
+@@ -258,7 +260,7 @@ export function IssueFiltersPopover({
+                             type="button"
+                             className="rounded-full p-0.5 hover:bg-accent"
+                             onClick={() => onChange({ creators: state.creators.filter((value) => value !== creator.id) })}
+-                            aria-label={`Remove creator ${creator.label}`}
++                            aria-label={`${t("embedded.issueFilters.clear")} ${creator.label}`}
+                           >
+                             <X className="h-3 w-3" />
+                           </button>
+@@ -271,7 +273,7 @@ export function IssueFiltersPopover({
+                     <Input
+                       value={creatorSearch}
+                       onChange={(event) => setCreatorSearch(event.target.value)}
+-                      placeholder="Search creators..."
++                      placeholder={t("embedded.issueFilters.searchCreators")}
+                       className="h-8 pl-7 text-xs"
+                     />
+                   </div>
+@@ -293,7 +295,7 @@ export function IssueFiltersPopover({
+                         </button>
+                       );
+                     }) : (
+-                      <div className="px-2 py-1 text-xs text-muted-foreground">No creators match.</div>
++                      <div className="px-2 py-1 text-xs text-muted-foreground">{t("embedded.issueFilters.noCreators")}</div>
+                     )}
+                   </div>
+                 </div>
+@@ -301,7 +303,7 @@ export function IssueFiltersPopover({
+ 
+               {projects && projects.length > 0 ? (
+                 <div className="space-y-1">
+-                  <span className="text-xs text-muted-foreground">Project</span>
++                  <span className="text-xs text-muted-foreground">{t("embedded.issueFilters.project")}</span>
+                   <div className="max-h-32 space-y-0.5 overflow-y-auto">
+                     {projects.map((project) => (
+                       <label key={project.id} className="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1 hover:bg-accent/50">
+@@ -320,7 +322,7 @@ export function IssueFiltersPopover({
+             <div className="min-w-0 space-y-3">
+               {labels && labels.length > 0 ? (
+                 <div className="space-y-1">
+-                  <span className="text-xs text-muted-foreground">Labels</span>
++                  <span className="text-xs text-muted-foreground">{t("embedded.issueFilters.labels")}</span>
+                   <div className="max-h-32 space-y-0.5 overflow-y-auto">
+                     {labels.map((label) => (
+                       <label key={label.id} className="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1 hover:bg-accent/50">
+@@ -338,7 +340,7 @@ export function IssueFiltersPopover({
+ 
+               {workspaces && workspaces.length > 0 ? (
+                 <div className="space-y-1">
+-                  <span className="text-xs text-muted-foreground">Workspace</span>
++                  <span className="text-xs text-muted-foreground">{t("embedded.issueFilters.workspace")}</span>
+                   <div className="max-h-32 space-y-0.5 overflow-y-auto">
+                     {workspaces.map((workspace) => (
+                       <label key={workspace.id} className="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1 hover:bg-accent/50">
+@@ -356,7 +358,7 @@ export function IssueFiltersPopover({
+ 
+               {enableExternalObjectFilters ? (
+                 <div className="space-y-1">
+-                  <span className="text-xs text-muted-foreground">External object status</span>
++                  <span className="text-xs text-muted-foreground">{t("embedded.issueFilters.externalStatus")}</span>
+                   <div className="space-y-0.5">
+                     {externalObjectFilterOrder.map((value) => {
+                       const iconCategory = value === "failed" ? "failed"
+@@ -388,13 +390,13 @@ export function IssueFiltersPopover({
+               ) : null}
+ 
+               <div className="space-y-1">
+-                <span className="text-xs text-muted-foreground">Visibility</span>
++                <span className="text-xs text-muted-foreground">{t("embedded.issueFilters.visibility")}</span>
+                 <label className="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1 hover:bg-accent/50">
+                   <Checkbox
+                     checked={state.liveOnly}
+                     onCheckedChange={(checked) => onChange({ liveOnly: checked === true })}
+                   />
+-                  <span className="text-sm">Live runs only</span>
++                  <span className="text-sm">{t("embedded.issueFilters.liveOnly")}</span>
+                 </label>
+                 {enableRoutineVisibilityFilter ? (
+                   <label className="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1 hover:bg-accent/50">
+@@ -402,7 +404,7 @@ export function IssueFiltersPopover({
+                       checked={state.hideRoutineExecutions}
+                       onCheckedChange={(checked) => onChange({ hideRoutineExecutions: checked === true })}
+                     />
+-                    <span className="text-sm">Hide routine runs</span>
++                    <span className="text-sm">{t("embedded.issueFilters.hideRoutineRuns")}</span>
+                   </label>
+                 ) : null}
+               </div>
+diff --git a/ui/src/components/IssuesList.tsx b/ui/src/components/IssuesList.tsx
+index 40d38c6..5249ab5 100644
+--- a/ui/src/components/IssuesList.tsx
++++ b/ui/src/components/IssuesList.tsx
+@@ -1709,12 +1709,12 @@ export function IssuesList({
+ 
+         <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+           {/* View mode toggle */}
+-          <div className="flex items-center border border-border rounded-md overflow-hidden mr-1" role="group" aria-label="View mode">
++          <div className="flex items-center border border-border rounded-md overflow-hidden mr-1" role="group" aria-label={t("embedded.issueToolbar.viewMode")}>
+             <button
+               className={`flex h-8 w-8 items-center justify-center transition-colors ${viewState.viewMode === "list" ? "bg-accent text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+               onClick={() => updateView({ viewMode: "list" })}
+-              title="List view"
+-              aria-label="List view"
++              title={t("embedded.issueToolbar.listView")}
++              aria-label={t("embedded.issueToolbar.listView")}
+               aria-pressed={viewState.viewMode === "list"}
+             >
+               <List className="h-3.5 w-3.5" />
+@@ -1722,8 +1722,8 @@ export function IssuesList({
+             <button
+               className={`flex h-8 w-8 items-center justify-center transition-colors ${viewState.viewMode === "board" ? "bg-accent text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+               onClick={() => updateView({ viewMode: "board" })}
+-              title="Board view"
+-              aria-label="Board view"
++              title={t("embedded.issueToolbar.boardView")}
++              aria-label={t("embedded.issueToolbar.boardView")}
+               aria-pressed={viewState.viewMode === "board"}
+             >
+               <SquareKanban className="h-3.5 w-3.5" />
+@@ -1737,7 +1737,7 @@ export function IssuesList({
+               size="icon"
+               className={cn("hidden h-8 w-8 shrink-0 sm:inline-flex", viewState.nestingEnabled && "bg-accent")}
+               onClick={() => updateView({ nestingEnabled: !viewState.nestingEnabled })}
+-              title={viewState.nestingEnabled ? "Disable parent-child nesting" : "Enable parent-child nesting"}
++              title={t(viewState.nestingEnabled ? "embedded.issueToolbar.disableNesting" : "embedded.issueToolbar.enableNesting")}
+             >
+               <ListTree className="h-3.5 w-3.5" />
+             </Button>
+@@ -1751,7 +1751,7 @@ export function IssuesList({
+                 size="icon"
+                 className={cn("h-8 w-8 shrink-0", boardCompactCards && "bg-accent")}
+                 onClick={() => updateView({ boardCardDensity: boardCompactCards ? "comfortable" : "compact" })}
+-                title={boardCompactCards ? "Use comfortable cards" : "Use compact cards"}
++                title={t(boardCompactCards ? "embedded.issueToolbar.comfortableCards" : "embedded.issueToolbar.compactCards")}
+               >
+                 <ChevronsDownUp className="h-3.5 w-3.5" />
+               </Button>
+@@ -1761,7 +1761,7 @@ export function IssuesList({
+                 size="icon"
+                 className={cn("h-8 w-8 shrink-0", boardCollapsedStatuses.length > 0 && "bg-accent")}
+                 onClick={() => updateView({ boardColdLaneMode: boardCollapsedStatuses.length > 0 ? "expanded" : "collapsed" })}
+-                title={boardCollapsedStatuses.length > 0 ? "Expand cold lanes" : "Collapse cold lanes"}
++                title={t(boardCollapsedStatuses.length > 0 ? "embedded.issueToolbar.expandCold" : "embedded.issueToolbar.collapseCold")}
+               >
+                 <PanelTopClose className="h-3.5 w-3.5" />
+               </Button>
+@@ -1775,7 +1775,7 @@ export function IssuesList({
+                       "h-8 shrink-0 gap-1.5 px-2",
+                       viewState.boardColumnPageSize !== KANBAN_COLUMN_DEFAULT_PAGE_SIZE && "bg-accent",
+                     )}
+-                    title="Cards per column"
++                    title={t("embedded.issueToolbar.cardsPerColumn")}
+                   >
+                     <ListCollapse className="h-3.5 w-3.5" />
+                     <span className="min-w-4 text-xs tabular-nums">{viewState.boardColumnPageSize}</span>
+@@ -1795,7 +1795,7 @@ export function IssuesList({
+                         )}
+                         onClick={() => updateView({ boardColumnPageSize: pageSize })}
+                       >
+-                        <span>{pageSize} per column</span>
++                        <span>{t("embedded.issueToolbar.perColumn", { count: pageSize })}</span>
+                         {viewState.boardColumnPageSize === pageSize && <Check className="h-3.5 w-3.5" />}
+                       </button>
+                     ))}
+@@ -1813,7 +1813,7 @@ export function IssuesList({
+                   boardColumnPageSize: KANBAN_COLUMN_DEFAULT_PAGE_SIZE,
+                 })}
+                 disabled={!boardDensityCustomized}
+-                title="Reset board density"
++                title={t("embedded.issueToolbar.resetDensity")}
+               >
+                 <RotateCcw className="h-3.5 w-3.5" />
+               </Button>
+@@ -1825,7 +1825,7 @@ export function IssuesList({
+             visibleColumnSet={visibleIssueColumnSet}
+             onToggleColumn={toggleIssueColumn}
+             onResetColumns={() => setIssueColumns(DEFAULT_INBOX_ISSUE_COLUMNS)}
+-            title="Choose which task columns stay visible"
++            title={t("embedded.issueColumns.description")}
+             iconOnly
+           />
+ 
+@@ -1839,7 +1839,7 @@ export function IssuesList({
+             projects={projects?.map((project) => ({ id: project.id, name: project.name }))}
+             labels={labels?.map((label) => ({ id: label.id, name: label.name, color: label.color }))}
+             currentUserId={currentUserId}
+-            enableExternalObjectFilters={externalObjectsEnabled}
++            enableExternalObjectFilters={embedded ? false : externalObjectsEnabled}
+             enableRoutineVisibilityFilter={enableRoutineVisibilityFilter}
+             iconOnly
+             workspaces={isolatedWorkspacesEnabled ? workspaceOptions : undefined}
+@@ -1849,7 +1849,7 @@ export function IssuesList({
+           {viewState.viewMode === "list" && (
+             <Popover>
+               <PopoverTrigger asChild>
+-                <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" title="Sort">
++                <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" title={t("embedded.issueToolbar.sort")}>
+                   <ArrowUpDown className="h-3.5 w-3.5" />
+                 </Button>
+               </PopoverTrigger>
+@@ -1857,12 +1857,12 @@ export function IssuesList({
+                 <div className="p-2 space-y-0.5">
+                   {/* PAP-411: "priority" sort option hidden behind SHOW_TASK_PRIORITY_UI (comparator stays dormant). */}
+                   {([
+-                    ["workflow", "Workflow"],
+-                    ["status", "Status"],
+-                    ["priority", "Priority"],
+-                    ["title", "Title"],
+-                    ["created", "Created"],
+-                    ["updated", "Updated"],
++                    ["workflow", t("embedded.issueToolbar.workflow")],
++                    ["status", t("embedded.issueToolbar.status")],
++                    ["priority", t("embedded.issueToolbar.priority")],
++                    ["title", t("embedded.issueToolbar.title")],
++                    ["created", t("embedded.issueToolbar.created")],
++                    ["updated", t("embedded.issueToolbar.updated")],
+                   ] as const)
+                     .filter(([field]) => SHOW_TASK_PRIORITY_UI || field !== "priority")
+                     .map(([field, label]) => (
+@@ -1896,7 +1896,7 @@ export function IssuesList({
+           {viewState.viewMode === "list" && (
+             <Popover>
+               <PopoverTrigger asChild>
+-                <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" title="Group">
++                <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" title={t("embedded.issueToolbar.group")}>
+                   <Layers className="h-3.5 w-3.5" />
+                 </Button>
+               </PopoverTrigger>
+@@ -1904,13 +1904,13 @@ export function IssuesList({
+                 <div className="p-2 space-y-0.5">
+                   {/* PAP-411: "priority" group-by option hidden behind SHOW_TASK_PRIORITY_UI (group logic stays dormant). */}
+                   {([
+-                    ["status", "Status"],
+-                    ["priority", "Priority"],
+-                    ["assignee", "Responsible"],
+-                    ["project", "Project"],
+-                    ["workspace", "Workspace"],
+-                    ["parent", "Parent Task"],
+-                    ["none", "None"],
++                    ["status", t("embedded.issueToolbar.status")],
++                    ["priority", t("embedded.issueToolbar.priority")],
++                    ["assignee", t("embedded.issueToolbar.responsible")],
++                    ["project", t("embedded.issueToolbar.project")],
++                    ["workspace", t("embedded.issueToolbar.workspace")],
++                    ["parent", t("embedded.issueToolbar.parentTask")],
++                    ["none", t("embedded.issueToolbar.none")],
+                   ] as const)
+                     .filter(([value]) => SHOW_TASK_PRIORITY_UI || value !== "priority")
+                     .map(([value, label]) => (
+diff --git a/ui/src/components/KanbanBoard.tsx b/ui/src/components/KanbanBoard.tsx
+index f251729..5d7ce59 100644
+--- a/ui/src/components/KanbanBoard.tsx
++++ b/ui/src/components/KanbanBoard.tsx
+@@ -28,6 +28,7 @@ import { collectSubtreeLiveCounts } from "../lib/liveIssueIds";
+ import { cn } from "../lib/utils";
+ import { Card } from "@/components/ui/card";
+ import { Badge } from "@/components/ui/badge";
++import { useTranslation } from "../i18n";
+ 
+ export const KANBAN_BOARD_HIGH_VOLUME_THRESHOLD = 100;
+ export const KANBAN_COLUMN_PAGE_SIZE_OPTIONS = [10, 25, 50] as const;
+@@ -183,12 +184,16 @@ function KanbanColumn({
+   onShowMore: () => void;
+ }) {
+   const { setNodeRef, isOver } = useDroppable({ id: status });
++  const { t } = useTranslation();
+ 
+   const isEmpty = issues.length === 0;
+   const visibleIssues = collapsed ? [] : issues.slice(0, visibleCount);
+   const hiddenCount = Math.max(issues.length - visibleIssues.length, 0);
+   const nextRevealCount = Math.min(revealIncrement, hiddenCount);
+   const tone = getKanbanColumnTone(status);
++  const localizedStatus = t(`embedded.production.statuses.${status}`, {
++    defaultValue: statusLabel(status),
++  });
+ 
+   if (collapsed) {
+     return (
+@@ -199,11 +204,11 @@ function KanbanColumn({
+           tone.rail,
+           isOver && tone.railOver,
+         )}
+-        title={`${statusLabel(status)}: ${issues.length}`}
++        title={`${localizedStatus}: ${issues.length}`}
+       >
+         <StatusIcon status={status} />
+         <span className={cn("mt-2 [writing-mode:vertical-rl] rotate-180 text-(length:--text-nano) font-semibold uppercase tracking-wide", tone.header)}>
+-          {statusLabel(status)}
++          {localizedStatus}
+         </span>
+         <Badge variant="ghost" className={cn("mt-auto bg-background px-1.5 text-(length:--text-nano) tabular-nums", tone.header)}>
+           {issues.length}
+@@ -217,7 +222,7 @@ function KanbanColumn({
+       <div className="flex items-center gap-2 px-3 py-2 mb-1">
+         <StatusIcon status={status} />
+         <span className={cn("text-xs font-semibold uppercase tracking-wide", tone.header)}>
+-          {statusLabel(status)}
++          {localizedStatus}
+         </span>
+         <span className={cn("ml-auto text-xs tabular-nums", tone.count)}>
+           {issues.length}
+@@ -253,12 +258,12 @@ function KanbanColumn({
+             className="mt-1 flex w-full items-center justify-center rounded-md border border-dashed border-border bg-background/70 px-2 py-2 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
+             onClick={onShowMore}
+           >
+-            Show {nextRevealCount} more
++            {t("embedded.issueToolbar.showMore", { count: nextRevealCount })}
+           </button>
+         ) : null}
+         {issues.length > 0 && (hiddenCount > 0 || issues.length >= visibleCount) ? (
+           <p className="px-1 pt-1 text-(length:--text-micro) text-muted-foreground">
+-            Showing {visibleIssues.length} of {issues.length}
++            {t("embedded.issueToolbar.showingCount", { visible: visibleIssues.length, total: issues.length })}
+           </p>
+         ) : null}
+       </div>
+diff --git a/ui/src/embed/EmbeddedCoreEntityDetail.tsx b/ui/src/embed/EmbeddedCoreEntityDetail.tsx
+index 92875ca..fc53bf7 100644
+--- a/ui/src/embed/EmbeddedCoreEntityDetail.tsx
++++ b/ui/src/embed/EmbeddedCoreEntityDetail.tsx
+@@ -25,7 +25,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
+ }
+ 
+ function Surface({ children, className = "" }: { children: ReactNode; className?: string }) {
+-  return <section className={`rounded-lg border border-border/70 bg-card p-5 shadow-none ${className}`}>{children}</section>;
++  return <section className={`rounded-lg border border-border/70 bg-card p-5 shadow-none ${className}`} data-paperclip-detail-surface="true">{children}</section>;
+ }
+ 
+ function MutationMessage({ error, pending, success }: { error: unknown; pending: boolean; success: boolean }) {
+@@ -40,7 +40,7 @@ function EntityHeader({ kind, title, status, actions }: { kind: EmbeddedCoreEnti
+   const { t } = useTranslation();
+   const backRoute = kind === "issue" ? "/issues" : kind === "agent" ? "/agents/all" : kind === "project" ? "/projects" : "/approvals/pending";
+   return (
+-    <header className="bg-background/75 px-6 pb-4 pt-6 backdrop-blur md:px-8 md:pt-8">
++    <header className="bg-background/75 px-6 pb-4 pt-6 backdrop-blur md:px-8 md:pt-8" data-paperclip-detail-header="true">
+       <Link to={backRoute} className="mb-4 inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"><ArrowLeft className="h-3.5 w-3.5" />{t("embedded.production.back")}</Link>
+       <div className="flex flex-wrap items-start justify-between gap-4">
+         <div className="min-w-0 space-y-1.5">
+diff --git a/ui/src/embed/EmbeddedCoreIssueDialog.tsx b/ui/src/embed/EmbeddedCoreIssueDialog.tsx
+index ccc4d68..52979db 100644
+--- a/ui/src/embed/EmbeddedCoreIssueDialog.tsx
++++ b/ui/src/embed/EmbeddedCoreIssueDialog.tsx
+@@ -1,10 +1,13 @@
+-import { useState } from "react";
+-import { useMutation, useQueryClient } from "@tanstack/react-query";
++import { useEffect, useState } from "react";
++import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+ import { issuesApi } from "../api/issues";
++import { agentsApi } from "../api/agents";
++import { projectsApi } from "../api/projects";
+ import { Button } from "../components/ui/button";
+ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../components/ui/dialog";
+ import { Input } from "../components/ui/input";
+ import { Textarea } from "../components/ui/textarea";
++import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
+ import { useCompany } from "../context/CompanyContext";
+ import { useDialog } from "../context/DialogContext";
+ import { useEmbeddedCapabilityProfile } from "../context/EmbeddedCapabilityContext";
+@@ -21,12 +24,32 @@ export function EmbeddedCoreIssueDialog() {
+   const { t } = useTranslation();
+   const [title, setTitle] = useState(newIssueDefaults.title ?? "");
+   const [description, setDescription] = useState(newIssueDefaults.description ?? "");
++  const [projectId, setProjectId] = useState(newIssueDefaults.projectId ?? embeddedBootstrap?.bootstrapProjectId ?? "");
++  const [assigneeAgentId, setAssigneeAgentId] = useState(newIssueDefaults.assigneeAgentId ?? "");
++  const projects = useQuery({
++    queryKey: queryKeys.projects.list(selectedCompanyId ?? ""),
++    queryFn: () => projectsApi.list(selectedCompanyId!),
++    enabled: newIssueOpen && Boolean(selectedCompanyId),
++  });
++  const agents = useQuery({
++    queryKey: queryKeys.agents.list(selectedCompanyId ?? ""),
++    queryFn: () => agentsApi.list(selectedCompanyId!),
++    enabled: newIssueOpen && Boolean(selectedCompanyId),
++  });
++  useEffect(() => {
++    if (!newIssueOpen) return;
++    setTitle(newIssueDefaults.title ?? "");
++    setDescription(newIssueDefaults.description ?? "");
++    setProjectId(newIssueDefaults.projectId ?? embeddedBootstrap?.bootstrapProjectId ?? "");
++    setAssigneeAgentId(newIssueDefaults.assigneeAgentId ?? "");
++  }, [embeddedBootstrap?.bootstrapProjectId, newIssueDefaults, newIssueOpen]);
+   const createIssue = useMutation({
+     mutationFn: async () => {
+       if (!selectedCompanyId) throw new Error("Embedded Core company is unavailable");
+       return issuesApi.create(selectedCompanyId, {
+         description: description.trim() || undefined,
+-        projectId: newIssueDefaults.projectId ?? embeddedBootstrap?.bootstrapProjectId,
++        projectId: projectId || undefined,
++        assigneeAgentId: assigneeAgentId || undefined,
+         status: newIssueDefaults.status ?? "todo",
+         title: title.trim(),
+       });
+@@ -34,6 +57,8 @@ export function EmbeddedCoreIssueDialog() {
+     onSuccess: () => {
+       setTitle("");
+       setDescription("");
++      setProjectId("");
++      setAssigneeAgentId("");
+       closeNewIssue();
+       if (selectedCompanyId) {
+         void queryClient.invalidateQueries({ queryKey: queryKeys.issues.list(selectedCompanyId) });
+@@ -78,6 +103,34 @@ export function EmbeddedCoreIssueDialog() {
+               rows={6}
+             />
+           </div>
++          <div className="grid gap-4 sm:grid-cols-2">
++            <div className="space-y-2">
++              <label className="text-sm font-medium" htmlFor="paperclip-issue-project">
++                {t("embedded.issueDialog.projectLabel")}
++              </label>
++              <Select value={projectId || "unassigned"} onValueChange={(value) => setProjectId(value === "unassigned" ? "" : value)}>
++                <SelectTrigger id="paperclip-issue-project"><SelectValue /></SelectTrigger>
++                <SelectContent>
++                  <SelectItem value="unassigned">{t("embedded.issueDialog.noProject")}</SelectItem>
++                  {projects.data?.map((project) => <SelectItem key={project.id} value={project.id}>{project.name}</SelectItem>)}
++                </SelectContent>
++              </Select>
++              <p className="text-xs text-muted-foreground">{t("embedded.issueDialog.projectHint")}</p>
++            </div>
++            <div className="space-y-2">
++              <label className="text-sm font-medium" htmlFor="paperclip-issue-agent">
++                {t("embedded.issueDialog.agentLabel")}
++              </label>
++              <Select value={assigneeAgentId || "unassigned"} onValueChange={(value) => setAssigneeAgentId(value === "unassigned" ? "" : value)}>
++                <SelectTrigger id="paperclip-issue-agent"><SelectValue /></SelectTrigger>
++                <SelectContent>
++                  <SelectItem value="unassigned">{t("embedded.issueDialog.noAgent")}</SelectItem>
++                  {agents.data?.filter((agent) => agent.status !== "terminated").map((agent) => <SelectItem key={agent.id} value={agent.id}>{agent.name}</SelectItem>)}
++                </SelectContent>
++              </Select>
++              <p className="text-xs text-muted-foreground">{t("embedded.issueDialog.agentHint")}</p>
++            </div>
++          </div>
+         </div>
+         <footer data-paperclip-dialog-footer="true">
+           <div className="min-h-5 flex-1" aria-live="polite">
+diff --git a/ui/src/embed/EmbeddedDashboard.tsx b/ui/src/embed/EmbeddedDashboard.tsx
+new file mode 100644
+index 0000000..0d6b7b3
+--- /dev/null
++++ b/ui/src/embed/EmbeddedDashboard.tsx
+@@ -0,0 +1,187 @@
++import { useEffect, useMemo } from "react";
++import { useQuery } from "@tanstack/react-query";
++import type { Agent, Issue, Project } from "@paperclipai/shared";
++import {
++  ArrowRight,
++  Bot,
++  CircleDot,
++  FolderKanban,
++  LayoutDashboard,
++  Plus,
++  ShieldCheck,
++} from "lucide-react";
++import { Link } from "@/lib/router";
++import { agentsApi } from "../api/agents";
++import { approvalsApi } from "../api/approvals";
++import { issuesApi } from "../api/issues";
++import { projectsApi } from "../api/projects";
++import { Button } from "../components/ui/button";
++import { useCompany } from "../context/CompanyContext";
++import { useDialogActions } from "../context/DialogContext";
++import { useBreadcrumbs } from "../context/BreadcrumbContext";
++import { useTranslation } from "../i18n";
++import { PageSkeleton } from "../components/PageSkeleton";
++import { StatusIcon } from "../components/StatusIcon";
++import { queryKeys } from "../lib/queryKeys";
++
++const ACTIVE_TASK_STATUSES = new Set(["todo", "in_progress", "in_review", "blocked"]);
++
++function displayAgentCapability(agent: Agent, fallback: string) {
++  const candidate = typeof agent.capabilities === "string" ? agent.capabilities.trim() : "";
++  return candidate || agent.title || fallback;
++}
++
++export function EmbeddedDashboard() {
++  const { selectedCompanyId } = useCompany();
++  const { openNewIssue } = useDialogActions();
++  const { setBreadcrumbs } = useBreadcrumbs();
++  const { t, i18n } = useTranslation();
++
++  useEffect(() => {
++    setBreadcrumbs([{ label: t("embedded.dashboard.breadcrumb") }]);
++  }, [setBreadcrumbs, t, i18n.language]);
++
++  const projects = useQuery({
++    queryKey: queryKeys.projects.list(selectedCompanyId ?? ""),
++    queryFn: () => projectsApi.list(selectedCompanyId!),
++    enabled: Boolean(selectedCompanyId),
++  });
++  const issues = useQuery({
++    queryKey: [...queryKeys.issues.list(selectedCompanyId ?? ""), "embedded-dashboard", "recent-200"],
++    queryFn: () => issuesApi.list(selectedCompanyId!, { limit: 200, sortField: "updated", sortDir: "desc" }),
++    enabled: Boolean(selectedCompanyId),
++  });
++  const agents = useQuery({
++    queryKey: queryKeys.agents.list(selectedCompanyId ?? ""),
++    queryFn: () => agentsApi.list(selectedCompanyId!),
++    enabled: Boolean(selectedCompanyId),
++  });
++  const approvals = useQuery({
++    queryKey: queryKeys.approvals.list(selectedCompanyId ?? "", "pending"),
++    queryFn: () => approvalsApi.list(selectedCompanyId!, "pending"),
++    enabled: Boolean(selectedCompanyId),
++  });
++
++  const projectById = useMemo(
++    () => new Map((projects.data ?? []).map((project) => [project.id, project])),
++    [projects.data],
++  );
++  const recentIssues = useMemo(
++    () => [...(issues.data ?? [])]
++      .sort((left, right) => new Date(right.updatedAt).getTime() - new Date(left.updatedAt).getTime())
++      .slice(0, 6),
++    [issues.data],
++  );
++  const activeTaskCount = (issues.data ?? []).filter((issue) => ACTIVE_TASK_STATUSES.has(issue.status)).length;
++  const enabledAgentCount = (agents.data ?? []).filter((agent) => agent.status !== "terminated").length;
++  const isLoading = projects.isLoading || issues.isLoading || agents.isLoading || approvals.isLoading;
++  const firstError = projects.error ?? issues.error ?? agents.error ?? approvals.error;
++
++  if (isLoading) return <PageSkeleton variant="dashboard" />;
++
++  return (
++    <main className="githave-paperclip-dashboard" data-paperclip-embedded-dashboard="v1">
++      <header className="githave-paperclip-dashboard__hero">
++        <div>
++          <p>{t("embedded.dashboard.eyebrow")}</p>
++          <h1>{t("embedded.dashboard.title")}</h1>
++          <span>{t("embedded.dashboard.description")}</span>
++        </div>
++        <Button onClick={() => openNewIssue()}>
++          <Plus className="h-4 w-4" />
++          {t("embedded.dashboard.newTask")}
++        </Button>
++      </header>
++
++      {firstError ? (
++        <div className="githave-paperclip-dashboard__notice" role="alert">
++          {t("embedded.dashboard.loadError")}
++        </div>
++      ) : null}
++
++      <section className="githave-paperclip-dashboard__metrics" aria-label={t("embedded.dashboard.summary") }>
++        <Link to="/agents/all"><Bot /><strong>{enabledAgentCount}</strong><span>{t("embedded.dashboard.agentsEnabled")}</span></Link>
++        <Link to="/issues"><CircleDot /><strong>{activeTaskCount}</strong><span>{t("embedded.dashboard.tasksActive")}</span></Link>
++        <Link to="/projects"><FolderKanban /><strong>{projects.data?.length ?? 0}</strong><span>{t("embedded.dashboard.repositories")}</span></Link>
++        <Link to="/approvals/pending"><ShieldCheck /><strong>{approvals.data?.length ?? 0}</strong><span>{t("embedded.dashboard.approvalsPending")}</span></Link>
++      </section>
++
++      <div className="githave-paperclip-dashboard__grid">
++        <section className="githave-paperclip-dashboard__panel githave-paperclip-dashboard__projects">
++          <header>
++            <div>
++              <h2>{t("embedded.dashboard.projectsTitle")}</h2>
++              <p>{t("embedded.dashboard.projectsDescription")}</p>
++            </div>
++            <Link to="/projects">{t("embedded.dashboard.viewAll")}<ArrowRight /></Link>
++          </header>
++          <div className="githave-paperclip-dashboard__list">
++            {(projects.data ?? []).slice(0, 5).map((project: Project) => (
++              <article key={project.id}>
++                <span className="githave-paperclip-dashboard__entity-icon"><FolderKanban /></span>
++                <div>
++                  <Link to={`/projects/${project.id}`}>{project.name}</Link>
++                  <p>{project.description || t("embedded.dashboard.repositoryReady")}</p>
++                </div>
++                <Button variant="outline" size="sm" onClick={() => openNewIssue({ projectId: project.id })}>
++                  <Plus className="h-3.5 w-3.5" />{t("embedded.dashboard.assignTask")}
++                </Button>
++              </article>
++            ))}
++            {(projects.data?.length ?? 0) === 0 ? <p className="githave-paperclip-dashboard__empty">{t("embedded.dashboard.noProjects")}</p> : null}
++          </div>
++        </section>
++
++        <section className="githave-paperclip-dashboard__panel githave-paperclip-dashboard__agents">
++          <header>
++            <div>
++              <h2>{t("embedded.dashboard.agentsTitle")}</h2>
++              <p>{t("embedded.dashboard.agentsDescription")}</p>
++            </div>
++            <Link to="/agents/all">{t("embedded.dashboard.viewAll")}<ArrowRight /></Link>
++          </header>
++          <div className="githave-paperclip-dashboard__list">
++            {(agents.data ?? []).filter((agent) => agent.status !== "terminated").slice(0, 5).map((agent: Agent) => (
++              <article key={agent.id}>
++                <span className="githave-paperclip-dashboard__entity-icon"><Bot /></span>
++                <div>
++                  <Link to={`/agents/${agent.id}`}>{agent.name}</Link>
++                  <p>{displayAgentCapability(agent, t("embedded.dashboard.agentCapabilityFallback"))}</p>
++                </div>
++                <Button variant="outline" size="sm" onClick={() => openNewIssue({ assigneeAgentId: agent.id })}>
++                  {t("embedded.dashboard.assign")}
++                </Button>
++              </article>
++            ))}
++            {(agents.data?.length ?? 0) === 0 ? <p className="githave-paperclip-dashboard__empty">{t("embedded.dashboard.noAgents")}</p> : null}
++          </div>
++        </section>
++      </div>
++
++      <section className="githave-paperclip-dashboard__panel githave-paperclip-dashboard__recent">
++        <header>
++          <div><h2>{t("embedded.dashboard.recentTasks")}</h2><p>{t("embedded.dashboard.recentTasksDescription")}</p></div>
++          <Link to="/issues">{t("embedded.dashboard.openTaskCenter")}<ArrowRight /></Link>
++        </header>
++        <div>
++          {recentIssues.map((issue: Issue) => (
++            <Link key={issue.id} to={`/issues/${issue.identifier ?? issue.id}`}>
++              <StatusIcon status={issue.status} blockerAttention={issue.blockerAttention} />
++              <code>{issue.identifier ?? issue.id.slice(0, 8)}</code>
++              <span>{issue.title}</span>
++              <small>{issue.projectId ? projectById.get(issue.projectId)?.name ?? t("embedded.dashboard.unknownProject") : t("embedded.dashboard.noProject")}</small>
++            </Link>
++          ))}
++          {recentIssues.length === 0 ? (
++            <div className="githave-paperclip-dashboard__empty-state">
++              <LayoutDashboard />
++              <strong>{t("embedded.dashboard.noTasks")}</strong>
++              <span>{t("embedded.dashboard.noTasksDescription")}</span>
++              <Button size="sm" onClick={() => openNewIssue()}>{t("embedded.dashboard.createFirstTask")}</Button>
++            </div>
++          ) : null}
++        </div>
++      </section>
++    </main>
++  );
++}
+diff --git a/ui/src/embed/core-capability-profile.ts b/ui/src/embed/core-capability-profile.ts
+index 69b11b1..09cb82b 100644
+--- a/ui/src/embed/core-capability-profile.ts
++++ b/ui/src/embed/core-capability-profile.ts
+@@ -5,6 +5,7 @@ export type EmbeddedCapabilityProfile = Readonly<{
+ }>;
+ 
+ const CORE_ROUTES = Object.freeze([
++  "/dashboard",
+   "/issues",
+   "/issues/:issueId",
+   "/projects",
+diff --git a/ui/src/embed.css b/ui/src/embed.css
+index b8046ab..00b6ea0 100644
+--- a/ui/src/embed.css
++++ b/ui/src/embed.css
+@@ -1,6 +1,6 @@
+ .githave-paperclip-root {
+   --githave-paperclip-theme-bridge: v1;
+-  --githave-paperclip-visual-system: v5;
++  --githave-paperclip-visual-system: v6;
+   --radius: var(--gh-radius-md, 6px);
+   --background: var(--gh-bg-0, oklch(0.99 0.005 250));
+   --foreground: var(--gh-text-1, oklch(0.18 0.01 250));
+@@ -230,13 +230,26 @@
+ }
+ 
+ .githave-paperclip-root .githave-paperclip-issues-toolbar {
++  align-items: center;
+   background: var(--card);
+   border: 1px solid var(--gh-border-subtle, var(--border));
+   border-radius: var(--gh-radius-lg, 8px);
+   box-shadow: var(--githave-shadow-sm);
++  flex-wrap: wrap;
++  gap: 0.65rem;
+   padding: 0.65rem;
+ }
+ 
++.githave-paperclip-root .githave-paperclip-issues-toolbar > :first-child {
++  flex: 1 1 18rem;
++  min-width: min(100%, 15rem);
++}
++
++.githave-paperclip-root .githave-paperclip-issues-toolbar > :last-child {
++  flex-wrap: wrap;
++  justify-content: flex-end;
++}
++
+ .githave-paperclip-root [data-paperclip-issues-list="v5"] [data-issue-row-id] {
+   background: var(--card);
+   border: 1px solid var(--gh-border-subtle, var(--border));
+@@ -251,6 +264,256 @@
+   border-color: var(--gh-border-strong, var(--border));
+ }
+ 
++/* Simple-mode overview: repository-first, quiet, and responsive. */
++.githave-paperclip-root .githave-paperclip-dashboard {
++  display: flex;
++  flex-direction: column;
++  gap: 1rem;
++  min-height: 100%;
++  padding: clamp(0.25rem, 0.7vw, 0.75rem);
++}
++
++.githave-paperclip-root .githave-paperclip-dashboard__hero {
++  align-items: flex-end;
++  border-bottom: 1px solid var(--gh-border-subtle, var(--border));
++  display: flex;
++  gap: 1.5rem;
++  justify-content: space-between;
++  padding: clamp(0.5rem, 1.2vw, 1rem) clamp(0.25rem, 0.6vw, 0.75rem) clamp(1rem, 1.6vw, 1.5rem);
++}
++
++.githave-paperclip-root .githave-paperclip-dashboard__hero p {
++  color: var(--primary);
++  font-size: 0.68rem;
++  font-weight: 700;
++  letter-spacing: 0.15em;
++  margin: 0 0 0.5rem;
++  text-transform: uppercase;
++}
++
++.githave-paperclip-root .githave-paperclip-dashboard__hero h1 {
++  font-size: clamp(1.45rem, 2.25vw, 2.1rem);
++  font-weight: 720;
++  letter-spacing: -0.035em;
++  line-height: 1.08;
++  margin: 0;
++}
++
++.githave-paperclip-root .githave-paperclip-dashboard__hero span {
++  color: var(--muted-foreground);
++  display: block;
++  font-size: 0.82rem;
++  line-height: 1.55;
++  margin-top: 0.55rem;
++  max-width: 44rem;
++}
++
++.githave-paperclip-root .githave-paperclip-dashboard__notice {
++  background: color-mix(in oklch, var(--destructive) 6%, var(--background));
++  border: 1px solid color-mix(in oklch, var(--destructive) 24%, var(--border));
++  border-radius: var(--gh-radius-md, 6px);
++  color: var(--destructive);
++  font-size: 0.8rem;
++  padding: 0.7rem 0.85rem;
++}
++
++.githave-paperclip-root .githave-paperclip-dashboard__metrics {
++  display: grid;
++  gap: 0.65rem;
++  grid-template-columns: repeat(4, minmax(0, 1fr));
++}
++
++.githave-paperclip-root .githave-paperclip-dashboard__metrics > a {
++  background: var(--card);
++  border: 1px solid var(--gh-border-subtle, var(--border));
++  border-radius: var(--gh-radius-lg, 8px);
++  color: inherit;
++  display: grid;
++  gap: 0.25rem;
++  grid-template-columns: 1.5rem 1fr;
++  min-height: 6.5rem;
++  padding: 1rem;
++  text-decoration: none;
++  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
++}
++
++.githave-paperclip-root .githave-paperclip-dashboard__metrics > a:hover {
++  border-color: var(--gh-border-strong, var(--border));
++  box-shadow: var(--githave-shadow-md);
++  transform: translateY(-1px);
++}
++
++.githave-paperclip-root .githave-paperclip-dashboard__metrics svg {
++  color: var(--muted-foreground);
++  height: 1rem;
++  margin-top: 0.25rem;
++  width: 1rem;
++}
++
++.githave-paperclip-root .githave-paperclip-dashboard__metrics strong {
++  font-size: 1.65rem;
++  font-weight: 700;
++  letter-spacing: -0.04em;
++  line-height: 1;
++}
++
++.githave-paperclip-root .githave-paperclip-dashboard__metrics span {
++  color: var(--muted-foreground);
++  font-size: 0.72rem;
++  grid-column: 2;
++}
++
++.githave-paperclip-root .githave-paperclip-dashboard__grid {
++  display: grid;
++  gap: 1rem;
++  grid-template-columns: repeat(2, minmax(0, 1fr));
++}
++
++.githave-paperclip-root .githave-paperclip-dashboard__panel {
++  background: var(--card);
++  border: 1px solid var(--gh-border-subtle, var(--border));
++  border-radius: var(--gh-radius-lg, 8px);
++  box-shadow: none;
++  min-width: 0;
++  overflow: hidden;
++}
++
++.githave-paperclip-root .githave-paperclip-dashboard__panel > header {
++  align-items: flex-start;
++  border-bottom: 1px solid var(--gh-border-subtle, var(--border));
++  display: flex;
++  gap: 1rem;
++  justify-content: space-between;
++  padding: 1rem 1.1rem;
++}
++
++.githave-paperclip-root .githave-paperclip-dashboard__panel > header h2 {
++  font-size: 0.9rem;
++  font-weight: 650;
++  margin: 0;
++}
++
++.githave-paperclip-root .githave-paperclip-dashboard__panel > header p {
++  color: var(--muted-foreground);
++  font-size: 0.72rem;
++  line-height: 1.5;
++  margin: 0.25rem 0 0;
++}
++
++.githave-paperclip-root .githave-paperclip-dashboard__panel > header > a {
++  align-items: center;
++  color: var(--muted-foreground);
++  display: inline-flex;
++  flex: 0 0 auto;
++  font-size: 0.72rem;
++  gap: 0.25rem;
++  text-decoration: none;
++}
++
++.githave-paperclip-root .githave-paperclip-dashboard__panel > header > a:hover { color: var(--foreground); }
++.githave-paperclip-root .githave-paperclip-dashboard__panel > header > a svg { height: 0.8rem; width: 0.8rem; }
++
++.githave-paperclip-root .githave-paperclip-dashboard__list > article {
++  align-items: center;
++  display: grid;
++  gap: 0.75rem;
++  grid-template-columns: 2rem minmax(0, 1fr) auto;
++  min-height: 4.25rem;
++  padding: 0.75rem 1rem;
++}
++
++.githave-paperclip-root .githave-paperclip-dashboard__list > article + article {
++  border-top: 1px solid var(--gh-border-subtle, var(--border));
++}
++
++.githave-paperclip-root .githave-paperclip-dashboard__entity-icon {
++  align-items: center;
++  background: var(--gh-bg-2, var(--muted));
++  border-radius: var(--gh-radius-md, 6px);
++  color: var(--muted-foreground);
++  display: inline-flex;
++  height: 2rem;
++  justify-content: center;
++  width: 2rem;
++}
++
++.githave-paperclip-root .githave-paperclip-dashboard__entity-icon svg { height: 0.9rem; width: 0.9rem; }
++.githave-paperclip-root .githave-paperclip-dashboard__list article > div { min-width: 0; }
++.githave-paperclip-root .githave-paperclip-dashboard__list article > div > a { color: var(--foreground); display: block; font-size: 0.82rem; font-weight: 600; overflow: hidden; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
++.githave-paperclip-root .githave-paperclip-dashboard__list article > div > a:hover { color: var(--primary); }
++.githave-paperclip-root .githave-paperclip-dashboard__list article p { color: var(--muted-foreground); font-size: 0.7rem; line-height: 1.45; margin: 0.2rem 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
++
++.githave-paperclip-root .githave-paperclip-dashboard__recent > div > a {
++  align-items: center;
++  color: inherit;
++  display: grid;
++  gap: 0.65rem;
++  grid-template-columns: 1rem 4.5rem minmax(0, 1fr) minmax(6rem, auto);
++  min-height: 2.85rem;
++  padding: 0.6rem 1rem;
++  text-decoration: none;
++}
++
++.githave-paperclip-root .githave-paperclip-dashboard__recent > div > a + a { border-top: 1px solid var(--gh-border-subtle, var(--border)); }
++.githave-paperclip-root .githave-paperclip-dashboard__recent > div > a:hover { background: var(--gh-bg-2, var(--accent)); }
++.githave-paperclip-root .githave-paperclip-dashboard__recent code { color: var(--muted-foreground); font-size: 0.68rem; }
++.githave-paperclip-root .githave-paperclip-dashboard__recent a > span { font-size: 0.78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
++.githave-paperclip-root .githave-paperclip-dashboard__recent small { color: var(--muted-foreground); font-size: 0.68rem; overflow: hidden; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
++
++.githave-paperclip-root .githave-paperclip-dashboard__empty,
++.githave-paperclip-root .githave-paperclip-dashboard__empty-state {
++  color: var(--muted-foreground);
++  font-size: 0.78rem;
++  padding: 1.5rem;
++  text-align: center;
++}
++
++.githave-paperclip-root .githave-paperclip-dashboard__empty-state {
++  align-items: center;
++  display: flex;
++  flex-direction: column;
++  gap: 0.5rem;
++}
++
++.githave-paperclip-root .githave-paperclip-dashboard__empty-state > svg { height: 1.25rem; width: 1.25rem; }
++.githave-paperclip-root .githave-paperclip-dashboard__empty-state strong { color: var(--foreground); font-size: 0.85rem; }
++.githave-paperclip-root .githave-paperclip-dashboard__empty-state span { max-width: 28rem; }
++
++/* Comfortable embedded details: enough rhythm for forms without dashboard-sized chrome. */
++.githave-paperclip-root [data-paperclip-detail-header="true"] {
++  border-bottom: 1px solid var(--gh-border-subtle, var(--border));
++  padding: 1.5rem clamp(1.25rem, 2.5vw, 2.25rem);
++}
++
++.githave-paperclip-root [data-paperclip-core-detail] > div {
++  gap: clamp(1rem, 2vw, 1.5rem);
++  padding: clamp(1.25rem, 2.5vw, 2.25rem);
++}
++
++.githave-paperclip-root [data-paperclip-detail-surface="true"] {
++  background: var(--card);
++  border-color: var(--gh-border-subtle, var(--border));
++  border-radius: var(--gh-radius-lg, 8px);
++  padding: clamp(1.25rem, 2vw, 1.75rem);
++}
++
++.githave-paperclip-root [data-paperclip-detail-surface="true"] label {
++  color: var(--foreground);
++  font-size: 0.75rem;
++  font-weight: 600;
++}
++
++.githave-paperclip-root [data-paperclip-detail-surface="true"] [data-slot="input"],
++.githave-paperclip-root [data-paperclip-detail-surface="true"] [data-slot="select-trigger"] {
++  min-height: 2.5rem;
++  padding-inline: 0.75rem;
++}
++
++.githave-paperclip-root [data-paperclip-detail-surface="true"] [data-slot="textarea"] {
++  line-height: 1.6;
++  padding: 0.75rem;
++}
++
+ /* Shared embedded primitives. Keep every overlay inside the same token and motion contract. */
+ .githave-paperclip-root [data-slot="button"] {
+   min-height: 2.25rem;
+@@ -540,9 +803,28 @@
+   }
+ }
+ 
++@media (max-width: 1080px) {
++  .githave-paperclip-root .githave-paperclip-dashboard__metrics {
++    grid-template-columns: repeat(2, minmax(0, 1fr));
++  }
++
++  .githave-paperclip-root .githave-paperclip-dashboard__grid {
++    grid-template-columns: 1fr;
++  }
++
++  .githave-paperclip-root .githave-paperclip-issues-overview {
++    align-items: stretch;
++    flex-direction: column;
++  }
++
++  .githave-paperclip-root .githave-paperclip-issues-metrics {
++    width: 100%;
++  }
++}
++
+ @media (max-width: 720px) {
+   .githave-paperclip-root,
+-  .githave-paperclip-root [data-paperclip-embedded-layout="v5"] {
++  .githave-paperclip-root [data-paperclip-embedded-layout="v6"] {
+     max-width: 100%;
+     min-width: 0;
+   }
+@@ -573,6 +855,36 @@
+   .githave-paperclip-root .githave-paperclip-issues-metrics {
+     grid-template-columns: repeat(3, 1fr);
+   }
++
++  .githave-paperclip-root .githave-paperclip-dashboard__hero {
++    align-items: stretch;
++    flex-direction: column;
++  }
++
++  .githave-paperclip-root .githave-paperclip-dashboard__hero [data-slot="button"] {
++    width: 100%;
++  }
++
++  .githave-paperclip-root .githave-paperclip-dashboard__metrics {
++    grid-template-columns: 1fr;
++  }
++
++  .githave-paperclip-root .githave-paperclip-dashboard__recent > div > a {
++    grid-template-columns: 1rem 4.5rem minmax(0, 1fr);
++  }
++
++  .githave-paperclip-root .githave-paperclip-dashboard__recent small {
++    display: none;
++  }
++
++  .githave-paperclip-root .githave-paperclip-dashboard__list > article {
++    grid-template-columns: 2rem minmax(0, 1fr);
++  }
++
++  .githave-paperclip-root .githave-paperclip-dashboard__list > article > [data-slot="button"] {
++    grid-column: 2;
++    justify-self: start;
++  }
+ }
+ 
+ @media (max-width: 520px) {
+diff --git a/ui/src/embed.tsx b/ui/src/embed.tsx
+index dd45d2a..6a7b632 100644
+--- a/ui/src/embed.tsx
++++ b/ui/src/embed.tsx
+@@ -179,7 +179,7 @@ export function resolveEmbeddedLocation(value: unknown): string {
+     return value === undefined ? null : encodeURIComponent(value);
+   };
+   if (location.view === "tasks")
+-    return id("issueId") === null ? "/issues" : `/issues/${id("issueId")}`;
++    return id("issueId") === null ? "/dashboard" : `/issues/${id("issueId")}`;
+   if (location.view === "agents") return "/agents/all";
+   if (location.view === "skills")
+     return id("skillId") === null
+diff --git a/ui/src/i18n/locales/en.json b/ui/src/i18n/locales/en.json
+index 78e0f1c..419a5cc 100644
+--- a/ui/src/i18n/locales/en.json
++++ b/ui/src/i18n/locales/en.json
+@@ -10,6 +10,38 @@
+     "common": {
+       "cancel": "Cancel"
+     },
++    "dashboard": {
++      "agentCapabilityFallback": "General delivery and collaboration",
++      "agentsDescription": "See who is available and what each agent can handle.",
++      "agentsEnabled": "Agents available",
++      "agentsTitle": "Agents and capabilities",
++      "approvalsPending": "Pending approvals",
++      "assign": "Assign",
++      "assignTask": "New task",
++      "breadcrumb": "Overview",
++      "createFirstTask": "Create first task",
++      "description": "Choose a repository, assign an agent, and follow delivery without extra setup.",
++      "eyebrow": "GitHave collaboration",
++      "loadError": "Some workspace data could not be loaded. Refresh to try again.",
++      "newTask": "New task",
++      "noAgents": "No agents are available yet.",
++      "noProject": "No project",
++      "noProjects": "Open a GitHave repository to connect it here automatically.",
++      "noTasks": "No tasks yet",
++      "noTasksDescription": "Create one clear outcome and assign it to a repository and agent.",
++      "openTaskCenter": "Open task center",
++      "projectsDescription": "GitHave repositories already connected to this workspace.",
++      "projectsTitle": "Repositories and projects",
++      "recentTasks": "Recent tasks",
++      "recentTasksDescription": "The latest work across connected repositories.",
++      "repositories": "Connected repositories",
++      "repositoryReady": "GitHave repository ready for agent work",
++      "summary": "Workspace summary",
++      "tasksActive": "Tasks in progress",
++      "title": "Start with the work that matters",
++      "unknownProject": "Unknown project",
++      "viewAll": "View all"
++    },
+     "approvals": {
+       "all": "All",
+       "approveFailed": "Failed to approve. Try again.",
+@@ -96,10 +128,16 @@
+       "unavailable": "This record is unavailable"
+     },
+     "issueDialog": {
++      "agentHint": "Choose who should start this task.",
++      "agentLabel": "Agent",
+       "creating": "Creating…",
+       "description": "Describe a clear outcome. GitHave will keep this task inside the trusted repository project.",
+       "descriptionLabel": "Delivery details",
+       "descriptionPlaceholder": "Add acceptance criteria, constraints, or useful context",
++      "noAgent": "Assign later",
++      "noProject": "No project",
++      "projectHint": "The task stays scoped to this GitHave repository.",
++      "projectLabel": "Repository project",
+       "titleLabel": "Task outcome",
+       "titlePlaceholder": "What should the agent deliver?",
+       "title": "Create a task"
+@@ -120,11 +158,95 @@
+   "nav": {
+       "agents": "Agents",
+       "approvals": "Approvals",
++      "dashboard": "Overview",
+       "label": "Agent Workspace",
+       "newTask": "New task",
+       "projects": "Projects",
+     "tasks": "Tasks"
+   },
++  "issueColumns": {
++    "columns": "Columns",
++    "description": "Choose which task details stay visible",
++    "desktopRows": "Task row details",
++    "reset": "Reset defaults",
++    "resetHint": "status, ID, updated",
++    "labels": {
++      "assignee": "Responsible",
++      "id": "ID",
++      "kickedOffBy": "Created by",
++      "labels": "Tags",
++      "parent": "Parent task",
++      "project": "Project",
++      "status": "Status",
++      "updated": "Last updated",
++      "workspace": "Workspace"
++    },
++    "descriptions": {
++      "assignee": "Agent or user responsible for delivery.",
++      "id": "Task identifier such as GIT-1009.",
++      "kickedOffBy": "User or agent that created the task.",
++      "labels": "Task labels and tags.",
++      "parent": "Parent task identifier and title.",
++      "project": "Connected repository project.",
++      "status": "Current task state.",
++      "updated": "Latest visible activity.",
++      "workspace": "Execution workspace used by this task."
++    }
++  },
++  "issueFilters": {
++    "clear": "Clear",
++    "creator": "Creator",
++    "externalStatus": "External status",
++    "filter": "Filter",
++    "filters": "Filters",
++    "hideRoutineRuns": "Hide routine runs",
++    "labels": "Labels",
++    "liveOnly": "Live runs only",
++    "me": "Me",
++    "noCreators": "No creators match.",
++    "noResponsible": "No responsible",
++    "priority": "Priority",
++    "project": "Project",
++    "quick": "Quick filters",
++    "quickActive": "Active",
++    "quickAll": "All",
++    "quickBacklog": "Backlog",
++    "quickDone": "Done",
++    "responsible": "Responsible",
++    "searchCreators": "Search creators…",
++    "status": "Status",
++    "visibility": "Visibility",
++    "workspace": "Workspace"
++  },
++  "issueToolbar": {
++    "showMore": "Show {{count}} more",
++    "showingCount": "Showing {{visible}} of {{total}}",
++    "boardView": "Board view",
++    "cardsPerColumn": "Cards per column",
++    "collapseCold": "Collapse inactive lanes",
++    "comfortableCards": "Use comfortable cards",
++    "compactCards": "Use compact cards",
++    "created": "Created",
++    "disableNesting": "Disable parent-child nesting",
++    "enableNesting": "Enable parent-child nesting",
++    "expandCold": "Expand inactive lanes",
++    "group": "Group",
++    "listView": "List view",
++    "none": "None",
++    "parentTask": "Parent task",
++    "perColumn": "{{count}} per column",
++    "resetDensity": "Reset board density",
++    "priority": "Priority",
++    "project": "Project",
++    "responsible": "Responsible",
++    "sort": "Sort",
++    "status": "Status",
++    "title": "Title",
++    "updated": "Updated",
++    "workflow": "Workflow",
++    "workspace": "Workspace",
++    "viewMode": "View mode"
++  },
+   "ux": {
+     "actionFailed": "Action failed",
+     "addProject": "Add project",
+diff --git a/ui/src/i18n/locales/zh-CN.json b/ui/src/i18n/locales/zh-CN.json
+index f63c6d3..e0bc441 100644
+--- a/ui/src/i18n/locales/zh-CN.json
++++ b/ui/src/i18n/locales/zh-CN.json
+@@ -10,6 +10,38 @@
+     "common": {
+       "cancel": "取消"
+     },
++    "dashboard": {
++      "agentCapabilityFallback": "通用交付与协作",
++      "agentsDescription": "查看谁可以工作，以及每个智能体擅长处理什么。",
++      "agentsEnabled": "可用智能体",
++      "agentsTitle": "智能体与能力",
++      "approvalsPending": "待处理审批",
++      "assign": "分配",
++      "assignTask": "派发任务",
++      "breadcrumb": "总览",
++      "createFirstTask": "创建第一个任务",
++      "description": "选择仓库、分配智能体并跟踪交付，无需额外配置。",
++      "eyebrow": "GitHave 智能协作",
++      "loadError": "部分工作区数据加载失败，请刷新重试。",
++      "newTask": "新建任务",
++      "noAgents": "还没有可用智能体。",
++      "noProject": "未关联项目",
++      "noProjects": "在 GitHave 中打开一个代码仓库，即可自动接入这里。",
++      "noTasks": "还没有任务",
++      "noTasksDescription": "写下一个清晰结果，并为它选择仓库和智能体。",
++      "openTaskCenter": "打开任务中心",
++      "projectsDescription": "已经接入当前工作区的 GitHave 代码仓库。",
++      "projectsTitle": "仓库与项目",
++      "recentTasks": "最近任务",
++      "recentTasksDescription": "查看所有已接入仓库的最新工作。",
++      "repositories": "已接入仓库",
++      "repositoryReady": "GitHave 仓库已可分配智能体任务",
++      "summary": "工作区概览",
++      "tasksActive": "进行中的任务",
++      "title": "从真正要完成的工作开始",
++      "unknownProject": "未知项目",
++      "viewAll": "查看全部"
++    },
+     "approvals": {
+       "all": "全部",
+       "approveFailed": "批准失败，请重试。",
+@@ -96,10 +128,16 @@
+       "unavailable": "暂时无法读取这条记录"
+     },
+     "issueDialog": {
++      "agentHint": "选择由谁立即开始处理。",
++      "agentLabel": "智能体",
+       "creating": "正在创建…",
+       "description": "描述一个清晰的交付结果。GitHave 会把任务限制在当前可信仓库项目内。",
+       "descriptionLabel": "交付细节",
+       "descriptionPlaceholder": "补充验收标准、约束条件或必要背景",
++      "noAgent": "稍后分配",
++      "noProject": "不关联项目",
++      "projectHint": "任务将限制在这个 GitHave 仓库项目内。",
++      "projectLabel": "代码仓库",
+       "titleLabel": "任务目标",
+       "titlePlaceholder": "希望 Agent 最终交付什么？",
+       "title": "创建任务"
+@@ -120,11 +158,95 @@
+   "nav": {
+     "agents": "智能体",
+       "approvals": "审批",
++      "dashboard": "总览",
+       "label": "Agent 工作台",
+       "newTask": "新建任务",
+       "projects": "项目",
+     "tasks": "任务"
+   },
++  "issueColumns": {
++    "columns": "显示字段",
++    "description": "选择任务列表中持续显示的信息",
++    "desktopRows": "任务行字段",
++    "reset": "恢复默认",
++    "resetHint": "状态、编号、更新时间",
++    "labels": {
++      "assignee": "负责人",
++      "id": "编号",
++      "kickedOffBy": "创建者",
++      "labels": "标签",
++      "parent": "父任务",
++      "project": "项目",
++      "status": "状态",
++      "updated": "最后更新",
++      "workspace": "工作区"
++    },
++    "descriptions": {
++      "assignee": "负责交付的智能体或用户。",
++      "id": "类似 GIT-1009 的任务编号。",
++      "kickedOffBy": "创建此任务的用户或智能体。",
++      "labels": "任务标签与分类。",
++      "parent": "父任务编号与标题。",
++      "project": "关联的代码仓库项目。",
++      "status": "任务当前所处阶段。",
++      "updated": "最近一次可见活动时间。",
++      "workspace": "任务使用的执行工作区。"
++    }
++  },
++  "issueFilters": {
++    "clear": "清除",
++    "creator": "创建者",
++    "externalStatus": "外部对象状态",
++    "filter": "筛选",
++    "filters": "筛选条件",
++    "hideRoutineRuns": "隐藏例行任务",
++    "labels": "标签",
++    "liveOnly": "仅显示正在运行",
++    "me": "我",
++    "noCreators": "没有匹配的创建者。",
++    "noResponsible": "暂无负责人",
++    "priority": "优先级",
++    "project": "项目",
++    "quick": "快速筛选",
++    "quickActive": "进行中",
++    "quickAll": "全部",
++    "quickBacklog": "待规划",
++    "quickDone": "已结束",
++    "responsible": "负责人",
++    "searchCreators": "搜索创建者…",
++    "status": "状态",
++    "visibility": "可见范围",
++    "workspace": "工作区"
++  },
++  "issueToolbar": {
++    "showMore": "再显示 {{count}} 个",
++    "showingCount": "已显示 {{visible}} / {{total}}",
++    "boardView": "看板视图",
++    "cardsPerColumn": "每列任务数",
++    "collapseCold": "折叠非活跃泳道",
++    "comfortableCards": "使用舒适卡片",
++    "compactCards": "使用紧凑卡片",
++    "created": "创建时间",
++    "disableNesting": "关闭父子任务层级",
++    "enableNesting": "显示父子任务层级",
++    "expandCold": "展开非活跃泳道",
++    "group": "分组",
++    "listView": "列表视图",
++    "none": "不分组",
++    "parentTask": "父任务",
++    "perColumn": "每列 {{count}} 条",
++    "resetDensity": "恢复看板密度",
++    "priority": "优先级",
++    "project": "项目",
++    "responsible": "负责人",
++    "sort": "排序",
++    "status": "状态",
++    "title": "标题",
++    "updated": "更新时间",
++    "workflow": "工作流",
++    "workspace": "工作区",
++    "viewMode": "视图模式"
++  },
+   "ux": {
+     "actionFailed": "操作失败",
+     "addProject": "新建项目",

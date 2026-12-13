@@ -3175,7 +3175,6 @@ const logoutGithave = async () => {
 
 // 处理协议回调 - 基于GitHave App拉起回调协议
 const handleProtocolCallback = async (data) => {
-  console.log('收到GitHave协议回调:', data)
 
   // 根据协议文档，回调格式为: githave://auth-success?route=auth&repo=success&token={token}&user_id={user_id}&username={username}&email={email}&timestamp={timestamp}&verified={verified}
   if (data.route === 'auth-success' || (data.route === 'auth' && data.repo === 'success')) {
@@ -3253,7 +3252,6 @@ const handleProtocolCallback = async (data) => {
       })
     }
   } else {
-    console.log('收到其他协议回调:', data)
   }
 }
 

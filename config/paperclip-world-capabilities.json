@@ -1,0 +1,1867 @@
+{
+  "schemaVersion": 1,
+  "protocolVersion": 1,
+  "worldId": 1001,
+  "globalName": "paperclipHost",
+  "bootstrapChannel": "paperclip-world:bootstrap",
+  "maxPacketBytes": 16781312,
+  "unknownUiPlugins": false,
+  "dynamicScript": false,
+  "bundle": {
+    "kind": "self-contained-iife",
+    "runtimeScriptLoading": false,
+    "source": "immutable-resource",
+    "sourceLockDigest": "adbd188417c9f43e909247948b7b7317fc8ad1a1afb40ae425b7c953afbc58b3",
+    "runtimeManifestDigest": "230549b0a01d8f6368624af0ae3bfbd449bdceba58e5f6433443aae0f21ff789",
+    "sha256": "7efc5a15b2eba6eba6535cf5b08f0867d8dd102ab462720dfc3d9d931d4bcdc7",
+    "size": 11671878
+  },
+  "localSubscriptions": [
+    {
+      "inputSchemaId": "lifecycle.host.event.v1",
+      "maxInputBytes": 2048,
+      "maxListeners": 1,
+      "maxResultBytes": 512,
+      "resultSchemaId": "lifecycle.result.v1",
+      "subscription": "lifecycle.onHostEvent"
+    }
+  ],
+  "operationCatalog": {
+    "canonicalSha256": "4b60b4647892208946edb1c424c3f809eda1cd01968c6d831ecf1e19704064be",
+    "catalogVersion": 2,
+    "coverageEvidenceDigest": "122376e100d82edce14c9ae6716c76bdb2f416d0761aa25b4277822210d972b7",
+    "digestAlgorithm": "sha256",
+    "requiredDigestBindings": [
+      "source-lock",
+      "runtime-manifest"
+    ],
+    "genericFallback": false,
+    "sourceLockDigest": "adbd188417c9f43e909247948b7b7317fc8ad1a1afb40ae425b7c953afbc58b3",
+    "sourceTree": "43c60f4c1a0b1610070ce407addbed2482d9ee68"
+  },
+  "operationSchemaRegistry": {
+    "canonicalSha256": "268df50eedf2634bbea17945aed068b15a979b679e3dd38f00208f49288d0f86",
+    "catalogVersion": 2,
+    "dialect": "https://json-schema.org/draft/2020-12/schema",
+    "schemaVersion": 1,
+    "sourceTree": "43c60f4c1a0b1610070ce407addbed2482d9ee68"
+  },
+  "operations": [
+    "paperclip.embedded.companies.list.v2",
+    "paperclip.embedded.projects.list.v2",
+    "paperclip.embedded.projects.get.v2",
+    "paperclip.embedded.issues.list.v2",
+    "paperclip.embedded.issues.get.v2",
+    "paperclip.embedded.issues.create.v2",
+    "paperclip.embedded.issues.update.v2",
+    "paperclip.embedded.issues.comments.list.v2",
+    "paperclip.embedded.issues.comments.add.v2",
+    "paperclip.embedded.agents.list.v2",
+    "paperclip.embedded.agents.get.v2",
+    "paperclip.embedded.runs.list.v2",
+    "paperclip.embedded.sessions.list.v2",
+    "paperclip.embedded.skills.list.v2",
+    "paperclip.embedded.approvals.list.v2",
+    "paperclip.embedded.approvals.get.v2",
+    "paperclip.embedded.approvals.approve.v2",
+    "paperclip.embedded.approvals.reject.v2",
+    "paperclip.embedded.projects.update.v2",
+    "paperclip.embedded.agents.create.v2",
+    "paperclip.embedded.agents.update.v2",
+    "paperclip.embedded.agents.pause.v2",
+    "paperclip.embedded.agents.resume.v2",
+    "paperclip.embedded.agents.wakeup.v2",
+    "paperclip.embedded.costs.summary.v2",
+    "paperclip.embedded.boardchat.open.v2",
+    "paperclip.embedded.live.subscribe.v2",
+    "paperclip.embedded.plugins.subscribe.v2",
+    "paperclip.embedded.terminal.open.v2"
+  ],
+  "packetContracts": {
+    "errorSchemaId": "protocol.error.v1",
+    "eventTypes": [
+      {
+        "direction": "world-to-main",
+        "eventType": "runtime.bootstrap.receipt.v1",
+        "maxPayloadBytes": 64,
+        "payloadSchemaId": "runtime.bootstrap.receipt.v1"
+      },
+      {
+        "direction": "main-to-world",
+        "eventType": "lifecycle.mount.command.v1",
+        "maxPayloadBytes": 2048,
+        "payloadSchemaId": "lifecycle.mount.command.v1"
+      },
+      {
+        "direction": "main-to-world",
+        "eventType": "lifecycle.navigate.command.v1",
+        "maxPayloadBytes": 1024,
+        "payloadSchemaId": "lifecycle.navigate.command.v1"
+      },
+      {
+        "direction": "main-to-world",
+        "eventType": "lifecycle.locale.command.v1",
+        "maxPayloadBytes": 256,
+        "payloadSchemaId": "lifecycle.locale.command.v1"
+      },
+      {
+        "direction": "main-to-world",
+        "eventType": "lifecycle.theme.command.v1",
+        "maxPayloadBytes": 256,
+        "payloadSchemaId": "lifecycle.theme.command.v1"
+      },
+      {
+        "direction": "main-to-world",
+        "eventType": "lifecycle.dispose.command.v1",
+        "maxPayloadBytes": 256,
+        "payloadSchemaId": "lifecycle.dispose.command.v1"
+      },
+      {
+        "direction": "world-to-main",
+        "eventType": "lifecycle.receipt.v1",
+        "maxPayloadBytes": 512,
+        "payloadSchemaId": "lifecycle.receipt.v1"
+      }
+    ],
+    "streamFrames": [
+      {
+        "frameType": "data",
+        "payloadSchemaId": "stream.data.v1",
+        "maxPayloadBytes": 262144
+      },
+      {
+        "frameType": "eof",
+        "payloadSchemaId": "empty.v1",
+        "maxPayloadBytes": 2
+      },
+      {
+        "frameType": "error",
+        "payloadSchemaId": "protocol.error.v1",
+        "maxPayloadBytes": 512
+      }
+    ]
+  },
+  "methods": [
+    {
+      "method": "runtime.status",
+      "direction": "request",
+      "payloadSchemaId": "runtime.status.v1",
+      "responseSchemaId": "runtime.status.response.v1",
+      "userActivation": false,
+      "maxPayloadBytes": 128,
+      "maxResponseBytes": 512,
+      "timeoutMs": 2000
+    },
+    {
+      "method": "runtime.ensureReady",
+      "direction": "request",
+      "payloadSchemaId": "runtime.ensure.ready.v1",
+      "responseSchemaId": "runtime.ensure.ready.response.v1",
+      "userActivation": false,
+      "maxPayloadBytes": 256,
+      "maxResponseBytes": 512,
+      "timeoutMs": 30000
+    },
+    {
+      "method": "transport.request",
+      "direction": "request",
+      "payloadSchemaId": "transport.request.v2",
+      "responseSchemaId": "transport.request.response.v2",
+      "userActivation": false,
+      "maxPayloadBytes": 1048576,
+      "maxResponseBytes": 16777216,
+      "timeoutMs": 15000
+    },
+    {
+      "method": "transport.openByteStream",
+      "direction": "stream",
+      "payloadSchemaId": "transport.open.byte.stream.v2",
+      "responseSchemaId": "acknowledged.response.v1",
+      "userActivation": false,
+      "maxPayloadBytes": 262144,
+      "maxResponseBytes": 128,
+      "timeoutMs": 30000
+    },
+    {
+      "method": "transport.subscribeLive",
+      "direction": "subscription",
+      "payloadSchemaId": "transport.subscribe.live.v2",
+      "responseSchemaId": "acknowledged.response.v1",
+      "userActivation": false,
+      "maxPayloadBytes": 1024,
+      "maxResponseBytes": 128,
+      "timeoutMs": 15000
+    },
+    {
+      "method": "transport.subscribePlugin",
+      "direction": "subscription",
+      "payloadSchemaId": "transport.subscribe.plugin.v2",
+      "responseSchemaId": "acknowledged.response.v1",
+      "userActivation": false,
+      "maxPayloadBytes": 1024,
+      "maxResponseBytes": 128,
+      "timeoutMs": 15000
+    },
+    {
+      "method": "transport.openTerminal",
+      "direction": "stream",
+      "payloadSchemaId": "transport.open.terminal.v2",
+      "responseSchemaId": "acknowledged.response.v1",
+      "userActivation": false,
+      "maxPayloadBytes": 2048,
+      "maxResponseBytes": 128,
+      "timeoutMs": 30000
+    },
+    {
+      "method": "host.openTerminal",
+      "direction": "request",
+      "payloadSchemaId": "host.open.terminal.v1",
+      "responseSchemaId": "acknowledged.response.v1",
+      "userActivation": true,
+      "maxPayloadBytes": 2048,
+      "maxResponseBytes": 128,
+      "timeoutMs": 5000
+    },
+    {
+      "method": "host.openFile",
+      "direction": "request",
+      "payloadSchemaId": "host.open.file.v1",
+      "responseSchemaId": "acknowledged.response.v1",
+      "userActivation": false,
+      "maxPayloadBytes": 2048,
+      "maxResponseBytes": 128,
+      "timeoutMs": 5000
+    },
+    {
+      "method": "host.openReview",
+      "direction": "request",
+      "payloadSchemaId": "host.open.review.v1",
+      "responseSchemaId": "acknowledged.response.v1",
+      "userActivation": false,
+      "maxPayloadBytes": 2048,
+      "maxResponseBytes": 128,
+      "timeoutMs": 5000
+    },
+    {
+      "method": "host.openOrFocusTab",
+      "direction": "request",
+      "payloadSchemaId": "host.open.or.focus.tab.v1",
+      "responseSchemaId": "acknowledged.response.v1",
+      "userActivation": false,
+      "maxPayloadBytes": 2048,
+      "maxResponseBytes": 128,
+      "timeoutMs": 5000
+    },
+    {
+      "method": "host.notify",
+      "direction": "event",
+      "payloadSchemaId": "host.notify.v1",
+      "responseSchemaId": "acknowledged.response.v1",
+      "userActivation": false,
+      "maxPayloadBytes": 2048,
+      "maxResponseBytes": 128,
+      "timeoutMs": 2000
+    },
+    {
+      "method": "host.setTabState",
+      "direction": "event",
+      "payloadSchemaId": "host.set.tab.state.v1",
+      "responseSchemaId": "acknowledged.response.v1",
+      "userActivation": false,
+      "maxPayloadBytes": 4096,
+      "maxResponseBytes": 128,
+      "timeoutMs": 2000
+    },
+    {
+      "method": "lifecycle.mountReady",
+      "direction": "control",
+      "payloadSchemaId": "lifecycle.mount.ready.v1",
+      "responseSchemaId": "acknowledged.response.v1",
+      "userActivation": false,
+      "maxPayloadBytes": 1024,
+      "maxResponseBytes": 128,
+      "timeoutMs": 5000
+    },
+    {
+      "method": "lifecycle.dispose",
+      "direction": "control",
+      "payloadSchemaId": "lifecycle.dispose.v1",
+      "responseSchemaId": "acknowledged.response.v1",
+      "userActivation": false,
+      "maxPayloadBytes": 512,
+      "maxResponseBytes": 128,
+      "timeoutMs": 5000
+    }
+  ],
+  "schemas": {
+    "runtime.bootstrap.receipt.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "maxLength": 8,
+          "enum": [
+            "ready"
+          ]
+        }
+      }
+    },
+    "acknowledged.response.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "accepted"
+      ],
+      "properties": {
+        "accepted": {
+          "type": "boolean"
+        }
+      }
+    },
+    "empty.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {}
+    },
+    "lifecycle.location.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entityIds",
+        "revision",
+        "view"
+      ],
+      "properties": {
+        "entityIds": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "companyId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "projectId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "issueId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "runId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "skillId": {
+              "type": "string",
+              "maxLength": 128
+            }
+          }
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "view": {
+          "type": "string",
+          "maxLength": 32,
+          "enum": [
+            "tasks",
+            "agents",
+            "skills",
+            "approvals",
+            "costs",
+            "activity",
+            "project",
+            "settings"
+          ]
+        }
+      }
+    },
+    "lifecycle.mount.command.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "initialLocation",
+        "portalId",
+        "revision",
+        "rootId",
+        "theme"
+      ],
+      "properties": {
+        "initialLocation": {
+          "$ref": "lifecycle.location.v1"
+        },
+        "portalId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "rootId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "theme": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": [
+            "dark",
+            "light",
+            "system"
+          ]
+        }
+      }
+    },
+    "lifecycle.navigate.command.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "location",
+        "revision"
+      ],
+      "properties": {
+        "location": {
+          "$ref": "lifecycle.location.v1"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "lifecycle.theme.command.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "revision",
+        "theme"
+      ],
+      "properties": {
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "theme": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": [
+            "dark",
+            "light",
+            "system"
+          ]
+        }
+      }
+    },
+    "lifecycle.locale.command.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "locale",
+        "revision"
+      ],
+      "properties": {
+        "locale": {
+          "type": "string",
+          "maxLength": 8,
+          "enum": [
+            "en",
+            "zh-CN"
+          ]
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "lifecycle.dispose.command.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "revision"
+      ],
+      "properties": {
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "lifecycle.receipt.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action",
+        "code",
+        "commandEventId",
+        "revision",
+        "status"
+      ],
+      "properties": {
+        "action": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": [
+            "mount",
+            "navigate",
+            "locale",
+            "theme",
+            "dispose"
+          ]
+        },
+        "code": {
+          "type": "string",
+          "maxLength": 32,
+          "enum": [
+            "OK",
+            "INVALID_LIFECYCLE",
+            "UNKNOWN_INSTANCE",
+            "STALE_REVISION",
+            "MOUNT_FAILED"
+          ]
+        },
+        "commandEventId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "status": {
+          "type": "string",
+          "maxLength": 8,
+          "enum": [
+            "ok",
+            "error"
+          ]
+        }
+      }
+    },
+    "lifecycle.host.event.v1": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "commandEventId",
+            "instanceId",
+            "payload"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "maxLength": 16,
+              "enum": [
+                "mount"
+              ]
+            },
+            "commandEventId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "instanceId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "payload": {
+              "$ref": "lifecycle.mount.command.v1"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "commandEventId",
+            "instanceId",
+            "payload"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "maxLength": 16,
+              "enum": [
+                "navigate"
+              ]
+            },
+            "commandEventId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "instanceId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "payload": {
+              "$ref": "lifecycle.navigate.command.v1"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "commandEventId",
+            "instanceId",
+            "payload"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "maxLength": 16,
+              "enum": [
+                "locale"
+              ]
+            },
+            "commandEventId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "instanceId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "payload": {
+              "$ref": "lifecycle.locale.command.v1"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "commandEventId",
+            "instanceId",
+            "payload"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "maxLength": 16,
+              "enum": [
+                "theme"
+              ]
+            },
+            "commandEventId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "instanceId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "payload": {
+              "$ref": "lifecycle.theme.command.v1"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "commandEventId",
+            "instanceId",
+            "payload"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "maxLength": 16,
+              "enum": [
+                "dispose"
+              ]
+            },
+            "commandEventId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "instanceId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "payload": {
+              "$ref": "lifecycle.dispose.command.v1"
+            }
+          }
+        }
+      ]
+    },
+    "lifecycle.result.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action",
+        "code",
+        "revision",
+        "status"
+      ],
+      "properties": {
+        "action": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": [
+            "mount",
+            "navigate",
+            "locale",
+            "theme",
+            "dispose"
+          ]
+        },
+        "code": {
+          "type": "string",
+          "maxLength": 32,
+          "enum": [
+            "OK",
+            "INVALID_LIFECYCLE",
+            "UNKNOWN_INSTANCE",
+            "STALE_REVISION",
+            "MOUNT_FAILED"
+          ]
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "status": {
+          "type": "string",
+          "maxLength": 8,
+          "enum": [
+            "ok",
+            "error"
+          ]
+        }
+      }
+    },
+    "protocol.error.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "maxLength": 32,
+          "enum": [
+            "PROTOCOL_MISMATCH",
+            "INVALID_MESSAGE",
+            "UNKNOWN_METHOD",
+            "INVALID_PAYLOAD",
+            "PAYLOAD_TOO_LARGE",
+            "DEADLINE_EXCEEDED",
+            "OWNER_MISMATCH",
+            "INSTANCE_MISMATCH",
+            "STALE_GENERATION",
+            "SEQUENCE_MISMATCH",
+            "SEQUENCE_EXHAUSTED",
+            "USER_ACTIVATION_REQUIRED",
+            "PORT_CLOSED",
+            "BUNDLE_INTEGRITY_FAILED"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 128
+        }
+      }
+    },
+    "runtime.ensure.ready.response.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ready"
+      ],
+      "properties": {
+        "ready": {
+          "type": "boolean"
+        }
+      }
+    },
+    "runtime.status.response.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "maxLength": 64
+        }
+      }
+    },
+    "stream.data.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "chunk"
+      ],
+      "properties": {
+        "chunk": {
+          "type": "string",
+          "maxLength": 262000
+        }
+      }
+    },
+    "transport.request.response.v2": {
+      "oneOf": [
+        {
+          "$ref": "paperclip.embedded.companies.list.v2.response.v2"
+        },
+        {
+          "$ref": "paperclip.embedded.projects.list.v2.response.v2"
+        },
+        {
+          "$ref": "paperclip.embedded.projects.get.v2.response.v2"
+        },
+        {
+          "$ref": "paperclip.embedded.issues.list.v2.response.v2"
+        },
+        {
+          "$ref": "paperclip.embedded.issues.get.v2.response.v2"
+        },
+        {
+          "$ref": "paperclip.embedded.issues.create.v2.response.v2"
+        },
+        {
+          "$ref": "paperclip.embedded.issues.update.v2.response.v2"
+        },
+        {
+          "$ref": "paperclip.embedded.issues.comments.list.v2.response.v2"
+        },
+        {
+          "$ref": "paperclip.embedded.issues.comments.add.v2.response.v2"
+        },
+        {
+          "$ref": "paperclip.embedded.agents.list.v2.response.v2"
+        },
+        {
+          "$ref": "paperclip.embedded.agents.get.v2.response.v2"
+        },
+        {
+          "$ref": "paperclip.embedded.runs.list.v2.response.v2"
+        },
+        {
+          "$ref": "paperclip.embedded.sessions.list.v2.response.v2"
+        },
+        {
+          "$ref": "paperclip.embedded.skills.list.v2.response.v2"
+        },
+        {
+          "$ref": "paperclip.embedded.approvals.list.v2.response.v2"
+        },
+        {
+          "$ref": "paperclip.embedded.approvals.get.v2.response.v2"
+        },
+        {
+          "$ref": "paperclip.embedded.approvals.approve.v2.response.v2"
+        },
+        {
+          "$ref": "paperclip.embedded.approvals.reject.v2.response.v2"
+        },
+        {
+          "$ref": "paperclip.embedded.projects.update.v2.response.v2"
+        },
+        {
+          "$ref": "paperclip.embedded.agents.create.v2.response.v2"
+        },
+        {
+          "$ref": "paperclip.embedded.agents.update.v2.response.v2"
+        },
+        {
+          "$ref": "paperclip.embedded.agents.pause.v2.response.v2"
+        },
+        {
+          "$ref": "paperclip.embedded.agents.resume.v2.response.v2"
+        },
+        {
+          "$ref": "paperclip.embedded.agents.wakeup.v2.response.v2"
+        },
+        {
+          "$ref": "paperclip.embedded.costs.summary.v2.response.v2"
+        }
+      ]
+    },
+    "runtime.status.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {}
+    },
+    "runtime.ensure.ready.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instanceId"
+      ],
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "maxLength": 128
+        }
+      }
+    },
+    "transport.request.v2": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "input"
+          ],
+          "properties": {
+            "operationId": {
+              "type": "string",
+              "maxLength": 256,
+              "enum": [
+                "paperclip.embedded.companies.list.v2"
+              ]
+            },
+            "input": {
+              "$ref": "paperclip.embedded.companies.list.v2.request.v2"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "input"
+          ],
+          "properties": {
+            "operationId": {
+              "type": "string",
+              "maxLength": 256,
+              "enum": [
+                "paperclip.embedded.projects.list.v2"
+              ]
+            },
+            "input": {
+              "$ref": "paperclip.embedded.projects.list.v2.request.v2"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "input"
+          ],
+          "properties": {
+            "operationId": {
+              "type": "string",
+              "maxLength": 256,
+              "enum": [
+                "paperclip.embedded.projects.get.v2"
+              ]
+            },
+            "input": {
+              "$ref": "paperclip.embedded.projects.get.v2.request.v2"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "input"
+          ],
+          "properties": {
+            "operationId": {
+              "type": "string",
+              "maxLength": 256,
+              "enum": [
+                "paperclip.embedded.issues.list.v2"
+              ]
+            },
+            "input": {
+              "$ref": "paperclip.embedded.issues.list.v2.request.v2"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "input"
+          ],
+          "properties": {
+            "operationId": {
+              "type": "string",
+              "maxLength": 256,
+              "enum": [
+                "paperclip.embedded.issues.get.v2"
+              ]
+            },
+            "input": {
+              "$ref": "paperclip.embedded.issues.get.v2.request.v2"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "input"
+          ],
+          "properties": {
+            "operationId": {
+              "type": "string",
+              "maxLength": 256,
+              "enum": [
+                "paperclip.embedded.issues.create.v2"
+              ]
+            },
+            "input": {
+              "$ref": "paperclip.embedded.issues.create.v2.request.v2"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "input"
+          ],
+          "properties": {
+            "operationId": {
+              "type": "string",
+              "maxLength": 256,
+              "enum": [
+                "paperclip.embedded.issues.update.v2"
+              ]
+            },
+            "input": {
+              "$ref": "paperclip.embedded.issues.update.v2.request.v2"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "input"
+          ],
+          "properties": {
+            "operationId": {
+              "type": "string",
+              "maxLength": 256,
+              "enum": [
+                "paperclip.embedded.issues.comments.list.v2"
+              ]
+            },
+            "input": {
+              "$ref": "paperclip.embedded.issues.comments.list.v2.request.v2"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "input"
+          ],
+          "properties": {
+            "operationId": {
+              "type": "string",
+              "maxLength": 256,
+              "enum": [
+                "paperclip.embedded.issues.comments.add.v2"
+              ]
+            },
+            "input": {
+              "$ref": "paperclip.embedded.issues.comments.add.v2.request.v2"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "input"
+          ],
+          "properties": {
+            "operationId": {
+              "type": "string",
+              "maxLength": 256,
+              "enum": [
+                "paperclip.embedded.agents.list.v2"
+              ]
+            },
+            "input": {
+              "$ref": "paperclip.embedded.agents.list.v2.request.v2"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "input"
+          ],
+          "properties": {
+            "operationId": {
+              "type": "string",
+              "maxLength": 256,
+              "enum": [
+                "paperclip.embedded.agents.get.v2"
+              ]
+            },
+            "input": {
+              "$ref": "paperclip.embedded.agents.get.v2.request.v2"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "input"
+          ],
+          "properties": {
+            "operationId": {
+              "type": "string",
+              "maxLength": 256,
+              "enum": [
+                "paperclip.embedded.runs.list.v2"
+              ]
+            },
+            "input": {
+              "$ref": "paperclip.embedded.runs.list.v2.request.v2"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "input"
+          ],
+          "properties": {
+            "operationId": {
+              "type": "string",
+              "maxLength": 256,
+              "enum": [
+                "paperclip.embedded.sessions.list.v2"
+              ]
+            },
+            "input": {
+              "$ref": "paperclip.embedded.sessions.list.v2.request.v2"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "input"
+          ],
+          "properties": {
+            "operationId": {
+              "type": "string",
+              "maxLength": 256,
+              "enum": [
+                "paperclip.embedded.skills.list.v2"
+              ]
+            },
+            "input": {
+              "$ref": "paperclip.embedded.skills.list.v2.request.v2"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "input"
+          ],
+          "properties": {
+            "operationId": {
+              "type": "string",
+              "maxLength": 256,
+              "enum": [
+                "paperclip.embedded.approvals.list.v2"
+              ]
+            },
+            "input": {
+              "$ref": "paperclip.embedded.approvals.list.v2.request.v2"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "input"
+          ],
+          "properties": {
+            "operationId": {
+              "type": "string",
+              "maxLength": 256,
+              "enum": [
+                "paperclip.embedded.approvals.get.v2"
+              ]
+            },
+            "input": {
+              "$ref": "paperclip.embedded.approvals.get.v2.request.v2"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "input"
+          ],
+          "properties": {
+            "operationId": {
+              "type": "string",
+              "maxLength": 256,
+              "enum": [
+                "paperclip.embedded.approvals.approve.v2"
+              ]
+            },
+            "input": {
+              "$ref": "paperclip.embedded.approvals.approve.v2.request.v2"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "input"
+          ],
+          "properties": {
+            "operationId": {
+              "type": "string",
+              "maxLength": 256,
+              "enum": [
+                "paperclip.embedded.approvals.reject.v2"
+              ]
+            },
+            "input": {
+              "$ref": "paperclip.embedded.approvals.reject.v2.request.v2"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "input"
+          ],
+          "properties": {
+            "operationId": {
+              "type": "string",
+              "maxLength": 256,
+              "enum": [
+                "paperclip.embedded.projects.update.v2"
+              ]
+            },
+            "input": {
+              "$ref": "paperclip.embedded.projects.update.v2.request.v2"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "input"
+          ],
+          "properties": {
+            "operationId": {
+              "type": "string",
+              "maxLength": 256,
+              "enum": [
+                "paperclip.embedded.agents.create.v2"
+              ]
+            },
+            "input": {
+              "$ref": "paperclip.embedded.agents.create.v2.request.v2"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "input"
+          ],
+          "properties": {
+            "operationId": {
+              "type": "string",
+              "maxLength": 256,
+              "enum": [
+                "paperclip.embedded.agents.update.v2"
+              ]
+            },
+            "input": {
+              "$ref": "paperclip.embedded.agents.update.v2.request.v2"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "input"
+          ],
+          "properties": {
+            "operationId": {
+              "type": "string",
+              "maxLength": 256,
+              "enum": [
+                "paperclip.embedded.agents.pause.v2"
+              ]
+            },
+            "input": {
+              "$ref": "paperclip.embedded.agents.pause.v2.request.v2"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "input"
+          ],
+          "properties": {
+            "operationId": {
+              "type": "string",
+              "maxLength": 256,
+              "enum": [
+                "paperclip.embedded.agents.resume.v2"
+              ]
+            },
+            "input": {
+              "$ref": "paperclip.embedded.agents.resume.v2.request.v2"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "input"
+          ],
+          "properties": {
+            "operationId": {
+              "type": "string",
+              "maxLength": 256,
+              "enum": [
+                "paperclip.embedded.agents.wakeup.v2"
+              ]
+            },
+            "input": {
+              "$ref": "paperclip.embedded.agents.wakeup.v2.request.v2"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "input"
+          ],
+          "properties": {
+            "operationId": {
+              "type": "string",
+              "maxLength": 256,
+              "enum": [
+                "paperclip.embedded.costs.summary.v2"
+              ]
+            },
+            "input": {
+              "$ref": "paperclip.embedded.costs.summary.v2.request.v2"
+            }
+          }
+        }
+      ]
+    },
+    "transport.open.byte.stream.v2": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "input"
+          ],
+          "properties": {
+            "operationId": {
+              "type": "string",
+              "maxLength": 256,
+              "enum": [
+                "paperclip.embedded.boardchat.open.v2"
+              ]
+            },
+            "input": {
+              "$ref": "paperclip.embedded.boardchat.open.v2.request.v2"
+            }
+          }
+        }
+      ]
+    },
+    "transport.subscribe.live.v2": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "input"
+          ],
+          "properties": {
+            "operationId": {
+              "type": "string",
+              "maxLength": 256,
+              "enum": [
+                "paperclip.embedded.live.subscribe.v2"
+              ]
+            },
+            "input": {
+              "$ref": "paperclip.embedded.live.subscribe.v2.request.v2"
+            }
+          }
+        }
+      ]
+    },
+    "transport.subscribe.plugin.v2": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "input"
+          ],
+          "properties": {
+            "operationId": {
+              "type": "string",
+              "maxLength": 256,
+              "enum": [
+                "paperclip.embedded.plugins.subscribe.v2"
+              ]
+            },
+            "input": {
+              "$ref": "paperclip.embedded.plugins.subscribe.v2.request.v2"
+            }
+          }
+        }
+      ]
+    },
+    "transport.open.terminal.v2": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "input"
+          ],
+          "properties": {
+            "operationId": {
+              "type": "string",
+              "maxLength": 256,
+              "enum": [
+                "paperclip.embedded.terminal.open.v2"
+              ]
+            },
+            "input": {
+              "$ref": "paperclip.embedded.terminal.open.v2.request.v2"
+            }
+          }
+        }
+      ]
+    },
+    "host.open.terminal.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "companyId",
+        "projectId",
+        "issueId",
+        "workspaceId"
+      ],
+      "properties": {
+        "companyId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "projectId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "issueId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "runId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "workspaceId": {
+          "type": "string",
+          "maxLength": 128
+        }
+      }
+    },
+    "host.open.file.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "companyId",
+        "projectId",
+        "issueId",
+        "workspaceId",
+        "fileId"
+      ],
+      "properties": {
+        "companyId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "projectId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "issueId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "runId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "workspaceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "fileId": {
+          "type": "string",
+          "maxLength": 128
+        }
+      }
+    },
+    "host.open.review.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "companyId",
+        "projectId",
+        "issueId",
+        "workspaceId",
+        "snapshotRequestId"
+      ],
+      "properties": {
+        "companyId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "projectId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "issueId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "runId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "workspaceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "snapshotRequestId": {
+          "type": "string",
+          "maxLength": 128
+        }
+      }
+    },
+    "host.open.or.focus.tab.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "intent",
+        "entityIds"
+      ],
+      "properties": {
+        "intent": {
+          "type": "string",
+          "maxLength": 32,
+          "enum": [
+            "task",
+            "agent",
+            "skill",
+            "approval",
+            "cost",
+            "activity",
+            "project",
+            "settings"
+          ]
+        },
+        "entityIds": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "companyId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "projectId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "issueId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "runId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "skillId": {
+              "type": "string",
+              "maxLength": 128
+            }
+          }
+        },
+        "titleHint": {
+          "type": "string",
+          "maxLength": 96
+        }
+      }
+    },
+    "host.notify.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "severity",
+        "messageKey",
+        "entityIds"
+      ],
+      "properties": {
+        "severity": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": [
+            "info",
+            "success",
+            "warning",
+            "error"
+          ]
+        },
+        "messageKey": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "entityIds": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "companyId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "projectId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "issueId": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "runId": {
+              "type": "string",
+              "maxLength": 128
+            }
+          }
+        }
+      }
+    },
+    "host.set.tab.state.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instanceId",
+        "title",
+        "badge",
+        "location"
+      ],
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 96
+        },
+        "badge": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "location": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "view",
+            "entityIds",
+            "revision"
+          ],
+          "properties": {
+            "view": {
+              "type": "string",
+              "maxLength": 32,
+              "enum": [
+                "tasks",
+                "agents",
+                "skills",
+                "approvals",
+                "costs",
+                "activity",
+                "project",
+                "settings"
+              ]
+            },
+            "entityIds": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [],
+              "properties": {
+                "companyId": {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                "projectId": {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                "issueId": {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                "runId": {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                "skillId": {
+                  "type": "string",
+                  "maxLength": 128
+                }
+              }
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        }
+      }
+    },
+    "lifecycle.mount.ready.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instanceId",
+        "rootId",
+        "portalId",
+        "revision"
+      ],
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "rootId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "portalId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "lifecycle.dispose.v1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instanceId",
+        "revision"
+      ],
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    }
+  }
+}

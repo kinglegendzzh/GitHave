@@ -6,43 +6,680 @@ const {
   ipcMain,
   protocol,
   shell,
-  net,
   dialog,
   Tray,
   Menu,
-  globalShortcut
+  globalShortcut,
+  MessageChannelMain,
+  screen,
+  WebContentsView,
+  webContents,
+  session
 } = require('electron')
-const { autoUpdater } = require('electron-updater')
-const { spawn, exec, spawnSync } = require('child_process')
+const os = require('node:os')
+const { spawn, exec, execFile, spawnSync } = require('child_process')
+const crypto = require('node:crypto')
 const path = require('path')
 const fs = require('fs')
 const { existsSync } = fs
-const remoteMain = require('@electron/remote/main')
 const util = require('util')
 const execAsync = util.promisify(exec)
-const killPort = require('kill-port')
 const winston = require('winston')
 const { format, transports } = winston
-const fsPromises = fs.promises
 const { readdir, stat } = require('fs/promises')
 const AdmZip = require('adm-zip')
 const tar = require('tar')
 const si = require('systeminformation')
 import { fileTypeFromFile } from 'file-type'
 import { lookup } from 'mime-types'
+import { pathToFileURL } from 'node:url'
 // 静态 ESM import 让 electron-vite/rollup 在构建期内联本地模块（运行时 require
 // 在 ESM 主进程里不会被打进 bundle → out/main 找不到，故统一用 import）。
 import { parseLogLevel, normalizeServiceTag } from './utils/logLevel.js'
-import {
-  createTokenStore,
-  patchYamlApiToken,
-  describeToken
-} from './lib/apiTokenStore.js'
+import { createTokenStore, patchYamlApiToken, describeToken } from './lib/apiTokenStore.js'
+import { createPortalImports, portalRequest } from './lib/portalTransfer.js'
 import { syncBundledBin } from './lib/binReleaseSync.js'
+import { createLocalGoService, serviceFailure } from './lib/localGoService.js'
+import { FM_PORT } from './lib/localGoProbe.js'
+import { buildGitHubReleasePageUrl } from './lib/macManualUpdater.js'
+import { createPaperclipWorldRuntime } from './security/PaperclipWorldRuntime.js'
+import { PaperclipWorldInjector } from './security/PaperclipWorldInjector.js'
 import {
-  buildGitHubReleasePageUrl,
-  downloadMacDmg
-} from './lib/macManualUpdater.js'
+  buildInternalIdeLocation,
+  buildInternalWorkspaceLocation,
+  classifyNavigation,
+  classifyWindowOpen,
+  isTrustedMainFrameEvent
+} from './security/windowPolicy.js'
+import { WorkspaceTabTransferBroker } from './security/WorkspaceTabTransferBroker.js'
+import { StartupCoordinator } from './startup/StartupCoordinator.js'
+import { StartupVariantStore } from './startup/StartupVariantStore.js'
+import { STARTUP_CHANNELS, STARTUP_STAGES } from './startup/startupProtocol.js'
+import { installDevelopmentDevTools } from './devToolsPolicy.js'
+import { PaperclipManager } from './paperclip/PaperclipManager.js'
+import { PaperclipLifecyclePortAdapter } from './paperclip/PaperclipLifecyclePortAdapter.js'
+import { PaperclipWorldController } from './paperclip/PaperclipWorldController.js'
+import { PaperclipTransport } from './paperclip/PaperclipTransport.js'
+import { ByteStreamRegistry } from './paperclip/ByteStreamRegistry.js'
+import { LiveSubscriptionRegistry } from './paperclip/LiveSubscriptionRegistry.js'
+import { PluginEventStreamRegistry } from './paperclip/PluginEventStreamRegistry.js'
+import { TerminalStreamRegistry } from './paperclip/TerminalStreamRegistry.js'
+import { PaperclipTransportRouter } from './paperclip/PaperclipTransportRouter.js'
+import { createProjectedPaperclipRequest } from './paperclip/PaperclipOperationResponseProjector.js'
+import { createPaperclipCoreOperationRegistry } from './paperclip/PaperclipCoreOperationRegistry.js'
+import {
+  PAPERCLIP_ASSET_SCHEME,
+  PaperclipAssetProtocol
+} from './paperclip/PaperclipAssetProtocol.js'
+import {
+  PAPERCLIP_UI_SCHEME,
+  PaperclipUiProtocol,
+  PaperclipUiWebSocketBroker
+} from './paperclip/PaperclipUiProtocol.js'
+import { PaperclipEmbeddedStylesheet } from './paperclip/PaperclipEmbeddedStylesheet.js'
+import { bootstrapRepository } from './paperclip/bootstrapRepository.js'
+import { RepoProjectBindingStore } from './paperclip/RepoProjectBindingStore.js'
+import { HostBridge, HOST_BRIDGE_METHODS } from './paperclip/HostBridge.js'
+import { HostResourceBroker } from './paperclip/HostResourceBroker.js'
+import { WorkspaceWriteRegistry } from './paperclip/WorkspaceWriteRegistry.js'
+import { SnapshotBackendRegistry } from './paperclip/SnapshotBackendRegistry.js'
+import { createPlatformSnapshotBackends } from './paperclip/PlatformSnapshotBackends.js'
+import { WorkspaceSnapshotLease } from './paperclip/WorkspaceSnapshotLease.js'
+import { ReviewBundleBuilder } from './paperclip/ReviewBundleBuilder.js'
+import { createPaperclipUpgradeCoordinator } from './paperclip/PaperclipUpgradeCoordinator.js'
+import { createPaperclipInstallerGate } from './paperclip/PaperclipInstallerGate.js'
+import { createInstallerAdapterRegistry } from './paperclip/InstallerAdapter.js'
+import { createDarwinInstallerAdapter } from './paperclip/DarwinInstallerAdapter.js'
+import { createWindowsInstallerAdapter } from './paperclip/WindowsInstallerAdapter.js'
+import { createLinuxInstallerAdapter } from './paperclip/LinuxInstallerAdapter.js'
+import { createMutatingOperationBarrier } from './paperclip/MutatingOperationBarrier.js'
+import { createUpgradeJournal } from './paperclip/UpgradeJournal.js'
+import { createPackagedRuntimeAuthority } from './paperclip/PackagedRuntimeComposition.js'
+import { createPackagedRuntimeManagerDriver } from './paperclip/PackagedRuntimeManagerDriver.js'
+import {
+  closedPresentation as closedNativePresentation,
+  createPaperclipNativeViewController
+} from './paperclip/PaperclipNativeViewController.js'
+import {
+  createProductionPaperclipServices,
+  createProductionRepositoryLookup
+} from './paperclip/ProductionPaperclipServices.js'
+import { createGitHaveRepositoryRequest } from './paperclip/GitHaveRepositoryApi.js'
+import { createAgentToolchainMainService } from './agentToolchains/AgentToolchainMainService.js'
+import { createAgentAssignmentReadinessRequest } from './agentToolchains/AgentAssignmentReadiness.js'
+import {
+  AGENT_TOOLCHAIN_IPC_CHANNELS,
+  registerAgentToolchainIpc
+} from './agentToolchains/AgentToolchainIpc.js'
+import { createAgentWorkflowService } from './agentWorkflows/AgentWorkflowService.js'
+import { registerAgentWorkflowIpc } from './agentWorkflows/AgentWorkflowIpc.js'
+import { registerProjectMemoryIpc } from './agentWorkflows/ProjectMemory.js'
+import { createPaperclipWorkflowGateway } from './agentWorkflows/PaperclipWorkflowGateway.js'
+import {
+  inspectRepositoryIndex,
+  inspectRepositoryIndexDetails
+} from './agentWorkflows/RepositoryIndexInspector.js'
+import { createAgentGraphStore } from './agentGraphs/AgentGraphStore.js'
+import { createAgentGraphService } from './agentGraphs/AgentGraphService.js'
+import { registerAgentGraphIpc } from './agentGraphs/AgentGraphIpc.js'
+import { createPaperclipGraphGateway } from './agentGraphs/PaperclipGraphGateway.js'
+import { createPlanPackageAdapter } from './agentGraphs/PlanPackageAdapter.js'
+import {
+  createPackagedHostE2ESeeder,
+  readPackagedHostE2EControl
+} from './paperclip/PackagedHostE2EControl.js'
+import {
+  createDarwinRuntimeInspector,
+  reverifyPackagedRuntimeReceipt
+} from './paperclip/runtimeManifest.js'
+import hostResourceContract from './paperclip/hostResourceSchemas.js'
+import paperclipWorldManifest from '../../config/paperclip-world-capabilities.json'
+import paperclipOperationCatalog from '../../config/paperclip-transport-operations.json'
+import paperclipOperationSchemas from '../../config/paperclip-transport-schemas.json'
+import paperclipAgentCliLock from '../../config/paperclip-agent-cli.lock.json'
+import paperclipSourceLock from '../../vendor/paperclip/source-locks/epoch-30.json'
+
+const coreOperationRegistry = createPaperclipCoreOperationRegistry({
+  catalog: paperclipOperationCatalog,
+  schemas: paperclipOperationSchemas
+})
+
+const {
+  HOST_RESOURCE_METHODS: paperclipHostResourceMethods,
+  decodeHostResourceValue: decodePaperclipHostResourceValue
+} = hostResourceContract
+const packagedHostE2EControl = readPackagedHostE2EControl(process.argv)
+
+function createPaperclipActivationCoordinator(options = {}) {
+  const isRecord = (value) =>
+    value !== null &&
+    typeof value === 'object' &&
+    Object.prototype.toString.call(value) === '[object Object]'
+  const hasExactKeys = (value, expectedKeys) => {
+    if (!isRecord(value)) return false
+    const actualKeys = Reflect.ownKeys(value)
+    if (actualKeys.some((key) => typeof key !== 'string')) return false
+    const actual = [...actualKeys].sort()
+    const expected = [...expectedKeys].sort()
+    return (
+      actual.length === expected.length && actual.every((key, index) => key === expected[index])
+    )
+  }
+  const isBoundedId = (value) =>
+    typeof value === 'string' && value.length > 0 && value.length <= 128
+  const normalizeRequestPayload = (value) => {
+    if (!hasExactKeys(value, ['companyId', 'issueId', 'projectId', 'workspaceId'])) return null
+    if (
+      !isBoundedId(value.companyId) ||
+      !isBoundedId(value.issueId) ||
+      !isBoundedId(value.projectId) ||
+      !isBoundedId(value.workspaceId)
+    )
+      return null
+    return Object.freeze({
+      companyId: value.companyId,
+      issueId: value.issueId,
+      projectId: value.projectId,
+      workspaceId: value.workspaceId
+    })
+  }
+  const requestPayloadEquals = (left, right) =>
+    left !== null &&
+    right !== null &&
+    left.companyId === right.companyId &&
+    left.issueId === right.issueId &&
+    left.projectId === right.projectId &&
+    left.workspaceId === right.workspaceId
+
+  if (!hasExactKeys(options, ['createId', 'ipcMain', 'now', 'resolveBinding'])) {
+    throw new TypeError('Invalid Paperclip activation coordinator options')
+  }
+  const { createId, ipcMain, now, resolveBinding } = options
+  if (
+    typeof createId !== 'function' ||
+    !ipcMain ||
+    typeof ipcMain.handle !== 'function' ||
+    typeof ipcMain.removeHandler !== 'function' ||
+    typeof now !== 'function' ||
+    typeof resolveBinding !== 'function'
+  ) {
+    throw new TypeError('Invalid Paperclip activation coordinator options')
+  }
+
+  const challenges = new Map()
+  const grants = new Map()
+  const consumedClickNonces = new Set()
+  const consumedClickNonceQueue = []
+  const maxConsumedClickNonces = 256
+  let redemptionObserver = null
+  let disposed = false
+
+  function revoke(record) {
+    challenges.delete(record.challengeId)
+    grants.delete(record.launchGrantId)
+  }
+
+  function purgeExpired(currentTime) {
+    for (const record of challenges.values()) {
+      if (record.expiresAt < currentTime) revoke(record)
+    }
+  }
+
+  function issue(input) {
+    if (disposed) throw new Error('Paperclip activation coordinator is closed')
+    if (
+      !hasExactKeys(input, [
+        'activationControlId',
+        'expiresAt',
+        'generation',
+        'grantOrSessionId',
+        'instanceId',
+        'intent',
+        'method',
+        'protocolVersion',
+        'requestPayload',
+        'senderFrame',
+        'tabId',
+        'webContents'
+      ])
+    ) {
+      throw new TypeError('Invalid Paperclip activation binding')
+    }
+
+    const {
+      activationControlId,
+      expiresAt,
+      generation,
+      grantOrSessionId,
+      instanceId,
+      intent,
+      method,
+      protocolVersion,
+      requestPayload: requestPayloadInput,
+      senderFrame,
+      tabId,
+      webContents
+    } = input
+    const issuedAt = now()
+    const requestPayload = normalizeRequestPayload(requestPayloadInput)
+    purgeExpired(issuedAt)
+    if (
+      !isBoundedId(activationControlId) ||
+      !Number.isSafeInteger(expiresAt) ||
+      expiresAt <= issuedAt ||
+      expiresAt > issuedAt + 10_000 ||
+      !Number.isSafeInteger(generation) ||
+      generation < 1 ||
+      !isBoundedId(grantOrSessionId) ||
+      !isBoundedId(instanceId) ||
+      intent !== 'terminal' ||
+      method !== 'host.openTerminal' ||
+      protocolVersion !== 1 ||
+      requestPayload === null ||
+      !senderFrame ||
+      !Number.isSafeInteger(senderFrame.routingId) ||
+      senderFrame.routingId < 0 ||
+      !isBoundedId(tabId) ||
+      !webContents ||
+      !Number.isSafeInteger(webContents.id) ||
+      webContents.id < 1 ||
+      typeof webContents.send !== 'function'
+    ) {
+      throw new TypeError('Invalid Paperclip activation binding')
+    }
+
+    const challengeId = createId()
+    const launchGrantId = createId()
+    if (
+      !isBoundedId(challengeId) ||
+      !isBoundedId(launchGrantId) ||
+      challengeId === launchGrantId ||
+      challenges.has(challengeId) ||
+      grants.has(launchGrantId)
+    ) {
+      throw new Error('Paperclip activation identifier collision')
+    }
+
+    const record = Object.freeze({
+      activationControlId,
+      challengeId,
+      expiresAt,
+      generation,
+      grantOrSessionId,
+      instanceId,
+      intent,
+      launchGrantId,
+      method,
+      protocolVersion,
+      requestPayload,
+      senderFrame,
+      senderFrameRoutingId: senderFrame.routingId,
+      tabId,
+      webContents,
+      webContentsId: webContents.id
+    })
+    challenges.set(challengeId, record)
+    grants.set(launchGrantId, record)
+    try {
+      webContents.send(
+        'githave-paperclip-activation:nonce',
+        Object.freeze({
+          activationControlId,
+          challengeId,
+          generation,
+          instanceId,
+          method,
+          protocolVersion,
+          requestPayload
+        })
+      )
+    } catch (error) {
+      revoke(record)
+      throw error
+    }
+    return Object.freeze({ activationControlId, launchGrantId })
+  }
+
+  function redeem(event, input) {
+    if (
+      disposed ||
+      !hasExactKeys(input, [
+        'activationControlId',
+        'challengeId',
+        'clickNonce',
+        'generation',
+        'instanceId',
+        'method',
+        'requestPayload',
+        'sessionId'
+      ])
+    )
+      return false
+    if (
+      !isBoundedId(input.activationControlId) ||
+      !isBoundedId(input.challengeId) ||
+      !isBoundedId(input.clickNonce) ||
+      !Number.isSafeInteger(input.generation) ||
+      input.generation < 1 ||
+      !isBoundedId(input.instanceId) ||
+      !isBoundedId(input.method) ||
+      normalizeRequestPayload(input.requestPayload) === null ||
+      !isBoundedId(input.sessionId)
+    )
+      return false
+
+    const record = challenges.get(input.challengeId)
+    if (!record) return false
+    const currentTime = now()
+    if (record.expiresAt < currentTime) {
+      revoke(record)
+      return false
+    }
+    if (
+      event.senderFrame !== record.senderFrame ||
+      event.sender !== record.webContents ||
+      event.senderFrame.routingId !== record.senderFrameRoutingId ||
+      event.sender.id !== record.webContentsId ||
+      input.activationControlId !== record.activationControlId ||
+      input.generation !== record.generation ||
+      input.instanceId !== record.instanceId ||
+      input.method !== record.method ||
+      !requestPayloadEquals(normalizeRequestPayload(input.requestPayload), record.requestPayload) ||
+      input.sessionId !== record.grantOrSessionId ||
+      grants.get(record.launchGrantId) !== record ||
+      consumedClickNonces.has(input.clickNonce)
+    )
+      return false
+
+    let current
+    try {
+      current = resolveBinding(record)
+    } catch {
+      return false
+    }
+    if (
+      !hasExactKeys(current, [
+        'activationControlId',
+        'generation',
+        'grantOrSessionId',
+        'instanceId',
+        'intent',
+        'requestPayload',
+        'senderFrameRoutingId',
+        'tabId',
+        'webContentsId'
+      ])
+    )
+      return false
+    if (
+      current.activationControlId !== record.activationControlId ||
+      current.generation !== record.generation ||
+      current.grantOrSessionId !== record.grantOrSessionId ||
+      current.instanceId !== record.instanceId ||
+      current.intent !== record.intent ||
+      !requestPayloadEquals(
+        normalizeRequestPayload(current.requestPayload),
+        record.requestPayload
+      ) ||
+      current.senderFrameRoutingId !== record.senderFrameRoutingId ||
+      current.tabId !== record.tabId ||
+      current.webContentsId !== record.webContentsId
+    )
+      return false
+
+    challenges.delete(input.challengeId)
+    grants.delete(record.launchGrantId)
+    consumedClickNonces.add(input.clickNonce)
+    consumedClickNonceQueue.push(input.clickNonce)
+    while (consumedClickNonceQueue.length > maxConsumedClickNonces) {
+      consumedClickNonces.delete(consumedClickNonceQueue.shift())
+    }
+    if (redemptionObserver !== null) {
+      try {
+        if (redemptionObserver(record, input, event) !== true) return false
+      } catch {
+        return false
+      }
+    }
+    return true
+  }
+
+  ipcMain.handle('githave-paperclip-activation:redeem', redeem)
+
+  return Object.freeze({
+    dispose: Object.freeze(() => {
+      if (disposed) return
+      disposed = true
+      ipcMain.removeHandler(['githave-paperclip-activation', 'redeem'].join(':'))
+      challenges.clear()
+      grants.clear()
+      consumedClickNonces.clear()
+      consumedClickNonceQueue.length = 0
+      redemptionObserver = null
+    }),
+    issue: Object.freeze(issue),
+    setRedemptionObserver: Object.freeze((observer) => {
+      if (observer !== null && typeof observer !== 'function') {
+        throw new TypeError('Invalid Paperclip activation redemption observer')
+      }
+      redemptionObserver = observer
+    })
+  })
+}
+
+function createPaperclipHostEvent(intent, owner, grant) {
+  const publicEvent = {
+    entityIds: intent.entityIds,
+    eventId: intent.intentId,
+    generation: owner.generation,
+    instanceId: owner.instanceId,
+    intent: intent.intent,
+    launchGrantId: intent.launchGrantId,
+    revision: grant.workspaceBinding.workspaceRevision
+  }
+  if (intent.intent === 'terminal.pending') {
+    return Object.freeze({
+      ...publicEvent,
+      activationControlId: grant.activationControlId
+    })
+  }
+  return Object.freeze(publicEvent)
+}
+
+function createPaperclipHostBridgeOwner(options = {}) {
+  const { activationCoordinator, hostAuthority, now, resourceBroker, win } = options
+  if (
+    !activationCoordinator ||
+    typeof activationCoordinator.issue !== 'function' ||
+    !hostAuthority ||
+    typeof hostAuthority.resolveWorkspaceBinding !== 'function' ||
+    typeof hostAuthority.resolveTabId !== 'function' ||
+    !resourceBroker ||
+    typeof resourceBroker.issueGrant !== 'function' ||
+    typeof now !== 'function' ||
+    !win?.webContents ||
+    !Number.isSafeInteger(win.webContents.id) ||
+    typeof win.webContents.send !== 'function'
+  ) {
+    throw new TypeError('Invalid Paperclip Host bridge owner dependencies')
+  }
+
+  const pendingIntents = new Map()
+  const grants = pendingIntents
+  const resourceOwners = new Map()
+  const grantLifetimeMs = 10_000
+  let closed = false
+
+  function purgeExpired(currentTime) {
+    for (const [launchGrantId, grant] of pendingIntents) {
+      if (grant.expiresAt < currentTime) pendingIntents.delete(launchGrantId)
+    }
+  }
+
+  function activationRequestPayload(entityIds) {
+    return Object.freeze({
+      companyId: entityIds.companyId,
+      issueId: entityIds.issueId,
+      projectId: entityIds.projectId,
+      workspaceId: entityIds.workspaceId
+    })
+  }
+
+  const bridge = new HostBridge({
+    resolveWorkspaceBinding(entityIds) {
+      return hostAuthority.resolveWorkspaceBinding(entityIds)
+    },
+    issueLaunchGrant({ intent, intentId, owner, entityIds, workspaceBinding }) {
+      if (closed) throw new Error('Paperclip Host bridge owner is closed')
+      const issuedAt = now()
+      purgeExpired(issuedAt)
+      const activationControlId = intent === 'terminal.pending' ? crypto.randomUUID() : null
+      const resourceOwner = Object.freeze({
+        webContentsId: owner.webContentsId,
+        frameRoutingId: win.webContents.mainFrame.routingId,
+        tabId: owner.tabId,
+        instanceId: owner.instanceId,
+        generation: owner.generation
+      })
+      const expiresAt = issuedAt + grantLifetimeMs
+      const launchGrantId = resourceBroker.issueGrant({
+        intent,
+        owner: resourceOwner,
+        entityIds,
+        workspaceBinding,
+        expiresAt,
+        activation:
+          intent === 'terminal.pending'
+            ? {
+                activationControlId,
+                challengeId: activationControlId
+              }
+            : null
+      })
+      const grant = Object.freeze({
+        activationControlId,
+        entityIds,
+        expiresAt,
+        frameRoutingId: win.webContents.mainFrame.routingId,
+        generation: owner.generation,
+        instanceId: owner.instanceId,
+        intent,
+        intentId,
+        launchGrantId,
+        owner,
+        tabId: owner.tabId,
+        webContentsId: owner.webContentsId,
+        workspaceBinding
+      })
+      grants.set(launchGrantId, grant)
+      resourceOwners.set(JSON.stringify(resourceOwner), resourceOwner)
+      if (intent === 'terminal.pending') {
+        try {
+          activationCoordinator.issue({
+            activationControlId,
+            expiresAt: grant.expiresAt,
+            generation: owner.generation,
+            grantOrSessionId: launchGrantId,
+            instanceId: owner.instanceId,
+            intent: 'terminal',
+            method: 'host.openTerminal',
+            protocolVersion: 1,
+            requestPayload: activationRequestPayload(entityIds),
+            senderFrame: win.webContents.mainFrame,
+            tabId: owner.tabId,
+            webContents: win.webContents
+          })
+        } catch (error) {
+          pendingIntents.delete(launchGrantId)
+          void resourceBroker.destroyOwner(resourceOwner)
+          throw error
+        }
+      }
+      return launchGrantId
+    },
+    emitHostIntent(intent, owner) {
+      const grant = pendingIntents.get(intent.launchGrantId)
+      if (
+        closed ||
+        !grant ||
+        grant.intentId !== intent.intentId ||
+        grant.instanceId !== owner.instanceId ||
+        grant.generation !== owner.generation ||
+        grant.tabId !== owner.tabId ||
+        grant.webContentsId !== owner.webContentsId ||
+        grant.expiresAt < now()
+      ) {
+        throw new Error('Paperclip Host grant is unavailable')
+      }
+      const publicEvent = createPaperclipHostEvent(intent, owner, grant)
+      win.webContents.send('githave-paperclip-shell:host-intent', publicEvent)
+    },
+    createIntentId: () => crypto.randomUUID()
+  })
+
+  async function dispatchRequest(packet, context) {
+    if (closed) throw new Error('Paperclip Host bridge owner is closed')
+    const tabId = await hostAuthority.resolveTabId({
+      generation: context.generation,
+      instanceId: context.instanceId,
+      webContentsId: win.webContents.id
+    })
+    await bridge.handle({
+      method: packet.method,
+      payload: packet.payload,
+      owner: {
+        webContentsId: win.webContents.id,
+        tabId,
+        instanceId: context.instanceId,
+        generation: context.generation
+      }
+    })
+    return Object.freeze({ accepted: true })
+  }
+
+  function resolveActivationBinding(record) {
+    if (closed) return null
+    purgeExpired(now())
+    const grant = pendingIntents.get(record.grantOrSessionId)
+    if (
+      !grant ||
+      grant.intent !== 'terminal.pending' ||
+      grant.activationControlId !== record.activationControlId ||
+      grant.generation !== record.generation ||
+      grant.instanceId !== record.instanceId ||
+      grant.tabId !== record.tabId ||
+      grant.webContentsId !== record.webContentsId ||
+      grant.frameRoutingId !== record.senderFrameRoutingId
+    )
+      return null
+    return Object.freeze({
+      activationControlId: grant.activationControlId,
+      generation: grant.generation,
+      grantOrSessionId: grant.launchGrantId,
+      instanceId: grant.instanceId,
+      intent: 'terminal',
+      requestPayload: activationRequestPayload(grant.entityIds),
+      senderFrameRoutingId: grant.frameRoutingId,
+      tabId: grant.tabId,
+      webContentsId: grant.webContentsId
+    })
+  }
+
+  function revokeAll(reason = 'revoke') {
+    void reason
+    pendingIntents.clear()
+    for (const owner of resourceOwners.values()) void resourceBroker.destroyOwner(owner)
+    resourceOwners.clear()
+  }
+
+  function dispose(reason = 'dispose') {
+    if (closed) return
+    closed = true
+    revokeAll(reason)
+  }
+
+  return Object.freeze({ dispatchRequest, dispose, resolveActivationBinding, revokeAll })
+}
 
 // spec-005: GitHave API token 状态机（供 fm_http spawn env + IPC 桥使用）
 const apiTokenStore = createTokenStore()
@@ -69,6 +706,35 @@ let proxyConfig = {
 // 系统托盘相关变量
 let tray = null
 let mainWindow = null
+const workspaceTabTransferBroker = new WorkspaceTabTransferBroker()
+const workspaceTabWindows = new Map()
+let paperclipWorldRuntime = null
+let paperclipTransportBackend = null
+let paperclipMutationBarrier = null
+let paperclipSidecarDrainPromise = null
+let paperclipAssetProtocol = null
+let paperclipUiProtocol = null
+let paperclipUiWebSocketBroker = null
+let paperclipEmbeddedStylesheet = null
+let paperclipLifecycleOwner = null
+let paperclipLifecycleShellCleanup = null
+let paperclipHostBridgeOwner = null
+let paperclipHostResourceBroker = null
+let paperclipHostResourceProviders = null
+let paperclipHostResourceCleanup = null
+let paperclipManager = null
+let paperclipManagerCreationPromise = null
+let paperclipResolvedArtifact = null
+let paperclipArtifactPreparation = null
+let paperclipNativeViewController = null
+let pendingNativePresentation = null
+let paperclipBootstrapManager = null
+let agentToolchainMainService = null
+let agentToolchainIpcCleanup = null
+let agentWorkflowMainService = null
+let agentWorkflowIpcCleanup = null
+let agentGraphMainService = null
+let agentGraphIpcCleanup = null
 let trayMenuUpdateTimer = null
 let mainWindowCreationPromise = null
 let quitShortcutRegistered = false
@@ -77,6 +743,1621 @@ let macTrayHidden = false
 let trayContextMenu = null
 let isInstallingUpdate = false
 let isPerformingExit = false
+
+function createPaperclipUpgradeMainWiring(options) {
+  const platformAdapterFactories = Object.freeze({
+    darwin: createDarwinInstallerAdapter,
+    linux: createLinuxInstallerAdapter,
+    win32: createWindowsInstallerAdapter
+  })
+  const coordinator =
+    options.coordinator ?? createPaperclipUpgradeCoordinator(options.coordinatorOptions)
+  const installerGate =
+    options.installerGate ?? createPaperclipInstallerGate(options.installerGateOptions)
+  const adapterRegistry =
+    options.adapterRegistry ??
+    (() => {
+      const platformAdapter =
+        options.platformAdapter ??
+        platformAdapterFactories[process.platform]?.(options.platformAdapterOptions)
+      return options.adapterRegistryOptions
+        ? createInstallerAdapterRegistry(options.adapterRegistryOptions)
+        : platformAdapter
+    })()
+  const updateDriver = options.updateDriver
+  const createAttempt = options.createAttempt
+  if (
+    !coordinator ||
+    typeof coordinator.prepareExit !== 'function' ||
+    typeof coordinator.authorizeInstall !== 'function' ||
+    typeof coordinator.claimInstallToken !== 'function' ||
+    !installerGate ||
+    typeof installerGate.consume !== 'function' ||
+    typeof installerGate.release !== 'function' ||
+    !adapterRegistry ||
+    !['verifyPublisher', 'launch', 'confirmHandoff'].every(
+      (method) => typeof adapterRegistry[method] === 'function'
+    ) ||
+    !updateDriver ||
+    typeof updateDriver.checkForUpdates !== 'function' ||
+    typeof updateDriver.downloadAndStage !== 'function' ||
+    typeof createAttempt !== 'function'
+  ) {
+    throw new TypeError('Paperclip upgrade Main wiring dependencies are invalid')
+  }
+
+  let pendingInstall = null
+
+  async function prepareExit(reason) {
+    const attempt = createAttempt(reason)
+    const receipt = await coordinator.prepareExit(attempt)
+    if (receipt?.installAllowedToken !== null || receipt?.status !== 'prepared_exit') {
+      const error = new Error('Paperclip ordinary exit did not quiesce safely')
+      error.code = 'UPGRADE_EXIT_PREPARATION_FAILED'
+      throw error
+    }
+    await cleanupBeforeExit()
+    return receipt
+  }
+
+  async function authorizeAndInstall(reason) {
+    if (pendingInstall === null) {
+      const error = new Error('Paperclip installer descriptor is unavailable')
+      error.code = 'UPGRADE_CAPABILITY_UNSUPPORTED'
+      throw error
+    }
+    const descriptor = pendingInstall.descriptor
+    const attempt = createAttempt(reason)
+    const authorization = await coordinator.authorizeInstall({
+      ...attempt,
+      ...pendingInstall.authorizeInput
+    })
+    const token = authorization.installAllowedToken
+    if (
+      descriptor.descriptorDigest !== pendingInstall.descriptorDigest ||
+      descriptor.artifactDigest !== token.artifactDigest ||
+      descriptor.runtimeManifestDigest !== token.manifestDigest ||
+      descriptor.adapterId !== token.installerAdapterId ||
+      descriptor.platform !== token.platform ||
+      descriptor.arch !== token.arch ||
+      pendingInstall.authorizeInput.userDataIdentity !== token.userDataIdentity ||
+      pendingInstall.authorizeInput.runtimePolicy?.oldRuntime?.runtimeManifestDigest !==
+        token.fromManifestDigest ||
+      attempt.epoch !== token.writeFenceEpoch ||
+      JSON.stringify(descriptor.fileIdentity) !== JSON.stringify(token.stagedFileIdentity)
+    ) {
+      const error = new Error('Paperclip installer descriptor binding drifted')
+      error.code = 'INSTALLER_DESCRIPTOR_BINDING_MISMATCH'
+      throw error
+    }
+    coordinator.claimInstallToken(token)
+    const artifact = installerGate.consume({
+      expectedBinding: {
+        arch: token.arch,
+        artifactDigest: token.artifactDigest,
+        attemptId: token.attemptId,
+        backupDigest: token.backupDigest,
+        fromManifestDigest: token.fromManifestDigest,
+        installerAdapterId: token.installerAdapterId,
+        manifestDigest: token.manifestDigest,
+        nonce: token.nonce,
+        platform: token.platform,
+        stagedFileIdentity: token.stagedFileIdentity,
+        toSchemaVersion: token.toSchemaVersion,
+        toVersion: token.toVersion,
+        userDataIdentity: token.userDataIdentity,
+        writeFenceEpoch: token.writeFenceEpoch
+      },
+      tokenPath: authorization.tokenPath
+    })
+    try {
+      for (const result of [
+        await adapterRegistry.verifyPublisher(artifact),
+        await adapterRegistry.launch(artifact),
+        await adapterRegistry.confirmHandoff(artifact)
+      ]) {
+        if (result?.status !== 'Supported') {
+          const error = new Error('Paperclip installer adapter rejected handoff')
+          error.code = 'UPGRADE_CAPABILITY_UNSUPPORTED'
+          throw error
+        }
+      }
+      isInstallingUpdate = true
+      return Object.freeze({ started: true })
+    } finally {
+      installerGate.release(artifact)
+    }
+  }
+
+  async function checkForUpdates(reason) {
+    return updateDriver.checkForUpdates(Object.freeze({ reason }))
+  }
+
+  async function downloadAndStage(reason) {
+    const staged = await updateDriver.downloadAndStage(Object.freeze({ reason }))
+    if (
+      !staged ||
+      typeof staged !== 'object' ||
+      !staged.descriptor ||
+      staged.descriptor.descriptorDigest !== staged.descriptorDigest ||
+      !staged.authorizeInput
+    ) {
+      const error = new Error('Paperclip staged installer descriptor is invalid')
+      error.code = 'INSTALLER_DESCRIPTOR_BINDING_MISMATCH'
+      throw error
+    }
+    pendingInstall = Object.freeze(staged)
+    return Object.freeze({
+      descriptorDigest: staged.descriptorDigest,
+      status: 'staged'
+    })
+  }
+
+  return Object.freeze({ authorizeAndInstall, checkForUpdates, downloadAndStage, prepareExit })
+}
+// P7-UPGRADE-WIRING-END
+
+function paperclipUpgradeUnsupported() {
+  const error = new Error('In-app upgrade has no eligible prior release artifact')
+  error.code = 'UPGRADE_CAPABILITY_UNSUPPORTED'
+  error.reason = 'first_paperclip_release_no_prior_artifact'
+  throw error
+}
+
+function resolvePaperclipMutationBarrier() {
+  if (paperclipMutationBarrier !== null) return paperclipMutationBarrier
+  paperclipMutationBarrier = createMutatingOperationBarrier({
+    operationCatalog: paperclipOperationCatalog,
+    sidecarGate: {
+      close() {
+        if (paperclipSidecarDrainPromise !== null) return
+        if (paperclipTransportBackend === null) {
+          paperclipSidecarDrainPromise = Promise.resolve()
+          return
+        }
+        paperclipSidecarDrainPromise = Promise.resolve(
+          paperclipTransportBackend.dispose('ordinary-exit')
+        )
+        paperclipTransportBackend = null
+      },
+      async waitForDrain() {
+        if (paperclipSidecarDrainPromise === null) {
+          throw new Error('Paperclip drain was not started')
+        }
+        await paperclipSidecarDrainPromise
+      }
+    }
+  })
+  return paperclipMutationBarrier
+}
+
+function createUnavailableRuntimeUpgradeCoordinator() {
+  let coordinator = null
+  function resolveCoordinator() {
+    if (coordinator !== null) return coordinator
+    const upgradeRoot = path.join(app.getPath('userData'), 'paperclip', 'upgrade')
+    const stagingRoot = path.join(upgradeRoot, 'staging')
+    fs.mkdirSync(stagingRoot, { mode: 0o700, recursive: true })
+    const journal = createUpgradeJournal({
+      journalPath: path.join(upgradeRoot, 'upgrade-journal.json')
+    })
+    coordinator = createPaperclipUpgradeCoordinator({
+      backupService: {
+        backup: paperclipUpgradeUnsupported
+      },
+      journal,
+      lifecycle: {
+        inspectBlockers() {
+          return Object.freeze({
+            activeRunCount: 0,
+            handActive: false,
+            snapshotLeaseActive: false
+          })
+        },
+        stop: stopPaperclipManagerForExit
+      },
+      mutatingBarrier: resolvePaperclipMutationBarrier(),
+      stagingRoot
+    })
+    return coordinator
+  }
+  return Object.freeze({
+    authorizeInstall: paperclipUpgradeUnsupported,
+    claimInstallToken: paperclipUpgradeUnsupported,
+    prepareExit(input) {
+      return resolveCoordinator().prepareExit(input)
+    }
+  })
+}
+
+const paperclipUpgradeMainWiring = createPaperclipUpgradeMainWiring({
+  adapterRegistry: Object.freeze({
+    confirmHandoff: paperclipUpgradeUnsupported,
+    launch: paperclipUpgradeUnsupported,
+    verifyPublisher: paperclipUpgradeUnsupported
+  }),
+  coordinator: createUnavailableRuntimeUpgradeCoordinator(),
+  createAttempt(reason) {
+    return Object.freeze({
+      attemptId: `${reason}-${crypto.randomUUID()}`,
+      epoch: Date.now(),
+      timeoutMs: 30_000
+    })
+  },
+  installerGate: Object.freeze({
+    consume: paperclipUpgradeUnsupported,
+    release: () => false
+  }),
+  updateDriver: Object.freeze({
+    checkForUpdates: paperclipUpgradeUnsupported,
+    downloadAndStage: paperclipUpgradeUnsupported
+  })
+})
+
+const paperclipActivationCoordinator = createPaperclipActivationCoordinator({
+  createId: () => crypto.randomUUID(),
+  ipcMain,
+  now: Date.now,
+  resolveBinding: (record) => paperclipHostBridgeOwner?.resolveActivationBinding(record) ?? null
+})
+
+app.once('will-quit', () => {
+  paperclipActivationCoordinator.dispose()
+  agentToolchainIpcCleanup?.()
+  agentToolchainIpcCleanup = null
+  agentWorkflowIpcCleanup?.()
+  agentWorkflowIpcCleanup = null
+  disposeProjectMemory()
+  agentGraphIpcCleanup?.()
+  agentGraphIpcCleanup = null
+})
+
+// P2/P3 binds this Main-only lazy trigger only after the actual runtime receipt and artifact agree.
+async function ensurePaperclipManagerReady(receipt, driver) {
+  if (paperclipManager === null && paperclipManagerCreationPromise === null) {
+    paperclipManagerCreationPromise = Promise.resolve()
+      .then(() => {
+        const manager = PaperclipManager.create(receipt, driver)
+        paperclipManager = manager
+        return manager
+      })
+      .catch((error) => {
+        paperclipManagerCreationPromise = null
+        throw error
+      })
+  }
+  const manager = paperclipManager ?? (await paperclipManagerCreationPromise)
+  await manager.ensureReady()
+  return manager
+}
+
+async function stopPaperclipManagerForExit() {
+  if (paperclipHostResourceProviders !== null) {
+    await paperclipHostResourceProviders.dispose()
+    paperclipHostResourceProviders = null
+  }
+  const manager =
+    paperclipManager ??
+    (paperclipManagerCreationPromise === null ? null : await paperclipManagerCreationPromise)
+  if (manager === null) return
+  await manager.stop()
+  paperclipManager = null
+  paperclipManagerCreationPromise = null
+  paperclipBootstrapManager = null
+}
+
+function authorizeAgentToolchainSender(event) {
+  return (
+    mainWindow !== null &&
+    !mainWindow.isDestroyed() &&
+    event.sender === mainWindow.webContents &&
+    event.senderFrame === mainWindow.webContents.mainFrame
+  )
+}
+
+function resolveAgentToolchainMainService() {
+  if (agentToolchainMainService !== null) return agentToolchainMainService
+  const resourceRoot = app.isPackaged ? process.resourcesPath : app.getAppPath()
+  const repositoryRoot = app.isPackaged ? resourceRoot : app.getAppPath()
+  agentToolchainMainService = createAgentToolchainMainService({
+    repositoryRoot,
+    resourceRoot,
+    userDataRoot: app.getPath('userData'),
+    ccSwitchCoreRoot:
+      !app.isPackaged && typeof process.env.GITHAVE_CC_SWITCH_CORE_ROOT === 'string'
+        ? process.env.GITHAVE_CC_SWITCH_CORE_ROOT
+        : undefined,
+    paperclipProbe: async () => (await preparePaperclipWorldArtifact()) !== null,
+    paperclipMetadata: {
+      version: paperclipSourceLock.source.commit.slice(0, 12),
+      license: 'MIT',
+      diskBytes: null,
+      lastVerifiedAt: null
+    },
+    compatibilityLock: paperclipAgentCliLock,
+    openPath: (targetPath) => shell.openPath(targetPath),
+    requestIdFactory: () => crypto.randomUUID(),
+    onProgress(event) {
+      if (mainWindow === null || mainWindow.isDestroyed()) return
+      mainWindow.webContents.send(AGENT_TOOLCHAIN_IPC_CHANNELS.progress, event)
+    }
+  })
+  return agentToolchainMainService
+}
+
+agentToolchainIpcCleanup = registerAgentToolchainIpc({
+  ipcMain,
+  authorizeSender: authorizeAgentToolchainSender,
+  controller: Object.freeze({
+    list: () => resolveAgentToolchainMainService().controller.list(),
+    mutate: (input) => resolveAgentToolchainMainService().controller.mutate(input),
+    readCcSwitch: (input) => resolveAgentToolchainMainService().controller.readCcSwitch(input),
+    mutateCcSwitch: (input) => resolveAgentToolchainMainService().controller.mutateCcSwitch(input)
+  })
+})
+
+function resolveAgentWorkflowMainService() {
+  if (agentWorkflowMainService !== null) return agentWorkflowMainService
+  const repositoryLookup = createProductionRepositoryLookup(createGitHaveRepositoryRequest())
+  agentWorkflowMainService = createAgentWorkflowService({
+    repositoryLookup,
+    indexInspector: inspectRepositoryIndex,
+    toolchainController: resolveAgentToolchainMainService().controller,
+    paperclipGateway: Object.freeze({
+      async createAndRun(input) {
+        const resolved = await preparePaperclipWorldArtifact()
+        if (resolved === null) {
+          const error = new Error('Paperclip workflow runtime is unavailable')
+          error.code = 'AGENT_WORKFLOW_PAPERCLIP_UNAVAILABLE'
+          throw error
+        }
+        const bootstrapManager = resolvePaperclipBootstrapManager(resolved)
+        return createPaperclipWorkflowGateway({
+          bootstrapManager,
+          managerDriver: resolved.managerDriver
+        }).createAndRun(input)
+      }
+    })
+  })
+  return agentWorkflowMainService
+}
+
+agentWorkflowIpcCleanup = registerAgentWorkflowIpc({
+  ipcMain,
+  authorizeSender: authorizeAgentToolchainSender,
+  service: Object.freeze({
+    snapshot: () => resolveAgentWorkflowMainService().snapshot(),
+    createTask: (input) => resolveAgentWorkflowMainService().createTask(input)
+  })
+})
+
+const disposeProjectMemory = registerProjectMemoryIpc({
+  ipcMain,
+  authorizeSender: authorizeAgentToolchainSender,
+  lookup: (id) => createProductionRepositoryLookup(createGitHaveRepositoryRequest()).getById(id),
+  async chooseFile() {
+    const selected = await dialog.showOpenDialog(mainWindow, {
+      title: 'DeepMemory',
+      properties: ['openFile', 'noResolveAliases', 'dontAddToRecent'],
+      filters: [{ name: 'DeepMemory', extensions: ['jsonl', 'json'] }]
+    })
+    return selected.canceled ? null : selected.filePaths[0]
+  }
+})
+
+function resolveAgentGraphMainService() {
+  if (agentGraphMainService !== null) return agentGraphMainService
+  const repositoryLookup = createProductionRepositoryLookup(createGitHaveRepositoryRequest())
+  const graphStore = createAgentGraphStore({
+    rootDirectory: path.join(app.getPath('userData'), 'agent-graphs')
+  })
+  agentGraphMainService = createAgentGraphService({
+    repositoryLookup,
+    indexInspector: inspectRepositoryIndex,
+    toolchainController: resolveAgentToolchainMainService().controller,
+    graphStore,
+    planPackageAdapter: createPlanPackageAdapter(),
+    paperclipGateway: Object.freeze({
+      async runGraph(input) {
+        const resolved = await preparePaperclipWorldArtifact()
+        if (resolved === null) {
+          const error = new Error('Paperclip graph runtime is unavailable')
+          error.code = 'AGENT_GRAPH_PAPERCLIP_UNAVAILABLE'
+          throw error
+        }
+        return createPaperclipGraphGateway({
+          bootstrapManager: resolvePaperclipBootstrapManager(resolved),
+          managerDriver: resolved.managerDriver
+        }).runGraph(input)
+      }
+    })
+  })
+  return agentGraphMainService
+}
+
+agentGraphIpcCleanup = registerAgentGraphIpc({
+  ipcMain,
+  authorizeSender: authorizeAgentToolchainSender,
+  service: Object.freeze({
+    getForRepository: (input) => resolveAgentGraphMainService().getForRepository(input),
+    save: (input) => resolveAgentGraphMainService().save(input),
+    run: (input) => resolveAgentGraphMainService().run(input),
+    importPlanPackage: (input) => resolveAgentGraphMainService().importPlanPackage(input),
+    exportPlanPackage: (input) => resolveAgentGraphMainService().exportPlanPackage(input),
+    importWayfinderTickets: (input) => resolveAgentGraphMainService().importWayfinderTickets(input)
+  })
+})
+
+async function stopAgentToolchainMainServiceForExit() {
+  const service = agentToolchainMainService
+  agentToolchainMainService = null
+  await service?.stop()
+}
+
+async function disposePaperclipNativeView() {
+  pendingNativePresentation = null
+  const controller = paperclipNativeViewController
+  paperclipNativeViewController = null
+  await controller?.dispose()
+}
+
+ipcMain.handle('githave-paperclip-native-view:set-presentation', async (event, input) => {
+  if (
+    mainWindow === null ||
+    mainWindow.isDestroyed() ||
+    event.sender !== mainWindow.webContents ||
+    event.senderFrame !== mainWindow.webContents.mainFrame
+  ) {
+    const error = new Error('Paperclip native view sender is invalid')
+    error.code = 'PAPERCLIP_NATIVE_VIEW_SENDER_INVALID'
+    throw error
+  }
+  const presentation = closedNativePresentation(input)
+  pendingNativePresentation = presentation
+  if (!presentation.active) {
+    return paperclipNativeViewController?.setPresentation(presentation) ?? presentation
+  }
+  const parent = mainWindow
+  const stale = () =>
+    pendingNativePresentation !== presentation || mainWindow !== parent || parent.isDestroyed()
+  const resolved = await preparePaperclipWorldArtifact()
+  if (stale()) return presentation
+  if (resolved === null) {
+    const error = new Error('Paperclip native view runtime is unavailable')
+    error.code = 'PAPERCLIP_NATIVE_VIEW_RUNTIME_UNAVAILABLE'
+    throw error
+  }
+  await ensurePaperclipManagerReady(resolved.managerReceipt, resolved.managerDriver)
+  if (stale()) return presentation
+  if (paperclipNativeViewController === null) {
+    paperclipNativeViewController = createPaperclipNativeViewController({
+      createSession: () =>
+        session.fromPartition('githave-paperclip-professional', { cache: false }),
+      createView: ({ webPreferences }) => new WebContentsView({ webPreferences }),
+      managerDriver: resolved.managerDriver,
+      parentWindow: parent
+    })
+  }
+  return paperclipNativeViewController.setPresentation(presentation)
+})
+
+function createPaperclipBootstrapManager(resolved, manager) {
+  const { packagedHostE2ESeeder, paperclipAdmin, repositoryLookup } = resolved
+  const bindingDirectory = path.join(app.getPath('userData'), 'paperclip')
+  const bindingStorePath = path.join(bindingDirectory, 'repo-project-bindings.json')
+  let bindingStore = null
+  let bootstrapPromise = null
+  let bootstrapReceipt = null
+  let packagedHostE2ESeeded = false
+
+  async function bootstrapActiveRepository(repoId) {
+    if (bootstrapReceipt?.repoId === repoId) return bootstrapReceipt
+    if (bootstrapPromise !== null) {
+      const pendingResult = await bootstrapPromise
+      if (pendingResult.repoId === repoId) return pendingResult
+    }
+
+    bootstrapPromise = Promise.resolve().then(async () => {
+      if (bindingStore === null) {
+        fs.mkdirSync(bindingDirectory, { mode: 0o700, recursive: true })
+        bindingStore = RepoProjectBindingStore.open({ filePath: bindingStorePath })
+      }
+      const result = await bootstrapRepository(
+        { repoId },
+        {
+          bindingStore,
+          paperclipAdmin,
+          repositoryLookup
+        }
+      )
+      if (result.status !== 'ready') {
+        const error = new Error('Paperclip repository binding requires confirmation')
+        error.code = 'PAPERCLIP_BINDING_CONFIRMATION_REQUIRED'
+        throw error
+      }
+      const availableRepoIds =
+        typeof repositoryLookup.listAvailableRepoIds === 'function'
+          ? await repositoryLookup.listAvailableRepoIds()
+          : [repoId]
+      for (const candidateRepoId of availableRepoIds) {
+        if (candidateRepoId === repoId) continue
+        try {
+          const candidate = await bootstrapRepository(
+            { repoId: candidateRepoId },
+            {
+              bindingStore,
+              paperclipAdmin,
+              repositoryLookup
+            }
+          )
+          if (candidate.status !== 'ready') {
+            console.warn('[Paperclip] repository binding needs confirmation', {
+              reason: candidate.reason,
+              repoId: candidateRepoId
+            })
+          }
+        } catch (error) {
+          console.warn('[Paperclip] skipped unavailable repository binding', {
+            code: error?.code ?? 'PAPERCLIP_REPOSITORY_BINDING_FAILED',
+            repoId: candidateRepoId
+          })
+        }
+      }
+      if (!packagedHostE2ESeeded) {
+        await packagedHostE2ESeeder.seed(result)
+        packagedHostE2ESeeded = true
+      }
+      bootstrapReceipt = result
+      return result
+    })
+
+    const activePromise = bootstrapPromise
+    try {
+      return await activePromise
+    } finally {
+      if (bootstrapPromise === activePromise) bootstrapPromise = null
+    }
+  }
+
+  return Object.freeze({
+    async navigateGovernance(view, companyId) {
+      if (!paperclipNativeViewController || bootstrapReceipt?.companyId !== companyId) {
+        const error = new Error('The active workspace is not available')
+        error.code = 'PAPERCLIP_NATIVE_VIEW_UNAVAILABLE'
+        throw error
+      }
+      return paperclipNativeViewController.navigateGovernance(view, companyId)
+    },
+    async ensureRepository(repoId) {
+      await manager.ensureReady()
+      return bootstrapActiveRepository(repoId)
+    },
+    async ensureReady() {
+      const readyStatus = await manager.ensureReady()
+      const repoId = await repositoryLookup.getActiveRepoId()
+      const result = await bootstrapActiveRepository(repoId)
+      return Object.freeze({
+        ...readyStatus,
+        companyId: result.companyId,
+        projectId: result.projectId
+      })
+    }
+  })
+}
+
+function resolvePaperclipBootstrapManager(resolved) {
+  if (paperclipBootstrapManager !== null) return paperclipBootstrapManager
+  paperclipBootstrapManager = createPaperclipBootstrapManager(resolved, {
+    async ensureReady() {
+      const instance = await ensurePaperclipManagerReady(
+        resolved.managerReceipt,
+        resolved.managerDriver
+      )
+      return instance.getStatus()
+    }
+  })
+  return paperclipBootstrapManager
+}
+
+function resolvePaperclipWorldArtifact() {
+  return paperclipResolvedArtifact
+}
+
+async function preparePaperclipWorldArtifact() {
+  if (paperclipResolvedArtifact !== null) return paperclipResolvedArtifact
+  if (paperclipArtifactPreparation !== null) return paperclipArtifactPreparation
+  paperclipArtifactPreparation = Promise.resolve().then(async () => {
+    if (process.platform !== 'darwin' || !['arm64', 'x64'].includes(process.arch)) return null
+    const runtimeRoot = app.isPackaged
+      ? path.join(process.resourcesPath, 'paperclip-runtime')
+      : path.join(
+          app.getAppPath(),
+          '.paperclip-dist',
+          `${process.platform}-${process.arch}`,
+          'runtime'
+        )
+    const userDataRoot = path.join(app.getPath('userData'), 'paperclip', 'runtime')
+    fs.mkdirSync(userDataRoot, { mode: 0o700, recursive: true })
+    const inspectExecutable = createDarwinRuntimeInspector(({ command, args }) => {
+      const child = spawnSync(command, args, {
+        cwd: runtimeRoot,
+        encoding: 'utf8',
+        env: { LANG: 'C', LC_ALL: 'C', PATH: '/usr/bin:/bin' },
+        maxBuffer: 64 * 1024 * 1024,
+        shell: false
+      })
+      if (child.error !== undefined || child.status !== 0) {
+        const error = new Error('Paperclip executable identity inspection failed')
+        error.code = 'RUNTIME_EXECUTABLE_IDENTITY_MISMATCH'
+        throw error
+      }
+      return Object.freeze({ stdout: child.stdout ?? '', stderr: child.stderr ?? '' })
+    }, process.arch)
+    const composeAuthority = () =>
+      createPackagedRuntimeAuthority({
+        arch: process.arch,
+        catalog: paperclipOperationCatalog,
+        inspectExecutable,
+        platform: process.platform,
+        registry: paperclipOperationSchemas,
+        runtimeRoot,
+        sourceLock: paperclipSourceLock,
+        worldManifest: paperclipWorldManifest
+      })
+    const authority = await composeAuthority()
+    const managedCliAuthority = resolveAgentToolchainMainService().managedCliAuthority
+    const managerDriver = createPackagedRuntimeManagerDriver({
+      catalog: paperclipOperationCatalog,
+      managedCliAuthority,
+      receipt: authority.managerReceipt,
+      reverifyRuntime: async () =>
+        reverifyPackagedRuntimeReceipt({
+          receipt: authority.managerReceipt,
+          runtimeRoot
+        }),
+      runtimeManifest: authority.runtimeManifest,
+      runtimeRoot,
+      sourceLock: paperclipSourceLock,
+      userDataRoot
+    })
+    const unavailableStream = () => {
+      const error = new Error('Paperclip streaming transport is unavailable')
+      error.code = 'PORT_CLOSED'
+      throw error
+    }
+    const transportDriver = Object.freeze({
+      request: managerDriver.requestSidecar.bind(managerDriver),
+      openByteStream: unavailableStream,
+      connectLive: unavailableStream,
+      connectPlugin: unavailableStream,
+      openTerminal: unavailableStream
+    })
+    const services = createProductionPaperclipServices({
+      arch: process.arch,
+      filesystem: 'apfs',
+      gitHaveRequest: createGitHaveRepositoryRequest(),
+      managerDriver,
+      platform: process.platform,
+      pty
+    })
+    const packagedHostE2ESeeder = createPackagedHostE2ESeeder({
+      control: packagedHostE2EControl,
+      managerDriver,
+      now: Date.now,
+      repositoryLookup: services.repositoryLookup,
+      receiptPath: path.join(app.getPath('userData'), 'paperclip', 'packaged-e2e-seed.json')
+    })
+    const embedManifestPath = path.join(runtimeRoot, 'ui', 'paperclip-embed-manifest.json')
+    const embedManifest = JSON.parse(fs.readFileSync(embedManifestPath, 'utf8'))
+    const plugins = authority.runtimeManifest.coreExecutablePlugins
+    const pluginAuthority = Object.freeze({
+      runtimeLock: structuredClone(plugins),
+      runtimeManifest: structuredClone(plugins),
+      sourceLock: structuredClone(paperclipSourceLock.coreExecutablePlugins)
+    })
+    paperclipResolvedArtifact = Object.freeze({
+      ...authority,
+      ...services,
+      packagedHostE2ESeeder,
+      embedManifest,
+      managerDriver,
+      pluginAuthority,
+      transportDriver
+    })
+    return paperclipResolvedArtifact
+  })
+  try {
+    return await paperclipArtifactPreparation
+  } finally {
+    paperclipArtifactPreparation = null
+  }
+}
+
+function createPaperclipHostResourceProviders(resolved) {
+  const {
+    terminalAdapter,
+    opaqueFileResolver,
+    reviewResolver,
+    snapshotDriver,
+    processController,
+    gitExecutable,
+    commandRunner,
+    trustedProducerCatalog
+  } = resolved.hostResources
+  if (
+    !terminalAdapter ||
+    !['open', 'write', 'resize', 'subscribe', 'close'].every(
+      (method) => typeof terminalAdapter[method] === 'function'
+    ) ||
+    !opaqueFileResolver ||
+    !['list', 'read'].every((method) => typeof opaqueFileResolver[method] === 'function') ||
+    !reviewResolver ||
+    typeof reviewResolver.resolve !== 'function' ||
+    !snapshotDriver ||
+    !processController ||
+    typeof processController.terminateAndWait !== 'function' ||
+    typeof gitExecutable !== 'string' ||
+    !path.isAbsolute(gitExecutable) ||
+    typeof commandRunner !== 'function' ||
+    !Array.isArray(trustedProducerCatalog)
+  ) {
+    throw new TypeError('Invalid Paperclip Host resource provider dependencies')
+  }
+
+  const writeRegistry = new WorkspaceWriteRegistry()
+  const snapshotBackendRegistry = new SnapshotBackendRegistry({
+    backends: createPlatformSnapshotBackends({ driver: snapshotDriver })
+  })
+  const workspaceSnapshotLease = new WorkspaceSnapshotLease({
+    processController,
+    snapshotBackendRegistry,
+    writeRegistry
+  })
+  const reviewBundleBuilder = new ReviewBundleBuilder({
+    commandRunner,
+    gitExecutable,
+    idFactory: () => crypto.randomUUID(),
+    now: () => new Date().toISOString(),
+    trustedProducerCatalog,
+    workspaceSnapshotLease
+  })
+  let disposed = false
+
+  const terminalProvider = Object.freeze({
+    open(trustedBinding) {
+      return terminalAdapter.open(trustedBinding)
+    },
+    write(handle, data) {
+      return terminalAdapter.write(handle, data)
+    },
+    resize(handle, cols, rows) {
+      return terminalAdapter.resize(handle, cols, rows)
+    },
+    subscribe(handle, listener) {
+      return terminalAdapter.subscribe(handle, listener)
+    },
+    close(handle) {
+      return terminalAdapter.close(handle)
+    }
+  })
+  const fileProvider = Object.freeze({
+    list(trustedBinding, parentAuthority, cursor, limit) {
+      return opaqueFileResolver.list(trustedBinding, parentAuthority, cursor, limit)
+    },
+    read(trustedBinding, fileAuthority, offset, limit) {
+      return opaqueFileResolver.read(trustedBinding, fileAuthority, offset, limit)
+    }
+  })
+  const reviewProvider = Object.freeze({
+    async get(trustedBinding) {
+      const buildInput = await reviewResolver.resolve(trustedBinding)
+      writeRegistry.bindWorkspace({
+        epoch: buildInput.snapshotRequest.epoch,
+        ownerId: buildInput.snapshotRequest.ownerId,
+        workspaceId: buildInput.snapshotRequest.workspaceId
+      })
+      return reviewBundleBuilder.build(buildInput)
+    }
+  })
+
+  return Object.freeze({
+    fileProvider,
+    reviewProvider,
+    terminalProvider,
+    async dispose() {
+      if (disposed) return
+      disposed = true
+      await Promise.allSettled([
+        typeof terminalAdapter.dispose === 'function' ? terminalAdapter.dispose() : null,
+        typeof opaqueFileResolver.dispose === 'function' ? opaqueFileResolver.dispose() : null,
+        typeof reviewResolver.dispose === 'function' ? reviewResolver.dispose() : null
+      ])
+    }
+  })
+}
+
+function detachPaperclipAssetProtocol(reason) {
+  if (paperclipAssetProtocol === null) return false
+  protocol.unhandle(PAPERCLIP_ASSET_SCHEME)
+  paperclipAssetProtocol.dispose(reason)
+  paperclipAssetProtocol = null
+  return true
+}
+
+function attachPaperclipAssetProtocol() {
+  if (paperclipAssetProtocol !== null) {
+    detachPaperclipAssetProtocol('replace-runtime')
+  }
+  const resolved = resolvePaperclipWorldArtifact()
+  if (resolved === null) return null
+  const assetProtocol = new PaperclipAssetProtocol({
+    manifest: resolved.embedManifest,
+    runtimeRoot: resolved.runtimeRoot
+  })
+  protocol.handle(PAPERCLIP_ASSET_SCHEME, (request) => assetProtocol.handle(request))
+  paperclipAssetProtocol = assetProtocol
+  return assetProtocol
+}
+
+async function detachPaperclipUiProtocol(reason) {
+  void reason
+  const activeProtocol = paperclipUiProtocol
+  const activeBroker = paperclipUiWebSocketBroker
+  paperclipUiProtocol = null
+  paperclipUiWebSocketBroker = null
+  if (activeProtocol !== null) {
+    protocol.unhandle(PAPERCLIP_UI_SCHEME)
+    activeProtocol.dispose()
+  }
+  if (activeBroker !== null) await activeBroker.dispose()
+  return activeProtocol !== null || activeBroker !== null
+}
+
+async function attachPaperclipUiProtocol() {
+  if (paperclipUiProtocol !== null || paperclipUiWebSocketBroker !== null) {
+    await detachPaperclipUiProtocol('replace-runtime')
+  }
+  const resolved = resolvePaperclipWorldArtifact()
+  if (resolved === null) return null
+  const webSocketModulePath = path.join(
+    resolved.runtimeRoot,
+    'server',
+    'node_modules',
+    'ws',
+    'wrapper.mjs'
+  )
+  const webSocketRecord = resolved.runtimeManifest.files.find(
+    (file) => file.path === 'server/node_modules/ws/wrapper.mjs'
+  )
+  if (!webSocketRecord || webSocketRecord.kind !== 'runtime-file') {
+    const error = new Error('Verified Paperclip WebSocket runtime is unavailable')
+    error.code = 'PAPERCLIP_UI_BROKER_INVALID'
+    throw error
+  }
+  const { WebSocket, WebSocketServer } = await import(pathToFileURL(webSocketModulePath).href)
+  const broker = new PaperclipUiWebSocketBroker({
+    WebSocket,
+    WebSocketServer,
+    openUpstream: (request) => resolved.managerDriver.openNativeUiWebSocket(request)
+  })
+  const brokerUrl = await broker.start()
+  try {
+    const uiProtocol = new PaperclipUiProtocol({
+      brokerUrl,
+      managerDriver: resolved.managerDriver,
+      manifest: resolved.runtimeManifest,
+      runtimeRoot: resolved.runtimeRoot
+    })
+    protocol.handle(PAPERCLIP_UI_SCHEME, (request) => uiProtocol.handle(request))
+    paperclipUiWebSocketBroker = broker
+    paperclipUiProtocol = uiProtocol
+    return uiProtocol
+  } catch (error) {
+    await broker.dispose()
+    throw error
+  }
+}
+
+function createPaperclipTransportBackend(options) {
+  const {
+    manager,
+    manifest,
+    mutationBarrier,
+    operationAuthority,
+    pluginAuthority,
+    sendPacket,
+    transportDriver
+  } = options
+  if (!mutationBarrier || typeof mutationBarrier.runMain !== 'function') {
+    const error = new Error('Paperclip mutation barrier is unavailable')
+    error.code = 'UPGRADE_MUTATION_DRAIN_UNAVAILABLE'
+    throw error
+  }
+  let readinessSnapshot = null
+  let readinessExpiresAt = 0
+  let readinessInFlight = null
+  const readinessRequestUpstream = createAgentAssignmentReadinessRequest(
+    transportDriver.request.bind(transportDriver),
+    async () => {
+      const now = Date.now()
+      if (readinessSnapshot !== null && now < readinessExpiresAt) return readinessSnapshot
+      if (readinessInFlight !== null) return readinessInFlight
+      let requestedSnapshot
+      try {
+        requestedSnapshot = resolveAgentToolchainMainService().controller.list()
+      } catch {
+        return Object.freeze({ tools: Object.freeze([]) })
+      }
+      readinessInFlight = Promise.resolve(requestedSnapshot)
+        .then((snapshot) => {
+          readinessSnapshot = snapshot
+          readinessExpiresAt = Date.now() + 2000
+          return snapshot
+        })
+        .catch(() => Object.freeze({ tools: Object.freeze([]) }))
+        .finally(() => {
+          readinessInFlight = null
+        })
+      return readinessInFlight
+    }
+  )
+  const projectedRequestUpstream = createProjectedPaperclipRequest(
+    readinessRequestUpstream,
+    coreOperationRegistry
+  )
+  const requestUpstream = (descriptor) => {
+    let activeHandle = null
+    const response = mutationBarrier.runMain(descriptor.operationId, async () => {
+      activeHandle = projectedRequestUpstream(descriptor)
+      return activeHandle.response
+    })
+    return Object.freeze({
+      cancel(reason) {
+        activeHandle?.cancel(reason)
+      },
+      response
+    })
+  }
+  const requestTransport = new PaperclipTransport({
+    manifest,
+    operationAuthority,
+    manager: manager,
+    requestUpstream: requestUpstream,
+    maxActiveHandles: 64
+  })
+  const byteStreams = new ByteStreamRegistry({
+    manifest,
+    operationAuthority,
+    openUpstream: transportDriver.openByteStream.bind(transportDriver),
+    maxActiveStreams: 32
+  })
+  const liveSubscriptions = new LiveSubscriptionRegistry({
+    manifest,
+    operationAuthority,
+    connectCompany: transportDriver.connectLive.bind(transportDriver),
+    scheduleReconnect: setTimeout,
+    cancelReconnect: clearTimeout,
+    maxReconnectAttempts: 5,
+    reconnectDelaysMs: [100, 250, 500, 1000, 2000],
+    maxSubscriptions: 128
+  })
+  const pluginEventStreams = new PluginEventStreamRegistry({
+    manifest,
+    operationAuthority,
+    pluginAuthority,
+    connectEventSource: transportDriver.connectPlugin.bind(transportDriver),
+    scheduleReconnect: setTimeout,
+    cancelReconnect: clearTimeout,
+    defaultRetryMs: 1000,
+    maxRetryMs: 30000,
+    maxSubscriptions: 64
+  })
+  const terminalStreams = new TerminalStreamRegistry({
+    manifest,
+    operationAuthority,
+    openTerminal: transportDriver.openTerminal.bind(transportDriver),
+    maxActiveStreams: 16
+  })
+  const router = new PaperclipTransportRouter({
+    manifest,
+    operationAuthority,
+    requestTransport,
+    byteStreams,
+    liveSubscriptions,
+    pluginEventStreams,
+    terminalStreams,
+    sendPacket: sendPacket,
+    maxActiveCorrelations: 128
+  })
+  return Object.freeze({
+    router,
+    dispose: (reason) => router.dispose(reason)
+  })
+}
+
+function createPaperclipLifecycleOwner(manager, runtime, runtimeManifest) {
+  const adapter = new PaperclipLifecyclePortAdapter({
+    cancelTimeout: clearTimeout,
+    commandTimeoutMs: 5000,
+    createCommandId: () => crypto.randomUUID(),
+    maxCompletedCommandIds: 256,
+    maxPendingCommands: 64,
+    now: Date.now,
+    runtime: runtime,
+    scheduleTimeout: setTimeout
+  })
+  const controller = new PaperclipWorldController({
+    manager: manager,
+    runtimeManifest: runtimeManifest,
+    worldSession: adapter.driver()
+  })
+  return Object.freeze({ adapter, controller })
+}
+
+function registerPaperclipLifecycleShell(win, getController, { ensureStylesheet }) {
+  function requireController(event) {
+    if (event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame) {
+      const error = new Error('Paperclip lifecycle sender is invalid')
+      error.code = 'INVALID_LIFECYCLE'
+      throw error
+    }
+    const controller = getController()
+    if (controller === null) {
+      const error = new Error('Paperclip lifecycle is unavailable')
+      error.code = 'PORT_CLOSED'
+      throw error
+    }
+    return controller
+  }
+
+  ipcMain.handle('githave-paperclip-shell:mount', async (event, input) => {
+    const controller = requireController(event)
+    await ensureStylesheet()
+    return controller.mount(input)
+  })
+  ipcMain.handle('githave-paperclip-shell:navigate', (event, input) => {
+    const controller = requireController(event)
+    return controller.navigate(input)
+  })
+  ipcMain.handle('githave-paperclip-shell:set-locale', (event, input) => {
+    const controller = requireController(event)
+    return controller.setLocale(input)
+  })
+  ipcMain.handle('githave-paperclip-shell:set-theme', (event, input) => {
+    const controller = requireController(event)
+    return controller.setTheme(input)
+  })
+  ipcMain.handle('githave-paperclip-shell:dispose', (event, input) => {
+    const controller = requireController(event)
+    return controller.dispose(input)
+  })
+
+  let closed = false
+  return Object.freeze(() => {
+    if (closed) return
+    closed = true
+    ipcMain.removeHandler('githave-paperclip-shell:mount')
+    ipcMain.removeHandler('githave-paperclip-shell:navigate')
+    ipcMain.removeHandler('githave-paperclip-shell:set-locale')
+    ipcMain.removeHandler('githave-paperclip-shell:set-theme')
+    ipcMain.removeHandler('githave-paperclip-shell:dispose')
+  })
+}
+
+function registerPaperclipHostResources({ broker, hostAuthority, win }) {
+  if (
+    !broker ||
+    !hostAuthority ||
+    typeof hostAuthority.resolveResourceOwner !== 'function' ||
+    typeof hostAuthority.resolveGrantOwner !== 'function' ||
+    typeof hostAuthority.ackHostIntent !== 'function'
+  ) {
+    throw new TypeError('Invalid Paperclip Host resource wiring')
+  }
+  const terminalEventChannel = 'githave-paperclip-resource:terminal-event'
+  const closedBrokerMethods = Object.freeze([
+    broker.writeTerminal,
+    broker.resizeTerminal,
+    broker.listFiles,
+    broker.readFileChunk,
+    broker.getReviewDocument,
+    broker.closeSession
+  ])
+
+  function requireSender(event) {
+    if (event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame) {
+      const error = new Error('Paperclip resource sender is invalid')
+      error.code = 'HOST_RESOURCE_OWNER_INVALID'
+      throw error
+    }
+  }
+
+  async function requireResourceOwner(event, input) {
+    requireSender(event)
+    return hostAuthority.resolveResourceOwner({
+      resourceSessionId: input.resourceSessionId,
+      webContentsId: event.sender.id,
+      frameRoutingId: event.senderFrame.routingId
+    })
+  }
+
+  async function invokeBroker(event, input, method) {
+    if (!closedBrokerMethods.includes(broker[method])) {
+      const error = new Error('Paperclip resource method is invalid')
+      error.code = 'HOST_RESOURCE_INPUT_INVALID'
+      throw error
+    }
+    requireSender(event)
+    const contract = paperclipHostResourceMethods[method]
+    const request = decodePaperclipHostResourceValue(
+      contract.requestSchemaId,
+      input,
+      contract.maxRequestBytes
+    )
+    const owner = await requireResourceOwner(event, request)
+    if (method === 'writeTerminal') return broker.writeTerminal(request, owner)
+    if (method === 'resizeTerminal') return broker.resizeTerminal(request, owner)
+    if (method === 'listFiles') return broker.listFiles(request, owner)
+    if (method === 'readFileChunk') return broker.readFileChunk(request, owner)
+    if (method === 'getReviewDocument') return broker.getReviewDocument(request, owner)
+    return broker.closeSession(request, owner)
+  }
+
+  ipcMain.handle('githave-paperclip-resource:terminal-write', (event, input) =>
+    invokeBroker(event, input, 'writeTerminal')
+  )
+  ipcMain.handle('githave-paperclip-resource:terminal-resize', (event, input) =>
+    invokeBroker(event, input, 'resizeTerminal')
+  )
+  ipcMain.handle('githave-paperclip-resource:file-list', (event, input) =>
+    invokeBroker(event, input, 'listFiles')
+  )
+  ipcMain.handle('githave-paperclip-resource:file-read-chunk', (event, input) =>
+    invokeBroker(event, input, 'readFileChunk')
+  )
+  ipcMain.handle('githave-paperclip-resource:review-document', (event, input) =>
+    invokeBroker(event, input, 'getReviewDocument')
+  )
+  ipcMain.handle('githave-paperclip-resource:session-close', (event, input) =>
+    invokeBroker(event, input, 'closeSession')
+  )
+
+  ipcMain.handle('githave-paperclip-shell:launch-grant-redeem', async (event, input) => {
+    requireSender(event)
+    if (
+      input === null ||
+      typeof input !== 'object' ||
+      Array.isArray(input) ||
+      Reflect.ownKeys(input).length !== 2 ||
+      !Object.prototype.hasOwnProperty.call(input, 'launchGrantId') ||
+      !Object.prototype.hasOwnProperty.call(input, 'expectedIntent') ||
+      typeof input.launchGrantId !== 'string' ||
+      !['terminal.pending', 'file.readonly', 'review.open'].includes(input.expectedIntent)
+    ) {
+      const error = new Error('Paperclip launch grant request is invalid')
+      error.code = 'HOST_RESOURCE_INPUT_INVALID'
+      throw error
+    }
+    const owner = await hostAuthority.resolveGrantOwner({
+      launchGrantId: input.launchGrantId,
+      webContentsId: event.sender.id,
+      frameRoutingId: event.senderFrame.routingId
+    })
+    const result = await broker.redeemGrant(input, owner)
+    if (result.resourceKind === 'terminal') {
+      await broker.onTerminalEvent(
+        { resourceSessionId: result.resourceSessionId },
+        owner,
+        (terminalEvent) => {
+          win.webContents.send('githave-paperclip-resource:terminal-event', terminalEvent)
+        }
+      )
+    }
+    return result
+  })
+
+  ipcMain.handle('githave-paperclip-shell:host-intent-ack', async (event, input) => {
+    requireSender(event)
+    return hostAuthority.ackHostIntent(input)
+  })
+
+  let closed = false
+  return Object.freeze(() => {
+    if (closed) return
+    closed = true
+    void terminalEventChannel
+    ipcMain.removeHandler('githave-paperclip-resource:terminal-write')
+    ipcMain.removeHandler('githave-paperclip-resource:terminal-resize')
+    ipcMain.removeHandler('githave-paperclip-resource:file-list')
+    ipcMain.removeHandler('githave-paperclip-resource:file-read-chunk')
+    ipcMain.removeHandler('githave-paperclip-resource:review-document')
+    ipcMain.removeHandler('githave-paperclip-resource:session-close')
+    ipcMain.removeHandler('githave-paperclip-shell:launch-grant-redeem')
+    ipcMain.removeHandler('githave-paperclip-shell:host-intent-ack')
+  })
+}
+
+function attachPaperclipWorldRuntime(win) {
+  if (paperclipEmbeddedStylesheet !== null) {
+    void paperclipEmbeddedStylesheet.dispose('replace-main-window')
+    paperclipEmbeddedStylesheet = null
+  }
+  if (paperclipLifecycleShellCleanup !== null) {
+    paperclipLifecycleShellCleanup()
+    paperclipLifecycleShellCleanup = null
+  }
+  if (paperclipLifecycleOwner !== null) {
+    void paperclipLifecycleOwner.adapter.dispose('replace-main-window')
+    paperclipLifecycleOwner = null
+  }
+  if (paperclipHostResourceCleanup !== null) {
+    paperclipHostResourceCleanup()
+    paperclipHostResourceCleanup = null
+  }
+  if (paperclipHostBridgeOwner !== null) {
+    paperclipHostBridgeOwner.dispose('replace-main-window')
+    paperclipHostBridgeOwner = null
+  }
+  if (paperclipHostResourceBroker !== null) {
+    void paperclipHostResourceBroker.dispose()
+    paperclipHostResourceBroker = null
+  }
+  if (paperclipHostResourceProviders !== null) {
+    void paperclipHostResourceProviders.dispose()
+    paperclipHostResourceProviders = null
+  }
+  if (paperclipWorldRuntime !== null) {
+    void paperclipWorldRuntime.dispose('replace-main-window')
+    paperclipWorldRuntime = null
+  }
+  if (paperclipTransportBackend !== null) {
+    void paperclipTransportBackend.dispose('replace-main-window')
+    paperclipTransportBackend = null
+  }
+
+  const resolved = resolvePaperclipWorldArtifact()
+  if (resolved === null) return null
+  if (paperclipAssetProtocol === null) {
+    const error = new Error('Paperclip asset protocol is unavailable')
+    error.code = 'ASSET_PROTOCOL_CLOSED'
+    throw error
+  }
+  if (!resolved.artifact || resolved.artifact.sha256 !== resolved.worldManifest.bundle.sha256) {
+    const error = new Error('Paperclip runtime artifact identity is invalid')
+    error.code = 'BUNDLE_INTEGRITY_FAILED'
+    throw error
+  }
+
+  const stylesheetOwner = new PaperclipEmbeddedStylesheet({
+    assetProtocol: paperclipAssetProtocol,
+    webContents: win.webContents
+  })
+  paperclipEmbeddedStylesheet = stylesheetOwner
+  let runtimeOwner = null
+  let lifecycleOwner = null
+  const bootstrapManager = resolvePaperclipBootstrapManager(resolved)
+  const backend = createPaperclipTransportBackend({
+    manager: bootstrapManager,
+    manifest: resolved.worldManifest,
+    mutationBarrier: resolvePaperclipMutationBarrier(),
+    operationAuthority: resolved.operationAuthority,
+    pluginAuthority: resolved.pluginAuthority,
+    sendPacket(packet) {
+      if (runtimeOwner === null) {
+        const error = new Error('Paperclip world runtime is unavailable')
+        error.code = 'PORT_CLOSED'
+        throw error
+      }
+      return runtimeOwner.send(packet)
+    },
+    transportDriver: resolved.transportDriver
+  })
+  const resourceProviders = createPaperclipHostResourceProviders(resolved)
+  const resourceBroker = new HostResourceBroker({
+    createId: () => crypto.randomUUID(),
+    now: Date.now,
+    resolveWorkspaceBinding: resolved.hostAuthority.resolveWorkspaceBinding.bind(
+      resolved.hostAuthority
+    ),
+    terminalProvider: resourceProviders.terminalProvider,
+    fileProvider: resourceProviders.fileProvider,
+    reviewProvider: resourceProviders.reviewProvider
+  })
+  const hostBridgeOwner = createPaperclipHostBridgeOwner({
+    activationCoordinator: paperclipActivationCoordinator,
+    hostAuthority: resolved.hostAuthority,
+    now: Date.now,
+    resourceBroker,
+    win
+  })
+  paperclipActivationCoordinator.setRedemptionObserver((record, input, event) => {
+    return resourceBroker.consumeTerminalActivation(
+      {
+        ...input,
+        challengeId: record.activationControlId,
+        sessionId: record.grantOrSessionId
+      },
+      {
+        webContentsId: event.sender.id,
+        frameRoutingId: event.senderFrame.routingId,
+        tabId: record.tabId,
+        instanceId: record.instanceId,
+        generation: record.generation
+      }
+    )
+  })
+  const injector = new PaperclipWorldInjector({ manifest: resolved.worldManifest })
+  paperclipWorldRuntime = createPaperclipWorldRuntime({
+    artifact: resolved.artifact,
+    browserWindow: win,
+    createMessageChannel: () => new MessageChannelMain(),
+    createSessionId: () => crypto.randomUUID(),
+    dispatchPacket(packet, context) {
+      if (packet.kind === 'event' && packet.eventType === 'lifecycle.receipt.v1') {
+        const adapter = lifecycleOwner?.adapter
+        if (!adapter) {
+          const error = new Error('Paperclip lifecycle adapter is unavailable')
+          error.code = 'PORT_CLOSED'
+          throw error
+        }
+        return adapter.dispatchReceipt({
+          eventType: packet.eventType,
+          generation: packet.generation,
+          instanceId: packet.instanceId,
+          payload: packet.payload
+        })
+      }
+      return backend.router.dispatchPacket(packet, context)
+    },
+    dispatchRequest(packet, context) {
+      if (Object.prototype.hasOwnProperty.call(HOST_BRIDGE_METHODS, packet.method)) {
+        return hostBridgeOwner.dispatchRequest(packet, context)
+      }
+      return backend.router.dispatchRequest(packet, context)
+    },
+    initialInstanceIds: ['githave-paperclip-bootstrap'],
+    injector,
+    manifest: resolved.worldManifest,
+    operationAuthority: resolved.operationAuthority,
+    operationAuthorityDescriptor: resolved.operationAuthorityDescriptor
+  })
+  runtimeOwner = paperclipWorldRuntime
+  paperclipHostBridgeOwner = hostBridgeOwner
+  paperclipHostResourceBroker = resourceBroker
+  paperclipHostResourceProviders = resourceProviders
+  const runtimeManifest = Object.freeze({
+    protocolVersion: resolved.worldManifest.protocolVersion,
+    runtimeManifestDigest: resolved.worldManifest.bundle.runtimeManifestDigest,
+    sourceLockDigest: resolved.worldManifest.bundle.sourceLockDigest,
+    uiIife: Object.freeze({
+      sha256: resolved.worldManifest.bundle.sha256,
+      size: resolved.worldManifest.bundle.size
+    })
+  })
+  const disposeLifecycleOwner = (reason) => {
+    if (lifecycleOwner === null) return
+    const owner = lifecycleOwner
+    lifecycleOwner = null
+    if (paperclipLifecycleOwner === owner) paperclipLifecycleOwner = null
+    void owner.adapter.dispose(reason)
+  }
+  const replaceLifecycleOwner = (reason) => {
+    disposeLifecycleOwner(reason)
+    lifecycleOwner = createPaperclipLifecycleOwner(bootstrapManager, runtimeOwner, runtimeManifest)
+    paperclipLifecycleOwner = lifecycleOwner
+    return lifecycleOwner
+  }
+  replaceLifecycleOwner('initial-generation')
+  const shellCleanup = registerPaperclipLifecycleShell(
+    win,
+    () => lifecycleOwner?.controller ?? null,
+    { ensureStylesheet: () => stylesheetOwner.ensureReady() }
+  )
+  const resourceCleanup = registerPaperclipHostResources({
+    broker: resourceBroker,
+    hostAuthority: resolved.hostAuthority,
+    win
+  })
+  paperclipLifecycleShellCleanup = shellCleanup
+  paperclipHostResourceCleanup = resourceCleanup
+  paperclipTransportBackend = backend
+  paperclipWorldRuntime.attach()
+  const webContents = win.webContents
+  const onReload = (details) => {
+    if (details?.isMainFrame !== true || details?.isSameDocument === true) return
+    void stylesheetOwner.invalidate('reload')
+    for (const owner of resolved.hostAuthority.activeResourceOwners({
+      webContentsId: webContents.id
+    })) {
+      void resourceBroker.destroyOwner(owner)
+    }
+    hostBridgeOwner.revokeAll('reload')
+    replaceLifecycleOwner('reload')
+  }
+  webContents.on('did-start-navigation', onReload)
+  webContents.once('destroyed', () => {
+    webContents.removeListener('did-start-navigation', onReload)
+    void stylesheetOwner.dispose('web-contents-destroyed')
+    if (paperclipEmbeddedStylesheet === stylesheetOwner) paperclipEmbeddedStylesheet = null
+    disposeLifecycleOwner('web-contents-destroyed')
+    hostBridgeOwner.dispose('web-contents-destroyed')
+    if (paperclipHostBridgeOwner === hostBridgeOwner) paperclipHostBridgeOwner = null
+    resourceCleanup()
+    if (paperclipHostResourceCleanup === resourceCleanup) {
+      paperclipHostResourceCleanup = null
+    }
+    paperclipActivationCoordinator.setRedemptionObserver(null)
+    void resourceBroker.dispose()
+    if (paperclipHostResourceBroker === resourceBroker) paperclipHostResourceBroker = null
+    void resourceProviders.dispose()
+    if (paperclipHostResourceProviders === resourceProviders) {
+      paperclipHostResourceProviders = null
+    }
+    shellCleanup()
+    if (paperclipLifecycleShellCleanup === shellCleanup) {
+      paperclipLifecycleShellCleanup = null
+    }
+    void backend.dispose('web-contents-destroyed')
+    if (paperclipTransportBackend === backend) paperclipTransportBackend = null
+  })
+  win.once('closed', () => {
+    void stylesheetOwner.dispose('window-closed')
+    if (paperclipEmbeddedStylesheet === stylesheetOwner) paperclipEmbeddedStylesheet = null
+    disposeLifecycleOwner('window-closed')
+    hostBridgeOwner.dispose('window-closed')
+    if (paperclipHostBridgeOwner === hostBridgeOwner) paperclipHostBridgeOwner = null
+    resourceCleanup()
+    if (paperclipHostResourceCleanup === resourceCleanup) {
+      paperclipHostResourceCleanup = null
+    }
+    paperclipActivationCoordinator.setRedemptionObserver(null)
+    void resourceBroker.dispose()
+    if (paperclipHostResourceBroker === resourceBroker) paperclipHostResourceBroker = null
+    void resourceProviders.dispose()
+    if (paperclipHostResourceProviders === resourceProviders) {
+      paperclipHostResourceProviders = null
+    }
+    shellCleanup()
+    if (paperclipLifecycleShellCleanup === shellCleanup) {
+      paperclipLifecycleShellCleanup = null
+    }
+    if (paperclipWorldRuntime === runtimeOwner) paperclipWorldRuntime = null
+    if (paperclipTransportBackend === backend) {
+      void backend.dispose('window-closed')
+      paperclipTransportBackend = null
+    }
+  })
+  return runtimeOwner
+}
+
+function createWindowPolicyContext() {
+  const development = process.env.NODE_ENV === 'development' || process.env.ELECTRON_IS_DEV === '1'
+  const configuredDevServer = process.env.ELECTRON_RENDERER_URL
+  return Object.freeze({
+    appDocumentUrl: pathToFileURL(path.join(__dirname, '../renderer/index.html')).href,
+    devServerUrl:
+      typeof configuredDevServer === 'string' && configuredDevServer.length > 0
+        ? configuredDevServer
+        : 'http://127.0.0.1/',
+    mode: development ? 'development' : 'production',
+    platform: process.platform
+  })
+}
+
+function configureWindowNavigation(win, policyContext) {
+  win.webContents.on('will-navigate', (event, candidateUrl) => {
+    const decision = classifyNavigation({ ...policyContext, candidateUrl })
+    if (decision.action === 'allow') return
+    event.preventDefault()
+    if (decision.action === 'open-external') {
+      void Promise.resolve(shell.openExternal(decision.url)).catch(() => undefined)
+    }
+  })
+  win.webContents.setWindowOpenHandler(({ url: candidateUrl }) => {
+    const decision = classifyWindowOpen({ ...policyContext, candidateUrl })
+    if (decision.action === 'open-external') {
+      void Promise.resolve(shell.openExternal(decision.url)).catch(() => undefined)
+    }
+    return { action: 'deny' }
+  })
+}
+
+const applyWorkspaceWindowNavigationPolicy = configureWindowNavigation
+
+function registerWorkspaceTabWindow(
+  win,
+  { bootstrapTransferId = null, isPrimary = false, sessionId = crypto.randomUUID() } = {}
+) {
+  if (!win || win.isDestroyed() || !Number.isSafeInteger(win.webContents?.id)) return null
+  const existing = workspaceTabWindows.get(win.webContents.id)
+  if (existing?.win === win) return existing.metadata
+  const metadata = {
+    bootstrapTransferId,
+    isPrimary,
+    sessionId
+  }
+  const webContentsId = win.webContents.id
+  workspaceTabWindows.set(webContentsId, { metadata, win })
+  win.once('closed', () => {
+    workspaceTabTransferBroker.disposeWebContents(webContentsId)
+    workspaceTabWindows.delete(webContentsId)
+  })
+  return metadata
+}
+
+function getTrustedWorkspaceWindow(event) {
+  const sender = event?.sender
+  if (!sender || !Number.isSafeInteger(sender.id)) return null
+  if (!isTrustedMainFrameEvent(event, sender)) return null
+  const entry = workspaceTabWindows.get(sender.id)
+  if (
+    !entry ||
+    entry.win.isDestroyed() ||
+    entry.win.webContents?.id !== sender.id
+  ) {
+    return null
+  }
+  return entry
+}
+
+function resolveWorkspaceWindowBounds(point) {
+  const fallback = screen.getPrimaryDisplay().workArea
+  const display = Number.isFinite(point?.x) && Number.isFinite(point?.y)
+    ? screen.getDisplayNearestPoint({ x: Math.round(point.x), y: Math.round(point.y) })
+    : null
+  const workArea = display?.workArea || fallback
+  const width = Math.min(1320, Math.max(900, workArea.width - 96))
+  const height = Math.min(920, Math.max(680, workArea.height - 96))
+  const desiredX = Number.isFinite(point?.x) ? Math.round(point.x - 120) : workArea.x + 48
+  const desiredY = Number.isFinite(point?.y) ? Math.round(point.y - 20) : workArea.y + 48
+  return {
+    width,
+    height,
+    x: Math.min(Math.max(desiredX, workArea.x), workArea.x + workArea.width - width),
+    y: Math.min(Math.max(desiredY, workArea.y), workArea.y + workArea.height - height)
+  }
+}
+
+async function createWorkspaceTabWindow({ descriptor, point, transferId }) {
+  const policyContext = createWindowPolicyContext()
+  const location = buildInternalWorkspaceLocation({ ...policyContext, route: descriptor.route })
+  const bounds = resolveWorkspaceWindowBounds(point)
+  const isWin = process.platform === 'win32'
+  const win = new BrowserWindow({
+    ...bounds,
+    frame: isWin,
+    titleBarStyle: isWin ? 'default' : 'hidden',
+    autoHideMenuBar: isWin,
+    show: false,
+    backgroundColor: '#ffffff',
+    webPreferences: {
+      preload: path.join(__dirname, '../preload/index.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false
+    }
+  })
+  applyWorkspaceWindowNavigationPolicy(win, policyContext)
+  const sessionId = crypto.randomUUID()
+  registerWorkspaceTabWindow(win, {
+    bootstrapTransferId: transferId,
+    isPrimary: false,
+    sessionId
+  })
+  win.once('ready-to-show', () => {
+    if (!win.isDestroyed()) {
+      win.show()
+      win.focus()
+    }
+  })
+  try {
+    await win.loadURL(location.url)
+  } catch (error) {
+    if (!win.isDestroyed()) win.destroy()
+    throw error
+  }
+  return { sessionId, win }
+}
 
 function hideWindowToTray(win) {
   if (!win || win.isDestroyed()) {
@@ -181,7 +2462,7 @@ function updateTrayMenu() {
       label: '完全退出',
       click: () => {
         console.log('托盘菜单：完全退出程序')
-        showExitConfirmation()
+        void showExitConfirmation().catch(logExitFailure)
       }
     }
   ]
@@ -209,14 +2490,14 @@ function registerQuitShortcut() {
   // 确保取消所有全局快捷键注册，彻底避免污染其他应用
   if (quitShortcutRegistered) {
     try {
-      globalShortcut.unregisterAll(); // 取消所有全局快捷键
-      quitShortcutRegistered = false;
-      console.log('已取消所有全局快捷键注册');
+      globalShortcut.unregisterAll() // 取消所有全局快捷键
+      quitShortcutRegistered = false
+      console.log('已取消所有全局快捷键注册')
     } catch (error) {
-      console.error('取消全局快捷键注册失败:', error);
+      console.error('取消全局快捷键注册失败:', error)
     }
   }
-  
+
   // 不再注册全局快捷键，改为使用应用菜单中的本地快捷键
 }
 
@@ -225,12 +2506,16 @@ function registerMainWindow(win) {
     return null
   }
 
+  if (mainWindow !== null && mainWindow !== win) void disposePaperclipNativeView()
   mainWindow = win
+  registerWorkspaceTabWindow(win, { isPrimary: true, sessionId: 'main' })
+  attachPaperclipWorldRuntime(win)
 
   registerQuitShortcut()
 
   if (!win.__githaveMainWindowAttached) {
     win.__githaveMainWindowAttached = true
+    win.webContents.on('did-finish-load', dispatchDeepLinks)
 
     if (process.platform === 'win32' || process.platform === 'darwin') {
       win.on('close', (event) => {
@@ -250,6 +2535,7 @@ function registerMainWindow(win) {
       win.on('closed', () => {
         console.log('窗口已销毁，清理相关资源')
 
+        void disposePaperclipNativeView()
         cleanupServiceLogListeners()
         console.log('已清理服务日志监听器，剩余数量:', serviceLogListeners.size)
         mainWindow = null
@@ -342,7 +2628,24 @@ async function showExitConfirmation() {
   }
 }
 
+function logExitFailure(error) {
+  console.error('完全退出失败:', error)
+}
+
 async function cleanupBeforeExit() {
+  await stopAgentToolchainMainServiceForExit()
+  if (paperclipEmbeddedStylesheet !== null) {
+    await paperclipEmbeddedStylesheet.dispose('app-exit')
+    paperclipEmbeddedStylesheet = null
+  }
+  await detachPaperclipUiProtocol('app-exit')
+  detachPaperclipAssetProtocol('app-exit')
+  await disposePaperclipNativeView()
+  if (paperclipTransportBackend !== null) {
+    await paperclipTransportBackend.dispose('app-exit')
+    paperclipTransportBackend = null
+  }
+  await stopPaperclipManagerForExit()
   try {
     // 清理全局快捷键
     console.log('清理全局快捷键...')
@@ -392,10 +2695,17 @@ async function cleanupBeforeExit() {
 
 // 执行程序退出
 async function performExit() {
+  if (isPerformingExit) return
   console.log('开始执行程序退出流程')
   isPerformingExit = true
-  await cleanupBeforeExit()
-  app.exit(0)
+  try {
+    await paperclipUpgradeMainWiring.prepareExit('ordinary-exit')
+    app.exit(0)
+  } catch (error) {
+    isPerformingExit = false
+    console.error('完全退出被未确认的清理状态阻止:', error)
+    throw error
+  }
 }
 
 // 调试函数：检查图标路径
@@ -407,7 +2717,8 @@ function debugIconPaths() {
   console.log('NODE_ENV:', process.env.NODE_ENV)
   console.log('ELECTRON_IS_DEV:', process.env.ELECTRON_IS_DEV)
 
-  const isDevelopment = process.env.NODE_ENV === 'development' || process.env.ELECTRON_IS_DEV === '1'
+  const isDevelopment =
+    process.env.NODE_ENV === 'development' || process.env.ELECTRON_IS_DEV === '1'
   console.log('isDevelopment:', isDevelopment)
 
   const testPaths = [
@@ -1057,16 +3368,24 @@ async function testSingleEndpoint(endpoint) {
   })
 }
 
-remoteMain.initialize()
-const BOT_PORT = 19150
-const APP_PORT = 19151
-const FM_PORT = 5566
-
 console.log('UserData 路径是：', app.getPath('userData'))
 
 // 协议注册 - 让浏览器能通过 githave:// 协议拉起应用
 const PROTOCOL = 'githave'
-let pendingDeepLinks = [] // 可能在 app ready 前到来的 URL
+const portalImports = createPortalImports({
+  lookup: (id) => createProductionRepositoryLookup(createGitHaveRepositoryRequest()).getById(id),
+  tmpdir: os.tmpdir(),
+  backups: () => path.join(app.getPath('userData'), 'index-backups'),
+  readBranch: (cwd) => new Promise((resolve, reject) => {
+    execFile('git', ['symbolic-ref', '--quiet', '--short', 'HEAD'], {
+      cwd, timeout: 5000, windowsHide: true
+    }, (err, stdout) => {
+      if (err) reject(new Error('无法确认本地分支，请在仓库中检出索引所对应的分支'))
+      else resolve(stdout.trim())
+    })
+  })
+})
+const pendingDeepLinks = [] // 可能在 app ready 前到来的 URL
 
 // ---- 单实例：Windows/Linux 深链通过 argv 进入这里
 const gotLock = app.requestSingleInstanceLock()
@@ -1116,11 +3435,11 @@ function registerProtocol() {
 
 // ---- 解析 & 排队
 function queueDeepLink(raw) {
-  console.log('[queueDeepLink] 收到深链接:', raw)
   if (!raw) {
     console.log('[queueDeepLink] 深链接为空，跳过')
     return
   }
+  if (pendingDeepLinks.length >= 16) pendingDeepLinks.shift()
   pendingDeepLinks.push(raw)
   console.log('[queueDeepLink] 深链接已入队，当前队列长度:', pendingDeepLinks.length)
   dispatchDeepLinks() // 若窗口已就绪会立即派发
@@ -1131,6 +3450,7 @@ function parseDeepLink(raw) {
     // 兼容 githave://open?... 与 githave:///open?...
     // new URL 在 hostname 为空时，可从 pathname 拿路由
     const u = new URL(raw)
+    if (u.protocol !== 'githave:') return null
     const host = (u.hostname || '').trim() // 可能为空
     let route = host
     if (!route) {
@@ -1158,6 +3478,9 @@ function parseDeepLink(raw) {
     const branch = u.searchParams.get('branch') || ''
     const description = u.searchParams.get('description') || ''
     const isPrivate = u.searchParams.get('private') === 'true'
+    if (route === 'import' || route === 'clone') {
+      return portalRequest({ route, owner, repo, github, download, filename, branch, description, isPrivate })
+    }
 
     return {
       route,
@@ -1178,69 +3501,25 @@ function parseDeepLink(raw) {
       isPrivate,
       raw
     }
-  } catch (e) {
-    console.error('[deeplink] invalid url:', raw, e)
-    return {
-      route: '',
-      repo: '',
-      tab: '',
-      token: '',
-      user_id: '',
-      username: '',
-      email: '',
-      timestamp: '',
-      verified: '',
-      github: '',
-      download: '',
-      filename: '',
-      owner: '',
-      branch: '',
-      description: '',
-      isPrivate: false,
-      raw
-    }
+  } catch {
+    return null
   }
 }
 
 function dispatchDeepLinks() {
-  console.log('[dispatchDeepLinks] 开始派发深链接，待处理数量:', pendingDeepLinks.length)
-  const win = BrowserWindow.getAllWindows()[0]
-  if (!win) {
-    console.log('[dispatchDeepLinks] 窗口未创建，等待窗口创建后再派发')
-    return // 等窗口创建好再派发
-  }
-
-  if (pendingDeepLinks.length === 0) {
-    console.log('[dispatchDeepLinks] 没有待处理的深链接')
-    return
-  }
-
-  const batch = pendingDeepLinks.splice(0, pendingDeepLinks.length)
-  console.log('[dispatchDeepLinks] 准备派发深链接批次:', batch)
-
-  for (const raw of batch) {
-    const payload = parseDeepLink(raw)
-    console.log('[dispatchDeepLinks] 发送协议回调到前端:', payload)
-
-    // 检查webContents是否可用
-    if (win.webContents && !win.webContents.isDestroyed()) {
-      win.webContents.send('protocol-url', payload)
-      console.log('[dispatchDeepLinks] 协议回调已发送')
-    } else {
-      console.error('[dispatchDeepLinks] webContents不可用或已销毁')
-    }
+  if (!pendingDeepLinks.length || !mainWindow || mainWindow.isDestroyed()) return
+  const contents = mainWindow.webContents
+  if (contents.isDestroyed() || contents.isLoadingMainFrame()) return
+  const candidateUrl = contents.getURL()
+  if (!candidateUrl || classifyNavigation({ ...createWindowPolicyContext(), candidateUrl }).action !== 'allow') return
+  while (pendingDeepLinks.length) {
+    const payload = parseDeepLink(pendingDeepLinks[0]) || { route: 'invalid-transfer' }
+    if (payload.route === 'import') payload.ticket = portalImports.issue(payload, contents.id)
+    contents.send('protocol-url', payload)
+    pendingDeepLinks.shift()
   }
   focusMainWindow()
 }
-
-// 全局变量，用于缓存正在进行的停止操作，防止重复请求
-// 这些变量保留用于未来功能扩展
-// let isRestartingApp = false // 保留用于未来功能扩展
-
-//【新增】全局标记，表示正在异步清理端口占用的进程（供 check-health 使用）
-let isClearingBot = false
-let isClearingApp = false
-let isClearingFm = false
 
 // 服务日志监听状态
 let serviceLogEnabled = true
@@ -1320,15 +3599,12 @@ async function cleanupAllLogFiles() {
     console.error('清理日志文件时出错:', err)
   }
 }
-// 创建 winston 日志记录器 - 不添加任何前缀，直接输出原始消息
+// 创建 winston 文件日志记录器。
+// console 已在下方保留原始输出；这里若再挂 Console transport，会让每条日志在终端重复一次。
 const winstonLogger = winston.createLogger({
   level: 'info',
   format: format.printf((info) => `${info.message}`), // 只输出消息内容，不添加时间戳和日志级别
   transports: [
-    // 控制台日志
-    new transports.Console({
-      format: format.simple() // 控制台输出格式，不添加换行
-    }),
     // 文件日志（可根据需要配置文件大小、轮转等）
     new transports.File({
       filename: logFilePath,
@@ -1348,40 +3624,8 @@ function flushLogQueue() {
   isFlushing = true
   while (logQueue.length) {
     const { level, message } = logQueue.shift()
-    // 调用 winstonLogger 记录日志，这里 winston 会异步写入文件
+    // 这里只负责异步落盘。前端订阅已在 logMessage 入队时即时发送，不能在此重复广播。
     winstonLogger.log(level, message)
-
-    // 如果启用了winston日志监听，发送日志到前端
-    if (winstonLogEnabled && winstonLogListeners.size > 0) {
-      // 优先按内容解析（兼容 console.log 里塞了 [ERROR]/level=error 的场景），
-      // 解析失败再 fallback 到 winston 自带的 level
-      const fallback = level === 'error' ? 'error' : level === 'success' ? 'info' : level === 'warn' ? 'warn' : level === 'debug' ? 'debug' : 'info'
-      const logData = {
-        serviceName: 'electron', // winston日志归类为 electron 主进程
-        type: parseLogLevel(message, fallback),
-        message: message.trim(),
-        timestamp: new Date().toISOString()
-      }
-
-      // 向所有监听的窗口发送日志
-      // 使用Array.from创建一个副本进行迭代，避免在迭代过程中修改集合
-      Array.from(winstonLogListeners).forEach((sender) => {
-        try {
-          // 检查sender是否已被销毁
-          if (sender.isDestroyed()) {
-            // 如果已被销毁，从集合中移除
-            winstonLogListeners.delete(sender)
-            console.log('已移除已销毁的winston日志监听器')
-          } else {
-            sender.send('winston-log', logData)
-          }
-        } catch (err) {
-          console.error('发送winston日志失败:', err)
-          // 出错时也从集合中移除该sender
-          winstonLogListeners.delete(sender)
-        }
-      })
-    }
   }
   isFlushing = false
 }
@@ -1397,7 +3641,16 @@ function logMessage(level, ...args) {
 
   // 即时发送winston日志到前端，不等待队列刷新
   if (winstonLogEnabled && winstonLogListeners.size > 0) {
-    const fallback = level === 'error' ? 'error' : level === 'success' ? 'info' : level === 'warn' ? 'warn' : level === 'debug' ? 'debug' : 'info'
+    const fallback =
+      level === 'error'
+        ? 'error'
+        : level === 'success'
+          ? 'info'
+          : level === 'warn'
+            ? 'warn'
+            : level === 'debug'
+              ? 'debug'
+              : 'info'
     const logData = {
       serviceName: 'electron',
       type: parseLogLevel(message, fallback),
@@ -1454,9 +3707,8 @@ if (isProduction) {
   }
 }
 
-// 示例用法
+// 启动标记。不要在真实启动路径中保留“模拟错误”，否则每次启动都会制造一条假故障。
 console.log('应用启动，使用 winston 日志记录器')
-console.error('模拟错误信息，用于测试日志输出')
 
 // GPU 和缓存优化命令行参数
 // app.disableHardwareAcceleration()
@@ -1475,11 +3727,7 @@ console.error('模拟错误信息，用于测试日志输出')
 // 必须在 app ready 前调用才生效。
 app.commandLine.appendSwitch('proxy-bypass-list', '<-loopback>')
 
-// 定义全局变量保存启动后的进程
-// 注意：根据新要求，不进行自启动
-// let botProcess = null // 保留用于未来功能扩展
-// let appProcess = null // 保留用于未来功能扩展
-let childProcesses = []
+const childProcesses = []
 // const STATIC_SERVER_PORT = 19166 // 保留用于未来功能扩展
 
 // 保留启动静态服务器函数（仅开发环境可能使用）
@@ -1504,7 +3752,22 @@ let childProcesses = []
 
 // 注册 scheme，保证安全性
 protocol.registerSchemesAsPrivileged([
-  { scheme: 'app', privileges: { secure: true, standard: true } }
+  { scheme: 'app', privileges: { secure: true, standard: true } },
+  {
+    scheme: PAPERCLIP_ASSET_SCHEME,
+    privileges: { corsEnabled: true, secure: true, standard: true, supportFetchAPI: true }
+  },
+  {
+    scheme: PAPERCLIP_UI_SCHEME,
+    privileges: {
+      allowServiceWorkers: true,
+      corsEnabled: true,
+      secure: true,
+      standard: true,
+      stream: true,
+      supportFetchAPI: true
+    }
+  }
 ])
 
 // 根据是否打包，修改资源路径
@@ -1694,7 +3957,9 @@ function spawnAndTrack(command, args, options = {}) {
 
   // 监听子进程的退出事件
   proc.on('close', (code, signal) => {
-    console.log(`[spawnAndTrack] 子进程 ${command} 开始退出，退出码: ${code}，信号: ${signal}，tag: ${proc.tag}`)
+    console.log(
+      `[spawnAndTrack] 子进程 ${command} 开始退出，退出码: ${code}，信号: ${signal}，tag: ${proc.tag}`
+    )
 
     // 清理 stdout 和 stderr 上的事件监听器
     if (proc.stdout) {
@@ -1718,7 +3983,9 @@ function spawnAndTrack(command, args, options = {}) {
     const index = childProcesses.indexOf(proc)
     if (index !== -1) {
       childProcesses.splice(index, 1)
-      console.log(`[spawnAndTrack] 已从childProcesses中移除进程 ${command}，剩余进程数: ${childProcesses.length}`)
+      console.log(
+        `[spawnAndTrack] 已从childProcesses中移除进程 ${command}，剩余进程数: ${childProcesses.length}`
+      )
     } else {
       console.log(`[spawnAndTrack] 进程 ${command} 不在childProcesses数组中`)
     }
@@ -1727,61 +3994,6 @@ function spawnAndTrack(command, args, options = {}) {
   })
 
   return proc
-}
-
-function getExecutablePaths() {
-  const files = ['bot', 'app', 'fm_http']
-  return files.map((file) => ({ fileName: file, path: getExecutablePath(file) }))
-}
-
-//【修改】延迟启动外部进程部分：
-// 根据新要求，在窗口初始化时只检测端口占用并清理，
-// 不进行自动自启动。同时异步清理过程中设置标记供 check-health 使用。
-async function clearOccupiedPorts() {
-  // 检查 BOT_PORT 是否被占用
-  const botOccupied = await checkPortAndStore(BOT_PORT, 'bot')
-  if (botOccupied !== null) {
-    isClearingBot = true
-    const result = await killPort(BOT_PORT)
-    if (result === 'timeout') {
-      winstonLogger.log('warn', `清理 BOT_PORT ${BOT_PORT} 超时，跳过等待`)
-    } else {
-      winstonLogger.log('info', `BOT_PORT ${BOT_PORT} 已清理`)
-    }
-    isClearingBot = false
-  } else {
-    winstonLogger.log('info', `BOT_PORT ${BOT_PORT} 空闲，跳过清理`)
-  }
-
-  // 检查 APP_PORT 是否被占用
-  const appOccupied = await checkPortAndStore(APP_PORT, 'app')
-  if (appOccupied !== null) {
-    isClearingApp = true
-    const result = await killPort(APP_PORT)
-    if (result === 'timeout') {
-      winstonLogger.log('warn', `清理 APP_PORT ${APP_PORT} 超时，跳过等待`)
-    } else {
-      winstonLogger.log('info', `APP_PORT ${APP_PORT} 已清理`)
-    }
-    isClearingApp = false
-  } else {
-    winstonLogger.log('info', `APP_PORT ${APP_PORT} 空闲，跳过清理`)
-  }
-
-  // 检查 fm_http 端口是否被占用
-  const fmHttpOccupied = await checkPortAndStore(FM_PORT, 'fm_http')
-  if (fmHttpOccupied !== null) {
-    isClearingFm = true
-    const result = await killPort(FM_PORT)
-    if (result === 'timeout') {
-      winstonLogger.log('warn', `清理 fm_http 端口 ${FM_PORT} 超时，跳过等待`)
-    } else {
-      winstonLogger.log('info', `fm_http 端口 ${FM_PORT} 已清理`)
-    }
-    isClearingFm = false
-  } else {
-    winstonLogger.log('info', `fm_http 端口 ${FM_PORT} 空闲，跳过清理`)
-  }
 }
 
 /* IPC 事件及处理 */
@@ -2345,17 +4557,14 @@ ipcMain.handle('app:setLocale', (_event, locale) => {
 })
 
 // 打开新窗口
-ipcMain.on('open-new-window', (event, url) => {
-  const win = new BrowserWindow({
-    width: 1440,
-    height: 1000,
-    webPreferences: {
-      preload: path.join(__dirname, '../preload/index.js'),
-      contextIsolation: true,
-      nativeWindowOpen: true
-    }
+ipcMain.on('open-new-window', (_event, candidateUrl) => {
+  const decision = classifyWindowOpen({
+    ...createWindowPolicyContext(),
+    candidateUrl
   })
-  win.loadURL(url)
+  if (decision.action === 'open-external') {
+    void Promise.resolve(shell.openExternal(decision.url)).catch(() => undefined)
+  }
 })
 
 // ── spec-005: GitHave API token 管理 IPC ─────────────────────
@@ -2438,336 +4647,119 @@ ipcMain.handle('fm-config', async () => {
   }
 })
 
-// 修改后的 start-bot IPC 处理函数
-ipcMain.handle('start-bot', async (_, configPath) => {
-  winstonLogger.log(
-    'info',
-    `[IPC start-bot] 启动外部程序的路径: ${getExecutablePaths()
-      .map((f) => f.path)
-      .join(', ')}`
-  )
+const localGoServices = {
+  app: createGoService('app'),
+  bot: createGoService('bot'),
+  fm_http: createGoService('fm_http')
+}
+const serviceLabels = { app: '核心服务', bot: '消息服务', fm_http: '索引服务' }
 
-  // 检查是否已存在 tag 为 'bot' 的子进程
-  const existingBot = childProcesses.find((proc) => proc.tag === 'bot')
-  if (existingBot) {
-    console.log('[IPC start-bot] Bot 已经在运行，无需重复启动')
-    return { started: true, message: 'Bot already running', pid: existingBot.pid }
-  }
-
-  const botPath = getExecutablePath('bot')
-  const newBot = spawnAndTrack(
-    botPath,
-    ['-config', configPath, '-db', getUserResourcePath('githave.db')],
-    {
-      detached: true,
-      stdio: 'ignore'
-    }
-  )
-  newBot.unref()
-  newBot.tag = 'bot' // 设置标记以便后续识别
-  winstonLogger.log('info', `[IPC start-bot] Bot 启动成功，新的 pid: ${newBot.pid}`)
-  return { started: true, pid: newBot.pid }
-})
-
-// 修改后的 stop-bot IPC 处理函数
-ipcMain.handle('stop-bot', async () => {
-  // 从 childProcesses 中筛选出 tag 为 'bot' 的所有进程
-  const botProcesses = childProcesses.filter((proc) => proc.tag === 'bot')
-  if (botProcesses.length === 0) {
-    console.log('[IPC stop-bot] 没有发现正在运行的 Bot 进程')
-    return { stopped: true, message: 'No bot process running' }
-  }
-  for (const proc of botProcesses) {
-    try {
-      proc.kill()
-      winstonLogger.log('info', `[IPC stop-bot] 杀死 Bot 进程，pid: ${proc.pid}`)
-      childProcesses = childProcesses.filter((p) => p.pid !== proc.pid)
-      winstonLogger.log('info', `childProcesses: ${childProcesses}`)
-    } catch (err) {
-      console.error('[IPC stop-bot] 停止 Bot 时出错:', err)
-      return { stopped: false, error: err.toString() }
-    }
-  }
-  const botOccupied = await checkPortAndStore(BOT_PORT, 'bot')
-  if (botOccupied !== null) {
-    isClearingBot = true
-    const result = await killPort(BOT_PORT)
-    if (result === 'timeout') {
-      winstonLogger.log('warn', `清理 BOT_PORT ${BOT_PORT} 超时，跳过等待`)
-    } else {
-      winstonLogger.log('info', `BOT_PORT ${BOT_PORT} 已清理`)
-    }
-    isClearingBot = false
-  } else {
-    winstonLogger.log('info', `BOT_PORT ${BOT_PORT} 空闲，跳过清理`)
-  }
-  return { stopped: true }
-})
-
-// 修改后的 start-app IPC 处理函数
-ipcMain.handle('start-app', async (event, configPath) => {
-  // 启用服务日志监听，但不重复添加监听器（由start-service-log统一管理）
-  serviceLogEnabled = true
-
-  // 清除之前的计时器（如果存在）
-  if (serviceLogTimer) {
-    clearTimeout(serviceLogTimer)
-  }
-
-  // 设置10分钟自动停止日志监听的计时器，防止内存泄漏
-  serviceLogTimer = setTimeout(
-    () => {
-      console.log('[start-app] 10分钟计时器到期，自动停止服务日志监听')
-      serviceLogEnabled = false
-      serviceLogListeners.clear()
-      serviceLogTimer = null
-    },
-    10 * 60 * 1000
-  ) // 10分钟
-
-  // 发送启动开始日志
-  event.sender.send('service-log', {
-    serviceName: 'app',
-    type: 'info',
-    message: '正在启动核心服务...',
-    timestamp: new Date().toISOString()
+function createGoService(service) {
+  return createLocalGoService({
+    service,
+    configPath: getUserResourcePath(service === 'fm_http' ? 'fm.yaml' : 'config.yaml'),
+    canStart: () => !isInstallingUpdate && !isPerformingExit,
+    getToken: () => apiTokenStore.get()
   })
+}
 
-  winstonLogger.log(
-    'info',
-    `[IPC start-app] 启动外部程序的路径: ${getExecutablePaths()
-      .map((f) => f.path)
-      .join(', ')}`
-  )
-
-  // 检查是否已存在 tag 为 'app' 的子进程
-  const existingApp = childProcesses.find((proc) => proc.tag === 'app')
-  if (existingApp) {
-    console.log('[IPC start-app] App 已经在运行，无需重复启动')
+function logServiceStart(event, serviceName, type, message) {
+  winstonLogger.log(type === 'error' ? 'warn' : 'info', '[start-' + serviceName + '] ' + message)
+  if (event.sender.isDestroyed()) return
+  try {
     event.sender.send('service-log', {
-      serviceName: 'app',
-      type: 'info',
-      message: '核心服务已在运行中',
+      serviceName,
+      type,
+      message,
       timestamp: new Date().toISOString()
     })
-    return { started: true, message: 'App already running', pid: existingApp.pid }
+  } catch (error) {
+    winstonLogger.log('warn', '服务日志窗口已关闭 ' + error.code)
   }
+}
 
-  const appPath = getExecutablePath('app')
-  const newApp = spawnAndTrack(
-    appPath,
-    ['-config', configPath, '-db', getUserResourcePath('githave.db')],
-    {
-      detached: true,
-      stdio: 'pipe'
-    }
-  )
-  newApp.unref()
-  newApp.tag = 'app' // 设置标记以便后续识别
-
-  event.sender.send('service-log', {
-    serviceName: 'app',
-    type: 'success',
-    message: `核心服务启动成功，进程ID: ${newApp.pid}`,
-    timestamp: new Date().toISOString()
-  })
-
-  winstonLogger.log('info', `[IPC start-app] App 启动成功，新的 pid: ${newApp.pid}`)
-  return { started: true, pid: newApp.pid }
-})
-
-// 修改后的 stop-app IPC 处理函数
-ipcMain.handle('stop-app', async () => {
-  // 从 childProcesses 中筛选出 tag 为 'app' 的所有进程
-  const appProcesses = childProcesses.filter((proc) => proc.tag === 'app')
-  if (appProcesses.length === 0) {
-    console.log('[IPC stop-app] 没有发现正在运行的 App 进程')
-    return { stopped: true, message: 'No app process running' }
-  }
-  for (const proc of appProcesses) {
-    try {
-      proc.kill()
-      winstonLogger.log('info', `[IPC stop-app] 杀死 App 进程，pid: ${proc.pid}`)
-      childProcesses = childProcesses.filter((p) => p.pid !== proc.pid)
-      winstonLogger.log('info', `childProcesses: ${childProcesses}`)
-    } catch (err) {
-      console.error('[IPC stop-app] 停止 App 时出错:', err)
-      return { stopped: false, error: err.toString() }
-    }
-  }
-  const appOccupied = await checkPortAndStore(APP_PORT, 'app')
-  if (appOccupied !== null) {
-    isClearingApp = true
-    const result = await killPort(APP_PORT)
-    if (result === 'timeout') {
-      winstonLogger.log('warn', `清理 APP_PORT ${APP_PORT} 超时，跳过等待`)
-    } else {
-      winstonLogger.log('info', `APP_PORT ${APP_PORT} 已清理`)
-    }
-    isClearingApp = false
-  } else {
-    winstonLogger.log('info', `APP_PORT ${APP_PORT} 空闲，跳过清理`)
-  }
-  return { stopped: true }
-})
-
-// 修改后的 check-bot-health IPC 处理函数
-ipcMain.handle('check-bot-health', async () => {
-  if (isClearingBot) {
-    return { state: '正在清理端口并重启Bot服务' }
-  }
-  const botProc = childProcesses.find((proc) => proc.tag === 'bot')
-  if (botProc && !botProc.killed) {
-    return { state: '已启动', pid: botProc.pid }
-  } else {
-    return { state: '已关闭' }
-  }
-})
-
-// 修改后的 check-app-health IPC 处理函数
-ipcMain.handle('check-app-health', async () => {
-  if (isClearingApp) {
-    return { state: '正在清理端口并重启核心服务' }
-  }
-  const appProc = childProcesses.find((proc) => proc.tag === 'app')
-  if (appProc && !appProc.killed) {
-    return { state: '已启动', pid: appProc.pid }
-  } else {
-    return { state: '已关闭' }
-  }
-})
-
-// 修改后的 start-fm_http IPC 处理函数
-ipcMain.handle('start-fm_http', async (event, configPath) => {
-  // 启用服务日志监听，但不重复添加监听器（由start-service-log统一管理）
-  serviceLogEnabled = true
-
-  // 清除之前的计时器（如果存在）
-  if (serviceLogTimer) {
+async function startLocalService(event, service, { configPath, launch }) {
+  if (!getTrustedWorkspaceWindow(event))
+    return { ...serviceFailure('ACCESS_DENIED'), started: false }
+  if (service !== 'bot') {
+    serviceLogEnabled = true
     clearTimeout(serviceLogTimer)
+    serviceLogTimer = setTimeout(
+      () => {
+        serviceLogEnabled = false
+        serviceLogListeners.clear()
+        serviceLogTimer = null
+      },
+      10 * 60 * 1000
+    )
   }
-
-  // 设置10分钟自动停止日志监听的计时器，防止内存泄漏
-  serviceLogTimer = setTimeout(
-    () => {
-      console.log('[start-fm_http] 10分钟计时器到期，自动停止服务日志监听')
-      serviceLogEnabled = false
-      serviceLogListeners.clear()
-      serviceLogTimer = null
-    },
-    10 * 60 * 1000
-  ) // 10分钟
-
-  // 发送启动开始日志
-  event.sender.send('service-log', {
-    serviceName: 'fm_http',
-    type: 'info',
-    message: '正在启动索引服务...',
-    timestamp: new Date().toISOString()
-  })
-
-  winstonLogger.log(
-    'info',
-    `[IPC start-fm_http] 启动外部程序的路径: ${getExecutablePaths()
-      .map((f) => f.path)
-      .join(', ')}`
-  )
-
-  // 检查是否已存在 tag 为 'fm_http' 的子进程
-  const existingFmHttp = childProcesses.find((proc) => proc.tag === 'fm_http')
-  if (existingFmHttp) {
-    console.log('[IPC start-fm_http] fm_http 已经在运行，无需重复启动')
-    event.sender.send('service-log', {
-      serviceName: 'fm_http',
-      type: 'info',
-      message: '索引服务已在运行中',
-      timestamp: new Date().toISOString()
-    })
-    return { started: true, message: 'fm_http already running', pid: existingFmHttp.pid }
-  }
-
-  const fmHttpPath = getExecutablePath('fm_http')
-  // spec-005 C1：把当前 GitHave API token 透传给 fm_http 子进程 env。
-  // 新版 flashmemory fm_http (commit 1097242) 启动时绑定 os.Getenv("API_TOKEN") →
-  // TokenManager；之后再由 inbound Authorization header / config.api_token 兜底。
-  // 这里只打长度脱敏，绝不把 token 全值写进 winston / console。
-  const currentApiToken = apiTokenStore.get()
-  winstonLogger.log(
-    'info',
-    `[IPC start-fm_http] inject API_TOKEN ${describeToken(currentApiToken)}`
-  )
-  const newFmHttp = spawnAndTrack(fmHttpPath, ['-config', configPath], {
-    detached: true,
-    stdio: 'pipe',
-    env: {
-      ...process.env,
-      FM_PORT: String(FM_PORT),
-      FAISS_SERVICE_PATH: getUserResourcePath('FAISSService'),
-      API_TOKEN: currentApiToken
-    }
-  })
-  newFmHttp.unref()
-  newFmHttp.tag = 'fm_http' // 设置标记以便后续识别
-
-  event.sender.send('service-log', {
-    serviceName: 'fm_http',
-    type: 'success',
-    message: `索引服务启动成功，进程ID: ${newFmHttp.pid}`,
-    timestamp: new Date().toISOString()
-  })
-
-  winstonLogger.log('info', `[IPC start-fm_http] fm_http 启动成功，新的 pid: ${newFmHttp.pid}`)
-  return { started: true, pid: newFmHttp.pid }
-})
-
-// 修改后的 stop-fm_http IPC 处理函数
-ipcMain.handle('stop-fm_http', async () => {
-  // 从 childProcesses 中筛选出 tag 为 'fm_http' 的所有进程
-  const fmHttpProcesses = childProcesses.filter((proc) => proc.tag === 'fm_http')
-  if (fmHttpProcesses.length === 0) {
-    console.log('[IPC stop-fm_http] 没有发现正在运行的 fm_http 进程')
-    return { stopped: true, message: 'No fm_http process running' }
-  }
-  for (const proc of fmHttpProcesses) {
-    try {
-      proc.kill()
-      winstonLogger.log('info', `[IPC stop-fm_http] 杀死 fm_http 进程，pid: ${proc.pid}`)
-      //将fm_http从childProcesses中移除
-      childProcesses = childProcesses.filter((p) => p.pid !== proc.pid)
-      winstonLogger.log('info', `childProcesses: ${childProcesses}`)
-    } catch (err) {
-      console.error('[IPC stop-fm_http] 停止 fm_http 时出错:', err)
-      return { stopped: false, error: err.toString() }
-    }
-  }
-  const fmHttpOccupied = await checkPortAndStore(FM_PORT, 'fm_http')
-  if (fmHttpOccupied !== null) {
-    isClearingFm = true
-    const result = await killPort(FM_PORT)
-    if (result === 'timeout') {
-      winstonLogger.log('warn', `清理 fm_http 端口 ${FM_PORT} 超时，跳过等待`)
-    } else {
-      winstonLogger.log('info', `fm_http 端口 ${FM_PORT} 已清理`)
-    }
-    isClearingFm = false
+  const label = serviceLabels[service]
+  logServiceStart(event, service, 'info', '正在启动' + label)
+  const result = await localGoServices[service].start(configPath, launch)
+  if (result.started) {
+    logServiceStart(event, service, 'success', label + '已就绪')
   } else {
-    winstonLogger.log('info', `fm_http 端口 ${FM_PORT} 空闲，跳过清理`)
+    logServiceStart(event, service, 'error', label + '启动失败。' + result.error)
   }
-  return { stopped: true }
-})
+  return result
+}
 
-// 修改后的 check-fm_http-health IPC 处理函数
-ipcMain.handle('check-fm_http-health', async () => {
-  if (isClearingFm) {
-    return { state: '正在清理端口并重启AI索引' }
+function startBotGoService(event, service, configPath) {
+  return startLocalService(event, service, {
+    configPath,
+    launch: (config) =>
+      spawnAndTrack(
+        getExecutablePath(service),
+        ['-config', config, '-db', getUserResourcePath('githave.db')],
+        { detached: true }
+      )
+  })
+}
+
+function stopLocalService(event, service) {
+  if (!getTrustedWorkspaceWindow(event))
+    return { ...serviceFailure('ACCESS_DENIED'), stopped: false }
+  return localGoServices[service].stop()
+}
+
+function checkLocalService(event, service) {
+  if (!getTrustedWorkspaceWindow(event)) {
+    return { ...serviceFailure('ACCESS_DENIED'), healthy: false, state: '服务异常' }
   }
-  const fmHttpProc = childProcesses.find((proc) => proc.tag === 'fm_http')
-  if (fmHttpProc && !fmHttpProc.killed) {
-    return { state: '已启动', pid: fmHttpProc.pid }
-  } else {
-    return { state: '已关闭' }
-  }
-})
+  return localGoServices[service].health()
+}
+
+ipcMain.handle('start-bot', (event, configPath) => startBotGoService(event, 'bot', configPath))
+ipcMain.handle('stop-bot', (event) => stopLocalService(event, 'bot'))
+ipcMain.handle('check-bot-health', (event) => checkLocalService(event, 'bot'))
+
+ipcMain.handle('start-app', (event, configPath) => startBotGoService(event, 'app', configPath))
+ipcMain.handle('stop-app', (event) => stopLocalService(event, 'app'))
+ipcMain.handle('check-app-health', (event) => checkLocalService(event, 'app'))
+
+ipcMain.handle('start-fm_http', (event, configPath) =>
+  startLocalService(event, 'fm_http', {
+    configPath,
+    launch: (config) => {
+      const currentApiToken = apiTokenStore.get()
+      winstonLogger.log(
+        'info',
+        '[IPC start-fm_http] inject API_TOKEN ' + describeToken(currentApiToken)
+      )
+      return spawnAndTrack(getExecutablePath('fm_http'), ['-config', config], {
+        detached: true,
+        env: {
+          ...process.env,
+          FM_PORT: String(FM_PORT),
+          FAISS_SERVICE_PATH: getUserResourcePath('FAISSService'),
+          API_TOKEN: currentApiToken
+        }
+      })
+    }
+  })
+)
+ipcMain.handle('stop-fm_http', (event) => stopLocalService(event, 'fm_http'))
+ipcMain.handle('check-fm_http-health', (event) => checkLocalService(event, 'fm_http'))
 
 ipcMain.handle('read-config', async (event, configPath = null) => {
   console.log('[IPC read-config] Received configPath:', configPath)
@@ -3449,12 +5441,64 @@ ipcMain.handle('get-zoom-factor', (event) => {
 })
 /* 主窗口创建与页面加载 */
 
-async function createSkeletonWindow() {
+async function createStartupWindow() {
+  const startupVariantStore = new StartupVariantStore({
+    filePath: path.join(app.getPath('userData'), 'startup-variant.json')
+  })
+  const startupVariant = await startupVariantStore.selectForLaunch()
+  const startupWindow = new BrowserWindow({
+    width: 720,
+    height: 440,
+    minWidth: 720,
+    minHeight: 440,
+    maxWidth: 720,
+    maxHeight: 440,
+    center: true,
+    resizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    frame: false,
+    thickFrame: false,
+    roundedCorners: false,
+    hasShadow: false,
+    autoHideMenuBar: true,
+    show: false,
+    backgroundColor: '#f5edcf',
+    webPreferences: {
+      preload: path.join(__dirname, '../preload/startup.js'),
+      sandbox: true,
+      nodeIntegration: false,
+      contextIsolation: true,
+      devTools: isDevelopment
+    }
+  })
+  startupWindow.removeMenu()
+  configureWindowNavigation(startupWindow, createWindowPolicyContext())
+  startupWindow.once('ready-to-show', () => {
+    if (!startupWindow.isDestroyed()) startupWindow.show()
+  })
+
+  try {
+    if (isDevelopment && process.env.ELECTRON_RENDERER_URL) {
+      const startupUrl = new URL('/startup.html', process.env.ELECTRON_RENDERER_URL)
+      startupUrl.searchParams.set('variant', startupVariant)
+      await startupWindow.loadURL(startupUrl.toString())
+    } else {
+      const startupPath = path.join(__dirname, '../renderer', 'startup.html')
+      await startupWindow.loadFile(startupPath, { query: { variant: startupVariant } })
+    }
+  } catch (error) {
+    if (!startupWindow.isDestroyed()) startupWindow.destroy()
+    throw error
+  }
+  return startupWindow
+}
+
+async function createMainWindow() {
   const preload = path.join(__dirname, '../preload/index.js')
   const isWin = process.platform === 'win32'
   const isMac = process.platform === 'darwin'
-  const isDevelopment = process.env.NODE_ENV === 'development' || process.env.ELECTRON_IS_DEV === '1'
-  
+
   const win = new BrowserWindow({
     width: 1400,
     height: 1000,
@@ -3471,58 +5515,28 @@ async function createSkeletonWindow() {
     // Mac系统下设置Dock图标行为
     ...(isMac && {
       activatePolicy: 'regular', // 确保应用在Dock中显示
-      dockVisibility: true       // 确保Dock图标可见
+      dockVisibility: true // 确保Dock图标可见
     }),
     webPreferences: {
       preload: preload,
       sandbox: false,
       nodeIntegration: false,
       contextIsolation: true,
-      enableRemoteModule: true,
       devTools: true // 确保开发者工具可用
     }
   })
-  remoteMain.enable(win.webContents)
-  
-  // 在开发模式下自动打开开发者工具
-  if (isDevelopment) {
-    console.log('[main] 开发模式：启用开发者工具')
-    win.webContents.openDevTools()
-  }
+  configureWindowNavigation(win, createWindowPolicyContext())
 
-  // 载入骨架加载页面，替代空白界面
-  // const skeletonPath = path.join(__dirname, '../../public/skeleton.html')
-  // console.log('[main] loading skeleton screen:', skeletonPath)
-  // await win.loadFile(skeletonPath, {
-  //   query: { desc: '正在检查并启动核心进程...' }
-  // })
-  // 检测和配置代理设置
-  // console.log('[main] 开始检测和配置网络代理...')
-  // await detectSystemProxy()
-  // await configureGitProxy()
-  // configureNodeProxy()
-
-  // // 测试GitHub连接
-  // const githubTest = await testGitHubConnection()
-  // if (githubTest.success) {
-  //   console.log('[main] GitHub连接正常:', githubTest.message)
-  // } else {
-  //   console.warn('[main] GitHub连接异常:', githubTest.message)
-  // }
-
-  // 先展示本地骨架页，避免首次升级复制大型 bin 资源时长期没有主界面。
-  win.once('ready-to-show', () => {
-    win.show()
-    dispatchDeepLinks()
-  })
-  // 拦截新窗口打开请求（外链均由系统默认浏览器打开）
-  win.webContents.setWindowOpenHandler((details) => {
-    shell.openExternal(details.url)
-    return { action: 'deny' }
+  // 主窗口完成 handoff 并可见后再打开 DevTools；开发态重载或从托盘恢复时也会补开/聚焦。
+  const disposeDevelopmentDevTools = installDevelopmentDevTools({
+    environment: process.env,
+    isDevelopment,
+    win
   })
 
   // 监听窗口关闭事件，清理终端实例
   win.on('closed', () => {
+    disposeDevelopmentDevTools()
     terminals.forEach((terminal, terminalId) => {
       try {
         terminal.kill()
@@ -3532,35 +5546,56 @@ async function createSkeletonWindow() {
       }
     })
   })
-
-  const skeletonPath = isDevelopment
-    ? path.join(app.getAppPath(), 'src', 'renderer', 'skeleton.html')
-    : path.join(process.resourcesPath, 'renderer', 'skeleton.html')
-  try {
-    await win.loadFile(skeletonPath, {
-      query: { desc: '正在准备 GitHave，请稍候...' }
-    })
-  } catch (error) {
-    console.error('[main] 加载启动页失败:', error)
-    if (!win.isVisible()) win.show()
-  }
-
-  try {
-    await initializeUserDataBin()
-  } catch (error) {
-    // 资源同步失败不应让 BrowserWindow 永久停在隐藏状态；主界面仍可提供
-    // 错误提示、日志和后续恢复入口。
-    console.error('[main] 初始化用户 bin 目录失败，继续加载主界面:', error)
-    winstonLogger.log(
-      'error',
-      `[main] 初始化用户 bin 目录失败，继续加载主界面: ${error?.stack || error}`
-    )
-    if (!win.isVisible()) win.show()
-  }
   return win
 }
 
-async function loadMainInterface(win) {
+function registerStartupRetry({ startupWindow, runStartup }) {
+  const channel = STARTUP_CHANNELS.RETRY
+  let retryPromise = null
+  let retriesRemaining = 1
+  let disposed = false
+
+  ipcMain.removeHandler(channel)
+  ipcMain.handle(channel, async (event) => {
+    if (event.sender !== startupWindow.webContents) {
+      throw new Error('unauthorized startup retry')
+    }
+    if (disposed || retryPromise || retriesRemaining < 1) {
+      return Object.freeze({ accepted: false })
+    }
+
+    retriesRemaining -= 1
+    retryPromise = Promise.resolve().then(runStartup)
+    try {
+      await retryPromise
+      return Object.freeze({ accepted: true })
+    } finally {
+      retryPromise = null
+    }
+  })
+
+  const dispose = () => {
+    if (disposed) return
+    disposed = true
+    ipcMain.removeHandler(channel)
+  }
+  startupWindow.once('closed', dispose)
+  return dispose
+}
+
+async function runStartupStages({ startup, win }) {
+  startup.publish(STARTUP_STAGES.RESOURCES)
+  await initializeUserDataBin()
+
+  startup.publish(STARTUP_STAGES.ENVIRONMENT)
+  await initPaths()
+  await initBrewPath()
+
+  startup.publish(STARTUP_STAGES.WORKSPACE)
+  await loadMainInterface(win, { show: false })
+}
+
+async function loadMainInterface(win, { show = true } = {}) {
   try {
     if (isDevelopment && process.env['ELECTRON_RENDERER_URL']) {
       console.log('[main] load from dev server:', process.env['ELECTRON_RENDERER_URL'])
@@ -3570,157 +5605,42 @@ async function loadMainInterface(win) {
       console.log('[main] load main interface file:', indexPath)
       await win.loadFile(indexPath)
     }
-    if (!win.isVisible()) win.show()
-    win.focus()
-    dispatchDeepLinks()
+    if (show) {
+      if (!win.isVisible()) win.show()
+      win.focus()
+      dispatchDeepLinks()
+    }
   } catch (error) {
     console.error('[main] 加载主界面失败:', error)
     winstonLogger.log('error', `[main] 加载主界面失败: ${error?.stack || error}`)
-    if (!win.isVisible()) win.show()
     throw error
   }
 }
 
 // 处理自动更新逻辑
 function handleUpdate() {
-  const message = {
-    error: '检查更新出错',
-    checking: '正在检查更新...',
-    updateAva: '检测到新版本',
-    updateNotAva: '当前为最新版本',
-  }
-  let lastUpdateProgressStage = -1
   let availableUpdateInfo = null
-  let downloadedMacDmgPath = null
-  let macDownloadController = null
+  ipcMain.handle('check-update', async () =>
+    paperclipUpgradeMainWiring.checkForUpdates('check-update')
+  )
 
-  autoUpdater.autoDownload = false // 手动下载
-  autoUpdater.autoInstallOnAppQuit = false
+  ipcMain.handle('start-download', async () =>
+    paperclipUpgradeMainWiring.downloadAndStage('start-download')
+  )
 
-  // 发送消息给渲染进程
-  function sendUpdateMessage(data) {
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send('message', data)
-    }
-  }
+  ipcMain.handle('cancel-update-download', () => ({
+    cancelled: false,
+    reason: 'paperclip-upgrade-managed'
+  }))
 
-  autoUpdater.on('error', (error) => {
-    sendUpdateMessage({ type: 'error', text: message.error, info: error })
-  })
-  autoUpdater.on('checking-for-update', () => {
-    sendUpdateMessage({ type: 'checking', text: message.checking })
-  })
-  autoUpdater.on('update-available', (info) => {
-    availableUpdateInfo = info
-    downloadedMacDmgPath = null
-    console.log('update-available info:', {
-      version: info?.version,
-      hasReleaseNotes: !!info?.releaseNotes,
-      releaseNotesType: Array.isArray(info?.releaseNotes) ? 'array' : typeof info?.releaseNotes
-    })
-    sendUpdateMessage({ type: 'updateAva', text: message.updateAva, info: info })
-  })
-  autoUpdater.on('update-not-available', (info) => {
-    sendUpdateMessage({ type: 'updateNotAva', text: message.updateNotAva, info: info })
-  })
-  autoUpdater.on('download-progress', (progressObj) => {
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send('downloadProgress', progressObj)
-    }
-    const percent = Number(progressObj?.percent || 0)
-    const stage = Math.floor(percent / 10)
-    if (stage > lastUpdateProgressStage) {
-      lastUpdateProgressStage = stage
-      console.log('更新下载进度:', `${percent.toFixed(1)}%`)
-    }
-  })
-  autoUpdater.on('update-downloaded', (info) => {
-    console.log('更新下载完成:', { version: info?.version })
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send('isUpdateNow', info)
-    }
-  })
+  ipcMain.handle('open-mac-update', async () =>
+    paperclipUpgradeMainWiring.authorizeAndInstall('open-mac-update')
+  )
 
-  ipcMain.handle('check-update', () => {
-    // 在开发环境和打包环境下都检查更新
-    if (app.isPackaged || process.env.NODE_ENV === 'development') {
-      if (process.env.NODE_ENV === 'development') {
-        console.log('开发环境开启更新检查')
-        autoUpdater.forceDevUpdateConfig = true
-      }
-      autoUpdater.checkForUpdates().catch(err => {
-        console.error('Check for updates failed:', err)
-      })
-    } else {
-      console.log('环境跳过更新检查')
-    }
-  })
-  
-  ipcMain.handle('start-download', async () => {
-    console.log('开始下载更新')
-    if (process.platform !== 'darwin') {
-      return await autoUpdater.downloadUpdate()
-    }
-    if (!availableUpdateInfo) {
-      throw new Error('尚未获取到可下载的 macOS 更新信息')
-    }
-
-    macDownloadController?.abort()
-    macDownloadController = new AbortController()
-    try {
-      const result = await downloadMacDmg({
-        updateInfo: availableUpdateInfo,
-        arch: process.arch,
-        downloadsDir: app.getPath('downloads'),
-        netFetch: net.fetch,
-        signal: macDownloadController.signal,
-        onProgress: (progressObj) => {
-          if (mainWindow && !mainWindow.isDestroyed()) {
-            mainWindow.webContents.send('downloadProgress', progressObj)
-          }
-        }
-      })
-      downloadedMacDmgPath = result.filePath
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('isUpdateNow', {
-          ...availableUpdateInfo,
-          manualInstall: true,
-          fileName: result.asset.fileName,
-          reused: result.reused
-        })
-      }
-      return {
-        downloaded: true,
-        manualInstall: true,
-        fileName: result.asset.fileName,
-        reused: result.reused
-      }
-    } finally {
-      macDownloadController = null
-    }
-  })
-
-  ipcMain.handle('cancel-update-download', () => {
-    macDownloadController?.abort()
-    return { cancelled: !!macDownloadController }
-  })
-
-  ipcMain.handle('open-mac-update', async () => {
-    if (process.platform !== 'darwin' || !downloadedMacDmgPath) {
-      throw new Error('没有可打开的 macOS DMG 安装包')
-    }
-    const error = await shell.openPath(downloadedMacDmgPath)
-    if (error) throw new Error(error)
-    return { opened: true }
-  })
-
-  ipcMain.handle('show-mac-update-in-folder', () => {
-    if (process.platform !== 'darwin' || !downloadedMacDmgPath) {
-      throw new Error('没有可显示的 macOS DMG 安装包')
-    }
-    shell.showItemInFolder(downloadedMacDmgPath)
-    return { shown: true }
-  })
+  ipcMain.handle('show-mac-update-in-folder', () => ({
+    reason: 'paperclip-upgrade-managed',
+    shown: false
+  }))
 
   ipcMain.handle('open-mac-release-page', async () => {
     const version = availableUpdateInfo?.version || app.getVersion()
@@ -3728,53 +5648,45 @@ function handleUpdate() {
     return { opened: true }
   })
 
-  ipcMain.handle('open-mac-update-and-quit', async () => {
-    if (process.platform !== 'darwin' || !downloadedMacDmgPath) {
-      throw new Error('没有可打开的 macOS DMG 安装包')
-    }
-    const error = await shell.openPath(downloadedMacDmgPath)
-    if (error) throw new Error(error)
-    await performExit()
-    return { opened: true }
-  })
-  
-  ipcMain.handle('quit-install', async () => {
-    const isPackaged = app.isPackaged
-    const isDev = process.env.NODE_ENV === 'development'
-    if (!isPackaged) {
-      console.warn('开发环境禁止执行更新安装', { isPackaged, isDev })
-      return { skipped: true, reason: 'dev' }
-    }
-    if (process.platform === 'darwin') {
-      return { skipped: true, reason: 'mac-manual-install' }
-    }
-    console.log('执行退出并安装更新')
-    isInstallingUpdate = true
-    try {
-      await cleanupBeforeExit()
-      autoUpdater.quitAndInstall(false, true)
-      return { started: true }
-    } catch (error) {
-      isInstallingUpdate = false
-      console.error('启动更新安装器失败:', error)
-      throw error
-    }
-  })
+  ipcMain.handle('open-mac-update-and-quit', async () =>
+    paperclipUpgradeMainWiring.authorizeAndInstall('open-mac-update-and-quit')
+  )
+
+  ipcMain.handle('quit-install', async () =>
+    paperclipUpgradeMainWiring.authorizeAndInstall('quit-install')
+  )
 }
 
 app.on('ready', async () => {
   console.log('[main] app ready')
-  
+
   // 初始化自动更新
   handleUpdate()
-  
+
   registerProtocol()
+  let startupWindow = null
+  try {
+    startupWindow = await createStartupWindow()
+  } catch (error) {
+    console.error('[startup] 启动窗口不可用，将直接打开主界面:', error)
+  }
+  try {
+    await preparePaperclipWorldArtifact()
+  } catch (error) {
+    console.error('[paperclip] verified runtime unavailable:', error?.code ?? error?.message)
+  }
+  attachPaperclipAssetProtocol()
+  try {
+    await attachPaperclipUiProtocol()
+  } catch (error) {
+    console.error('[paperclip] professional UI unavailable:', error?.code ?? error?.message)
+  }
 
   // 在Windows和macOS下创建系统托盘
   if (process.platform === 'win32' || process.platform === 'darwin') {
     createTray()
   }
-  
+
   // 创建应用菜单
   if (process.platform === 'darwin') {
     const template = [
@@ -3793,7 +5705,7 @@ app.on('ready', async () => {
             label: '退出',
             accelerator: 'Command+Q',
             click: () => {
-              showExitConfirmation()
+              void showExitConfirmation().catch(logExitFailure)
             }
           }
         ]
@@ -3811,12 +5723,7 @@ app.on('ready', async () => {
       },
       {
         label: '窗口',
-        submenu: [
-          { role: 'minimize' },
-          { role: 'zoom' },
-          { type: 'separator' },
-          { role: 'front' }
-        ]
+        submenu: [{ role: 'minimize' }, { role: 'zoom' }, { type: 'separator' }, { role: 'front' }]
       }
     ]
     const menu = Menu.buildFromTemplate(template)
@@ -3826,14 +5733,20 @@ app.on('ready', async () => {
   let win = null
   try {
     mainWindowCreationPromise = (async () => {
-      const skeletonWin = await createSkeletonWindow()
-      registerMainWindow(skeletonWin)
-      return skeletonWin
+      const mainWin = await createMainWindow()
+      registerMainWindow(mainWin)
+      return mainWin
     })()
 
     win = await mainWindowCreationPromise
   } catch (err) {
     console.error('初始化主窗口时出错:', err)
+    if (startupWindow && !startupWindow.isDestroyed()) {
+      startupWindow.webContents.send(STARTUP_CHANNELS.STATE, {
+        stage: STARTUP_STAGES.FAILED,
+        retryable: false
+      })
+    }
     mainWindowCreationPromise = null
     return
   } finally {
@@ -3844,9 +5757,6 @@ app.on('ready', async () => {
     console.error('主窗口初始化失败，终止启动流程')
     return
   }
-  await initPaths()
-  await initBrewPath()
-  clearOccupiedPorts().catch((err) => winstonLogger.log('error', '清理端口时出现错误: ' + err))
 
   // Windows 冷启动：argv 里自带深链（第一个是 exe 路径，后面可能有 URL）
   if (process.platform === 'win32' && Array.isArray(process.argv)) {
@@ -3856,11 +5766,47 @@ app.on('ready', async () => {
     if (deepLink) queueDeepLink(deepLink)
   }
 
-  await new Promise((resolve) => setTimeout(resolve, 1500))
+  if (!startupWindow || startupWindow.isDestroyed()) {
+    try {
+      await initializeUserDataBin()
+      await initPaths()
+      await initBrewPath()
+      await loadMainInterface(win)
+    } catch (error) {
+      console.error('[startup] 无启动窗口时初始化失败:', error)
+      if (!win.isDestroyed() && !win.isVisible()) win.show()
+    }
+    return
+  }
+
+  const startup = new StartupCoordinator({
+    startupWindow,
+    mainWindow: win,
+    platform: process.platform,
+    wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+  })
+  let disposeRetry = () => {}
+  const attemptStartup = async ({ retryableOnFailure = true } = {}) => {
+    try {
+      await runStartupStages({ startup, win })
+      await startup.handoff()
+      dispatchDeepLinks()
+      disposeRetry()
+    } catch (error) {
+      winstonLogger.log('error', `[startup] ${error?.stack || error}`)
+      startup.fail({ retryable: retryableOnFailure })
+      throw error
+    }
+  }
+  disposeRetry = registerStartupRetry({
+    startupWindow,
+    runStartup: () => attemptStartup({ retryableOnFailure: false })
+  })
+
   try {
-    await loadMainInterface(win)
-  } catch (err) {
-    console.error('加载主界面出错:', err)
+    await attemptStartup()
+  } catch (error) {
+    console.error('[startup] 首次启动未完成，等待用户重试:', error)
   }
 })
 
@@ -3869,16 +5815,13 @@ app.on('before-quit', async (event) => {
   console.log('before-quit事件触发')
 
   if (isInstallingUpdate || isPerformingExit) {
-    console.log('更新安装或完全退出进行中，跳过退出确认')
+    console.log('更新安装或完全退出进行中，跳过普通退出确认')
     return
   }
+  event.preventDefault()
 
-  // 如果主窗口可见，阻止默认退出行为，显示确认对话框
-  if (mainWindow && mainWindow.isVisible()) {
-    event.preventDefault()
-    await showExitConfirmation()
-  }
-  // 如果主窗口隐藏，允许直接退出
+  // 可见窗口显示确认对话框；隐藏窗口由同一函数直接执行有序停止。
+  await showExitConfirmation().catch(logExitFailure)
 })
 
 app.on('window-all-closed', () => {
@@ -3893,7 +5836,7 @@ app.on('window-all-closed', () => {
 
 app.on('activate', async () => {
   console.log('应用被激活（点击Dock/任务栏图标）')
-  
+
   // 如果没有窗口，创建一个新窗口
   if (BrowserWindow.getAllWindows().length === 0) {
     try {
@@ -3929,8 +5872,8 @@ if (process.platform === 'darwin') {
       return
     }
     app.dock.show()
-  });
-  
+  })
+
   // 当应用被激活时确保窗口可见
   app.on('browser-window-focus', () => {
     if (macTrayHidden) {
@@ -3938,47 +5881,47 @@ if (process.platform === 'darwin') {
       return
     }
     if (mainWindow && !mainWindow.isVisible()) {
-      mainWindow.show();
+      mainWindow.show()
     }
-  });
-  
+  })
+
   // 防止应用被隐藏
   // 不要设置为null，会导致类型错误
-  app.dock.setMenu(Menu.buildFromTemplate([])); // 使用空菜单代替null
+  app.dock.setMenu(Menu.buildFromTemplate([])) // 使用空菜单代替null
 } else if (process.platform === 'win32') {
   // Windows系统下防止应用从任务栏消失
   app.on('browser-window-blur', () => {
-    console.log('[main] Windows窗口失去焦点，确保任务栏图标可见');
+    console.log('[main] Windows窗口失去焦点，确保任务栏图标可见')
     // 确保窗口在任务栏中保持可见
     if (mainWindow) {
-      mainWindow.setSkipTaskbar(false);
+      mainWindow.setSkipTaskbar(false)
     }
-  });
-  
+  })
+
   // 当窗口最小化时确保任务栏图标可见
   app.on('browser-window-minimize', () => {
-    console.log('[main] Windows窗口最小化，确保任务栏图标可见');
+    console.log('[main] Windows窗口最小化，确保任务栏图标可见')
     if (mainWindow) {
-      mainWindow.setSkipTaskbar(false);
+      mainWindow.setSkipTaskbar(false)
     }
-  });
-  
+  })
+
   // 当应用被激活时确保窗口可见且在任务栏中显示
   app.on('browser-window-focus', () => {
-    console.log('[main] Windows窗口获得焦点，确保窗口可见');
+    console.log('[main] Windows窗口获得焦点，确保窗口可见')
     if (mainWindow) {
       if (!mainWindow.isVisible()) {
-        mainWindow.show();
+        mainWindow.show()
       }
-      mainWindow.setSkipTaskbar(false);
+      mainWindow.setSkipTaskbar(false)
     }
-  });
+  })
 }
 
 async function createWindow() {
-  const win = await createSkeletonWindow()
+  const win = await createMainWindow()
   registerMainWindow(win)
-  await new Promise((resolve) => setTimeout(resolve, 1000))
+  await initializeUserDataBin()
   await loadMainInterface(win)
 
   return win
@@ -3988,10 +5931,10 @@ async function createWindow() {
 if (isDevelopment) {
   if (process.platform === 'win32') {
     process.on('message', (data) => {
-      if (data === 'graceful-exit') performExit()
+      if (data === 'graceful-exit') void performExit().catch(logExitFailure)
     })
   } else {
-    process.on('SIGTERM', () => performExit())
+    process.on('SIGTERM', () => void performExit().catch(logExitFailure))
   }
 }
 
@@ -4071,66 +6014,139 @@ async function checkProcessByPort(port, executableName) {
   }
 }
 
-/**
- * 检查指定端口是否被占用，若占用则检测该进程是否为目标可执行程序
- * 如果占用但不是目标程序，则调用 kill-port 清理
- *
- * @param {number} port - 要检测的端口号
- * @param {string} executableName - 目标可执行程序名称，如 'bot' 或 'app'
- * @returns {Promise<number|null>} 返回目标进程的 pid（如果存在），否则返回 null
- */
-async function checkPortAndStore(port, executableName) {
-  const result = await checkProcessByPort(port, executableName)
-  if (result.healthy) {
-    console.log(`${executableName} 已经在端口 ${port} 监听，pid: ${result.pid}`)
-    return result.pid
-  } else {
-    let portInUse = false
-    if (process.platform === 'win32') {
-      try {
-        const { stdout } = await execAsync(`netstat -ano -p tcp | findstr :${port}`)
-        if (stdout && stdout.trim() !== '') {
-          portInUse = true
-        }
-      } catch {
-        portInUse = false
-      }
-    } else {
-      try {
-        const { stdout } = await execAsync(`lsof -i :${port} -sTCP:LISTEN -n -P`)
-        const lines = stdout.split('\n').filter((line) => line.trim() !== '')
-        if (lines.length > 1) {
-          portInUse = true
-        }
-      } catch (err) {
-        if (err.code === 1 && !err.stdout && !err.stderr) {
-          portInUse = false
-        } else {
-          portInUse = false
-        }
-      }
-    }
-
-    if (portInUse) {
-      console.log(`端口 ${port} 被占用，但不是 ${executableName}，调用 kill-port 清理...`)
-      try {
-        await killPort(port)
-        console.log(`端口 ${port} 已被 kill-port 清理`)
-      } catch (err) {
-        if (err.message && err.message.includes('No process running on port')) {
-          console.log(`端口 ${port} 本就没有进程在运行。`)
-        } else {
-          console.error(`使用 kill-port 清理端口 ${port} 时出错:`, err)
-        }
-      }
-    } else {
-      console.log(`端口 ${port} 空闲。`)
-    }
-    return null
-  }
+function hasExactWorkspaceTabKeys(value, expectedKeys) {
+  if (value === null || typeof value !== 'object') return false
+  const prototype = Object.getPrototypeOf(value)
+  if (prototype !== Object.prototype && prototype !== null) return false
+  const actual = Reflect.ownKeys(value)
+  if (actual.some((key) => typeof key !== 'string')) return false
+  const sortedActual = [...actual].sort()
+  const sortedExpected = [...expectedKeys].sort()
+  return (
+    sortedActual.length === sortedExpected.length &&
+    sortedActual.every((key, index) => key === sortedExpected[index])
+  )
 }
-// 打开新窗口
-ipcMain.on('open-new-window-ide', (event, url) => {
+
+ipcMain.on('workspace-tabs:begin', (event, descriptor) => {
+  const trustedWindow = getTrustedWorkspaceWindow(event)
+  event.returnValue = trustedWindow
+    ? workspaceTabTransferBroker.begin({
+        descriptor,
+        sourceWebContentsId: event.sender.id
+      })
+    : { ok: false, error: 'UNTRUSTED_SENDER' }
+})
+
+ipcMain.handle('workspace-tabs:claim', async (event, payload) => {
+  if (!getTrustedWorkspaceWindow(event)) {
+    return { ok: false, error: 'UNTRUSTED_SENDER' }
+  }
+  if (!hasExactWorkspaceTabKeys(payload, ['transferId'])) {
+    return { ok: false, error: 'TRANSFER_NOT_FOUND' }
+  }
+  return workspaceTabTransferBroker.claim({
+    transferId: payload.transferId,
+    targetWebContentsId: event.sender.id
+  })
+})
+
+ipcMain.handle('workspace-tabs:acknowledge', async (event, payload) => {
+  if (!getTrustedWorkspaceWindow(event)) {
+    return { ok: false, error: 'UNTRUSTED_SENDER' }
+  }
+  if (!hasExactWorkspaceTabKeys(payload, ['transferId'])) {
+    return { ok: false, error: 'TRANSFER_NOT_FOUND' }
+  }
+  const receipt = workspaceTabTransferBroker.acknowledge({
+    transferId: payload.transferId,
+    targetWebContentsId: event.sender.id
+  })
+  if (!receipt.ok) return receipt
+
+  const source = webContents.fromId(receipt.sourceWebContentsId)
+  if (source && !source.isDestroyed()) {
+    source.send('workspace-tabs:completed', { transferId: receipt.transferId })
+  }
+  return { ok: true }
+})
+
+ipcMain.handle('workspace-tabs:cancel', async (event, payload) => {
+  if (!getTrustedWorkspaceWindow(event)) {
+    return { ok: false, error: 'UNTRUSTED_SENDER' }
+  }
+  if (!hasExactWorkspaceTabKeys(payload, ['transferId'])) {
+    return { ok: false, error: 'TRANSFER_NOT_FOUND' }
+  }
+  return workspaceTabTransferBroker.cancel({
+    transferId: payload.transferId,
+    sourceWebContentsId: event.sender.id
+  })
+})
+
+ipcMain.handle('workspace-tabs:detach', async (event, payload) => {
+  if (!getTrustedWorkspaceWindow(event)) {
+    return { ok: false, error: 'UNTRUSTED_SENDER' }
+  }
+  if (!hasExactWorkspaceTabKeys(payload, ['screenX', 'screenY', 'transferId'])) {
+    return { ok: false, error: 'INVALID_DETACH_POINT' }
+  }
+  if (
+    !Number.isFinite(payload.screenX) ||
+    !Number.isFinite(payload.screenY) ||
+    Math.abs(payload.screenX) > 100_000 ||
+    Math.abs(payload.screenY) > 100_000
+  ) {
+    return { ok: false, error: 'INVALID_DETACH_POINT' }
+  }
+
+  const prepared = workspaceTabTransferBroker.prepareDetach({
+    transferId: payload.transferId,
+    sourceWebContentsId: event.sender.id
+  })
+  if (!prepared.ok) return prepared
+
+  try {
+    const created = await createWorkspaceTabWindow({
+      descriptor: prepared.descriptor,
+      point: { x: payload.screenX, y: payload.screenY },
+      transferId: payload.transferId
+    })
+    return { ok: true, sessionId: created.sessionId }
+  } catch (error) {
+    console.error('[workspace-tabs] 创建独立窗口失败:', error)
+    workspaceTabTransferBroker.releaseDetach({
+      transferId: payload.transferId,
+      sourceWebContentsId: event.sender.id
+    })
+    return { ok: false, error: 'WINDOW_CREATE_FAILED' }
+  }
+})
+
+ipcMain.handle('workspace-tabs:bootstrap', async (event, payload) => {
+  const workspaceWindow = getTrustedWorkspaceWindow(event)
+  if (!workspaceWindow || payload !== undefined) {
+    return { ok: false, error: 'UNTRUSTED_SENDER' }
+  }
+  return {
+    ok: true,
+    sessionId: workspaceWindow.metadata.sessionId,
+    isPrimary: workspaceWindow.metadata.isPrimary,
+    transferId: workspaceWindow.metadata.bootstrapTransferId
+  }
+})
+
+// IDE 子窗口只接受闭合 route ID；Main 负责构造最终内部位置。
+ipcMain.on('open-new-window-ide', (event, routeId) => {
+  if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents) return
+  const policyContext = createWindowPolicyContext()
+  let location
+  try {
+    location = buildInternalIdeLocation({ ...policyContext, routeId })
+  } catch {
+    return
+  }
+
   const win = new BrowserWindow({
     width: 1440,
     height: 1000,
@@ -4143,58 +6159,28 @@ ipcMain.on('open-new-window-ide', (event, url) => {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false,
-      enableRemoteModule: true,
       nativeWindowOpen: true
     }
   })
-
-  // 允许在新窗口中使用 @electron/remote
-  remoteMain.enable(win.webContents)
-
-  // 加载带 hash 的 URL（例如 http://localhost:8080/#/ide）
-  if (isDevelopment && process.env['ELECTRON_RENDERER_URL']) {
-    win.loadURL(url)
-  } else {
-    // 生产环境：把 index.html 和 Hash 一起加载
-    const indexPath = path.join(__dirname, '../renderer/index.html')
-    // 取出 '#/ide/...'
-    const hash = url.includes('#') ? url.substring(url.indexOf('#')) : ''
-    // loadFile 支持第二个参数 { hash }
-    win.loadFile(indexPath, { hash })
-  }
+  configureWindowNavigation(win, policyContext)
+  void win.loadURL(location.url)
 })
 ipcMain.handle('check-memory-flash', async (_event, args) => {
-  const dir = args.local_path
-  const gitgoDir = path.join(dir, '.gitgo')
-
-  // 检查 .gitgo 文件夹是否存在
+  const dir = args?.local_path
+  if (typeof dir !== 'string' || !path.isAbsolute(dir) || path.parse(dir).root === dir) {
+    return { exists: false, indexing: false }
+  }
   try {
-    const stat = await fsPromises.stat(gitgoDir)
-    if (!stat.isDirectory()) {
-      return { exists: false, indexing: false }
+    const index = inspectRepositoryIndexDetails(dir)
+    return {
+      exists: index.status === 'ready',
+      indexing: index.indexing,
+      hasDb: index.hasDatabase,
+      hasFullIndex: index.hasFullIndex,
+      moduleAnalyzing: index.moduleAnalyzing
     }
   } catch {
     return { exists: false, indexing: false }
-  }
-
-  // 检查 code_index.db 和 code_index.faiss
-  const dbPath = path.join(gitgoDir, 'code_index.db')
-  const faissPath = path.join(gitgoDir, 'code_index.faiss')
-  const indexing = path.join(gitgoDir, 'indexing.temp')
-  const fullIndex = path.join(gitgoDir, 'full_index.temp')
-  const moduleAnalyzer = path.join(gitgoDir, 'module_analyzer.temp')
-  const hasDb = fs.existsSync(dbPath)
-  const hasFaiss = fs.existsSync(faissPath)
-  const hasIndexing = fs.existsSync(indexing)
-  const hasFullIndex = fs.existsSync(fullIndex)
-  const moduleAnalyzing = fs.existsSync(moduleAnalyzer)
-
-  return {
-    exists: hasDb && hasFaiss,
-    indexing: hasIndexing,
-    hasDb,
-    hasFullIndex,
-    moduleAnalyzing
   }
 })
 
@@ -4413,11 +6399,14 @@ ipcMain.handle('tar-gz-files', async (event, directory, output) => {
 })
 
 // 解压tar.gz文件
-ipcMain.handle('untar-gz-file', async (event, tarFile, outputDir) => {
+ipcMain.handle('untar-gz-file', async (event, tarFile, outputDir, mode) => {
   try {
-    if (!fs.existsSync(tarFile)) {
-      throw new Error('压缩文件不存在')
+    if (mode === 'portal-index') {
+      if (!getTrustedWorkspaceWindow(event)?.metadata.isPrimary) throw new Error('需要从主工作区确认')
+      const backup = await portalImports.install(tarFile, outputDir, event.sender.id)
+      return { success: true, backup }
     }
+    if (!fs.existsSync(tarFile)) throw new Error('压缩文件不存在')
 
     // 确保输出目录存在
     if (!fs.existsSync(outputDir)) {

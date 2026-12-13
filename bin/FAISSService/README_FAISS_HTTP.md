@@ -30,7 +30,7 @@ pip install flask numpy faiss-cpu
 ### 1. 启动Python Faiss服务
 
 ```bash
-cd /Users/apple/Public/openProject/FAISSService
+cd ./bin/FAISSService
 python faiss_server.py
 ```
 

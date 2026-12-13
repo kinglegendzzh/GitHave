@@ -1,6 +1,5 @@
-<script setup lang="ts">
+<script setup>
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import type { PropType } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useTheme } from 'vuetify'
@@ -8,7 +7,6 @@ import CrDiffPane from '../components/CodeReview/CrDiffPane.vue'
 import CrFileNav from '../components/CodeReview/CrFileNav.vue'
 import CrInsightPanel from '../components/CodeReview/CrInsightPanel.vue'
 import { buildDiffLines, sumDiffStats } from '../utils/commitDiff.js'
-import type { CommitRecord, FileDiff } from '../types/commit.ts'
 
 defineOptions({ name: 'DiffViewer' })
 
@@ -18,8 +16,16 @@ const props = defineProps({
     default: undefined
   },
   commitRecord: {
-    type: Object as PropType<CommitRecord | null>,
+    type: Object,
     default: null
+  },
+  diffDocument: {
+    type: Object,
+    default: null
+  },
+  fileDiffs: {
+    type: Array,
+    default: () => []
   },
   embedded: {
     type: Boolean,
@@ -39,40 +45,109 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits<{
-  (event: 'update:visible', visible: boolean): void
-  (event: 'previous'): void
-  (event: 'next'): void
-}>()
+const emit = defineEmits(['update:visible', 'previous', 'next'])
 
 const router = useRouter()
 const { locale, t } = useI18n()
 const vTheme = useTheme()
 const isControlled = computed(() => typeof props.visible === 'boolean')
 const internalVisible = ref(isControlled.value ? props.visible : true)
-const panelRef = ref<HTMLElement | null>(null)
-const closeButtonRef = ref<HTMLButtonElement | null>(null)
+const panelRef = ref(null)
+const closeButtonRef = ref(null)
 const activeFileIndex = ref(0)
 const viewMode = ref('diff')
-let previousFocus: Element | null = null
+let previousFocus = null
 let previousBodyOverflow = ''
 
 const themeClass = computed(() =>
   vTheme.global.current.value.dark ? 'v-theme--dark' : 'v-theme--light'
 )
 
-const fileDiffs = computed<FileDiff[]>(() => props.commitRecord?.FileDiffs || [])
-const activeFile = computed<FileDiff | null>(() => fileDiffs.value[activeFileIndex.value] || null)
+const hasNeutralInput = computed(() =>
+  props.diffDocument !== null || props.fileDiffs.length > 0
+)
+const inputConflict = computed(() => props.commitRecord !== null && hasNeutralInput.value)
+const neutralFiles = computed(() => {
+  if (props.fileDiffs.length > 0) return props.fileDiffs
+  return Array.isArray(props.diffDocument?.files)
+    ? props.diffDocument.files
+    : []
+})
+let conflictReported = false
+
+function buildNeutralDiffLines(file) {
+  const hunks = Array.isArray(file.hunks) ? file.hunks : []
+  return hunks.flatMap((hunk) => {
+    if (hunk === null || typeof hunk !== 'object' || !Array.isArray(hunk.lines)) return []
+    return hunk.lines.map((line) => ({
+      oldLineNumber: line.oldLine ?? null,
+      newLineNumber: line.newLine ?? null,
+      text: typeof line.content === 'string' ? line.content : '',
+      type: line.kind === 'added' ? 'add' : line.kind === 'deleted' ? 'del' : 'normal'
+    }))
+  })
+}
+
+function normalizeNeutralFile(file, index) {
+  const neutralLines = buildNeutralDiffLines(file)
+  const displayOldName = typeof file.displayOldName === 'string' ? file.displayOldName : null
+  const displayNewName = typeof file.displayNewName === 'string' ? file.displayNewName : null
+  const filename = displayNewName || displayOldName || `Changed file ${index + 1}`
+  return {
+    Filename: filename,
+    Additions: neutralLines.filter((line) => line.type === 'add').length,
+    Deletions: neutralLines.filter((line) => line.type === 'del').length,
+    Hunks: [],
+    FullContent: '',
+    Evaluation: '',
+    IsBinary: file.isBinary === true,
+    ChangeKind: typeof file.changeKind === 'string' ? file.changeKind : 'modified',
+    OldFilename: displayOldName,
+    NeutralLines: neutralLines
+  }
+}
+
+const viewFiles = computed(() => {
+  if (inputConflict.value) {
+    if (!conflictReported) {
+      console.error('DiffViewer input conflict: commitRecord and neutral input are mutually exclusive')
+      conflictReported = true
+    }
+    return []
+  }
+  conflictReported = false
+  if (props.commitRecord) {
+    return (props.commitRecord?.FileDiffs || []).map((file) => ({
+      ...file,
+      IsBinary: false,
+      ChangeKind: 'modified',
+      OldFilename: null,
+      NeutralLines: []
+    }))
+  }
+  return neutralFiles.value.map(normalizeNeutralFile)
+})
+const activeFile = computed(() =>
+  viewFiles.value[activeFileIndex.value] || null)
 const diffLines = computed(() =>
   activeFile.value
-    ? buildDiffLines(activeFile.value.FullContent || '', activeFile.value.Hunks || [])
+    ? activeFile.value.NeutralLines.length > 0 || hasNeutralInput.value
+      ? activeFile.value.NeutralLines
+      : buildDiffLines(activeFile.value.FullContent || '', activeFile.value.Hunks || [])
     : []
 )
-const totals = computed(() => sumDiffStats(fileDiffs.value))
+const totals = computed(() => sumDiffStats(viewFiles.value))
 const commitTitle = computed(
-  () => props.commitRecord?.Message?.trim() || t('pages.diffViewer.commitFallback')
+  () => props.commitRecord?.Message?.trim() ||
+    (hasNeutralInput.value ? 'Workspace review' : t('pages.diffViewer.commitFallback'))
 )
-const shortHash = computed(() => props.commitRecord?.Hash?.slice(0, 10) || '')
+const shortHash = computed(() => {
+  if (props.commitRecord?.Hash) return props.commitRecord.Hash.slice(0, 10)
+  const provenance = props.diffDocument?.provenance
+  if (provenance === null || typeof provenance !== 'object') return ''
+  return typeof provenance.headObjectId === 'string' ? provenance.headObjectId.slice(0, 10) : ''
+})
+const hasViewInput = computed(() => props.commitRecord !== null || hasNeutralInput.value)
 const formattedTime = computed(() => {
   const value = props.commitRecord?.Time
   if (!value) return ''
@@ -100,7 +175,7 @@ watch(internalVisible, (visible) => {
 })
 
 watch(
-  () => [props.commitRecord?.Hash, fileDiffs.value.length],
+  () => [props.commitRecord?.Hash, props.diffDocument?.contentDigest, viewFiles.value.length],
   () => {
     activeFileIndex.value = 0
     viewMode.value = 'diff'
@@ -136,8 +211,8 @@ onBeforeUnmount(() => {
   }
 })
 
-function selectFile(index: number) {
-  if (index < 0 || index >= fileDiffs.value.length) return
+function selectFile(index) {
+  if (index < 0 || index >= viewFiles.value.length) return
   activeFileIndex.value = index
   viewMode.value = 'diff'
 }
@@ -154,7 +229,7 @@ function goToCommitHistory() {
   router.push({ name: 'commitsHistory' }).catch(() => {})
 }
 
-function trapFocus(event: KeyboardEvent) {
+function trapFocus(event) {
   if (event.key === 'Escape') {
     event.preventDefault()
     close()
@@ -163,7 +238,7 @@ function trapFocus(event: KeyboardEvent) {
 
   if (props.embedded || event.key !== 'Tab' || !panelRef.value) return
   const focusable = Array.from(
-    panelRef.value.querySelectorAll<HTMLElement>(
+    panelRef.value.querySelectorAll(
       'button:not([disabled]), a[href], summary, [tabindex]:not([tabindex="-1"])'
     )
   ).filter((element) => !element.hasAttribute('hidden') && element.getClientRects().length > 0)
@@ -215,7 +290,7 @@ function trapFocus(event: KeyboardEvent) {
               {{ $t('pages.diffViewer.title') }}
             </p>
             <h2 id="cr-workspace-title" :title="commitTitle">{{ commitTitle }}</h2>
-            <div v-if="commitRecord" class="cr-workspace__meta">
+            <div v-if="hasViewInput" class="cr-workspace__meta">
               <code v-if="shortHash">{{ shortHash }}</code>
               <span v-if="commitRecord.AuthorName">
                 <i class="mdi mdi-account-outline" aria-hidden="true"></i>
@@ -225,11 +300,15 @@ function trapFocus(event: KeyboardEvent) {
                 <i class="mdi mdi-clock-outline" aria-hidden="true"></i>
                 {{ formattedTime }}
               </span>
+              <span v-if="activeFile?.IsBinary">Binary</span>
+              <span v-if="activeFile?.ChangeKind === 'renamed'">
+                {{ activeFile.OldFilename }} → {{ activeFile.Filename }}
+              </span>
             </div>
           </div>
 
           <dl
-            v-if="commitRecord"
+            v-if="hasViewInput"
             class="cr-workspace__summary"
             :aria-label="$t('pages.diffViewer.commitStatsAria')"
           >
@@ -290,8 +369,8 @@ function trapFocus(event: KeyboardEvent) {
           </button>
         </header>
 
-        <div v-if="fileDiffs.length" class="cr-workspace__body">
-          <CrFileNav :files="fileDiffs" :active-index="activeFileIndex" @select="selectFile" />
+        <div v-if="viewFiles.length" class="cr-workspace__body">
+          <CrFileNav :files="viewFiles" :active-index="activeFileIndex" @select="selectFile" />
           <CrDiffPane
             :file="activeFile"
             :lines="diffLines"
@@ -312,14 +391,14 @@ function trapFocus(event: KeyboardEvent) {
           <p class="cr-workspace__empty-kicker">{{ $t('pages.diffViewer.emptyKicker') }}</p>
           <h3>
             {{
-              commitRecord
+              hasViewInput
                 ? $t('pages.diffViewer.emptyCommitTitle')
                 : $t('pages.diffViewer.emptyRouteTitle')
             }}
           </h3>
           <p>
             {{
-              commitRecord
+              hasViewInput
                 ? $t('pages.diffViewer.emptyCommitHint')
                 : $t('pages.diffViewer.emptyRouteHint')
             }}

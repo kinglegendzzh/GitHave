@@ -1,0 +1,117 @@
+[
+  {
+    "capabilityMethod": "transport.request",
+    "operationId": "paperclip.embedded.agents.get.v2",
+    "sourceAnchorId": "http:get:/agents/{id}"
+  },
+  {
+    "capabilityMethod": "transport.request",
+    "operationId": "paperclip.embedded.agents.list.v2",
+    "sourceAnchorId": "http:get:/companies/{companyId}/agents"
+  },
+  {
+    "capabilityMethod": "transport.request",
+    "operationId": "paperclip.embedded.approvals.approve.v2",
+    "sourceAnchorId": "http:post:/approvals/{id}/approve"
+  },
+  {
+    "capabilityMethod": "transport.request",
+    "operationId": "paperclip.embedded.approvals.get.v2",
+    "sourceAnchorId": "http:get:/approvals/{id}"
+  },
+  {
+    "capabilityMethod": "transport.request",
+    "operationId": "paperclip.embedded.approvals.list.v2",
+    "sourceAnchorId": "http:get:/companies/{companyId}/approvals"
+  },
+  {
+    "capabilityMethod": "transport.request",
+    "operationId": "paperclip.embedded.approvals.reject.v2",
+    "sourceAnchorId": "http:post:/approvals/{id}/reject"
+  },
+  {
+    "capabilityMethod": "transport.openByteStream",
+    "operationId": "paperclip.embedded.boardchat.open.v2",
+    "sourceAnchorId": "byte-stream:post:/board/chat/stream"
+  },
+  {
+    "capabilityMethod": "transport.request",
+    "operationId": "paperclip.embedded.companies.list.v2",
+    "sourceAnchorId": "http:get:/companies"
+  },
+  {
+    "capabilityMethod": "transport.request",
+    "operationId": "paperclip.embedded.costs.summary.v2",
+    "sourceAnchorId": "http:get:/companies/{companyId}/costs/summary"
+  },
+  {
+    "capabilityMethod": "transport.request",
+    "operationId": "paperclip.embedded.issues.comments.add.v2",
+    "sourceAnchorId": "http:post:/issues/{id}/comments"
+  },
+  {
+    "capabilityMethod": "transport.request",
+    "operationId": "paperclip.embedded.issues.comments.list.v2",
+    "sourceAnchorId": "http:get:/issues/{id}/comments"
+  },
+  {
+    "capabilityMethod": "transport.request",
+    "operationId": "paperclip.embedded.issues.create.v2",
+    "sourceAnchorId": "http:post:/companies/{companyId}/issues"
+  },
+  {
+    "capabilityMethod": "transport.request",
+    "operationId": "paperclip.embedded.issues.get.v2",
+    "sourceAnchorId": "http:get:/issues/{id}"
+  },
+  {
+    "capabilityMethod": "transport.request",
+    "operationId": "paperclip.embedded.issues.list.v2",
+    "sourceAnchorId": "http:get:/companies/{companyId}/issues"
+  },
+  {
+    "capabilityMethod": "transport.request",
+    "operationId": "paperclip.embedded.issues.update.v2",
+    "sourceAnchorId": "http:patch:/issues/{id}"
+  },
+  {
+    "capabilityMethod": "transport.subscribeLive",
+    "operationId": "paperclip.embedded.live.subscribe.v2",
+    "sourceAnchorId": "live-ws:get:/companies/{companyId}/events/ws"
+  },
+  {
+    "capabilityMethod": "transport.subscribePlugin",
+    "operationId": "paperclip.embedded.plugins.subscribe.v2",
+    "sourceAnchorId": "plugin-sse:get:/plugins/{pluginId}/bridge/stream/{channel}"
+  },
+  {
+    "capabilityMethod": "transport.request",
+    "operationId": "paperclip.embedded.projects.get.v2",
+    "sourceAnchorId": "http:get:/projects/{id}"
+  },
+  {
+    "capabilityMethod": "transport.request",
+    "operationId": "paperclip.embedded.projects.list.v2",
+    "sourceAnchorId": "http:get:/companies/{companyId}/projects"
+  },
+  {
+    "capabilityMethod": "transport.request",
+    "operationId": "paperclip.embedded.runs.list.v2",
+    "sourceAnchorId": "http:get:/issues/{id}/runs"
+  },
+  {
+    "capabilityMethod": "transport.request",
+    "operationId": "paperclip.embedded.sessions.list.v2",
+    "sourceAnchorId": "http:get:/agents/{id}/task-sessions"
+  },
+  {
+    "capabilityMethod": "transport.request",
+    "operationId": "paperclip.embedded.skills.list.v2",
+    "sourceAnchorId": "http:get:/companies/{companyId}/skills"
+  },
+  {
+    "capabilityMethod": "transport.openTerminal",
+    "operationId": "paperclip.embedded.terminal.open.v2",
+    "sourceAnchorId": "terminal-ws:get:/environment-custom-image-setup-sessions/{setupSessionId}/terminal/ws"
+  }
+]

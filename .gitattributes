@@ -1,0 +1,2 @@
+/vendor/paperclip/upstream/** -text -whitespace
+/vendor/paperclip/patches/*.patch -text -whitespace

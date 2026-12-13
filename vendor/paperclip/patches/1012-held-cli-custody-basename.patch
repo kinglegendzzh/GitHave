@@ -1,0 +1,17 @@
+diff --git a/packages/adapter-utils/src/verified-cli-authority.ts b/packages/adapter-utils/src/verified-cli-authority.ts
+--- a/packages/adapter-utils/src/verified-cli-authority.ts
++++ b/packages/adapter-utils/src/verified-cli-authority.ts
+@@ -370,8 +370,11 @@ async function createHeldSpawnCustody(
+ 
+     custodyDirectory = await fs.mkdtemp(path.join(os.tmpdir(), "paperclip-cli-custody-"));
+     await fs.chmod(custodyDirectory, 0o700);
+-    const extension = process.platform === "win32" ? path.extname(authority.canonicalPath) : "";
+-    custodyPath = path.join(custodyDirectory, `managed-cli${extension}`);
++    const extension = process.platform === "win32" ? ".exe" : "";
++    custodyPath = path.join(
++      custodyDirectory,
++      `${ADAPTER_CLI_IDS[adapterType]}${extension}`,
++    );
+     custodyHandle = await fs.open(
+       custodyPath,
+       constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | noFollow,

@@ -1,0 +1,396 @@
+diff --git a/ui/src/components/EmbeddedLayout.tsx b/ui/src/components/EmbeddedLayout.tsx
+index 039783654..22718ce0f 100644
+--- a/ui/src/components/EmbeddedLayout.tsx
++++ b/ui/src/components/EmbeddedLayout.tsx
+@@ -32,15 +32,15 @@ export function EmbeddedLayout() {
+ 
+   return (
+     <div
+-      className="flex h-full min-h-0 min-w-0 bg-background text-foreground"
+-      data-paperclip-embedded-layout="v3"
+-      data-paperclip-visual-system="v3"
++      className="githave-paperclip-app-shell flex h-full min-h-0 min-w-0 bg-background text-foreground"
++      data-paperclip-embedded-layout="v4"
++      data-paperclip-visual-system="v4"
+     >
+       <aside
+-        className="hidden w-64 shrink-0 bg-sidebar md:flex md:flex-col"
++        className="githave-paperclip-sidebar hidden w-72 shrink-0 bg-sidebar md:flex md:flex-col"
+         data-paperclip-workspace-sidebar="true"
+       >
+-        <div className="px-5 pb-5 pt-6">
++        <div className="githave-paperclip-brand px-5 pb-5 pt-6">
+           <div className="flex items-center gap-3">
+             <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm ring-1 ring-primary/15">
+               <Bot className="h-[18px] w-[18px]" />
+@@ -83,7 +83,7 @@ export function EmbeddedLayout() {
+           </div>
+         </div>
+       </aside>
+-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
++      <div className="githave-paperclip-workspace-column flex min-h-0 min-w-0 flex-1 flex-col">
+         <nav
+           className="flex shrink-0 items-center gap-1 overflow-x-auto bg-background px-3 py-2.5 md:hidden"
+           aria-label={navigationLabel}
+@@ -142,13 +142,15 @@ export function EmbeddedLayout() {
+         </div>
+         <main
+           id="paperclip-main-content"
+-          className="min-h-0 min-w-0 flex-1 overflow-auto bg-muted/20 p-4 outline-none md:p-6 lg:p-8"
++          className="githave-paperclip-workspace-canvas min-h-0 min-w-0 flex-1 overflow-hidden p-3 outline-none md:p-5 lg:p-6"
+           data-paperclip-workspace-content="true"
+           tabIndex={-1}
+         >
+-          <RouteErrorBoundary>
+-            <Outlet />
+-          </RouteErrorBoundary>
++          <div className="githave-paperclip-workspace-frame">
++            <RouteErrorBoundary>
++              <Outlet />
++            </RouteErrorBoundary>
++          </div>
+         </main>
+       </div>
+       <NewIssueDialog />
+diff --git a/ui/src/components/IssuesList.tsx b/ui/src/components/IssuesList.tsx
+index e5223d06a..ee2d1042b 100644
+--- a/ui/src/components/IssuesList.tsx
++++ b/ui/src/components/IssuesList.tsx
+@@ -82,6 +82,7 @@ import { useTranslation } from "../i18n";
+ import { getInboxKeyboardSelectionIndex } from "../lib/inbox";
+ import { hasBlockingShortcutDialog, isKeyboardShortcutTextInputTarget } from "../lib/keyboardShortcuts";
+ import { useGeneralSettings } from "../context/GeneralSettingsContext";
++import { useEmbeddedCapabilityProfile } from "../context/EmbeddedCapabilityContext";
+ import { buildSubIssueDefaultsForViewer } from "../lib/subIssueDefaults";
+ import { statusBadge } from "../lib/status-colors";
+ import { workflowSort } from "../lib/workflow-sort";
+@@ -711,6 +712,7 @@ export function IssuesList({
+   onUpdateIssue,
+ }: IssuesListProps) {
+   const { t } = useTranslation();
++  const embedded = useEmbeddedCapabilityProfile() !== null;
+   const rootRef = useRef<HTMLDivElement | null>(null);
+   const navigate = useNavigate();
+   const queryClient = useQueryClient();
+@@ -1656,9 +1658,31 @@ export function IssuesList({
+   }, [onUpdateIssue]);
+ 
+   let remainingRowsToRender = viewState.viewMode === "list" ? renderedIssueRowLimit : Number.POSITIVE_INFINITY;
++  const activeIssueCount = issues.filter((issue) =>
++    issue.status === "todo" || issue.status === "in_progress" || issue.status === "in_review" || issue.status === "blocked"
++  ).length;
++  const completedIssueCount = issues.filter((issue) => issue.status === "done").length;
+ 
+   return (
+-    <div ref={rootRef} className="space-y-4">
++    <div
++      ref={rootRef}
++      className={cn("space-y-4", embedded && "githave-paperclip-issues-list")}
++      data-paperclip-issues-list={embedded ? "v4" : undefined}
++    >
++      {embedded ? (
++        <section className="githave-paperclip-issues-overview" aria-labelledby="paperclip-task-center-title">
++          <div className="githave-paperclip-issues-copy">
++            <p>{t("embedded.tasks.overviewEyebrow")}</p>
++            <h1 id="paperclip-task-center-title">{t("embedded.tasks.overviewTitle")}</h1>
++            <span>{t("embedded.tasks.overviewDescription")}</span>
++          </div>
++          <dl className="githave-paperclip-issues-metrics">
++            <div><dt>{t("embedded.tasks.total")}</dt><dd>{issues.length}</dd></div>
++            <div><dt>{t("embedded.tasks.active")}</dt><dd>{activeIssueCount}</dd></div>
++            <div><dt>{t("embedded.tasks.done")}</dt><dd>{completedIssueCount}</dd></div>
++          </dl>
++        </section>
++      ) : null}
+       {progressSummary ? (
+         <SubIssueProgressSummaryStrip
+           summary={progressSummary}
+@@ -1668,7 +1692,7 @@ export function IssuesList({
+       ) : null}
+ 
+       {/* Toolbar */}
+-      <div className="flex items-center justify-between gap-2 sm:gap-3">
++      <div className={cn("flex items-center justify-between gap-2 sm:gap-3", embedded && "githave-paperclip-issues-toolbar")}>
+         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+           <Button size="sm" variant="outline" onClick={() => openCreateIssueDialog()}>
+             <Plus className="h-4 w-4 sm:mr-1" />
+@@ -1923,7 +1947,7 @@ export function IssuesList({
+       {!isLoading && !externalObjectFilterLoading && filtered.length === 0 && viewState.viewMode === "list" && (
+         <EmptyState
+           icon={CircleDot}
+-          message="No tasks match the current filters or search."
++          message={t("embedded.tasks.empty")}
+           action={createActionLabel}
+           onAction={() => openCreateIssueDialog()}
+         />
+diff --git a/ui/src/embed.css b/ui/src/embed.css
+index ce11f9aec..72b23bbd3 100644
+--- a/ui/src/embed.css
++++ b/ui/src/embed.css
+@@ -1,7 +1,7 @@
+ .githave-paperclip-root {
+   --githave-paperclip-theme-bridge: v1;
+-  --githave-paperclip-visual-system: v3;
+-  --radius: 0.75rem;
++  --githave-paperclip-visual-system: v4;
++  --radius: 1rem;
+   --background: oklch(0.985 0.006 255);
+   --foreground: oklch(0.205 0.018 255);
+   --card: oklch(1 0 0);
+@@ -23,11 +23,11 @@
+   --ring: oklch(0.57 0.2 255);
+   --sidebar: oklch(0.972 0.01 255);
+   --sidebar-foreground: oklch(0.225 0.02 255);
+-  --githave-canvas: oklch(0.975 0.008 255);
++  --githave-canvas: oklch(0.968 0.013 255);
+   --githave-panel: oklch(1 0 0);
+   --githave-panel-subtle: oklch(0.97 0.009 255);
+   --githave-shadow-sm: 0 1px 2px oklch(0.2 0.03 255 / 6%);
+-  --githave-shadow-md: 0 10px 28px oklch(0.2 0.04 255 / 7%);
++  --githave-shadow-md: 0 20px 56px oklch(0.2 0.04 255 / 10%);
+   background: var(--githave-canvas);
+   color: var(--foreground);
+   color-scheme: light;
+@@ -64,7 +64,7 @@
+   --ring: oklch(0.68 0.17 250);
+   --sidebar: oklch(0.185 0.02 255);
+   --sidebar-foreground: oklch(0.93 0.01 255);
+-  --githave-canvas: oklch(0.15 0.016 255);
++  --githave-canvas: oklch(0.14 0.018 255);
+   --githave-panel: oklch(0.205 0.02 255);
+   --githave-panel-subtle: oklch(0.235 0.02 255);
+   --githave-shadow-sm: 0 1px 2px oklch(0.04 0.02 255 / 38%);
+@@ -105,12 +105,27 @@
+ }
+ 
+ .githave-paperclip-root [data-paperclip-workspace-sidebar="true"] {
+-  background: var(--sidebar);
+-  box-shadow: 1px 0 0 color-mix(in oklch, var(--border) 72%, transparent);
++  background: color-mix(in oklch, var(--sidebar) 94%, var(--primary) 6%);
++  border-radius: 1.5rem;
++  box-shadow: var(--githave-shadow-md), 0 0 0 1px color-mix(in oklch, var(--border) 66%, transparent);
++  height: calc(100% - 1.5rem);
++  margin: 0.75rem 0 0.75rem 0.75rem;
++  overflow: hidden;
+ }
+ 
+ .githave-paperclip-root [data-paperclip-workspace-content="true"] {
+-  background: var(--githave-canvas);
++  background:
++    radial-gradient(circle at 82% 4%, color-mix(in oklch, var(--primary) 10%, transparent), transparent 30rem),
++    var(--githave-canvas);
++}
++
++.githave-paperclip-root .githave-paperclip-brand {
++  background: linear-gradient(145deg, color-mix(in oklch, var(--primary) 11%, transparent), transparent 72%);
++  border-bottom: 1px solid color-mix(in oklch, var(--border) 55%, transparent);
++}
++
++.githave-paperclip-root .githave-paperclip-workspace-column {
++  padding: 0.75rem;
+ }
+ 
+ .githave-paperclip-root .githave-paperclip-workspace-toolbar {
+@@ -118,9 +133,10 @@
+   background: color-mix(in oklch, var(--background) 94%, transparent);
+   display: flex;
+   gap: 0.75rem;
+-  min-height: 3.5rem;
++  border-radius: 1rem;
++  min-height: 3.75rem;
+   padding: 0 1rem;
+-  box-shadow: 0 1px 0 color-mix(in oklch, var(--border) 60%, transparent);
++  box-shadow: var(--githave-shadow-sm), 0 0 0 1px color-mix(in oklch, var(--border) 55%, transparent);
+   backdrop-filter: blur(16px);
+ }
+ 
+@@ -156,6 +172,109 @@
+   opacity: 0.64;
+ }
+ 
++.githave-paperclip-root .githave-paperclip-workspace-canvas {
++  background: transparent;
++}
++
++.githave-paperclip-root .githave-paperclip-workspace-frame {
++  background: color-mix(in oklch, var(--background) 96%, transparent);
++  border-radius: 1.5rem;
++  box-shadow: var(--githave-shadow-md), 0 0 0 1px color-mix(in oklch, var(--border) 65%, transparent);
++  height: 100%;
++  min-height: 0;
++  overflow: auto;
++  padding: clamp(1rem, 1.6vw, 1.75rem);
++}
++
++.githave-paperclip-root .githave-paperclip-issues-overview {
++  align-items: end;
++  background:
++    radial-gradient(circle at 88% 0%, color-mix(in oklch, var(--primary) 20%, transparent), transparent 18rem),
++    linear-gradient(135deg, color-mix(in oklch, var(--primary) 8%, var(--card)), var(--card));
++  border-radius: 1.35rem;
++  box-shadow: var(--githave-shadow-sm), 0 0 0 1px color-mix(in oklch, var(--primary) 14%, var(--border));
++  display: flex;
++  gap: 1.5rem;
++  justify-content: space-between;
++  overflow: hidden;
++  padding: clamp(1.25rem, 2vw, 2rem);
++  position: relative;
++}
++
++.githave-paperclip-root .githave-paperclip-issues-copy > p {
++  color: var(--primary);
++  font-size: 0.68rem;
++  font-weight: 700;
++  letter-spacing: 0.16em;
++  margin: 0 0 0.55rem;
++  text-transform: uppercase;
++}
++
++.githave-paperclip-root .githave-paperclip-issues-copy > h1 {
++  font-size: clamp(1.35rem, 2vw, 2rem);
++  font-weight: 720;
++  letter-spacing: -0.035em;
++  line-height: 1.1;
++  margin: 0;
++}
++
++.githave-paperclip-root .githave-paperclip-issues-copy > span {
++  color: var(--muted-foreground);
++  display: block;
++  font-size: 0.82rem;
++  margin-top: 0.65rem;
++  max-width: 38rem;
++}
++
++.githave-paperclip-root .githave-paperclip-issues-metrics {
++  display: grid;
++  flex: 0 0 auto;
++  gap: 0.5rem;
++  grid-template-columns: repeat(3, minmax(5.25rem, 1fr));
++  margin: 0;
++}
++
++.githave-paperclip-root .githave-paperclip-issues-metrics > div {
++  background: color-mix(in oklch, var(--background) 82%, transparent);
++  border-radius: 1rem;
++  box-shadow: 0 0 0 1px color-mix(in oklch, var(--border) 55%, transparent);
++  min-width: 5.25rem;
++  padding: 0.75rem 0.9rem;
++}
++
++.githave-paperclip-root .githave-paperclip-issues-metrics dt {
++  color: var(--muted-foreground);
++  font-size: 0.68rem;
++  white-space: nowrap;
++}
++
++.githave-paperclip-root .githave-paperclip-issues-metrics dd {
++  font-size: 1.35rem;
++  font-weight: 700;
++  letter-spacing: -0.04em;
++  margin: 0.25rem 0 0;
++}
++
++.githave-paperclip-root .githave-paperclip-issues-toolbar {
++  background: color-mix(in oklch, var(--card) 88%, transparent);
++  border-radius: 1rem;
++  box-shadow: var(--githave-shadow-sm), 0 0 0 1px color-mix(in oklch, var(--border) 55%, transparent);
++  padding: 0.65rem;
++}
++
++.githave-paperclip-root [data-paperclip-issues-list="v4"] [data-issue-row-id] {
++  background: color-mix(in oklch, var(--card) 92%, transparent);
++  border-radius: 1rem;
++  box-shadow: 0 1px 2px color-mix(in oklch, var(--foreground) 5%, transparent), 0 0 0 1px color-mix(in oklch, var(--border) 62%, transparent);
++  margin-bottom: 0.5rem;
++  padding: 0.25rem 0.5rem;
++}
++
++.githave-paperclip-root [data-paperclip-issues-list="v4"] [data-issue-row-id]:hover {
++  box-shadow: 0 10px 24px color-mix(in oklch, var(--foreground) 8%, transparent), 0 0 0 1px color-mix(in oklch, var(--primary) 25%, var(--border));
++  transform: translateY(-1px);
++}
++
+ .githave-paperclip-root [data-paperclip-production-core="true"] section {
+   transition: box-shadow 180ms cubic-bezier(0.2, 0, 0, 1), transform 180ms cubic-bezier(0.2, 0, 0, 1);
+ }
+@@ -186,17 +305,35 @@
+ 
+ @media (max-width: 720px) {
+   .githave-paperclip-root,
+-  .githave-paperclip-root [data-paperclip-embedded-layout="v3"] {
++  .githave-paperclip-root [data-paperclip-embedded-layout="v4"] {
+     max-width: 100%;
+     min-width: 0;
+   }
+ 
+   .githave-paperclip-root [data-paperclip-workspace-content="true"] {
+-    padding: 0.875rem;
++    padding: 0.625rem;
+   }
+ 
+   .githave-paperclip-root .githave-paperclip-workspace-toolbar {
+     min-height: 3.25rem;
+     padding: 0 0.75rem;
+   }
++
++  .githave-paperclip-root .githave-paperclip-workspace-column {
++    padding: 0.5rem;
++  }
++
++  .githave-paperclip-root .githave-paperclip-workspace-frame {
++    border-radius: 1.1rem;
++    padding: 0.875rem;
++  }
++
++  .githave-paperclip-root .githave-paperclip-issues-overview {
++    align-items: stretch;
++    flex-direction: column;
++  }
++
++  .githave-paperclip-root .githave-paperclip-issues-metrics {
++    grid-template-columns: repeat(3, 1fr);
++  }
+ }
+diff --git a/ui/src/i18n/locales/en.json b/ui/src/i18n/locales/en.json
+index 98ae41fef..1a923024d 100644
+--- a/ui/src/i18n/locales/en.json
++++ b/ui/src/i18n/locales/en.json
+@@ -179,8 +179,15 @@
+     "viewOrg": "Organization chart view"
+   },
+     "tasks": {
++      "active": "Active",
+       "breadcrumb": "Tasks",
++      "done": "Done",
++      "empty": "No tasks match the current filters or search.",
++      "overviewDescription": "Turn outcomes into trackable work, then follow execution and review in one place.",
++      "overviewEyebrow": "Today’s workspace",
++      "overviewTitle": "Task command center",
+-      "selectCompany": "Select a company to view tasks."
++      "selectCompany": "Select a company to view tasks.",
++      "total": "All tasks"
+     },
+     "unsupported": {
+       "description": "This view is outside the GitHave Agent Workspace capability profile.",
+diff --git a/ui/src/i18n/locales/zh-CN.json b/ui/src/i18n/locales/zh-CN.json
+index 42bed41e4..d6238c2c3 100644
+--- a/ui/src/i18n/locales/zh-CN.json
++++ b/ui/src/i18n/locales/zh-CN.json
+@@ -179,8 +179,15 @@
+     "viewOrg": "组织结构图"
+   },
+     "tasks": {
++      "active": "进行中",
+       "breadcrumb": "任务",
++      "done": "已完成",
++      "empty": "没有符合当前筛选或搜索条件的任务。",
++      "overviewDescription": "把目标变成可跟踪的工作，并在这里持续查看执行、交付与复核进度。",
++      "overviewEyebrow": "今日工作台",
++      "overviewTitle": "任务指挥中心",
+-      "selectCompany": "请选择公司以查看任务。"
++      "selectCompany": "请选择公司以查看任务。",
++      "total": "全部任务"
+     },
+     "unsupported": {
+       "description": "此视图不在 GitHave Agent 工作台当前开放的能力范围内。",

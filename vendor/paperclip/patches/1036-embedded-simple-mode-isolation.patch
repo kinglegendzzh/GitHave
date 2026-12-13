@@ -1,0 +1,128 @@
+diff --git a/ui/src/components/BreadcrumbBar.tsx b/ui/src/components/BreadcrumbBar.tsx
+index 3bb3407..3a49b6f 100644
+--- a/ui/src/components/BreadcrumbBar.tsx
++++ b/ui/src/components/BreadcrumbBar.tsx
+@@ -15,6 +15,7 @@ import {
+ import { Fragment, useMemo } from "react";
+ import { PluginSlotOutlet, usePluginSlots } from "@/plugins/slots";
+ import { PluginLauncherOutlet, usePluginLaunchers } from "@/plugins/launchers";
++import { useEmbeddedCapabilityProfile } from "@/context/EmbeddedCapabilityContext";
+ 
+ type GlobalToolbarContext = { companyId: string | null; companyPrefix: string | null };
+ 
+@@ -43,6 +44,7 @@ export function BreadcrumbBar() {
+   const { breadcrumbs, mobileToolbar } = useBreadcrumbs();
+   const { toggleSidebar, isMobile } = useSidebar();
+   const { selectedCompanyId, selectedCompany } = useCompany();
++  const embedded = useEmbeddedCapabilityProfile() !== null;
+ 
+   const globalToolbarSlotContext = useMemo(
+     () => ({
+@@ -52,7 +54,9 @@ export function BreadcrumbBar() {
+     [selectedCompanyId, selectedCompany?.issuePrefix],
+   );
+ 
+-  const globalToolbarSlots = <GlobalToolbar context={globalToolbarSlotContext} />;
++  const globalToolbarSlots = embedded
++    ? null
++    : <GlobalToolbar context={globalToolbarSlotContext} />;
+ 
+   if (isMobile && mobileToolbar) {
+     return (
+diff --git a/ui/src/embed.css b/ui/src/embed.css
+index dc4364a..ce11f9a 100644
+--- a/ui/src/embed.css
++++ b/ui/src/embed.css
+@@ -113,7 +113,7 @@
+   background: var(--githave-canvas);
+ }
+ 
+-.githave-paperclip-workspace-toolbar {
++.githave-paperclip-root .githave-paperclip-workspace-toolbar {
+   align-items: center;
+   background: color-mix(in oklch, var(--background) 94%, transparent);
+   display: flex;
+@@ -124,11 +124,11 @@
+   backdrop-filter: blur(16px);
+ }
+ 
+-.githave-paperclip-workspace-toolbar > :first-child {
++.githave-paperclip-root .githave-paperclip-workspace-toolbar > :first-child {
+   overflow: hidden;
+ }
+ 
+-.githave-paperclip-refresh {
++.githave-paperclip-root .githave-paperclip-refresh {
+   align-items: center;
+   background: var(--card);
+   border: 0;
+@@ -145,13 +145,13 @@
+   padding: 0 0.7rem;
+ }
+ 
+-.githave-paperclip-refresh:hover:not(:disabled) {
++.githave-paperclip-root .githave-paperclip-refresh:hover:not(:disabled) {
+   background: var(--accent);
+   color: var(--accent-foreground);
+   transform: translateY(-1px);
+ }
+ 
+-.githave-paperclip-refresh:disabled {
++.githave-paperclip-root .githave-paperclip-refresh:disabled {
+   cursor: wait;
+   opacity: 0.64;
+ }
+@@ -195,7 +195,7 @@
+     padding: 0.875rem;
+   }
+ 
+-  .githave-paperclip-workspace-toolbar {
++  .githave-paperclip-root .githave-paperclip-workspace-toolbar {
+     min-height: 3.25rem;
+     padding: 0 0.75rem;
+   }
+diff --git a/ui/src/embed.tsx b/ui/src/embed.tsx
+index 92aa200..dd45d2a 100644
+--- a/ui/src/embed.tsx
++++ b/ui/src/embed.tsx
+@@ -346,7 +346,6 @@ export async function mountPaperclipEmbed(
+     { EmbeddedCapabilityProvider },
+     { CORE_EMBEDDED_CAPABILITY_PROFILE },
+     { EmbeddedBootstrapProvider },
+-    { PluginLauncherProvider },
+     { setEmbeddedLocale },
+   ] = await Promise.all([
+     import("react"),
+@@ -373,7 +372,6 @@ export async function mountPaperclipEmbed(
+     import("./context/EmbeddedCapabilityContext"),
+     import("./embed/core-capability-profile"),
+     import("./context/EmbeddedBootstrapContext"),
+-    import("./plugins/launchers"),
+     import("./i18n"),
+   ]);
+ 
+@@ -452,16 +450,14 @@ export async function mountPaperclipEmbed(
+                           <CompanyAwareBreadcrumbProvider>
+                             <SidebarProvider>
+                               <PanelProvider>
+-                                <PluginLauncherProvider>
+-                                  <DialogProvider>
+-                                    <EmbeddedCapabilityProvider profile={CORE_EMBEDDED_CAPABILITY_PROFILE}>
+-                                      <EmbeddedBootstrapProvider bootstrapProjectId={input.bootstrapProjectId}>
+-                                        <App layout={EmbeddedLayout} runtimeUiPlugins={false} />
+-                                        <EmbeddedLifecycleNavigation />
+-                                      </EmbeddedBootstrapProvider>
+-                                    </EmbeddedCapabilityProvider>
+-                                  </DialogProvider>
+-                                </PluginLauncherProvider>
++                                <DialogProvider>
++                                  <EmbeddedCapabilityProvider profile={CORE_EMBEDDED_CAPABILITY_PROFILE}>
++                                    <EmbeddedBootstrapProvider bootstrapProjectId={input.bootstrapProjectId}>
++                                      <App layout={EmbeddedLayout} runtimeUiPlugins={false} />
++                                      <EmbeddedLifecycleNavigation />
++                                    </EmbeddedBootstrapProvider>
++                                  </EmbeddedCapabilityProvider>
++                                </DialogProvider>
+                               </PanelProvider>
+                             </SidebarProvider>
+                           </CompanyAwareBreadcrumbProvider>

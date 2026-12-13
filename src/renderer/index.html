@@ -8,9 +8,10 @@
   http-equiv="Content-Security-Policy"
   content="
     default-src 'self';
-    script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval';
-    style-src 'self' 'unsafe-inline';
-    img-src 'self' data: blob: https:;
+    script-src 'self';
+    style-src 'self' 'unsafe-inline' githave-paperclip-asset:;
+    font-src 'self' githave-paperclip-asset:;
+    img-src 'self' data: blob: https: githave-paperclip-asset:;
     connect-src 'self'
       http://127.0.0.1:19151 http://localhost:19151
       http://127.0.0.1:19150 http://localhost:19150
@@ -20,7 +21,10 @@
       http://127.0.0.1:5202  http://localhost:5202
       https://githave.com https://www.githave.com https://api.githave.com
       ws: wss:;
-    worker-src 'self' blob:;
+    worker-src 'self';
+    object-src 'none';
+    frame-src paperclip-ui:;
+    base-uri 'none';
     frame-ancestors 'self';
   "
 />

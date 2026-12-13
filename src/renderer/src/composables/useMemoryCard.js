@@ -36,6 +36,20 @@ function createStore() {
   const loading = ref(false)
   const refreshing = ref(false)
   const searchQuery = ref('')
+  const functionTask = ref(null)
+
+  const activeIndexTask = computed(() => {
+    if (functionTask.value) return functionTask.value
+    const repo = repos.value.find((item) => item.indexing)
+    return repo ? { repoId: repo.id, repoName: repo.name, kind: 'building' } : null
+  })
+
+  function showActiveIndexTask() {
+    const task = activeIndexTask.value
+    if (!task) return false
+    showToast(tt('subviews.useMemoryCard.indexTaskBusy', { name: task.repoName }), 'info', 3000)
+    return true
+  }
 
   // 与 v1 一致：按 name + desc 过滤
   const filteredRepos = computed(() => {
@@ -176,7 +190,10 @@ function createStore() {
       else loading.value = true
 
       const { listRepos, getModuleGraphTaskStatus } = await api()
-      const { loadRepoProgress, saveRepoProgress } = await storage()
+      const { loadRepoProgress, saveRepoProgress, reloadRepoProgressCache } = await storage()
+
+      // 全局刷新只从本地 IndexedDB 恢复函数进度；实时函数扫描只允许由单仓库按钮触发。
+      await reloadRepoProgressCache()
 
       const response = await listRepos()
       const list =
@@ -259,7 +276,9 @@ function createStore() {
         })
       )
 
-      if (isRefresh && !silent) showToast(tt('subviews.useMemoryCard.repoListRefreshed'), 'success', 2000)
+      if (isRefresh && !silent) {
+        showToast(tt('subviews.useMemoryCard.repoListRefreshed'), 'success', 2000)
+      }
     } catch (error) {
       console.error('[useMemoryCard] fetchRepositories failed:', error)
       if (!silent) showToast(tt('subviews.useMemoryCard.repoListRefreshFail'), 'error', 3000)
@@ -272,9 +291,12 @@ function createStore() {
   }
   // ── C5: 构建函数索引（确认 sheet → 执行）─────────────
   // 扫描函数完整度（v1 viewProgress 端口）
-  async function scanProgress(repo) {
+  async function scanProgress(repo, kind = 'estimating') {
+    if (showActiveIndexTask()) return null
     const { listFunctions } = await api()
     const { saveRepoProgress } = await storage()
+    const taskId = `${repo.id}:${Date.now()}`
+    functionTask.value = { taskId, repoId: repo.id, repoName: repo.name, kind }
     repo.estimating = true
     repo.loading = true
     try {
@@ -308,18 +330,36 @@ function createStore() {
     } finally {
       repo.loading = false
       repo.estimating = false
+      if (functionTask.value?.taskId === taskId) functionTask.value = null
     }
   }
 
   // 单独"扫描预估"按钮（v1 clickProgress）：不进入构建，仅刷新进度
   async function clickProgress(repo) {
-    if (!repo || repo.loading || repo.estimating) return
+    if (!repo || repo.loading || repo.estimating || showActiveIndexTask()) return
     showToast(tt('subviews.useMemoryCard.scanningFnCount'), 'info', 3000)
-    await scanProgress(repo)
+    try {
+      const result = await scanProgress(repo)
+      if (result) {
+        showToast(
+          tt('subviews.useMemoryCard.scanProgressUpdated', {
+            name: repo.name,
+            scanned: result.scanned,
+            total: result.total
+          }),
+          'success',
+          2500
+        )
+      }
+    } catch (error) {
+      console.error('[useMemoryCard] clickProgress failed:', error)
+      showToast(tt('subviews.useMemoryCard.scanProgressFail'), 'error', 3000)
+    }
   }
 
   // 准备构建：算规模/估时/确认文案，打开 build sheet（v1 buildMemoryFlash 端口）
   async function prepareBuild(repo) {
+    if (!repo || showActiveIndexTask()) return
     const {
       classifyRepoSize,
       buildConfirmMessage,
@@ -336,9 +376,11 @@ function createStore() {
       }
 
       let saved = loadRepoProgress(repo.id)
-      if (saved == null) {
+      const savedTotal = saved?.functionsTotal ?? saved?.total ?? 0
+      if (saved == null || (!exists && savedTotal <= 0)) {
         showToast(tt('subviews.useMemoryCard.scanBeforeBuild'), 'info', 3000)
-        saved = await scanProgress(repo)
+        saved = await scanProgress(repo, 'preparing')
+        if (!saved) return
       }
       const total = saved?.functionsTotal ?? saved?.total ?? 0
       const scanned = saved?.scannedCount ?? saved?.scanned ?? 0
@@ -378,6 +420,17 @@ function createStore() {
     const repo = data?.repo
     if (!repo) return
     const { buildIndex: buildIndexApi, updateExcludeApi } = await api()
+    const syncBuildState = () => {
+      const idx = repos.value.findIndex((item) => item.id === repo.id)
+      if (idx !== -1) {
+        Object.assign(repos.value[idx], {
+          hasMemoryFlash: repo.hasMemoryFlash,
+          loading: repo.loading,
+          indexing: repo.indexing,
+          moduleAnalyzing: repo.moduleAnalyzing
+        })
+      }
+    }
     try {
       closeSheet()
       if (!Array.isArray(repo.excludeRule)) repo.excludeRule = []
@@ -395,13 +448,20 @@ function createStore() {
           'success',
           3500
         )
+        repo.hasMemoryFlash = true
+        repo.loading = false
+        repo.indexing = false
         repo.moduleAnalyzing = true
       } else {
+        repo.loading = false
+        repo.indexing = false
         showToast(tt('subviews.useMemoryCard.buildFailWithMsg', { name: repo.name, message: response.data.message }), 'error', 4000)
       }
-      const idx = repos.value.findIndex((r) => r.id === repo.id)
-      if (idx !== -1) repos.value[idx].hasMemoryFlash = true
+      syncBuildState()
     } catch (error) {
+      repo.loading = false
+      repo.indexing = false
+      syncBuildState()
       console.error('[useMemoryCard] buildIndex failed:', error)
       showToast(tt('subviews.useMemoryCard.buildFail'), 'error', 3000)
     }
@@ -951,6 +1011,7 @@ function createStore() {
     repos,
     loading,
     refreshing,
+    activeIndexTask,
     searchQuery,
     filteredRepos,
     indexStatusCache,

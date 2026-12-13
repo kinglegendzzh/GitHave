@@ -1,0 +1,186 @@
+diff --git a/ui/src/components/EmbeddedLayout.tsx b/ui/src/components/EmbeddedLayout.tsx
+--- a/ui/src/components/EmbeddedLayout.tsx
++++ b/ui/src/components/EmbeddedLayout.tsx
+@@ -1,5 +1,5 @@
+ import { useState } from "react";
+-import { Bot, CircleDot, FolderOpen, Layers3, Plus, ShieldCheck } from "lucide-react";
++import { Bot, CircleDot, FolderOpen, Plus, ShieldCheck } from "lucide-react";
+ import { NavLink, Outlet } from "@/lib/router";
+ import { useDialogActions } from "../context/DialogContext";
+ import { useEmbeddedCapability } from "../context/EmbeddedCapabilityContext";
+@@ -9,6 +9,7 @@
+ import { SidebarNavExpandedProvider, SidebarNavItem } from "./SidebarNavItem";
+ import { ToastViewport } from "./ToastViewport";
+ import { useTranslation } from "../i18n";
++import { Layout as PaperclipLayout } from "./Layout";
+ 
+ type EmbeddedWorkspaceMode = "simple" | "professional";
+ 
+@@ -20,7 +21,6 @@
+   const { t } = useTranslation();
+   const navigationLabel = t("embedded.nav.label");
+   const [workspaceMode, setWorkspaceMode] = useState<EmbeddedWorkspaceMode>("simple");
+-  const professional = workspaceMode === "professional";
+ 
+   const modeSwitch = (
+     <div
+@@ -44,40 +44,48 @@
+     </div>
+   );
+ 
++  if (workspaceMode === "professional") {
++    return (
++      <div
++        className="githave-paperclip-native-professional"
++        data-paperclip-embedded-layout="native"
++        data-paperclip-native-professional="true"
++        data-paperclip-workspace-mode={workspaceMode}
++      >
++        <PaperclipLayout />
++        <div className="githave-paperclip-native-mode-switch">{modeSwitch}</div>
++      </div>
++    );
++  }
++
+   return (
+     <div
+       className="flex h-full min-h-0 min-w-0 bg-background text-foreground"
+       data-paperclip-embedded-layout="v2"
+-      data-paperclip-professional-chrome="true"
+       data-paperclip-visual-system="v2"
+       data-paperclip-workspace-mode={workspaceMode}
+     >
+       <aside
+-        className={`hidden shrink-0 border-r border-border/80 bg-sidebar md:flex md:flex-col ${professional ? "w-60" : "w-64"}`}
++        className="hidden w-64 shrink-0 border-r border-border/80 bg-sidebar md:flex md:flex-col"
+         data-paperclip-workspace-sidebar="true"
+-        data-paperclip-professional-active={professional ? "true" : "false"}
+       >
+-        <div className={`border-b border-border/75 ${professional ? "px-4 pb-3 pt-4" : "px-5 pb-4 pt-5"}`}>
++        <div className="border-b border-border/75 px-5 pb-4 pt-5">
+           <div className="flex items-center gap-3">
+-            <span className={`flex items-center justify-center bg-primary text-primary-foreground shadow-sm ${professional ? "h-8 w-8 rounded-lg" : "h-9 w-9 rounded-xl"}`}>
+-              {professional ? <Layers3 className="h-4 w-4" /> : <Bot className="h-[18px] w-[18px]" />}
++            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
++              <Bot className="h-[18px] w-[18px]" />
+             </span>
+             <div className="min-w-0">
+-              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+-                {professional ? t("embedded.mode.professionalEyebrow") : t("embedded.workspace.eyebrow")}
+-              </p>
+-              <p className="mt-0.5 truncate text-sm font-semibold tracking-tight">
+-                {professional ? t("embedded.mode.professionalTitle") : t("embedded.workspace.title")}
+-              </p>
++              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">{t("embedded.workspace.eyebrow")}</p>
++              <p className="mt-0.5 truncate text-sm font-semibold tracking-tight">{t("embedded.workspace.title")}</p>
+             </div>
+           </div>
+         </div>
+         <SidebarNavExpandedProvider>
+-          <nav className={`flex flex-1 flex-col gap-1 overflow-y-auto ${professional ? "px-1.5 py-3" : "px-2.5 py-4"}`} aria-label={navigationLabel}>
++          <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-2.5 py-4" aria-label={navigationLabel}>
+             {capability.allowsAction("issue.create") ? (
+               <button
+                 type="button"
+-                className={`mx-2 flex items-center justify-center gap-2 bg-primary px-3 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/92 active:translate-y-px ${professional ? "mb-4 h-9 rounded-lg" : "mb-3 h-10 rounded-xl"}`}
++                className="mx-2 mb-3 flex h-10 items-center justify-center gap-2 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/92 active:translate-y-px"
+                 onClick={() => openNewIssue()}
+               >
+                 <Plus className="h-4 w-4" />
+@@ -85,7 +93,7 @@
+               </button>
+             ) : null}
+             <p className="px-4 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground/80">
+-              {professional ? t("embedded.mode.professionalSection") : navigationLabel}
++              {navigationLabel}
+             </p>
+             <SidebarNavItem to="/issues" label={t("embedded.nav.tasks")} icon={CircleDot} />
+             <SidebarNavItem to="/projects" label={t("embedded.nav.projects")} icon={FolderOpen} />
+@@ -93,12 +101,7 @@
+             <SidebarNavItem to="/approvals/pending" label={t("embedded.nav.approvals")} icon={ShieldCheck} />
+           </nav>
+         </SidebarNavExpandedProvider>
+-        <div className={`border-t border-border/75 ${professional ? "px-4 py-3" : "px-5 py-3.5"}`}>
+-          {professional ? (
+-            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/75">
+-              {t("embedded.mode.authorityLabel")}
+-            </p>
+-          ) : null}
++        <div className="border-t border-border/75 px-5 py-3.5">
+           <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 ring-4 ring-sidebar" />
+             {t("embedded.workspace.ready")}
+diff --git a/ui/src/embed.css b/ui/src/embed.css
+--- a/ui/src/embed.css
++++ b/ui/src/embed.css
+@@ -157,6 +157,26 @@
+   color: var(--foreground);
+ }
+ 
++.githave-paperclip-native-professional {
++  height: 100%;
++  min-height: 0;
++  min-width: 0;
++  overflow: hidden;
++  position: relative;
++}
++
++.githave-paperclip-native-professional > :first-child {
++  height: 100%;
++  min-height: 0;
++}
++
++.githave-paperclip-native-mode-switch {
++  position: absolute;
++  right: 0.75rem;
++  top: 0.625rem;
++  z-index: 80;
++}
++
+ .githave-paperclip-root [data-paperclip-workspace-mode="professional"] [data-paperclip-workspace-sidebar="true"] {
+   background: color-mix(in oklch, var(--sidebar) 92%, var(--background));
+ }
+diff --git a/ui/src/embed.tsx b/ui/src/embed.tsx
+--- a/ui/src/embed.tsx
++++ b/ui/src/embed.tsx
+@@ -346,6 +346,7 @@
+     { EmbeddedCapabilityProvider },
+     { CORE_EMBEDDED_CAPABILITY_PROFILE },
+     { EmbeddedBootstrapProvider },
++    { PluginLauncherProvider },
+     { setEmbeddedLocale },
+   ] = await Promise.all([
+     import("react"),
+@@ -372,6 +373,7 @@
+     import("./context/EmbeddedCapabilityContext"),
+     import("./embed/core-capability-profile"),
+     import("./context/EmbeddedBootstrapContext"),
++    import("./plugins/launchers"),
+     import("./i18n"),
+   ]);
+ 
+@@ -446,14 +448,16 @@
+                           <CompanyAwareBreadcrumbProvider>
+                             <SidebarProvider>
+                               <PanelProvider>
+-                                <DialogProvider>
+-                                  <EmbeddedCapabilityProvider profile={CORE_EMBEDDED_CAPABILITY_PROFILE}>
+-                                    <EmbeddedBootstrapProvider bootstrapProjectId={input.bootstrapProjectId}>
+-                                      <App layout={EmbeddedLayout} runtimeUiPlugins={false} />
+-                                      <EmbeddedLifecycleNavigation />
+-                                    </EmbeddedBootstrapProvider>
+-                                  </EmbeddedCapabilityProvider>
+-                                </DialogProvider>
++                                <PluginLauncherProvider>
++                                  <DialogProvider>
++                                    <EmbeddedCapabilityProvider profile={CORE_EMBEDDED_CAPABILITY_PROFILE}>
++                                      <EmbeddedBootstrapProvider bootstrapProjectId={input.bootstrapProjectId}>
++                                        <App layout={EmbeddedLayout} runtimeUiPlugins={false} />
++                                        <EmbeddedLifecycleNavigation />
++                                      </EmbeddedBootstrapProvider>
++                                    </EmbeddedCapabilityProvider>
++                                  </DialogProvider>
++                                </PluginLauncherProvider>
+                               </PanelProvider>
+                             </SidebarProvider>
+                           </CompanyAwareBreadcrumbProvider>

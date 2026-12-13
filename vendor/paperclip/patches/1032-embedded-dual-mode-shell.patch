@@ -1,0 +1,262 @@
+diff --git a/ui/src/components/EmbeddedLayout.tsx b/ui/src/components/EmbeddedLayout.tsx
+index b68e09a..4d4c6dd 100644
+--- a/ui/src/components/EmbeddedLayout.tsx
++++ b/ui/src/components/EmbeddedLayout.tsx
+@@ -1,4 +1,5 @@
+-import { Bot, CircleDot, FolderOpen, Plus, ShieldCheck } from "lucide-react";
++import { useState } from "react";
++import { Bot, CircleDot, FolderOpen, Layers3, Plus, ShieldCheck } from "lucide-react";
+ import { NavLink, Outlet } from "@/lib/router";
+ import { useDialogActions } from "../context/DialogContext";
+ import { useEmbeddedCapability } from "../context/EmbeddedCapabilityContext";
+@@ -9,39 +10,74 @@ import { SidebarNavExpandedProvider, SidebarNavItem } from "./SidebarNavItem";
+ import { ToastViewport } from "./ToastViewport";
+ import { useTranslation } from "../i18n";
+ 
++type EmbeddedWorkspaceMode = "simple" | "professional";
++
++const WORKSPACE_MODES: readonly EmbeddedWorkspaceMode[] = ["simple", "professional"];
++
+ export function EmbeddedLayout() {
+   const { openNewIssue } = useDialogActions();
+   const capability = useEmbeddedCapability();
+   const { t } = useTranslation();
+   const navigationLabel = t("embedded.nav.label");
++  const [workspaceMode, setWorkspaceMode] = useState<EmbeddedWorkspaceMode>("simple");
++  const professional = workspaceMode === "professional";
++
++  const modeSwitch = (
++    <div
++      className="githave-paperclip-mode-switch"
++      role="group"
++      aria-label={t("embedded.mode.label")}
++      data-paperclip-mode-switch="true"
++    >
++      {WORKSPACE_MODES.map((mode) => (
++        <button
++          key={mode}
++          type="button"
++          className="githave-paperclip-mode-option"
++          aria-pressed={workspaceMode === mode}
++          data-active={workspaceMode === mode ? "true" : "false"}
++          onClick={() => setWorkspaceMode(mode)}
++        >
++          {t(`embedded.mode.${mode}`)}
++        </button>
++      ))}
++    </div>
++  );
+ 
+   return (
+     <div
+       className="flex h-full min-h-0 min-w-0 bg-background text-foreground"
+       data-paperclip-embedded-layout="v2"
++      data-paperclip-professional-chrome="true"
+       data-paperclip-visual-system="v2"
++      data-paperclip-workspace-mode={workspaceMode}
+     >
+       <aside
+-        className="hidden w-64 shrink-0 border-r border-border/80 bg-sidebar md:flex md:flex-col"
++        className={`hidden shrink-0 border-r border-border/80 bg-sidebar md:flex md:flex-col ${professional ? "w-60" : "w-64"}`}
+         data-paperclip-workspace-sidebar="true"
++        data-paperclip-professional-active={professional ? "true" : "false"}
+       >
+-        <div className="border-b border-border/75 px-5 pb-4 pt-5">
++        <div className={`border-b border-border/75 ${professional ? "px-4 pb-3 pt-4" : "px-5 pb-4 pt-5"}`}>
+           <div className="flex items-center gap-3">
+-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
+-              <Bot className="h-[18px] w-[18px]" />
++            <span className={`flex items-center justify-center bg-primary text-primary-foreground shadow-sm ${professional ? "h-8 w-8 rounded-lg" : "h-9 w-9 rounded-xl"}`}>
++              {professional ? <Layers3 className="h-4 w-4" /> : <Bot className="h-[18px] w-[18px]" />}
+             </span>
+             <div className="min-w-0">
+-              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">{t("embedded.workspace.eyebrow")}</p>
+-              <p className="mt-0.5 truncate text-sm font-semibold tracking-tight">{t("embedded.workspace.title")}</p>
++              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
++                {professional ? t("embedded.mode.professionalEyebrow") : t("embedded.workspace.eyebrow")}
++              </p>
++              <p className="mt-0.5 truncate text-sm font-semibold tracking-tight">
++                {professional ? t("embedded.mode.professionalTitle") : t("embedded.workspace.title")}
++              </p>
+             </div>
+           </div>
+         </div>
+         <SidebarNavExpandedProvider>
+-          <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-2.5 py-4" aria-label={navigationLabel}>
++          <nav className={`flex flex-1 flex-col gap-1 overflow-y-auto ${professional ? "px-1.5 py-3" : "px-2.5 py-4"}`} aria-label={navigationLabel}>
+             {capability.allowsAction("issue.create") ? (
+               <button
+                 type="button"
+-                className="mx-2 mb-3 flex h-10 items-center justify-center gap-2 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/92 active:translate-y-px"
++                className={`mx-2 flex items-center justify-center gap-2 bg-primary px-3 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/92 active:translate-y-px ${professional ? "mb-4 h-9 rounded-lg" : "mb-3 h-10 rounded-xl"}`}
+                 onClick={() => openNewIssue()}
+               >
+                 <Plus className="h-4 w-4" />
+@@ -49,7 +85,7 @@ export function EmbeddedLayout() {
+               </button>
+             ) : null}
+             <p className="px-4 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground/80">
+-              {navigationLabel}
++              {professional ? t("embedded.mode.professionalSection") : navigationLabel}
+             </p>
+             <SidebarNavItem to="/issues" label={t("embedded.nav.tasks")} icon={CircleDot} />
+             <SidebarNavItem to="/projects" label={t("embedded.nav.projects")} icon={FolderOpen} />
+@@ -57,7 +93,12 @@ export function EmbeddedLayout() {
+             <SidebarNavItem to="/approvals/pending" label={t("embedded.nav.approvals")} icon={ShieldCheck} />
+           </nav>
+         </SidebarNavExpandedProvider>
+-        <div className="border-t border-border/75 px-5 py-3.5">
++        <div className={`border-t border-border/75 ${professional ? "px-4 py-3" : "px-5 py-3.5"}`}>
++          {professional ? (
++            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/75">
++              {t("embedded.mode.authorityLabel")}
++            </p>
++          ) : null}
+           <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 ring-4 ring-sidebar" />
+             {t("embedded.workspace.ready")}
+@@ -102,7 +143,12 @@ export function EmbeddedLayout() {
+             </NavLink>
+           ))}
+         </nav>
+-        <BreadcrumbBar />
++        <div className="githave-paperclip-workspace-toolbar" data-paperclip-workspace-toolbar="true">
++          <div className="min-w-0 flex-1">
++            <BreadcrumbBar />
++          </div>
++          {modeSwitch}
++        </div>
+         <main
+           id="paperclip-main-content"
+           className="min-h-0 min-w-0 flex-1 overflow-auto bg-muted/20 p-4 outline-none md:p-6 lg:p-8"
+diff --git a/ui/src/embed.css b/ui/src/embed.css
+index e15fe29..441b789 100644
+--- a/ui/src/embed.css
++++ b/ui/src/embed.css
+@@ -1,6 +1,7 @@
+ .githave-paperclip-root {
+   --githave-paperclip-theme-bridge: v1;
+   --githave-paperclip-visual-system: v2;
++  --githave-paperclip-dual-mode: v1;
+   --background: oklch(0.985 0.006 255);
+   --foreground: oklch(0.205 0.018 255);
+   --card: oklch(1 0 0);
+@@ -112,6 +113,62 @@
+   background: var(--githave-canvas);
+ }
+ 
++.githave-paperclip-workspace-toolbar {
++  align-items: center;
++  background: var(--background);
++  border-bottom: 1px solid var(--border);
++  display: flex;
++  min-height: 3rem;
++  padding-right: 0.75rem;
++}
++
++.githave-paperclip-workspace-toolbar > :first-child {
++  overflow: hidden;
++}
++
++.githave-paperclip-mode-switch {
++  align-items: center;
++  background: var(--muted);
++  border: 1px solid var(--border);
++  border-radius: 0.625rem;
++  display: inline-flex;
++  flex: 0 0 auto;
++  gap: 0.125rem;
++  padding: 0.1875rem;
++}
++
++.githave-paperclip-mode-option {
++  background: transparent;
++  border: 0;
++  border-radius: 0.4375rem;
++  color: var(--muted-foreground);
++  cursor: pointer;
++  font-size: 0.75rem;
++  font-weight: 600;
++  line-height: 1;
++  min-height: 1.75rem;
++  padding: 0 0.625rem;
++  white-space: nowrap;
++}
++
++.githave-paperclip-mode-option[data-active="true"] {
++  background: var(--card);
++  box-shadow: var(--githave-shadow-sm);
++  color: var(--foreground);
++}
++
++.githave-paperclip-root [data-paperclip-workspace-mode="professional"] [data-paperclip-workspace-sidebar="true"] {
++  background: color-mix(in oklch, var(--sidebar) 92%, var(--background));
++}
++
++.githave-paperclip-root [data-paperclip-workspace-mode="professional"] [data-paperclip-workspace-content="true"] {
++  padding: 1rem;
++}
++
++.githave-paperclip-root [data-paperclip-workspace-mode="professional"] [data-paperclip-production-core="true"] section {
++  box-shadow: var(--githave-shadow-sm);
++}
++
+ .githave-paperclip-root [data-paperclip-production-core="true"] section {
+   box-shadow: var(--githave-shadow-md);
+ }
+@@ -146,4 +203,15 @@
+   .githave-paperclip-root [data-paperclip-workspace-content="true"] {
+     padding: 0.875rem;
+   }
++
++  .githave-paperclip-workspace-toolbar {
++    align-items: stretch;
++    flex-direction: column;
++    gap: 0.25rem;
++    padding: 0 0.625rem 0.5rem;
++  }
++
++  .githave-paperclip-mode-switch {
++    align-self: flex-end;
++  }
+ }
+diff --git a/ui/src/i18n/locales/en.json b/ui/src/i18n/locales/en.json
+index 7d0f47a..b24111b 100644
+--- a/ui/src/i18n/locales/en.json
++++ b/ui/src/i18n/locales/en.json
+@@ -10,6 +10,15 @@
+     "common": {
+       "cancel": "Cancel"
+     },
++    "mode": {
++      "authorityLabel": "GitHave protected runtime",
++      "label": "Workspace display mode",
++      "professional": "Professional",
++      "professionalEyebrow": "Paperclip workspace",
++      "professionalSection": "Operations",
++      "professionalTitle": "Agent operations",
++      "simple": "Simple"
++    },
+     "production": {
+       "actionFailed": "Action failed. Try again.",
+       "activity": "Discussion and progress",
+diff --git a/ui/src/i18n/locales/zh-CN.json b/ui/src/i18n/locales/zh-CN.json
+index 314b100..2c438c3 100644
+--- a/ui/src/i18n/locales/zh-CN.json
++++ b/ui/src/i18n/locales/zh-CN.json
+@@ -10,6 +10,15 @@
+     "common": {
+       "cancel": "取消"
+     },
++    "mode": {
++      "authorityLabel": "GitHave 受控运行环境",
++      "label": "工作台显示模式",
++      "professional": "专业模式",
++      "professionalEyebrow": "Paperclip 工作台",
++      "professionalSection": "工作流",
++      "professionalTitle": "智能体协作中心",
++      "simple": "简易模式"
++    },
+     "production": {
+       "actionFailed": "操作失败，请重试",
+       "activity": "讨论与进展",

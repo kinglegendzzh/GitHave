@@ -1,0 +1,42 @@
+diff --git a/server/src/routes/agents.ts b/server/src/routes/agents.ts
+index 6895c8d..2fd1015 100644
+--- a/server/src/routes/agents.ts
++++ b/server/src/routes/agents.ts
+@@ -72,7 +72,10 @@ import type { PluginWorkerManager } from "../services/plugin-worker-manager.js";
+ import { environmentService } from "../services/environments.js";
+ import { resolveEnvironmentExecutionTarget } from "../services/environment-execution-target.js";
+ import { environmentRuntimeService } from "../services/environment-runtime.js";
+-import type { AdapterExecutionTarget } from "@paperclipai/adapter-utils/execution-target";
++import {
++  runVerifiedManagedExecutableAuthorityProcess,
++  type AdapterExecutionTarget,
++} from "@paperclipai/adapter-utils/execution-target";
+ import type {
+   AdapterEnvironmentCheck,
+   AdapterEnvironmentTestResult,
+@@ -1989,13 +1992,18 @@ export function agentRoutes(
+           adapterType: type,
+           config: effectiveAdapterConfig,
+         });
+-        const result = await adapter.testEnvironment({
+-          companyId,
+-          adapterType: type,
+-          config: { ...effectiveAdapterConfig, command: verifiedProbeCommand },
+-          executionTarget,
+-          environmentName,
+-        });
++        const result = await runVerifiedManagedExecutableAuthorityProcess(
++          type as "claude_local" | "codex_local",
++          verifiedProbeCommand,
++          async (custodyCommand) =>
++            await adapter.testEnvironment({
++              companyId,
++              adapterType: type,
++              config: { ...effectiveAdapterConfig, command: custodyCommand },
++              executionTarget,
++              environmentName,
++            }),
++        );
+ 
+         const prefixChecks = [
+           ...(sandboxIdentityCheck ? [sandboxIdentityCheck] : []),

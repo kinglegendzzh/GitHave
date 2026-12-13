@@ -1,0 +1,807 @@
+diff --git a/server/src/app.ts b/server/src/app.ts
+index 581aa2b..215cb52 100644
+--- a/server/src/app.ts
++++ b/server/src/app.ts
+@@ -94,6 +94,7 @@ import { createCachedViteHtmlRenderer } from "./vite-html-renderer.js";
+ import { DEFAULT_JSON_BODY_LIMIT, PORTABLE_JSON_BODY_LIMIT } from "./http/body-limits.js";
+ import { COMPANY_IMPORT_API_PATH } from "./routes/company-import-paths.js";
+ import { apiCompression } from "./middleware/api-compression.js";
++import type { EmbeddedGuard } from "./embedded-guard.js";
+ 
+ type UiMode = "none" | "static" | "vite-dev";
+ const FEEDBACK_EXPORT_FLUSH_INTERVAL_MS = 5_000;
+@@ -272,10 +273,12 @@ export async function createApp(
+     managedPluginAutoInstall?: readonly string[] | null;
+     /** Test override for the bundled plugin catalog root. */
+     bundledPluginCatalogRoot?: string;
++    embeddedGuard?: EmbeddedGuard | null;
+   },
+ ) {
+   const app = express();
+   app.locals.paperclipDb = db;
++  const embeddedGuard = opts.embeddedGuard ?? null;
+   const captureRawBody = (req: express.Request, _res: express.Response, buf: Buffer) => {
+     (req as unknown as { rawBody: Buffer }).rawBody = buf;
+   };
+@@ -285,6 +288,8 @@ export async function createApp(
+   // when the server may be reachable without a known reverse proxy in front.
+   applyTrustProxy(app, parseTrustProxyEnv(process.env.TRUST_PROXY));
+ 
++  if (embeddedGuard) app.use(embeddedGuard.httpMiddleware);
++
+   app.use(COMPANY_IMPORT_API_PATH, express.json({
+     limit: PORTABLE_JSON_BODY_LIMIT,
+     verify: captureRawBody,
+@@ -364,6 +369,7 @@ export async function createApp(
+       authReady: opts.authReady,
+       companyDeletionEnabled: opts.companyDeletionEnabled,
+       databaseBackupHealth: opts.databaseBackupHealth,
++      embeddedGuardHealth: embeddedGuard?.embeddedGuardHealth,
+     }),
+   );
+   api.use(openApiRoutes());
+diff --git a/server/src/embedded-guard.ts b/server/src/embedded-guard.ts
+new file mode 100644
+index 0000000..2f1d0d8
+--- /dev/null
++++ b/server/src/embedded-guard.ts
+@@ -0,0 +1,350 @@
++import { createHash, timingSafeEqual } from "node:crypto";
++import type { IncomingMessage } from "node:http";
++import type { Request, RequestHandler } from "express";
++import { and, eq, isNull } from "drizzle-orm";
++import type { Db } from "@paperclipai/db";
++import { agentApiKeys, agents } from "@paperclipai/db";
++import { verifyLocalAgentJwt } from "./agent-auth-jwt.js";
++import { boardAuthService } from "./services/board-auth.js";
++
++export const EMBEDDED_GUARD_SURFACES = Object.freeze([
++  "http",
++  "company-live-upgrade",
++  "terminal-upgrade",
++] as const);
++
++type EmbeddedGuardSurface = (typeof EMBEDDED_GUARD_SURFACES)[number];
++type MaybePromise<T> = T | Promise<T>;
++type GuardPrincipal = "githave-session" | "board" | "agent";
++
++type GuardValidationSuccess = { ok: true; principal: GuardPrincipal };
++type GuardValidationFailure = { ok: false; status: number; code: string };
++export type GuardValidationResult = GuardValidationSuccess | GuardValidationFailure;
++
++export type EmbeddedGuardRequest = {
++  authorization?: string;
++  contentLength?: number;
++  contentType?: string;
++  guardSessionMarker?: string;
++  host?: string;
++  method: string;
++  origin?: string;
++  surface: EmbeddedGuardSurface;
++};
++
++type TokenVerifier = (token: string) => MaybePromise<boolean>;
++
++const SURFACE_SET = new Set<string>(EMBEDDED_GUARD_SURFACES);
++const BODY_METHODS = new Set(["PATCH", "POST", "PUT"]);
++const JSON_CONTENT_TYPE = /^application\/json(?:\s*;\s*charset=utf-8)?$/i;
++
++function reject(code: string, status = 403): GuardValidationFailure {
++  return { code, ok: false, status };
++}
++
++function constantTimeSecretMatches(marker: string | undefined, secret: Uint8Array): boolean {
++  if (!marker) return false;
++  let supplied: Buffer;
++  try {
++    supplied = Buffer.from(marker, "base64url");
++  } catch {
++    return false;
++  }
++  const expected = Buffer.from(secret);
++  return supplied.byteLength === expected.byteLength && timingSafeEqual(supplied, expected);
++}
++
++function settleVerifier(
++  verdict: MaybePromise<boolean>,
++  principal: GuardPrincipal,
++  onReject: () => MaybePromise<GuardValidationResult>,
++): MaybePromise<GuardValidationResult> {
++  if (verdict instanceof Promise) {
++    return verdict.then((accepted) => (accepted ? { ok: true, principal } : onReject()));
++  }
++  return verdict ? { ok: true, principal } : onReject();
++}
++
++export function createEmbeddedGuardValidator(input: {
++  allowedHosts: readonly string[];
++  allowedOrigins: readonly string[];
++  guardSecret: Uint8Array;
++  maxBodyBytes: number;
++  verifyAgentToken: TokenVerifier;
++  verifyBoardToken: TokenVerifier;
++}) {
++  if (!(input.guardSecret instanceof Uint8Array) || input.guardSecret.byteLength < 32) {
++    throw new Error("Embedded Guard requires a 256-bit secret");
++  }
++  if (!Number.isSafeInteger(input.maxBodyBytes) || input.maxBodyBytes <= 0) {
++    throw new Error("Embedded Guard body limit is invalid");
++  }
++  if (input.allowedHosts.length === 0 || input.allowedOrigins.length === 0) {
++    throw new Error("Embedded Guard Host and Origin allowlists must be non-empty");
++  }
++  const allowedHosts = new Set(input.allowedHosts);
++  const allowedOrigins = new Set(input.allowedOrigins);
++
++  return (request: EmbeddedGuardRequest): MaybePromise<GuardValidationResult> => {
++    if (!SURFACE_SET.has(request.surface)) return reject("invalid_surface", 400);
++    if (!request.host || !allowedHosts.has(request.host)) return reject("invalid_host", 400);
++
++    const authorization = request.authorization?.trim();
++    if (!request.origin) {
++      if (!authorization) return reject("invalid_origin", 403);
++    } else if (!allowedOrigins.has(request.origin)) {
++      return reject("invalid_origin", 403);
++    }
++
++    if (
++      request.contentLength !== undefined &&
++      (!Number.isSafeInteger(request.contentLength) || request.contentLength < 0)
++    ) {
++      return reject("invalid_content_length", 400);
++    }
++    if ((request.contentLength ?? 0) > input.maxBodyBytes) {
++      return reject("body_too_large", 413);
++    }
++    if (
++      BODY_METHODS.has(request.method.toUpperCase()) &&
++      (request.contentLength ?? 0) > 0 &&
++      (!request.contentType || !JSON_CONTENT_TYPE.test(request.contentType))
++    ) {
++      return reject("invalid_content_type", 415);
++    }
++
++    if (authorization) {
++      const separator = authorization.indexOf(" ");
++      if (separator <= 0) return reject("unauthorized", 401);
++      const scheme = authorization.slice(0, separator).toLowerCase();
++      const token = authorization.slice(separator + 1).trim();
++      if (!token) return reject(scheme === "bearer" ? "invalid_bearer" : "unauthorized", 401);
++      if (scheme === "board") {
++        return settleVerifier(input.verifyBoardToken(token), "board", () =>
++          reject("invalid_board_token", 401));
++      }
++      if (scheme === "bearer") {
++        return settleVerifier(input.verifyBoardToken(token), "board", () =>
++          settleVerifier(input.verifyAgentToken(token), "agent", () =>
++            reject("invalid_bearer", 401)));
++      }
++      return reject("unauthorized", 401);
++    }
++
++    return constantTimeSecretMatches(request.guardSessionMarker, input.guardSecret)
++      ? { ok: true, principal: "githave-session" }
++      : reject("unauthorized", 401);
++  };
++}
++
++function singleHeader(value: string | string[] | undefined): string | undefined {
++  return Array.isArray(value) ? value[0] : value;
++}
++
++function contentLength(value: string | string[] | undefined): number | undefined {
++  const raw = singleHeader(value);
++  if (raw === undefined) return undefined;
++  return /^\d+$/.test(raw) ? Number(raw) : Number.NaN;
++}
++
++function requestFromHeaders(
++  surface: EmbeddedGuardSurface,
++  method: string | undefined,
++  headers: IncomingMessage["headers"],
++): EmbeddedGuardRequest {
++  return {
++    authorization: singleHeader(headers.authorization),
++    contentLength: contentLength(headers["content-length"]),
++    contentType: singleHeader(headers["content-type"]),
++    guardSessionMarker: singleHeader(headers["x-githave-paperclip-session"]),
++    host: singleHeader(headers.host),
++    method: method ?? "GET",
++    origin: singleHeader(headers.origin),
++    surface,
++  };
++}
++
++export function createEmbeddedTokenVerifiers(db: Db): {
++  verifyAgentToken: TokenVerifier;
++  verifyBoardToken: TokenVerifier;
++} {
++  const boardAuth = boardAuthService(db);
++  return {
++    async verifyBoardToken(token) {
++      const key = await boardAuth.findBoardApiKeyByToken(token);
++      if (!key) return false;
++      const access = await boardAuth.resolveBoardAccess(key.userId);
++      return Boolean(access.user);
++    },
++    async verifyAgentToken(token) {
++      const tokenHash = createHash("sha256").update(token).digest("hex");
++      const key = await db
++        .select({ agentId: agentApiKeys.agentId })
++        .from(agentApiKeys)
++        .where(and(eq(agentApiKeys.keyHash, tokenHash), isNull(agentApiKeys.revokedAt)))
++        .then((rows) => rows[0] ?? null);
++      const jwt = key ? null : verifyLocalAgentJwt(token);
++      const agentId = key?.agentId ?? jwt?.sub;
++      if (!agentId) return false;
++      const agent = await db
++        .select({ companyId: agents.companyId, status: agents.status })
++        .from(agents)
++        .where(eq(agents.id, agentId))
++        .then((rows) => rows[0] ?? null);
++      return Boolean(
++        agent &&
++        agent.status !== "terminated" &&
++        agent.status !== "pending_approval" &&
++        (!jwt || agent.companyId === jwt.company_id),
++      );
++    },
++  };
++}
++
++export function createEmbeddedHealthPayload(input: {
++  protocol: number;
++  readiness: string;
++  version: string;
++}) {
++  return {
++    protocol: input.protocol,
++    readiness: input.readiness,
++    version: input.version,
++  };
++}
++
++export type EmbeddedGuard = {
++  embeddedGuardHealth: ReturnType<typeof createEmbeddedHealthPayload>;
++  httpMiddleware: RequestHandler;
++  validateRawUpgrade(
++    surface: Exclude<EmbeddedGuardSurface, "http">,
++    request: IncomingMessage,
++  ): MaybePromise<GuardValidationResult>;
++};
++
++export function createEmbeddedGuard(input: {
++  allowedHosts: readonly string[];
++  allowedOrigins: readonly string[];
++  guardSecret: Uint8Array;
++  health: { protocol: number; readiness: string; version: string };
++  maxBodyBytes: number;
++  verifyAgentToken: TokenVerifier;
++  verifyBoardToken: TokenVerifier;
++}): EmbeddedGuard {
++  const validate = createEmbeddedGuardValidator(input);
++  const httpMiddleware: RequestHandler = (req: Request, res, next) => {
++    void Promise.resolve(validate(requestFromHeaders("http", req.method, req.headers))).then(
++      (result) => {
++        if (!result.ok) {
++          res.status(result.status).json({ error: result.code });
++          return;
++        }
++        next();
++      },
++      () => {
++        res.status(403).json({ error: "guard_validation_failed" });
++      },
++    );
++  };
++  return {
++    embeddedGuardHealth: createEmbeddedHealthPayload(input.health),
++    httpMiddleware,
++    validateRawUpgrade(surface, request) {
++      return validate(requestFromHeaders(surface, request.method, request.headers));
++    },
++  };
++}
++
++type OperationMetadata = { sideEffect: "read" | "mutating" };
++
++class MutationGateError extends Error {
++  readonly code: string;
++
++  constructor(code: string) {
++    super(code);
++    this.name = "MutationGateError";
++    this.code = code;
++  }
++}
++
++function assertBarrierIdentity(input: { attemptId: string; barrierId: string }): void {
++  if (!input.attemptId || !input.barrierId) {
++    throw new MutationGateError("INVALID_MUTATION_BARRIER");
++  }
++}
++
++export function createSidecarMutationGate(input: {
++  operations: Readonly<Record<string, OperationMetadata>>;
++}) {
++  const operations = new Map<string, OperationMetadata>();
++  for (const [operationId, metadata] of Object.entries(input.operations)) {
++    if (
++      !operationId ||
++      Object.keys(metadata).length !== 1 ||
++      (metadata.sideEffect !== "read" && metadata.sideEffect !== "mutating")
++    ) {
++      throw new MutationGateError("INVALID_OPERATION_METADATA");
++    }
++    operations.set(operationId, Object.freeze({ sideEffect: metadata.sideEffect }));
++  }
++
++  let closedBarrier: { attemptId: string; barrierId: string } | null = null;
++  let activeMutations = 0;
++  const drainWaiters = new Set<() => void>();
++
++  function resolveDrain(): void {
++    if (activeMutations !== 0) return;
++    for (const resolve of drainWaiters) resolve();
++    drainWaiters.clear();
++  }
++
++  return {
++    close(barrier: { attemptId: string; barrierId: string }): void {
++      assertBarrierIdentity(barrier);
++      if (closedBarrier) {
++        if (
++          closedBarrier.attemptId !== barrier.attemptId ||
++          closedBarrier.barrierId !== barrier.barrierId
++        ) {
++          throw new MutationGateError("MUTATION_BARRIER_MISMATCH");
++        }
++        return;
++      }
++      closedBarrier = Object.freeze({ ...barrier });
++      resolveDrain();
++    },
++    async run<T>(request: {
++      handler: () => Promise<T> | T;
++      operationId: string;
++      surface: EmbeddedGuardSurface;
++    }): Promise<T> {
++      if (!SURFACE_SET.has(request.surface)) throw new MutationGateError("INVALID_SURFACE");
++      const metadata = operations.get(request.operationId);
++      if (!metadata) throw new MutationGateError("UNKNOWN_OPERATION");
++      if (metadata.sideEffect === "mutating" && closedBarrier) {
++        throw new MutationGateError("MUTATION_GATE_CLOSED");
++      }
++      if (metadata.sideEffect !== "mutating") return request.handler();
++
++      activeMutations += 1;
++      try {
++        return await request.handler();
++      } finally {
++        activeMutations -= 1;
++        resolveDrain();
++      }
++    },
++    waitForDrain(barrier: { attemptId: string; barrierId: string }): Promise<void> {
++      assertBarrierIdentity(barrier);
++      if (
++        !closedBarrier ||
++        closedBarrier.attemptId !== barrier.attemptId ||
++        closedBarrier.barrierId !== barrier.barrierId
++      ) {
++        return Promise.reject(new MutationGateError("MUTATION_BARRIER_MISMATCH"));
++      }
++      if (activeMutations === 0) return Promise.resolve();
++      return new Promise<void>((resolve) => drainWaiters.add(resolve));
++    },
++  };
++}
+diff --git a/server/src/index.ts b/server/src/index.ts
+index 7350e7d..75e2349 100644
+--- a/server/src/index.ts
++++ b/server/src/index.ts
+@@ -4,7 +4,7 @@
+ // instrumentationReady before opening DB connections or constructing the
+ // HTTP server, so trace coverage does not depend on incidental timing.
+ import { instrumentationReady, shutdownInstrumentation } from "./instrumentation.js";
+-import { existsSync, readFileSync, rmSync } from "node:fs";
++import { closeSync, existsSync, readFileSync, rmSync } from "node:fs";
+ import { createServer } from "node:http";
+ import { resolve } from "node:path";
+ import { createInterface } from "node:readline/promises";
+@@ -90,6 +90,13 @@ import type {
+   InstanceDatabaseBackupRunResult,
+   InstanceDatabaseBackupTrigger,
+ } from "./routes/instance-database-backups.js";
++import { consumeInheritedGuardSecret } from "./embedded-policy.js";
++import {
++  createEmbeddedGuard,
++  createEmbeddedTokenVerifiers,
++} from "./embedded-guard.js";
++import { PORTABLE_JSON_BODY_LIMIT_BYTES } from "./http/body-limits.js";
++import { serverVersion } from "./version.js";
+ 
+ type BetterAuthSessionUser = {
+   id: string;
+@@ -734,6 +741,33 @@ export async function startServer(): Promise<StartedServer> {
+   // document parsed fail-closed above (`plugins.autoInstall`). Absent env means
+   // self-hosted: createApp falls back to its built-in kubernetes-only default.
+   const managedPluginAutoInstall = managedConfig?.plugins.autoInstall ?? null;
++  const embeddedGuard = config.embeddedPolicy
++    ? (() => {
++        const guardSecret = consumeInheritedGuardSecret({
++          env: process.env,
++          readControlFd(fd) {
++            try {
++              return new Uint8Array(readFileSync(fd));
++            } finally {
++              closeSync(fd);
++            }
++          },
++        });
++        const tokenVerifiers = createEmbeddedTokenVerifiers(db as any);
++        return createEmbeddedGuard({
++          allowedHosts: [`${config.host}:${listenPort}`],
++          allowedOrigins: ["githave://paperclip"],
++          guardSecret,
++          health: {
++            protocol: 1,
++            readiness: "ready",
++            version: serverVersion,
++          },
++          maxBodyBytes: PORTABLE_JSON_BODY_LIMIT_BYTES,
++          ...tokenVerifiers,
++        });
++      })()
++    : null;
+   const app = await createApp(db as any, {
+     uiMode,
+     serverPort: listenPort,
+@@ -769,6 +803,7 @@ export async function startServer(): Promise<StartedServer> {
+     pluginWorkerManager,
+     decisionServiceOptions,
+     managedPluginAutoInstall,
++    embeddedGuard,
+   });
+   const server = createServer(app as unknown as Parameters<typeof createServer>[0]);
+ 
+@@ -805,10 +840,12 @@ export async function startServer(): Promise<StartedServer> {
+   
+   setupEnvironmentCustomImageTerminalWebSocketServer(server, db as any, {
+     pluginWorkerManager,
++    embeddedGuard,
+   });
+   setupLiveEventsWebSocketServer(server, db as any, {
+     deploymentMode: config.deploymentMode,
+     resolveSessionFromHeaders,
++    embeddedGuard,
+   });
+ 
+   void reconcilePersistedRuntimeServicesOnStartup(db as any)
+diff --git a/server/src/realtime/environment-custom-image-terminal-ws.ts b/server/src/realtime/environment-custom-image-terminal-ws.ts
+index 833ccea..72ab6e2 100644
+--- a/server/src/realtime/environment-custom-image-terminal-ws.ts
++++ b/server/src/realtime/environment-custom-image-terminal-ws.ts
+@@ -20,6 +20,7 @@ import {
+   type ParsedCustomImageSetupSshCommand,
+ } from "../services/environment-custom-image-terminal-sessions.js";
+ import type { PluginWorkerManager } from "../services/plugin-worker-manager.js";
++import type { EmbeddedGuard } from "../embedded-guard.js";
+ 
+ interface TerminalWsSocket {
+   readyState: number;
+@@ -490,9 +491,11 @@ export function setupEnvironmentCustomImageTerminalWebSocketServer(
+     sessionStore?: EnvironmentCustomImageTerminalSessionStore;
+     connectionRegistry?: EnvironmentCustomImageTerminalConnectionRegistry;
+     sshConnector?: EnvironmentCustomImageSshConnector;
++    embeddedGuard?: EmbeddedGuard | null;
+   } = {},
+ ) {
+   const wss = new WebSocketServer({ noServer: true });
++  const embeddedGuard = opts.embeddedGuard ?? null;
+   const customImages = opts.customImageService ?? environmentCustomImageService(db, {
+     pluginWorkerManager: opts.pluginWorkerManager,
+   });
+@@ -749,17 +752,29 @@ export function setupEnvironmentCustomImageTerminalWebSocketServer(
+       return;
+     }
+ 
+-    reqWithContext.paperclipTerminalUpgradeContext = {
+-      setupSessionId: path.setupSessionId,
+-      terminalSessionId,
+-      initialCols,
+-      initialRows,
+-    };
++    const guardValidation = embeddedGuard
++      ? embeddedGuard.validateRawUpgrade("terminal-upgrade", req)
++      : { ok: true as const, principal: "board" as const };
++    void Promise.resolve(guardValidation).then(
++      (guardResult) => {
++        if (!guardResult.ok) {
++          rejectUpgrade(socket, `${guardResult.status} Forbidden`, guardResult.code);
++          return;
++        }
++        reqWithContext.paperclipTerminalUpgradeContext = {
++          setupSessionId: path.setupSessionId,
++          terminalSessionId,
++          initialCols,
++          initialRows,
++        };
+ 
+-    cleanupRawSocketListeners();
+-    wss.handleUpgrade(req, socket, head, (ws: TerminalWsSocket) => {
+-      wss.emit("connection", ws, reqWithContext);
+-    });
++        cleanupRawSocketListeners();
++        wss.handleUpgrade(req, socket, head, (ws: TerminalWsSocket) => {
++          wss.emit("connection", ws, reqWithContext);
++        });
++      },
++      () => rejectUpgrade(socket, "403 Forbidden", "guard validation failed"),
++    );
+   });
+ 
+   return wss;
+diff --git a/server/src/realtime/live-events-ws.ts b/server/src/realtime/live-events-ws.ts
+index 2dbcd0f..6fec390 100644
+--- a/server/src/realtime/live-events-ws.ts
++++ b/server/src/realtime/live-events-ws.ts
+@@ -9,6 +9,7 @@ import type { DeploymentMode } from "@paperclipai/shared";
+ import type { BetterAuthSessionResult } from "../auth/better-auth.js";
+ import { logger } from "../middleware/logger.js";
+ import { subscribeCompanyLiveEvents } from "../services/live-events.js";
++import type { EmbeddedGuard } from "../embedded-guard.js";
+ 
+ interface WsSocket {
+   readyState: number;
+@@ -114,98 +115,17 @@ function headersFromIncomingMessage(req: IncomingMessage): Headers {
+   return headers;
+ }
+ 
+-async function authorizeUpgrade(
+-  db: Db,
+-  req: IncomingMessage,
+-  companyId: string,
+-  url: URL,
+-  opts: {
+-    deploymentMode: DeploymentMode;
+-    resolveSessionFromHeaders?: (headers: Headers) => Promise<BetterAuthSessionResult | null>;
+-  },
+-): Promise<UpgradeContext | null> {
+-  const queryToken = url.searchParams.get("token")?.trim() ?? "";
+-  const authToken = parseBearerToken(req.headers.authorization);
+-  const token = authToken ?? (queryToken.length > 0 ? queryToken : null);
+-
+-  // Browser board context has no bearer token in local_trusted and authenticated modes.
+-  if (!token) {
+-    if (opts.deploymentMode === "local_trusted") {
+-      return {
+-        companyId,
+-        actorType: "board",
+-        actorId: "board",
+-      };
+-    }
+-
+-    if (opts.deploymentMode !== "authenticated" || !opts.resolveSessionFromHeaders) {
+-      return null;
+-    }
+-
+-    const session = await opts.resolveSessionFromHeaders(headersFromIncomingMessage(req));
+-    const userId = session?.user?.id;
+-    if (!userId) return null;
+-
+-    const [roleRow, memberships] = await Promise.all([
+-      db
+-        .select({ id: instanceUserRoles.id })
+-        .from(instanceUserRoles)
+-        .where(and(eq(instanceUserRoles.userId, userId), eq(instanceUserRoles.role, "instance_admin")))
+-        .then((rows) => rows[0] ?? null),
+-      db
+-        .select({ companyId: companyMemberships.companyId })
+-        .from(companyMemberships)
+-        .where(
+-          and(
+-            eq(companyMemberships.principalType, "user"),
+-            eq(companyMemberships.principalId, userId),
+-            eq(companyMemberships.status, "active"),
+-          ),
+-        ),
+-    ]);
+-
+-    const hasCompanyMembership = memberships.some((row) => row.companyId === companyId);
+-    if (!roleRow && !hasCompanyMembership) return null;
+-
+-    return {
+-      companyId,
+-      actorType: "board",
+-      actorId: userId,
+-    };
+-  }
+-
+-  const tokenHash = hashToken(token);
+-  const key = await db
+-    .select()
+-    .from(agentApiKeys)
+-    .where(and(eq(agentApiKeys.keyHash, tokenHash), isNull(agentApiKeys.revokedAt)))
+-    .then((rows) => rows[0] ?? null);
+-
+-  if (!key || key.companyId !== companyId) {
+-    return null;
+-  }
+-
+-  await db
+-    .update(agentApiKeys)
+-    .set({ lastUsedAt: new Date() })
+-    .where(eq(agentApiKeys.id, key.id));
+-
+-  return {
+-    companyId,
+-    actorType: "agent",
+-    actorId: key.agentId,
+-  };
+-}
+-
+ export function setupLiveEventsWebSocketServer(
+   server: HttpServer,
+   db: Db,
+   opts: {
+     deploymentMode: DeploymentMode;
+     resolveSessionFromHeaders?: (headers: Headers) => Promise<BetterAuthSessionResult | null>;
++    embeddedGuard?: EmbeddedGuard | null;
+   },
+ ) {
+   const wss = new WebSocketServer({ noServer: true });
++  const embeddedGuard = opts.embeddedGuard ?? null;
+   const cleanupByClient = new Map<WsSocket, () => void>();
+   const aliveByClient = new Map<WsSocket, boolean>();
+ 
+@@ -283,12 +203,23 @@ export function setupLiveEventsWebSocketServer(
+       return;
+     }
+ 
+-    void authorizeUpgrade(db, req, companyId, url, {
+-      deploymentMode: opts.deploymentMode,
+-      resolveSessionFromHeaders: opts.resolveSessionFromHeaders,
+-    })
++    const guardValidation = embeddedGuard
++      ? embeddedGuard.validateRawUpgrade("company-live-upgrade", req)
++      : { ok: true as const, principal: "board" as const };
++    void Promise.resolve(guardValidation)
++      .then((guardResult) => {
++        if (!guardResult.ok) {
++          rejectUpgrade(socket, `${guardResult.status} Forbidden`, guardResult.code);
++          return null;
++        }
++        return authorizeUpgrade(db, req, companyId, url, {
++          deploymentMode: opts.deploymentMode,
++          resolveSessionFromHeaders: opts.resolveSessionFromHeaders,
++        });
++      })
+       .then((context) => {
+         if (!context) {
++          if (!isWritableUpgradeSocket(socket)) return;
+           rejectUpgrade(socket, "403 Forbidden", "forbidden");
+           return;
+         }
+@@ -314,3 +245,86 @@ export function setupLiveEventsWebSocketServer(
+ 
+   return wss;
+ }
++
++async function authorizeUpgrade(
++  db: Db,
++  req: IncomingMessage,
++  companyId: string,
++  url: URL,
++  opts: {
++    deploymentMode: DeploymentMode;
++    resolveSessionFromHeaders?: (headers: Headers) => Promise<BetterAuthSessionResult | null>;
++  },
++): Promise<UpgradeContext | null> {
++  const queryToken = url.searchParams.get("token")?.trim() ?? "";
++  const authToken = parseBearerToken(req.headers.authorization);
++  const token = authToken ?? (queryToken.length > 0 ? queryToken : null);
++
++  // Browser board context has no bearer token in local_trusted and authenticated modes.
++  if (!token) {
++    if (opts.deploymentMode === "local_trusted") {
++      return {
++        companyId,
++        actorType: "board",
++        actorId: "board",
++      };
++    }
++
++    if (opts.deploymentMode !== "authenticated" || !opts.resolveSessionFromHeaders) {
++      return null;
++    }
++
++    const session = await opts.resolveSessionFromHeaders(headersFromIncomingMessage(req));
++    const userId = session?.user?.id;
++    if (!userId) return null;
++
++    const [roleRow, memberships] = await Promise.all([
++      db
++        .select({ id: instanceUserRoles.id })
++        .from(instanceUserRoles)
++        .where(and(eq(instanceUserRoles.userId, userId), eq(instanceUserRoles.role, "instance_admin")))
++        .then((rows) => rows[0] ?? null),
++      db
++        .select({ companyId: companyMemberships.companyId })
++        .from(companyMemberships)
++        .where(
++          and(
++            eq(companyMemberships.principalType, "user"),
++            eq(companyMemberships.principalId, userId),
++            eq(companyMemberships.status, "active"),
++          ),
++        ),
++    ]);
++
++    const hasCompanyMembership = memberships.some((row) => row.companyId === companyId);
++    if (!roleRow && !hasCompanyMembership) return null;
++
++    return {
++      companyId,
++      actorType: "board",
++      actorId: userId,
++    };
++  }
++
++  const tokenHash = hashToken(token);
++  const key = await db
++    .select()
++    .from(agentApiKeys)
++    .where(and(eq(agentApiKeys.keyHash, tokenHash), isNull(agentApiKeys.revokedAt)))
++    .then((rows) => rows[0] ?? null);
++
++  if (!key || key.companyId !== companyId) {
++    return null;
++  }
++
++  await db
++    .update(agentApiKeys)
++    .set({ lastUsedAt: new Date() })
++    .where(eq(agentApiKeys.id, key.id));
++
++  return {
++    companyId,
++    actorType: "agent",
++    actorId: key.agentId,
++  };
++}
+diff --git a/server/src/routes/health.ts b/server/src/routes/health.ts
+index f81f909..e9f548e 100644
+--- a/server/src/routes/health.ts
++++ b/server/src/routes/health.ts
+@@ -20,6 +20,7 @@ import {
+ } from "../services/database-backup-health.js";
+ import { instanceSettingsService } from "../services/instance-settings.js";
+ import { serverVersion } from "../version.js";
++import { createEmbeddedHealthPayload } from "../embedded-guard.js";
+ 
+ function shouldExposeFullHealthDetails(
+   actorType: "none" | "board" | "agent" | null | undefined,
+@@ -83,6 +84,11 @@ export function healthRoutes(
+     serverInfo?: ServerInfoSnapshot;
+     databaseBackupHealth?: InspectDatabaseBackupHealthOptions;
+     runtimeEnv?: CloudInstanceEnv;
++    embeddedGuardHealth?: {
++      protocol: number;
++      readiness: string;
++      version: string;
++    };
+   } = {
+     deploymentMode: "local_trusted",
+     deploymentExposure: "private",
+@@ -127,6 +133,10 @@ export function healthRoutes(
+   });
+ 
+   router.get("/", async (req, res) => {
++    if (opts.embeddedGuardHealth) {
++      res.json(createEmbeddedHealthPayload(opts.embeddedGuardHealth));
++      return;
++    }
+     const actorType = "actor" in req ? req.actor?.type : null;
+     const exposeFullDetails = shouldExposeFullHealthDetails(
+       actorType,

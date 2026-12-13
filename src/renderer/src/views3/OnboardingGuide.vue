@@ -1,16 +1,17 @@
 <template>
-  <div class="onboarding-container">
+  <div class="onboarding-container" :class="{ 'welcome-layout': currentStep === 1 || currentStep === totalSteps }">
     <!-- 顶部进度条 -->
     <div class="progress-header drag-region">
-      <div class="progress-bar-top" style="max-width: 60%">
+      <strong class="wordmark">GitHave</strong>
+      <div class="progress-bar-top" role="progressbar" :aria-label="stepTitles[currentStep - 1]" :aria-valuenow="currentStep" :aria-valuemax="totalSteps" aria-valuemin="1">
         <div class="progress-fill" :style="{ width: progressPercentage + '%' }"></div>
       </div>
-      <div class="progress-text">
+      <div class="progress-text" aria-live="polite">
         {{ currentStep }}/{{ totalSteps }} - {{ stepTitles[currentStep - 1] }}
       </div>
       <!-- 跳过按钮 -->
-      <div class="skip-button no-drag">
-        <a-button type="text" size="small"  @click="skipOnboarding">
+      <div v-if="currentStep > 1 && currentStep < totalSteps" class="skip-button no-drag">
+        <a-button type="text" size="small" :disabled="isApplyingModelConfig || isRestarting || isSubscribing" @click="skipOnboarding">
           <template #icon><FastForwardOutlined /></template>
           {{ $t('onboarding.progress.skip') }}
         </a-button>
@@ -18,18 +19,30 @@
     </div>
 
     <!-- 主要内容区域 -->
-    <div class="content-area">
+    <div ref="content" class="content-area" tabindex="-1">
+      <Transition name="guide-fade" mode="out-in">
       <!-- 步骤1: 欢迎页面 -->
       <div v-if="currentStep === 1" class="step-content welcome-step">
-        <div class="welcome-icon">
-          <img :src="bannerSvg" alt="GitHave Logo" class="logo-banner" />
+        <WorkspaceIllustration class="welcome-cover" pose="welcome" />
+        <div class="welcome-copy">
+          <h1 class="welcome-title">{{ $t('quickStart.workspace.guideTitle') }}</h1>
+          <p class="welcome-subtitle">{{ $t('quickStart.workspace.guideText') }}</p>
+          <div class="looks" role="group" :aria-label="$t('quickStart.workspace.theme')">
+            <button v-for="look in ['art','classic']" :key="look" type="button"
+              :aria-pressed="appStyle === look" @click="setAppStyle(look)">
+              <span class="look" :class="look"><i></i><i></i><i></i></span>
+              {{ $t('quickStart.workspace.'+look) }}
+            </button>
+          </div>
+          <div class="welcome-actions">
+            <a-button type="primary" size="large" @click="nextStep">{{ $t('quickStart.workspace.setup') }} →</a-button>
+            <a-button type="default" size="large" @click="skipOnboarding">{{ $t('quickStart.workspace.skip') }}</a-button>
+          </div>
         </div>
-        <h1 class="welcome-title">{{ $t('onboarding.welcome.title') }}</h1>
-        <p class="welcome-subtitle">{{ $t('onboarding.welcome.subtitle') }}</p>
       </div>
 
       <!-- 步骤2: 环境检测 -->
-      <div v-if="currentStep === 2" class="step-content env-check-step">
+      <div v-else-if="currentStep === 2" class="step-content env-check-step">
         <h2 class="step-title">
           <SafetyCertificateOutlined class="mr-2" style="color: #1890ff" />
           {{ $t('onboarding.envCheck.title') }}
@@ -215,32 +228,34 @@
         <!-- 一键安装按钮 -->
         <div v-if="needsInstallCount > 0" class="install-section">
           <a-alert type="warning" show-icon class="mb-4">
-            <div class="d-flex align-center">
-              <div class="install-info">
-                <span>{{ $t('onboarding.envCheck.needsInstall', { count: needsInstallCount }) }}</span>
-                <div
-                  v-if="isInstallingDeps && networkSpeed.downloadSpeedFormatted !== '0 B/s'"
-                  class="network-speed mt-2"
-                >
-                  <div class="speed-item">
-                    <DownloadOutlined style="font-size: 14px; color: #1890ff" />
-                    <span>{{ networkSpeed.downloadSpeedFormatted }}</span>
-                  </div>
-                  <div v-if="networkSpeed.interfaceName" class="interface-name">
-                    <span>{{ networkSpeed.interfaceName }}</span>
+            <template #message>
+              <div class="d-flex align-center">
+                <div class="install-info">
+                  <span>{{ $t('onboarding.envCheck.needsInstall', { count: needsInstallCount }) }}</span>
+                  <div
+                    v-if="isInstallingDeps && networkSpeed.downloadSpeedFormatted !== '0 B/s'"
+                    class="network-speed mt-2"
+                  >
+                    <div class="speed-item">
+                      <DownloadOutlined style="font-size: 14px; color: #1890ff" />
+                      <span>{{ networkSpeed.downloadSpeedFormatted }}</span>
+                    </div>
+                    <div v-if="networkSpeed.interfaceName" class="interface-name">
+                      <span>{{ networkSpeed.interfaceName }}</span>
+                    </div>
                   </div>
                 </div>
+                <div style="flex: 1"></div>
+                <a-button
+                  type="primary"
+                  :loading="isInstallingDeps"
+                  :disabled="isInstallingDeps || (!isMacOS && !brewInstalled)"
+                  @click="installRequiredPackages"
+                >
+                  {{ $t('onboarding.envCheck.oneClickAll') }}
+                </a-button>
               </div>
-              <div style="flex: 1"></div>
-              <a-button
-                type="primary"
-                :loading="isInstallingDeps"
-                :disabled="isInstallingDeps || (!isMacOS && !brewInstalled)"
-                @click="installRequiredPackages"
-              >
-                {{ $t('onboarding.envCheck.oneClickAll') }}
-              </a-button>
-            </div>
+            </template>
           </a-alert>
         </div>
 
@@ -291,7 +306,7 @@
       </div>
 
       <!-- 步骤3: 核心服务检查 -->
-      <div v-if="currentStep === 3" class="step-content">
+      <div v-else-if="currentStep === 3" class="step-content">
         <div class="step-header">
           <h2>{{ $t('onboarding.coreService.title') }}</h2>
         </div>
@@ -329,6 +344,7 @@
           </div>
         </div>
 
+        <p v-if="coreError && !coreServiceStarting" role="alert" class="service-error">{{coreError}}</p>
         <!-- Service startup logs — terminal-style native div, no a-card [distill, clarify, fixing-accessibility] -->
         <div
           v-if="showServiceLogs && (coreServiceStarting || serviceLogListening)"
@@ -373,16 +389,9 @@
       </div>
 
       <!-- 步骤4: 索引服务检查 -->
-      <div v-if="currentStep === 4" class="step-content">
+      <div v-else-if="currentStep === 4" class="step-content">
         <div class="step-header">
           <h2>{{ $t('onboarding.indexService.title') }}</h2>
-          <div v-if="indexServiceFirstTime" class="first-time-notice">
-            <div class="notice-icon"><WarningOutlined style="font-size:14px; color: var(--gh-warning)" /></div>
-            <div class="notice-text">
-              <strong>{{ $t('onboarding.indexService.firstTimeLabel') }}</strong>
-              {{ $t('onboarding.indexService.firstTimeHint') }}
-            </div>
-          </div>
         </div>
 
         <div class="service-check-container">
@@ -396,42 +405,22 @@
             </div>
             <div class="service-status">
               <div
-                v-if="indexServiceStatus === null || faissServiceStatus === null"
+                v-if="indexServiceStatus === null"
                 class="status-checking"
               >
                 <a-spin size="small" />
                 <span class="status-text">{{ $t('onboarding.indexService.detecting') }}</span>
               </div>
               <div
-                v-else-if="indexServiceStatus === true && faissServiceStatus === true"
+                v-else-if="indexServiceStatus === true"
                 class="status-success"
               >
                 <CheckCircleOutlined style="color: var(--gh-success)" />
                 <span class="status-text">{{ $t('onboarding.indexService.started') }}</span>
               </div>
-              <div v-else-if="indexServiceStarting || faissServiceStarting" class="status-starting">
-                <div class="starting-animation">
-                  <div class="pulse-ring"></div>
-                  <div class="pulse-ring delay-1"></div>
-                  <div class="pulse-ring delay-2"></div>
-                  <DownloadOutlined class="starting-icon" />
-                </div>
-                <div class="starting-content">
-                  <div class="starting-text">{{ $t('onboarding.indexService.installingBase') }}</div>
-                  <div class="progress-container">
-                    <!-- 网络速度显示 -->
-                    <div
-                      v-if="networkSpeed.downloadSpeedFormatted !== '0 B/s'"
-                      class="network-speed"
-                    >
-                      <div class="speed-item">
-                        <DownloadOutlined style="font-size: 14px; color: var(--gh-success)" />
-                        <span>{{ networkSpeed.downloadSpeedFormatted }}</span>
-                      </div>
-                      <div class="interface-name">{{ networkSpeed.interfaceName }}</div>
-                    </div>
-                  </div>
-                </div>
+              <div v-else-if="indexServiceStarting" class="status-starting" role="status">
+                <a-spin size="small" />
+                <span class="status-text">{{ $t('quickStart.workspace.starting') }}</span>
               </div>
               <div v-else class="status-error">
                 <a-button type="primary" size="small" class="start-btn" @click="startIndexService">
@@ -443,9 +432,10 @@
           </div>
         </div>
 
+        <p v-if="indexError && !indexServiceStarting" role="alert" class="service-error">{{indexError}}</p>
         <!-- Index service logs — same terminal-style native panel [distill] -->
         <div
-          v-if="showServiceLogs && (indexServiceStarting || faissServiceStarting || serviceLogListening)"
+          v-if="showServiceLogs && (indexServiceStarting || serviceLogListening)"
           class="terminal-log-panel"
         >
           <div class="terminal-titlebar">
@@ -483,40 +473,10 @@
           </div>
         </div>
 
-        <div v-if="indexServiceStarting && indexServiceFirstTime" class="installation-progress">
-          <div class="progress-header">
-            <div class="progress-icon"><InboxOutlined style="font-size:20px; color: var(--gh-brand)" /></div>
-            <div class="progress-text">
-              <h4>{{ $t('onboarding.indexService.installingTitle') }}</h4>
-              <p>{{ $t('onboarding.indexService.installingDesc') }}</p>
-            </div>
-            <div class="progress-2-text">{{ faissServiceProgressText }}</div>
-            <div class="progress-2-percentage">{{ Math.round(faissServiceProgress) }}%</div>
-            <!-- 网络速度显示 -->
-            <div v-if="networkSpeed.downloadSpeedFormatted !== '0 B/s'" class="network-speed">
-              <div class="speed-item">
-                <DownloadOutlined style="font-size: 14px; color: var(--gh-success)" />
-                <span>{{ networkSpeed.downloadSpeedFormatted }}</span>
-              </div>
-              <div class="interface-name">{{ networkSpeed.interfaceName }}</div>
-            </div>
-          </div>
-          <div class="progress-bar">
-            <div class="progress-container">
-              <a-progress
-                :percent="faissServiceProgress"
-                stroke-color="var(--gh-success)"
-                trail-color="#f0f0f0"
-                :show-info="false"
-                class="progress-bar"
-              />
-            </div>
-          </div>
-        </div>
       </div>
 
       <!-- 步骤5: 模型选择 -->
-      <div v-if="currentStep === 5" class="step-content model-select-step">
+      <div v-else-if="currentStep === 5" class="step-content model-select-step">
         <h2 class="step-title">
           <BulbOutlined class="mr-2" style="color: #1890ff" />
           {{ $t('onboarding.modelSelect.title') }}
@@ -662,21 +622,23 @@
       </div>
 
       <!-- 步骤6: 完成设置 -->
-      <div v-if="currentStep === 6" class="step-content complete-step">
-        <div class="complete-icon">
-          <CheckCircleOutlined style="font-size: 80px; color: #52c41a" />
-        </div>
-        <h2 class="complete-title">{{ $t('onboarding.complete.title') }}</h2>
-        <p class="complete-description">{{ $t('onboarding.complete.description') }}</p>
+      <div v-else-if="currentStep === 6" class="step-content complete-step">
+        <WorkspaceIllustration class="welcome-cover" pose="ready" />
+        <h2 class="complete-title">{{ $t('quickStart.workspace.complete') }}</h2>
+        <p class="complete-description">{{ $t('quickStart.workspace.finished') }}</p>
       </div>
+      </Transition>
     </div>
 
     <!-- 底部导航 -->
-    <div class="navigation-footer">
+    <div v-if="currentStep !== 1" class="navigation-footer">
       <a-button v-if="currentStep > 1" type="default" @click="previousStep">
         {{ $t('onboarding.nav.previous') }}
       </a-button>
       <div style="flex: 1"></div>
+      <a-button v-if="currentStep === 5" type="text" :disabled="isApplyingModelConfig || isRestarting || isSubscribing" @click="skipOnboarding">
+        {{ $t('quickStart.workspace.modelLater') }}
+      </a-button>
       <a-button
         v-if="currentStep < totalSteps"
         type="primary"
@@ -820,6 +782,12 @@
 <script>
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
+import { initializeApp } from '../utils/app-initializer.js'
+import { restoreTokenAtStartup } from '../utils/githaveTokenSync.js'
+import { useEngineConfig } from '../composables/useEngineConfig.js'
+import { useAppStyle } from '../theme/appStyle.js'
+import { serviceHealth } from './workspace/workspace.js'
+import WorkspaceIllustration from './workspace/WorkspaceIllustration.vue'
 import { useStore } from 'vuex'
 import { useI18n } from 'vue-i18n'
 import {
@@ -827,10 +795,7 @@ import {
   CloseCircleOutlined,
   ExclamationCircleOutlined,
   InfoCircleOutlined,
-  WarningOutlined,
   PlayCircleOutlined,
-  StopOutlined,
-  CodeOutlined,
   DownloadOutlined,
   BulbOutlined,
   CloudOutlined,
@@ -844,15 +809,11 @@ import {
   LoadingOutlined,
   CheckCircleTwoTone,
   CloseCircleTwoTone,
-  LoginOutlined,
-  InboxOutlined
+  LoginOutlined
 } from '@ant-design/icons-vue'
 import bannerSvg from '../assets/banner_v3_low.png'
 import titleSvg from '../assets/title.svg'
 import {
-  appHealthCheck,
-  fmHealthCheck,
-  faissHealthCheck,
   getConfig,
   updateConfig,
   getFmConfig,
@@ -866,10 +827,7 @@ export default {
     CloseCircleOutlined,
     ExclamationCircleOutlined,
     InfoCircleOutlined,
-    WarningOutlined,
     PlayCircleOutlined,
-    StopOutlined,
-    CodeOutlined,
     DownloadOutlined,
     BulbOutlined,
     CloudOutlined,
@@ -884,7 +842,7 @@ export default {
     LoadingOutlined,
     CheckCircleTwoTone,
     CloseCircleTwoTone,
-    InboxOutlined
+    WorkspaceIllustration
   },
   setup() {
     const router = useRouter()
@@ -892,7 +850,16 @@ export default {
     const { t } = useI18n()
 
     // 步骤管理
+    const { appStyle, setAppStyle } = useAppStyle()
+    const content = ref(null)
     const currentStep = ref(1)
+    watch(currentStep, async () => {
+      await nextTick()
+      if (content.value) {
+        content.value.scrollTop = 0
+        content.value.focus({ preventScroll: true })
+      }
+    })
     const totalSteps = 6
     const stepTitles = computed(() => [
       t('onboarding.stepTitles.welcome'),
@@ -924,18 +891,10 @@ export default {
     // 服务状态
     const coreServiceStatus = ref(null) // null: 检测中, true: 已启动, false: 已关闭
     const indexServiceStatus = ref(null)
-    const faissServiceStatus = ref(null)
+    const coreError = ref('')
+    const indexError = ref('')
     const coreServiceStarting = ref(false)
     const indexServiceStarting = ref(false)
-    const faissServiceStarting = ref(false)
-    const indexServiceFirstTime = ref(false) // 是否首次启动索引服务
-
-    // FAISS服务虚拟进度
-    const faissServiceProgress = ref(0)
-    const faissServiceProgressText = ref('')
-    let progressInterval = null
-
-    // 模型选择
     const selectedModelType = ref('githave')
     const cloudApiCount = ref(0)
     // eslint-disable-next-line no-unused-vars
@@ -1163,8 +1122,7 @@ export default {
         return coreServiceStatus.value === true
       }
       if (currentStep.value === 4) {
-        // 索引服务步骤：索引服务和FAISS服务都必须启动
-        return indexServiceStatus.value === true && faissServiceStatus.value === true
+        return indexServiceStatus.value === true
       }
       if (currentStep.value === 5) {
         // 模型选择步骤：必须选择一种模型类型且不在应用配置、重启服务或显示确认对话框中
@@ -1531,9 +1489,7 @@ export default {
 
     const confirmSwitch = async () => {
       showSwitchConfirmDialog.value = false
-      await executeModelSwitch(pendingSwitchValue.value)
-      // 切换完成后自动进入下一步
-      currentStep.value++
+      if (await executeModelSwitch(pendingSwitchValue.value)) currentStep.value++
     }
 
     // 执行模型切换
@@ -1587,25 +1543,14 @@ export default {
 
         // 步骤2: 停止核心服务
         restartProgress.value[1].status = 'running'
-        try {
-          await window.electron.stopApp()
-          restartProgress.value[1].status = 'completed'
-        } catch (error) {
-          console.warn('停止核心服务失败，可能已经停止:', error)
-          restartProgress.value[1].status = 'completed'
-        }
-        await new Promise((resolve) => setTimeout(resolve, 1000))
+        const stoppedApp = await window.electron.stopApp()
+        if (!stoppedApp?.stopped) throw new Error('停止核心服务失败')
+        restartProgress.value[1].status = 'completed'
 
-        // 步骤3: 停止索引服务
         restartProgress.value[2].status = 'running'
-        try {
-          await window.electron.stopFmHttp()
-          restartProgress.value[2].status = 'completed'
-        } catch (error) {
-          console.warn('停止索引服务失败，可能已经停止:', error)
-          restartProgress.value[2].status = 'completed'
-        }
-        await new Promise((resolve) => setTimeout(resolve, 1000))
+        const stoppedIndex = await window.electron.stopFmHttp()
+        if (!stoppedIndex?.stopped) throw new Error('停止索引服务失败')
+        restartProgress.value[2].status = 'completed'
 
         // 步骤4: 启动核心服务
         restartProgress.value[3].status = 'running'
@@ -1631,8 +1576,7 @@ export default {
 
         // 步骤6: 完成
         restartProgress.value[5].status = 'completed'
-
-        console.log(`${newValue ? '云端模型' : '本地模型'}模式切换完成，服务已重启`)
+        return true
       } catch (error) {
         console.error('切换模型模式失败:', error)
         // 标记当前步骤为失败
@@ -1644,241 +1588,60 @@ export default {
         }
       } finally {
         isRestarting.value = false
-        // 0.1秒后关闭进度对话框
-        setTimeout(() => {
-          showRestartDialog.value = false
-        }, 100)
+        if (!restartHasError.value) showRestartDialog.value = false
       }
     }
 
-    // 服务检查方法
-    const checkCoreService = async () => {
+    const checkService = async (isIndex) => {
+      const status = isIndex ? indexServiceStatus : coreServiceStatus
+      const message = isIndex ? indexError : coreError
+      status.value = null
+      message.value = ''
       try {
-        coreServiceStatus.value = null
-        const result = await window.electron.checkAppHealth()
-        if (result.state === '已启动') {
-          // 再次通过HTTP接口确认
-          try {
-            const resp = await appHealthCheck()
-            if (resp.status === 200) {
-              coreServiceStatus.value = true
-              fetchConfig()
-              return
-            }
-          } catch {
-            /* empty */
-          }
-        }
-        coreServiceStatus.value = false
+        const result = isIndex ? await window.electron.checkFmHttpHealth() : await window.electron.checkAppHealth()
+        const health = serviceHealth(result)
+        status.value = health.ready
+        message.value = health.error || (health.ready ? '' : health.state)
+        if (health.ready && isIndex) await fetchConfig()
+        return health.state
       } catch (error) {
-        console.error('检查核心服务失败:', error)
-        coreServiceStatus.value = false
+        console.warn('[Onboarding] Health check failed', error?.name)
+        status.value = false
+        message.value = t('quickStart.workspace.serviceError')
+        return ''
       }
     }
 
-    const checkIndexService = async () => {
+    const checkCoreService = () => checkService(false)
+    const checkIndexService = () => checkService(true)
+    const startService = async (isIndex) => {
+      const starting = isIndex ? indexServiceStarting : coreServiceStarting
+      const message = isIndex ? indexError : coreError
+      if (starting.value) return
+      starting.value = true
+      message.value = ''
       try {
-        indexServiceStatus.value = null
-        faissServiceStatus.value = null
-
-        const result = await window.electron.checkFmHttpHealth()
-        if (result.state === '已启动') {
-          // 检查FM HTTP服务
-          try {
-            const fmResp = await fmHealthCheck()
-            if (fmResp.status === 200) {
-              indexServiceStatus.value = true
-            }
-          } catch {
-            indexServiceStatus.value = false
-          }
-
-          // 检查FAISS服务
-          try {
-            const faissResp = await faissHealthCheck()
-            if (faissResp.status === 200) {
-              fetchConfig()
-              faissServiceStatus.value = true
-            }
-          } catch {
-            faissServiceStatus.value = false
-          }
-        } else {
-          indexServiceStatus.value = false
-          faissServiceStatus.value = false
-        }
-      } catch (error) {
-        console.error('检查索引服务失败:', error)
-        indexServiceStatus.value = false
-        faissServiceStatus.value = false
-      }
-    }
-
-    // 服务启动方法
-    const startCoreService = async () => {
-      if (coreServiceStarting.value) return
-
-      try {
-        coreServiceStarting.value = true
-
-        // 开始监听服务日志
         startServiceLogListening()
-
-        const sysConfigResp = await window.electron.sysConfig()
-        const result = await window.electron.startApp(sysConfigResp.configPath)
-
-        if (result.started) {
-          // 等待服务稳定
-          await new Promise((resolve) => setTimeout(resolve, 3000))
-          await checkCoreService()
+        const result = isIndex
+          ? await window.electron.startFmHttp((await window.electron.fmConfig()).configPath)
+          : await window.electron.startApp((await window.electron.sysConfig()).configPath)
+        if (result?.started && result?.ok !== false) {
+          await checkService(isIndex)
+          if (isIndex && indexServiceStatus.value) localStorage.setItem('index_service_started', 'true')
         } else {
-          alert(t('onboarding.alerts.coreStartFail'))
+          message.value = result?.error || t('quickStart.workspace.serviceError')
         }
       } catch (error) {
-        console.error('启动核心服务失败:', error)
-        alert(t('onboarding.alerts.coreStartFailWithErr', { message: error.message || t('onboarding.alerts.unknownError') }))
+        console.warn('[Onboarding] Service start failed', error?.name)
+        message.value = t('quickStart.workspace.serviceError')
       } finally {
-        coreServiceStarting.value = false
-        // 延迟停止日志监听，让用户看到完整的启动过程
-        setTimeout(() => {
-          stopServiceLogListening()
-        }, 500)
+        starting.value = false
+        stopServiceLogListening()
       }
     }
+    const startCoreService = () => startService(false)
+    const startIndexService = () => startService(true)
 
-    const startIndexService = async () => {
-      if (indexServiceStarting.value) return
-
-      try {
-        indexServiceStarting.value = true
-        faissServiceStarting.value = true
-
-        // 开始监听服务日志
-        startServiceLogListening()
-
-        // 启动网络监控
-        startNetworkMonitoring()
-
-        // 检查是否首次启动
-        const isFirstTime = localStorage.getItem('index_service_started') !== 'true'
-        indexServiceFirstTime.value = isFirstTime
-
-        // 启动虚拟进度条
-        startVirtualProgress()
-
-        const fmConfigResp = await window.electron.fmConfig()
-        const result = await window.electron.startFmHttp(fmConfigResp.configPath)
-
-        if (result.started) {
-          // 首次启动需要更长的等待时间
-          const waitTime = isFirstTime ? 10000 : 5000
-          await new Promise((resolve) => setTimeout(resolve, waitTime))
-
-          // 持续检查直到服务完全启动
-          let retryCount = 0
-          const maxRetries = isFirstTime ? 200 : 20
-
-          while (retryCount < maxRetries) {
-            await checkIndexService()
-            if (indexServiceStatus.value === true && faissServiceStatus.value === true) {
-              // 标记已启动过
-              localStorage.setItem('index_service_started', 'true')
-              indexServiceFirstTime.value = false
-              // 完成进度
-              faissServiceProgress.value = 100
-              faissServiceProgressText.value = t('onboarding.virtualProgress.installComplete')
-              clearInterval(progressInterval)
-              break
-            }
-            await new Promise((resolve) => setTimeout(resolve, 3000))
-            retryCount++
-          }
-
-          if (retryCount >= maxRetries) {
-            clearInterval(progressInterval)
-            alert(t('onboarding.alerts.serviceStartTimeout'))
-          }
-        } else {
-          clearInterval(progressInterval)
-          alert(t('onboarding.alerts.serviceStartFail'))
-        }
-      } catch (error) {
-        clearInterval(progressInterval)
-        console.error('启动服务失败:', error)
-        alert(t('onboarding.alerts.serviceStartFailWithErr', { message: error.message || t('onboarding.alerts.unknownError') }))
-      } finally {
-        indexServiceStarting.value = false
-        faissServiceStarting.value = false
-        indexServiceFirstTime.value = false
-        clearInterval(progressInterval)
-        // 停止网络监控
-        stopNetworkMonitoring()
-        // 延迟停止日志监听，让用户看到完整的启动过程
-        setTimeout(() => {
-          stopServiceLogListening()
-        }, 5000)
-      }
-    }
-
-    // 虚拟进度条逻辑
-    const startVirtualProgress = () => {
-      const progressSteps = [
-        { progress: 15, text: t('onboarding.virtualProgress.step1'), duration: 5000 },
-        { progress: 30, text: t('onboarding.virtualProgress.step2'), duration: 8000 },
-        { progress: 45, text: t('onboarding.virtualProgress.step3'), duration: 12000 },
-        { progress: 60, text: t('onboarding.virtualProgress.step4'), duration: 18000 },
-        { progress: 75, text: t('onboarding.virtualProgress.step5'), duration: 25000 },
-        { progress: 90, text: t('onboarding.virtualProgress.step6'), duration: 35000 },
-        { progress: 95, text: t('onboarding.virtualProgress.step7'), duration: 38000 }
-      ]
-
-      let currentStepIndex = 0
-      let startTime = Date.now()
-
-      progressInterval = setInterval(() => {
-        const elapsed = Date.now() - startTime
-
-        // 检查是否需要进入下一个步骤
-        if (currentStepIndex < progressSteps.length - 1) {
-          const currentStep = progressSteps[currentStepIndex]
-          const nextStep = progressSteps[currentStepIndex + 1]
-
-          if (elapsed >= currentStep.duration) {
-            currentStepIndex++
-            faissServiceProgressText.value = nextStep.text
-          }
-        }
-
-        // 计算当前进度
-        const currentStep = progressSteps[currentStepIndex]
-        const nextStep = progressSteps[currentStepIndex + 1]
-
-        if (nextStep) {
-          const stepElapsed =
-            elapsed - (currentStepIndex > 0 ? progressSteps[currentStepIndex - 1].duration : 0)
-          const stepDuration =
-            currentStep.duration -
-            (currentStepIndex > 0 ? progressSteps[currentStepIndex - 1].duration : 0)
-          const stepProgress = Math.min(stepElapsed / stepDuration, 1)
-
-          faissServiceProgress.value = Math.min(
-            currentStep.progress + (nextStep.progress - currentStep.progress) * stepProgress,
-            95
-          )
-        } else {
-          faissServiceProgress.value = Math.min(currentStep.progress, 95)
-        }
-
-        // 40秒后停止虚拟进度，等待实际完成
-        if (elapsed >= 40000) {
-          faissServiceProgress.value = 95
-          faissServiceProgressText.value = '正在等待服务响应...'
-          clearInterval(progressInterval)
-        }
-      }, 200)
-    }
-
-    // 导航方法
     const nextStep = async () => {
       if (currentStep.value < totalSteps) {
         // 如果是从模型选择步骤进入下一步，处理不同的模型类型
@@ -1897,21 +1660,12 @@ export default {
 
         currentStep.value++
 
-        // 进入服务检查步骤时自动检查并启动服务
         if (currentStep.value === 3) {
-          // 检查核心服务状态
-          await checkCoreService()
-          // 如果服务未启动，自动启动
-          if (coreServiceStatus.value === false) {
-            await startCoreService()
-          }
+          const state = await checkCoreService()
+          if (!disposed && currentStep.value === 3 && ['已关闭','正在启动'].includes(state)) await startCoreService()
         } else if (currentStep.value === 4) {
-          // 检查索引服务状态
-          await checkIndexService()
-          // 如果索引服务或FAISS服务未启动，自动启动
-          if (indexServiceStatus.value === false || faissServiceStatus.value === false) {
-            await startIndexService()
-          }
+          const state = await checkIndexService()
+          if (!disposed && currentStep.value === 4 && ['已关闭','正在启动'].includes(state)) await startIndexService()
         }
       }
     }
@@ -1921,36 +1675,21 @@ export default {
         currentStep.value--
       }
     }
-    const completeOnboarding = () => {
-      // 标记引导完成
+    const finish = async (saveModel) => {
+      if (isApplyingModelConfig.value || isRestarting.value || isSubscribing.value) return
+      const firstLaunch = localStorage.getItem('onboarding_completed') !== 'true'
       localStorage.setItem('onboarding_completed', 'true')
-
-      // 保存模型选择配置
-      localStorage.setItem('preferred_model_type', selectedModelType.value)
-
-      // 异步启动服务
-      Promise.all([
-        (async () => {
-          await checkCoreService()
-          if (coreServiceStatus.value === false) {
-            startCoreService()
-          }
-        })(),
-        (async () => {
-          await checkIndexService()
-          if (indexServiceStatus.value === false) {
-            startIndexService()
-          }
-        })()
-      ]).catch(() => {}) // 忽略任何错误
-      // 跳转到主页面
-      router.push('/start')
+      if (saveModel) localStorage.setItem('preferred_model_type', selectedModelType.value)
+      if (firstLaunch) {
+        void initializeApp({
+          restoreToken: restoreTokenAtStartup,
+          loadEngineConfig: () => useEngineConfig().load()
+        }).catch((error) => console.warn('[Onboarding] Startup failed', error?.name))
+      }
+      await router.replace('/start')
     }
-
-    const skipOnboarding = () => {
-      // 直接调用完成引导函数
-      completeOnboarding()
-    }
+    const completeOnboarding = () => finish(true)
+    const skipOnboarding = () => finish(false)
 
     // GitHave AI 相关方法
     const checkGithaveLoginStatus = async () => {
@@ -2090,9 +1829,7 @@ export default {
         })
 
         await Promise.all([updateConfig(config.value), updateFmConfig(fmConfig.value)])
-        await executeModelSwitch(true)
-        // 重启完成后跳转到下一步
-        currentStep.value++
+        if (await executeModelSwitch(true)) currentStep.value++
       } catch (error) {
         console.error('GitHave AI订阅失败:', error)
       } finally {
@@ -2102,7 +1839,6 @@ export default {
 
     // 处理协议回调
     const handleProtocolCallback = async (data) => {
-      console.log('收到GitHave协议回调:', data)
 
       // 根据协议文档，回调格式为: githave://auth-success?route=auth&repo=success&token={token}&user_id={user_id}&username={username}&email={email}&timestamp={timestamp}&verified={verified}
       if (data.route === 'auth-success' || (data.route === 'auth' && data.repo === 'success')) {
@@ -2180,7 +1916,6 @@ export default {
           })
         }
       } else {
-        console.log('收到其他协议回调:', data)
       }
     }
 
@@ -2219,7 +1954,19 @@ export default {
       }
     }, { deep: true })
 
-    // Lifecycle
+    let disposed = false
+    let removeLogListener
+    let removeProtocolCallback
+    let removeProtocolUrl
+    let checkStatusInterval
+    onBeforeUnmount(() => {
+      disposed = true
+      clearInterval(checkStatusInterval)
+      for (const remove of [removeLogListener, removeProtocolCallback, removeProtocolUrl, serviceLogListener]) {
+        if (typeof remove === 'function') remove()
+      }
+      serviceLogListener = null
+    })
     onMounted(async () => {
       // 初始化检测所有环境
       await Promise.all([
@@ -2233,21 +1980,22 @@ export default {
         fetchConfig()
       ])
 
+      if (disposed) return
       // 监听协议回调（兼容两种事件名）
       if (window.electron && window.electron.onProtocolCallback) {
-        window.electron.onProtocolCallback(handleProtocolCallback)
+        removeProtocolCallback = window.electron.onProtocolCallback(handleProtocolCallback)
       }
       if (window.electron && window.electron.onProtocolUrl) {
-        window.electron.onProtocolUrl(handleProtocolCallback)
+        removeProtocolUrl = window.electron.onProtocolUrl(handleProtocolCallback)
       }
 
       // 监听安装日志事件
-      const removeLogListener = window.electron.onInstallLog((logData) => {
+      removeLogListener = window.electron.onInstallLog((logData) => {
         addLogEntry(logData.type, logData.message)
       })
 
       // 设置定时检查依赖安装进度
-      const checkStatusInterval = setInterval(async () => {
+      checkStatusInterval = setInterval(async () => {
         if (pythonInstalling.value || pandocInstalling.value || gitInstalling.value) {
           await checkDependenciesStatus()
         } else {
@@ -2255,21 +2003,14 @@ export default {
         }
       }, 2000) // 每两秒检查一次
 
-      // 组件卸载时清除定时器和监听器
-      onBeforeUnmount(() => {
-        clearInterval(checkStatusInterval)
-        if (removeLogListener) {
-          removeLogListener()
-        }
-        // 清理服务日志监听器
-        if (serviceLogListener) {
-          serviceLogListener()
-          serviceLogListener = null
-        }
-      })
     })
 
     return {
+      appStyle,
+      setAppStyle,
+      content,
+      coreError,
+      indexError,
       // SVG资源
       bannerSvg,
       titleSvg,
@@ -2316,18 +2057,12 @@ export default {
       // 服务状态
       coreServiceStatus,
       indexServiceStatus,
-      faissServiceStatus,
       coreServiceStarting,
       indexServiceStarting,
-      faissServiceStarting,
-      indexServiceFirstTime,
       // Terminal scroll refs
       coreLogScrollRef,
       indexLogScrollRef,
 
-      // FAISS服务进度相关变量
-      faissServiceProgress,
-      faissServiceProgressText,
 
       selectedModelType,
       cloudApiCount,
@@ -3544,12 +3279,10 @@ h3 {
   padding: 0 !important;
   max-height: none !important;
   overflow-y: visible !important;
-  animation: onb-enter 0.5s var(--gh-ease-smooth) both !important;
 }
-@keyframes onb-enter {
-  from { opacity: 0; transform: translateY(16px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
+.guide-fade-enter-active { transition: opacity 170ms ease-out; }
+.guide-fade-leave-active { transition: opacity 110ms ease-in; }
+.guide-fade-enter-from,.guide-fade-leave-to { opacity: 0; }
 
 /* ── 4. TYPOGRAPHY [typeset, baseline-ui] ── */
 .welcome-title,
@@ -4172,4 +3905,35 @@ h3 {
 
 
 
+
+.onboarding-container {height:100dvh;min-height:0!important;overflow:hidden}
+.onboarding-container > .progress-header {padding:14px 30px 14px 86px!important;margin-bottom:0;background:var(--gh-bg-1)!important}
+.wordmark {color:var(--gh-text-1);font-size:18px;font-weight:750;letter-spacing:-.045em}
+.welcome-layout .content-area {background:var(--art-cream, var(--gh-bg-0))!important}
+.content-area {min-height:0}
+.content-area:focus{outline:0}
+.welcome-step.step-content {display:grid!important;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(32px,6vw,90px);max-width:1000px!important;margin:auto!important;text-align:left;align-items:center!important}
+.welcome-cover{width:100%;max-width:400px;justify-self:center}
+.complete-step.step-content{margin:auto}
+.complete-step .welcome-cover{max-width:300px;margin-bottom:24px}
+.welcome-copy .welcome-title{font-size:clamp(30px,3.4vw,44px)!important;line-height:1.2!important;margin:0 0 16px!important;text-align:left;text-wrap:balance;letter-spacing:-.045em!important}
+.welcome-copy .welcome-subtitle{line-height:1.85!important;font-size:15px!important;text-align:left;max-width:34em;margin:0 0 24px!important}
+.looks,.welcome-actions{display:flex;flex-wrap:wrap;gap:10px}
+.looks{margin-bottom:28px}
+.looks button{display:flex;align-items:center;gap:12px;padding:9px 18px 9px 10px;border:1px solid var(--gh-border);border-radius:8px;background:var(--gh-bg-0);color:var(--gh-text-2);font-size:13px;cursor:pointer}
+.looks button[aria-pressed=true]{border-color:var(--gh-brand);color:var(--gh-brand);box-shadow:inset 0 0 0 1px var(--gh-brand)}
+.look{width:54px;height:36px;border:1px solid #bbcce9;border-radius:4px;background:#fff;border-left:12px solid #e6edff;display:flex;flex-direction:column;gap:4px;padding:6px}
+.look i{height:4px;background:#d7e0ef;border-radius:2px}
+.look i:first-child {background:#2451c6}
+.look i:last-child {width:68%}
+.look.classic{background:#222a37;border-color:#343e51}
+.look.classic i{background:#b8c6db}
+.look.classic i:first-child{background:#77b6ff}
+.service-error{font-size:14px;color:var(--gh-error);padding:12px;background:var(--gh-error-subtle);border-radius:6px}
+@media(max-width:780px){
+  .welcome-step.step-content{grid-template-columns:1fr;gap:18px;max-width:480px!important}
+  .welcome-cover{max-width:200px}
+  .wordmark{display:none}
+}
+@media(prefers-reduced-motion:reduce){.step-content,.onboarding-container *{animation:none!important;transition:none!important}}
 </style>

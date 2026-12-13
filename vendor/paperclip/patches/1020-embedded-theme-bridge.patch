@@ -1,0 +1,457 @@
+diff --git a/ui/src/embed.css b/ui/src/embed.css
+index a270c9b..4603c9c 100644
+--- a/ui/src/embed.css
++++ b/ui/src/embed.css
+@@ -1,159 +1,95 @@
+ .githave-paperclip-root {
+-  --paperclip-accent: #6d5dfc;
+-  --paperclip-border: color-mix(in srgb, currentColor 14%, transparent);
+-  --paperclip-card: color-mix(in srgb, Canvas 94%, currentColor 6%);
+-  --paperclip-muted: color-mix(in srgb, currentColor 58%, transparent);
+-  background: Canvas;
+-  color: CanvasText;
++  --githave-paperclip-theme-bridge: v1;
++  --background: oklch(1 0 0);
++  --foreground: oklch(0.145 0 0);
++  --card: oklch(1 0 0);
++  --card-foreground: oklch(0.145 0 0);
++  --popover: oklch(1 0 0);
++  --popover-foreground: oklch(0.145 0 0);
++  --primary: oklch(0.205 0 0);
++  --primary-foreground: oklch(0.985 0 0);
++  --secondary: oklch(0.97 0 0);
++  --secondary-foreground: oklch(0.205 0 0);
++  --muted: oklch(0.97 0 0);
++  --muted-foreground: oklch(0.45 0 0);
++  --accent: oklch(0.97 0 0);
++  --accent-foreground: oklch(0.205 0 0);
++  --destructive: oklch(0.52 0.22 27.325);
++  --destructive-foreground: oklch(0.985 0 0);
++  --border: oklch(0.86 0 0);
++  --input: oklch(0.86 0 0);
++  --ring: oklch(0.42 0 0);
++  --sidebar: oklch(0.985 0 0);
++  --sidebar-foreground: oklch(0.145 0 0);
++  background: var(--background);
++  color: var(--foreground);
+   color-scheme: light;
+-  font-family:
+-    Inter,
+-    ui-sans-serif,
+-    system-ui,
+-    -apple-system,
+-    BlinkMacSystemFont,
+-    "Segoe UI",
+-    sans-serif;
++  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+   min-height: 0;
+   min-width: 0;
++  width: 100%;
+ }
+ 
+-.githave-paperclip-root[data-paperclip-theme="dark"] {
+-  color-scheme: dark;
+-}
+-
+-.githave-paperclip-root[data-paperclip-focus-within="true"] {
+-  outline: none;
++.githave-paperclip-root[data-paperclip-theme="light"] {
++  color-scheme: light;
+ }
+ 
+-.githave-paperclip-root[data-paperclip-drag-active="true"] {
+-  isolation: isolate;
++.githave-paperclip-root[data-paperclip-theme="dark"] {
++  --background: oklch(0.145 0 0);
++  --foreground: oklch(0.985 0 0);
++  --card: oklch(0.205 0 0);
++  --card-foreground: oklch(0.985 0 0);
++  --popover: oklch(0.205 0 0);
++  --popover-foreground: oklch(0.985 0 0);
++  --primary: oklch(0.922 0 0);
++  --primary-foreground: oklch(0.205 0 0);
++  --secondary: oklch(0.269 0 0);
++  --secondary-foreground: oklch(0.985 0 0);
++  --muted: oklch(0.269 0 0);
++  --muted-foreground: oklch(0.74 0 0);
++  --accent: oklch(0.269 0 0);
++  --accent-foreground: oklch(0.985 0 0);
++  --destructive: oklch(0.637 0.237 25.331);
++  --destructive-foreground: oklch(0.985 0 0);
++  --border: oklch(1 0 0 / 18%);
++  --input: oklch(1 0 0 / 22%);
++  --ring: oklch(0.74 0 0);
++  --sidebar: oklch(0.205 0 0);
++  --sidebar-foreground: oklch(0.985 0 0);
++  color-scheme: dark;
+ }
+ 
+-.githave-paperclip-root .githave-paperclip-workspace {
++.githave-paperclip-root,
++.githave-paperclip-root *,
++.githave-paperclip-root *::before,
++.githave-paperclip-root *::after {
+   box-sizing: border-box;
+-  min-height: 100%;
+-  padding: 24px;
+ }
+ 
+-.githave-paperclip-root .githave-paperclip-toolbar,
+-.githave-paperclip-root .githave-paperclip-section-heading,
+-.githave-paperclip-root .githave-paperclip-lane > header {
+-  align-items: center;
+-  display: flex;
+-  justify-content: space-between;
+-}
+-
+-.githave-paperclip-root .githave-paperclip-toolbar h1,
+-.githave-paperclip-root .githave-paperclip-section-heading h2,
+-.githave-paperclip-root .githave-paperclip-lane h3 {
+-  margin: 0;
+-}
+-
+-.githave-paperclip-root .githave-paperclip-eyebrow,
+-.githave-paperclip-root .githave-paperclip-status {
+-  color: var(--paperclip-muted);
+-  font-size: 12px;
+-  letter-spacing: 0.08em;
+-  margin: 0 0 6px;
+-  text-transform: uppercase;
+-}
+-
+-.githave-paperclip-root button {
+-  background: var(--paperclip-card);
+-  border: 1px solid var(--paperclip-border);
+-  border-radius: 10px;
+-  color: inherit;
+-  cursor: pointer;
+-  font: inherit;
+-  padding: 8px 12px;
+-}
+-
+-.githave-paperclip-root button:focus-visible {
+-  outline: 2px solid var(--paperclip-accent);
++.githave-paperclip-root :where(button, a, input, select, textarea, [tabindex]):focus-visible {
++  outline: 2px solid var(--ring);
+   outline-offset: 2px;
+ }
+ 
+-.githave-paperclip-root .githave-paperclip-status {
+-  margin: 18px 0;
+-  min-height: 16px;
+-}
+-
+-.githave-paperclip-root .githave-paperclip-company-grid,
+-.githave-paperclip-root .githave-paperclip-board {
+-  display: grid;
+-  gap: 14px;
+-  grid-template-columns: repeat(3, minmax(0, 1fr));
+-}
+-
+-.githave-paperclip-root .githave-paperclip-company-card {
+-  min-height: 96px;
+-  text-align: left;
+-}
+-
+-.githave-paperclip-root .githave-paperclip-lane {
+-  background: color-mix(in srgb, var(--paperclip-card) 86%, transparent);
+-  border: 1px solid var(--paperclip-border);
+-  border-radius: 14px;
+-  min-height: 260px;
+-  padding: 14px;
+-}
+-
+-.githave-paperclip-root .githave-paperclip-lane > header span {
+-  color: var(--paperclip-muted);
+-  font-size: 12px;
+-}
+-
+-.githave-paperclip-root .githave-paperclip-task-card {
+-  background: var(--paperclip-card);
+-  border: 1px solid var(--paperclip-border);
+-  border-radius: 12px;
+-  box-shadow: 0 8px 24px color-mix(in srgb, #000 8%, transparent);
+-  display: grid;
+-  gap: 10px;
+-  margin-top: 12px;
+-  padding: 12px;
+-}
+-
+-.githave-paperclip-root .githave-paperclip-task-title {
+-  background: transparent;
+-  border: 0;
+-  font-weight: 650;
+-  padding: 0;
+-  text-align: left;
+-}
+-
+-.githave-paperclip-root .githave-paperclip-issue {
+-  background: var(--paperclip-card);
+-  border: 1px solid var(--paperclip-border);
+-  border-radius: 16px;
+-  padding: 24px;
+-}
+-
+-.githave-paperclip-root .githave-paperclip-dialog,
+-.githave-paperclip-root .githave-paperclip-tooltip {
+-  background: Canvas;
+-  border: 1px solid var(--paperclip-border);
+-  box-shadow: 0 18px 48px color-mix(in srgb, #000 22%, transparent);
+-  color: CanvasText;
+-  position: fixed;
+-  z-index: 40;
++.githave-paperclip-root[data-paperclip-drag-active="true"] {
++  isolation: isolate;
+ }
+ 
+-.githave-paperclip-root .githave-paperclip-dialog {
+-  border-radius: 16px;
+-  left: 50%;
+-  max-width: 360px;
+-  padding: 24px;
+-  top: 50%;
+-  transform: translate(-50%, -50%);
+-  width: calc(100% - 48px);
++@media (prefers-reduced-motion: reduce) {
++  .githave-paperclip-root *,
++  .githave-paperclip-root *::before,
++  .githave-paperclip-root *::after {
++    animation-duration: 0.01ms !important;
++    animation-iteration-count: 1 !important;
++    scroll-behavior: auto !important;
++    transition-duration: 0.01ms !important;
++  }
+ }
+ 
+-.githave-paperclip-root .githave-paperclip-tooltip {
+-  border-radius: 8px;
+-  bottom: 18px;
+-  font-size: 12px;
+-  padding: 8px 10px;
+-  right: 18px;
++@media (max-width: 720px) {
++  .githave-paperclip-root,
++  .githave-paperclip-root [data-paperclip-embedded-layout="v1"] {
++    max-width: 100%;
++    min-width: 0;
++  }
+ }
+diff --git a/ui/src/embed.tsx b/ui/src/embed.tsx
+index a102ef8..1977010 100644
+--- a/ui/src/embed.tsx
++++ b/ui/src/embed.tsx
+@@ -1,5 +1,8 @@
+ import type { ReactNode } from "react";
+ 
++import "./index.css";
++import "./embed.css";
++
+ export const EMBEDDED_UI_RUNTIME_PLUGIN_ERROR = "EMBEDDED_UI_RUNTIME_PLUGIN_DISABLED";
+ 
+ const HOST_EVENT_KEYS = Object.freeze(["action", "commandEventId", "instanceId", "payload"]);
+@@ -370,7 +373,6 @@ export async function mountPaperclipEmbed(
+     import("./embed/core-capability-profile"),
+     import("./context/EmbeddedBootstrapContext"),
+     import("./i18n"),
+-    import("./embed.css"),
+   ]);
+ 
+   const hostAdapters = createEmbeddedHostAdapters({
+diff --git a/ui/src/index.css b/ui/src/index.css
+index b68251e..6a0af92 100644
+--- a/ui/src/index.css
++++ b/ui/src/index.css
+@@ -1,26 +1,10 @@
+ @import "tailwindcss";
+ @plugin "@tailwindcss/typography";
+ 
+-@font-face {
+-  font-family: "InterVariable";
+-  src: url("../fonts/InterVariable.woff2") format("woff2");
+-  font-display: swap;
+-  font-style: normal;
+-  font-weight: 100 900;
+-}
+-
+-@font-face {
+-  font-family: "InterVariable";
+-  src: url("../fonts/InterVariable-Italic.woff2") format("woff2");
+-  font-display: swap;
+-  font-style: italic;
+-  font-weight: 100 900;
+-}
+-
+-@custom-variant dark (&:is(.dark *));
++@custom-variant dark (&:is(.githave-paperclip-root[data-paperclip-theme="dark"] *));
+ 
+ @theme inline {
+-  --font-sans: "InterVariable", "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
++  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+   --color-background: var(--background);
+   --color-foreground: var(--foreground);
+@@ -69,7 +53,7 @@
+   --radius-4xl: calc(var(--radius) * 2.6);
+ }
+ 
+-:root {
++.githave-paperclip-root {
+   color-scheme: light;
+   --radius: 0.5rem;
+   --background: oklch(1 0 0);
+@@ -266,7 +250,7 @@
+   --tc-shell-max-w: 60rem;
+ }
+ 
+-.dark {
++.githave-paperclip-root[data-paperclip-theme="dark"] {
+   --background: oklch(0.145 0 0);
+   --foreground: oklch(0.985 0 0);
+   --card: oklch(0.205 0 0);
+@@ -415,25 +399,25 @@
+ }
+ 
+ /* Dark mode scrollbars */
+-.dark {
++.githave-paperclip-root[data-paperclip-theme="dark"] {
+   color-scheme: dark;
+ }
+ 
+-.dark *::-webkit-scrollbar {
++.githave-paperclip-root[data-paperclip-theme="dark"] *::-webkit-scrollbar {
+   width: 8px;
+   height: 8px;
+ }
+ 
+-.dark *::-webkit-scrollbar-track {
++.githave-paperclip-root[data-paperclip-theme="dark"] *::-webkit-scrollbar-track {
+   background: oklch(0.205 0 0);
+ }
+ 
+-.dark *::-webkit-scrollbar-thumb {
++.githave-paperclip-root[data-paperclip-theme="dark"] *::-webkit-scrollbar-thumb {
+   background: oklch(0.4 0 0);
+   border-radius: 4px;
+ }
+ 
+-.dark *::-webkit-scrollbar-thumb:hover {
++.githave-paperclip-root[data-paperclip-theme="dark"] *::-webkit-scrollbar-thumb:hover {
+   background: oklch(0.5 0 0);
+ }
+ 
+@@ -470,16 +454,16 @@
+   background: oklch(0.6 0 0) !important;
+ }
+ /* Dark mode scrollbar on hover */
+-.dark .scrollbar-auto-hide:hover {
++.githave-paperclip-root[data-paperclip-theme="dark"] .scrollbar-auto-hide:hover {
+   scrollbar-color: oklch(0.4 0 0) transparent;
+ }
+-.dark .scrollbar-auto-hide:hover::-webkit-scrollbar-track {
++.githave-paperclip-root[data-paperclip-theme="dark"] .scrollbar-auto-hide:hover::-webkit-scrollbar-track {
+   background: transparent !important;
+ }
+-.dark .scrollbar-auto-hide:hover::-webkit-scrollbar-thumb {
++.githave-paperclip-root[data-paperclip-theme="dark"] .scrollbar-auto-hide:hover::-webkit-scrollbar-thumb {
+   background: oklch(0.4 0 0) !important;
+ }
+-.dark .scrollbar-auto-hide:hover::-webkit-scrollbar-thumb:hover {
++.githave-paperclip-root[data-paperclip-theme="dark"] .scrollbar-auto-hide:hover::-webkit-scrollbar-thumb:hover {
+   background: oklch(0.5 0 0) !important;
+ }
+ 
+@@ -526,7 +510,7 @@
+    Zeroing the primitives cascades to every scoped token that references them;
+    the literal-valued scoped tokens (staggers, loops) are zeroed explicitly. */
+ @media (prefers-reduced-motion: reduce) {
+-  :root {
++  .githave-paperclip-root {
+     --motion-duration-instant: 0ms;
+     --motion-duration-fast: 0ms;
+     --motion-duration-base: 0ms;
+@@ -663,7 +647,7 @@
+    rather than "slow start". Consumers: the decision-card disclosure and the
+    task quicklook, both below.
+ --------------------------------------------------------------------------- */
+-:root {
++.githave-paperclip-root {
+   --motion-duration-enter: 160ms;
+   --motion-duration-exit: 110ms;
+   --motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+@@ -1175,7 +1159,7 @@
+   cursor: pointer;
+ }
+ 
+-.dark .paperclip-mdxeditor-content a:not(.paperclip-mention-chip):not(.paperclip-project-mention-chip) {
++.githave-paperclip-root[data-paperclip-theme="dark"] .paperclip-mdxeditor-content a:not(.paperclip-mention-chip):not(.paperclip-project-mention-chip) {
+   color: color-mix(in oklab, var(--foreground) 80%, #58a6ff 20%);
+ }
+ 
+@@ -1483,7 +1467,7 @@ a.paperclip-mention-chip[data-mention-kind="agent"]::before {
+   font-weight: 500;
+ }
+ 
+-.dark .prose :not(pre) > code {
++.githave-paperclip-root[data-paperclip-theme="dark"] .prose :not(pre) > code {
+   background-color: #ffffff0f;
+ }
+ 
+@@ -1653,11 +1637,11 @@ a.paperclip-mention-chip[data-mention-kind="agent"]::before {
+   white-space: nowrap;
+ }
+ 
+-.dark .paperclip-markdown a {
++.githave-paperclip-root[data-paperclip-theme="dark"] .paperclip-markdown a {
+   color: color-mix(in oklab, var(--foreground) 80%, #58a6ff 20%);
+ }
+ 
+-.dark .paperclip-markdown.paperclip-markdown-on-accent :where(a, a:visited) {
++.githave-paperclip-root[data-paperclip-theme="dark"] .paperclip-markdown.paperclip-markdown-on-accent :where(a, a:visited) {
+   color: currentColor;
+ }
+ 
+@@ -1850,7 +1834,7 @@ span.paperclip-mention-chip[data-mention-kind="external-object"] {
+   color: color-mix(in srgb, var(--sc) 82%, black);
+   border-color: var(--sc);
+ }
+-.dark .status-chip {
++.githave-paperclip-root[data-paperclip-theme="dark"] .status-chip {
+   background-color: color-mix(in srgb, var(--sc) 22%, transparent);
+   color: color-mix(in srgb, var(--sc) 80%, white);
+   border-color: color-mix(in srgb, var(--sc) 48%, transparent);
+@@ -1876,7 +1860,7 @@ span.paperclip-mention-chip[data-mention-kind="external-object"] {
+    - components/FileViewerSheet.tsx — half-migrated var(--paperclip-code-highlight-*, fallback) pattern at the time of Batch 1; RESOLVED in Batch 4 via *-resolved wrapper tokens (see the Batch 4 MISC token block below) — no longer allowlisted.
+    - pages/InviteUxLab.tsx (brandColor prop, x2) — demo/showcase-only prop feeding CompanyPatternIcon's hexToHue() color math, not a rendered CSS value.
+ */
+-:root {
++.githave-paperclip-root {
+   --hex-959596: #959596; /* Muted feed actor/verb/title text (ActivityFeed.tsx, FeedCard.tsx) — PRIOR-ART-flagged gap cluster, no existing token match. */
+   --hex-1d1d1d: #1d1d1d; /* OnboardingWizard.tsx dark decorative panel background, singleton. */
+   --hex-22d3ee: #22d3ee; /* OrgChart.tsx agent status dot — 'running' (independent palette from --status-agent-*, see TOKEN-AUDIT.md 1.2). */
+@@ -1922,7 +1906,7 @@ span.paperclip-mention-chip[data-mention-kind="external-object"] {
+    - pages/CompanySkills.tsx (fontSize: Math.round(size * 0.42)) — computed at
+      runtime from a prop; not a static literal, nothing to extract.
+ */
+-:root {
++.githave-paperclip-root {
+   /* ── Named type ladder (DECISION-SHEET.md B3, preset-tune session) ──
+      Collapses the 8 verbatim --fs-* font-size tokens and 9 --ls-*
+      letter-spacing tokens (extracted in Batch 2 above) into named steps.
+@@ -1970,7 +1954,7 @@ span.paperclip-mention-chip[data-mention-kind="external-object"] {
+      --sz-* token is minted for them (see TOKEN-AUDIT.md extraction log
+      for the full site list).
+ */
+-:root {
++.githave-paperclip-root {
+   --sz-320px: 320px; /* Extracted from ui/src/components/ActiveAgentsPanel.tsx (h-[320px]). */
+   --sz-390px: 390px;
+   --sz-64px: 64px;
+@@ -2175,7 +2159,7 @@ span.paperclip-mention-chip[data-mention-kind="external-object"] {
+    allow ui/src/components/ui/dialog.tsx — tw-animate-css plugin utilities (zoom-in-[0.97] etc.) are dead/no-op classes today (plugin not installed, verified via built-CSS grep); nothing to tokenize without visually changing a currently-inert class
+    allow ui/src/components/ui/alert-dialog.tsx — same tw-animate-css dead-class situation as dialog.tsx
+ */
+-:root {
++.githave-paperclip-root {
+   --gtc-1: 56px 56px 24px minmax(0,1fr); /* Extracted from ui/src/components/DocumentDiffModal.tsx (grid-cols-[56px_56px_24px_minmax(0,1fr)]). */
+   --gtc-case-revisions: 16rem 1fr; /* Extracted from ui/src/components/CaseRevisionRail.tsx (grid-cols-[16rem_1fr]). */
+   --gtc-2: auto minmax(0,1fr) 2.25rem; /* Extracted from ui/src/components/FileTree.tsx (grid-cols-[auto_minmax(0,1fr)_2.25rem]). */

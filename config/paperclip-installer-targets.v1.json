@@ -1,0 +1,187 @@
+{
+  "additionalProperties": false,
+  "schemaVersion": 1,
+  "targets": [
+    {
+      "adapterId": "darwin-signed-zip-v1",
+      "additionalProperties": false,
+      "arch": "x64",
+      "artifacts": [
+        {
+          "additionalProperties": false,
+          "appManifestIdentity": "same_target_app_manifest",
+          "artifactRole": "distribution",
+          "artifactType": "dmg",
+          "nameTemplate": "GitHave-Paperclip-${version}-darwin-x64.dmg"
+        },
+        {
+          "additionalProperties": false,
+          "appManifestIdentity": "same_target_app_manifest",
+          "artifactRole": "update",
+          "artifactType": "zip",
+          "nameTemplate": "GitHave-Paperclip-${version}-darwin-x64.zip"
+        }
+      ],
+      "platform": "darwin",
+      "publisherPolicy": {
+        "additionalProperties": false,
+        "policyId": "darwin-developer-id-notarized-v1",
+        "requirements": [
+          "developer_id_application",
+          "developer_id_installer",
+          "hardened_runtime",
+          "notarized",
+          "stapled"
+        ],
+        "signatureKind": "developer_id"
+      },
+      "runtimeManifestBinding": {
+        "additionalProperties": false,
+        "artifactField": "runtimeManifestDigest",
+        "required": true
+      },
+      "support": {
+        "additionalProperties": false,
+        "reason": "publisher_evidence_not_verified",
+        "state": "Unknown"
+      }
+    },
+    {
+      "adapterId": "darwin-signed-zip-v1",
+      "additionalProperties": false,
+      "arch": "arm64",
+      "artifacts": [
+        {
+          "additionalProperties": false,
+          "appManifestIdentity": "same_target_app_manifest",
+          "artifactRole": "distribution",
+          "artifactType": "dmg",
+          "nameTemplate": "GitHave-Paperclip-${version}-darwin-arm64.dmg"
+        },
+        {
+          "additionalProperties": false,
+          "appManifestIdentity": "same_target_app_manifest",
+          "artifactRole": "update",
+          "artifactType": "zip",
+          "nameTemplate": "GitHave-Paperclip-${version}-darwin-arm64.zip"
+        }
+      ],
+      "platform": "darwin",
+      "publisherPolicy": {
+        "additionalProperties": false,
+        "policyId": "darwin-developer-id-notarized-v1",
+        "requirements": [
+          "developer_id_application",
+          "developer_id_installer",
+          "hardened_runtime",
+          "notarized",
+          "stapled"
+        ],
+        "signatureKind": "developer_id"
+      },
+      "runtimeManifestBinding": {
+        "additionalProperties": false,
+        "artifactField": "runtimeManifestDigest",
+        "required": true
+      },
+      "support": {
+        "additionalProperties": false,
+        "reason": "publisher_evidence_not_verified",
+        "state": "Unknown"
+      }
+    },
+    {
+      "adapterId": "win32-nsis-x64-v1",
+      "additionalProperties": false,
+      "arch": "x64",
+      "artifacts": [
+        {
+          "additionalProperties": false,
+          "appManifestIdentity": "runtime_manifest_digest",
+          "artifactRole": "distribution_and_update",
+          "artifactType": "nsis",
+          "nameTemplate": "GitHave-Paperclip-${version}-win32-x64.exe"
+        }
+      ],
+      "platform": "win32",
+      "publisherPolicy": {
+        "additionalProperties": false,
+        "policyId": "win32-authenticode-timestamped-v1",
+        "requirements": ["authenticode_publisher", "certificate_thumbprint", "timestamp"],
+        "signatureKind": "authenticode"
+      },
+      "runtimeManifestBinding": {
+        "additionalProperties": false,
+        "artifactField": "runtimeManifestDigest",
+        "required": true
+      },
+      "support": {
+        "additionalProperties": false,
+        "reason": "publisher_evidence_not_verified",
+        "state": "Unknown"
+      }
+    },
+    {
+      "adapterId": "linux-appimage-v1",
+      "additionalProperties": false,
+      "arch": "x64",
+      "artifacts": [
+        {
+          "additionalProperties": false,
+          "appManifestIdentity": "runtime_manifest_digest",
+          "artifactRole": "distribution_and_update",
+          "artifactType": "appimage",
+          "nameTemplate": "GitHave-Paperclip-${version}-linux-x64.AppImage"
+        }
+      ],
+      "platform": "linux",
+      "publisherPolicy": {
+        "additionalProperties": false,
+        "policyId": "linux-detached-publisher-signature-v1",
+        "requirements": ["artifact_checksum", "detached_signature", "publisher_identity"],
+        "signatureKind": "detached_signature"
+      },
+      "runtimeManifestBinding": {
+        "additionalProperties": false,
+        "artifactField": "runtimeManifestDigest",
+        "required": true
+      },
+      "support": {
+        "additionalProperties": false,
+        "reason": "publisher_evidence_not_verified",
+        "state": "Unknown"
+      }
+    },
+    {
+      "adapterId": "linux-appimage-v1",
+      "additionalProperties": false,
+      "arch": "arm64",
+      "artifacts": [
+        {
+          "additionalProperties": false,
+          "appManifestIdentity": "runtime_manifest_digest",
+          "artifactRole": "distribution_and_update",
+          "artifactType": "appimage",
+          "nameTemplate": "GitHave-Paperclip-${version}-linux-arm64.AppImage"
+        }
+      ],
+      "platform": "linux",
+      "publisherPolicy": {
+        "additionalProperties": false,
+        "policyId": "linux-detached-publisher-signature-v1",
+        "requirements": ["artifact_checksum", "detached_signature", "publisher_identity"],
+        "signatureKind": "detached_signature"
+      },
+      "runtimeManifestBinding": {
+        "additionalProperties": false,
+        "artifactField": "runtimeManifestDigest",
+        "required": true
+      },
+      "support": {
+        "additionalProperties": false,
+        "reason": "publisher_evidence_not_verified",
+        "state": "Unknown"
+      }
+    }
+  ]
+}

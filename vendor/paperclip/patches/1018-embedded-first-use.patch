@@ -1,0 +1,181 @@
+diff --git a/ui/src/components/EmbeddedFirstUseGuide.tsx b/ui/src/components/EmbeddedFirstUseGuide.tsx
+new file mode 100644
+index 0000000..956d5ce
+--- /dev/null
++++ b/ui/src/components/EmbeddedFirstUseGuide.tsx
+@@ -0,0 +1,45 @@
++import { ArrowRight, CheckCircle2, CircleDot, GitBranch } from "lucide-react";
++import { Button } from "@/components/ui/button";
++import { useDialogActions } from "../context/DialogContext";
++
++export function EmbeddedFirstUseGuide({ bootstrapProjectId }: { bootstrapProjectId: string }) {
++  const { openNewIssue } = useDialogActions();
++
++  return (
++    <section className="mx-auto flex min-h-full max-w-3xl items-center py-8" data-paperclip-first-use="true">
++      <div className="w-full rounded-xl border border-border bg-card p-6 shadow-sm md:p-8">
++        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Workspace ready</p>
++        <h1 className="mt-2 text-2xl font-semibold tracking-tight">Create your first task</h1>
++        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
++          GitHave has connected this repository to an isolated agent workspace. Start with one clear outcome.
++        </p>
++
++        <ol className="mt-6 grid gap-3 md:grid-cols-3">
++          <li className="rounded-lg border border-border bg-background p-4" data-paperclip-first-use-step="1">
++            <CircleDot className="h-5 w-5 text-primary" />
++            <p className="mt-3 text-sm font-medium">Describe the task</p>
++            <p className="mt-1 text-xs leading-5 text-muted-foreground">State the result you want the agent to deliver.</p>
++          </li>
++          <li className="rounded-lg border border-border bg-background p-4" data-paperclip-first-use-step="2">
++            <GitBranch className="h-5 w-5 text-primary" />
++            <p className="mt-3 text-sm font-medium">Review the workspace</p>
++            <p className="mt-1 text-xs leading-5 text-muted-foreground">The task runs in its own managed git worktree.</p>
++          </li>
++          <li className="rounded-lg border border-border bg-background p-4" data-paperclip-first-use-step="3">
++            <CheckCircle2 className="h-5 w-5 text-primary" />
++            <p className="mt-3 text-sm font-medium">Track the result</p>
++            <p className="mt-1 text-xs leading-5 text-muted-foreground">Follow progress, comments, and status here.</p>
++          </li>
++        </ol>
++
++        <div className="mt-6 flex items-center gap-3">
++          <Button onClick={() => openNewIssue({ projectId: bootstrapProjectId })}>
++            Create task
++            <ArrowRight className="ml-2 h-4 w-4" />
++          </Button>
++          <span className="text-xs text-muted-foreground">You can edit every detail before the task starts.</span>
++        </div>
++      </div>
++    </section>
++  );
++}
+diff --git a/ui/src/context/EmbeddedBootstrapContext.tsx b/ui/src/context/EmbeddedBootstrapContext.tsx
+new file mode 100644
+index 0000000..b638c51
+--- /dev/null
++++ b/ui/src/context/EmbeddedBootstrapContext.tsx
+@@ -0,0 +1,25 @@
++import { createContext, useContext, type ReactNode } from "react";
++
++type EmbeddedBootstrapContextValue = Readonly<{
++  bootstrapProjectId: string;
++}>;
++
++const EmbeddedBootstrapContext = createContext<EmbeddedBootstrapContextValue | null>(null);
++
++export function EmbeddedBootstrapProvider({
++  bootstrapProjectId,
++  children,
++}: {
++  bootstrapProjectId: string;
++  children: ReactNode;
++}) {
++  return (
++    <EmbeddedBootstrapContext.Provider value={Object.freeze({ bootstrapProjectId })}>
++      {children}
++    </EmbeddedBootstrapContext.Provider>
++  );
++}
++
++export function useEmbeddedBootstrap() {
++  return useContext(EmbeddedBootstrapContext);
++}
+diff --git a/ui/src/embed.tsx b/ui/src/embed.tsx
+index bb9ae8d..af4210b 100644
+--- a/ui/src/embed.tsx
++++ b/ui/src/embed.tsx
+@@ -339,6 +339,7 @@ export async function mountPaperclipEmbed(
+     { EmbeddedTransportProvider },
+     { EmbeddedCapabilityProvider },
+     { CORE_EMBEDDED_CAPABILITY_PROFILE },
++    { EmbeddedBootstrapProvider },
+   ] = await Promise.all([
+     import("react"),
+     import("react-dom/client"),
+@@ -363,6 +364,7 @@ export async function mountPaperclipEmbed(
+     import("./context/EmbeddedTransportContext"),
+     import("./context/EmbeddedCapabilityContext"),
+     import("./embed/core-capability-profile"),
++    import("./context/EmbeddedBootstrapContext"),
+     import("./embed.css"),
+   ]);
+ 
+@@ -439,8 +441,10 @@ export async function mountPaperclipEmbed(
+                               <PanelProvider>
+                                 <DialogProvider>
+                                   <EmbeddedCapabilityProvider profile={CORE_EMBEDDED_CAPABILITY_PROFILE}>
+-                                    <App layout={EmbeddedLayout} runtimeUiPlugins={false} />
+-                                    <EmbeddedLifecycleNavigation />
++                                    <EmbeddedBootstrapProvider bootstrapProjectId={input.bootstrapProjectId}>
++                                      <App layout={EmbeddedLayout} runtimeUiPlugins={false} />
++                                      <EmbeddedLifecycleNavigation />
++                                    </EmbeddedBootstrapProvider>
+                                   </EmbeddedCapabilityProvider>
+                                 </DialogProvider>
+                               </PanelProvider>
+diff --git a/ui/src/embed/first-use.ts b/ui/src/embed/first-use.ts
+new file mode 100644
+index 0000000..749618c
+--- /dev/null
++++ b/ui/src/embed/first-use.ts
+@@ -0,0 +1,22 @@
++export type EmbeddedFirstUseState = Readonly<{
++  primaryAction: "issue.create" | null;
++  showGuide: boolean;
++  state: "empty" | "error" | "loading" | "ready";
++}>;
++
++export function resolveEmbeddedFirstUse(input: {
++  error: boolean;
++  issueCount: number;
++  loading: boolean;
++}): EmbeddedFirstUseState {
++  if (input.loading) {
++    return Object.freeze({ primaryAction: null, showGuide: false, state: "loading" });
++  }
++  if (input.error) {
++    return Object.freeze({ primaryAction: null, showGuide: false, state: "error" });
++  }
++  if (input.issueCount === 0) {
++    return Object.freeze({ primaryAction: "issue.create", showGuide: true, state: "empty" });
++  }
++  return Object.freeze({ primaryAction: null, showGuide: false, state: "ready" });
++}
+diff --git a/ui/src/pages/Issues.tsx b/ui/src/pages/Issues.tsx
+index 02bcddd..38f1831 100644
+--- a/ui/src/pages/Issues.tsx
++++ b/ui/src/pages/Issues.tsx
+@@ -15,6 +15,9 @@ import { EmptyState } from "../components/EmptyState";
+ import { IssuesList } from "../components/IssuesList";
+ import { CircleDot } from "lucide-react";
+ import type { Issue } from "@paperclipai/shared";
++import { EmbeddedFirstUseGuide } from "../components/EmbeddedFirstUseGuide";
++import { useEmbeddedBootstrap } from "../context/EmbeddedBootstrapContext";
++import { resolveEmbeddedFirstUse } from "../embed/first-use";
+ 
+ const WORKSPACE_FILTER_ISSUE_LIMIT = 1000;
+ const ISSUES_PAGE_SIZE = 100;
+@@ -58,6 +61,7 @@ export function buildIssuesSearchUrl(currentHref: string, search: string): strin
+ 
+ export function Issues() {
+   const { selectedCompanyId } = useCompany();
++  const embeddedBootstrap = useEmbeddedBootstrap();
+   const { setBreadcrumbs } = useBreadcrumbs();
+   const location = useLocation();
+   const [searchParams] = useSearchParams();
+@@ -190,6 +194,15 @@ export function Issues() {
+     return <EmptyState icon={CircleDot} message="Select a company to view tasks." />;
+   }
+ 
++  const firstUse = resolveEmbeddedFirstUse({
++    error: error != null,
++    issueCount: issues.length,
++    loading: isLoading,
++  });
++  if (embeddedBootstrap && firstUse.showGuide) {
++    return <EmbeddedFirstUseGuide bootstrapProjectId={embeddedBootstrap.bootstrapProjectId} />;
++  }
++
+   return (
+     <IssuesList
+       issues={issues ?? []}

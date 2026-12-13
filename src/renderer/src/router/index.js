@@ -15,7 +15,7 @@ const router = createRouter({
       path: '/start',
       name: 'start',
       meta: { title: '快速开始', titleKey: 'layout.menu.start' },
-      component: () => import('../views3/QuickStartTimeline.vue')
+      component: () => import('../views3/QuickStart.vue')
     },
     {
       path: '/repo',
@@ -35,6 +35,24 @@ const router = createRouter({
       name: 'agent',
       meta: { title: '智能体配置', titleKey: 'layout.menu.agent' },
       component: () => import('../views3/AgentConfig.vue')
+    },
+    {
+      path: '/agent-runtimes',
+      name: 'agentRuntimes',
+      meta: { title: 'Agent 运行环境', titleKey: 'layout.menu.agentRuntimes' },
+      component: () => import('../views3/AgentRuntimeManager.vue')
+    },
+    {
+      path: '/agent-flow',
+      name: 'agentFlow',
+      meta: { title: 'Agent 编排', titleKey: 'layout.menu.agentFlow' },
+      redirect: { name: 'paperclip', query: { mode: 'canvas' } }
+    },
+    {
+      path: '/paperclip',
+      name: 'paperclip',
+      meta: { title: 'Agent 工作台', bypassCoreServices: true },
+      component: () => import('../views3/PaperclipWorkspaceHost.vue')
     },
     {
       path: '/module-graphs',

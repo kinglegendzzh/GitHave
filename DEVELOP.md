@@ -100,7 +100,7 @@ npm cache clean --force
 
 
 ```shell
-sudo chmod -R 755 /Users/apple/Public/openProject/githave/dist/mac/GitHave.app/Contents/Resources/app.asar.unpacked/bin/static/
+sudo chmod -R 755 ./bin/static/
 ```
 
 ```shell

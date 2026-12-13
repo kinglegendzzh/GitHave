@@ -1,0 +1,699 @@
+diff --git a/server/src/embedded-operation-handlers.ts b/server/src/embedded-operation-handlers.ts
+index f338d4d..d369b83 100644
+--- a/server/src/embedded-operation-handlers.ts
++++ b/server/src/embedded-operation-handlers.ts
+@@ -20,6 +20,11 @@ export const EMBEDDED_OPERATION_HANDLERS = Object.freeze([
+     operationId: "paperclip.embedded.projects.list.v2",
+     sourceAnchorId: "http:get:/companies/{companyId}/projects",
+   },
++  {
++    capabilityMethod: "transport.request",
++    operationId: "paperclip.embedded.projects.get.v2",
++    sourceAnchorId: "http:get:/projects/{id}",
++  },
+   {
+     capabilityMethod: "transport.request",
+     operationId: "paperclip.embedded.issues.list.v2",
+@@ -55,6 +60,11 @@ export const EMBEDDED_OPERATION_HANDLERS = Object.freeze([
+     operationId: "paperclip.embedded.agents.list.v2",
+     sourceAnchorId: "http:get:/companies/{companyId}/agents",
+   },
++  {
++    capabilityMethod: "transport.request",
++    operationId: "paperclip.embedded.agents.get.v2",
++    sourceAnchorId: "http:get:/agents/{id}",
++  },
+   {
+     capabilityMethod: "transport.request",
+     operationId: "paperclip.embedded.runs.list.v2",
+@@ -75,6 +85,21 @@ export const EMBEDDED_OPERATION_HANDLERS = Object.freeze([
+     operationId: "paperclip.embedded.approvals.list.v2",
+     sourceAnchorId: "http:get:/companies/{companyId}/approvals",
+   },
++  {
++    capabilityMethod: "transport.request",
++    operationId: "paperclip.embedded.approvals.get.v2",
++    sourceAnchorId: "http:get:/approvals/{id}",
++  },
++  {
++    capabilityMethod: "transport.request",
++    operationId: "paperclip.embedded.approvals.approve.v2",
++    sourceAnchorId: "http:post:/approvals/{id}/approve",
++  },
++  {
++    capabilityMethod: "transport.request",
++    operationId: "paperclip.embedded.approvals.reject.v2",
++    sourceAnchorId: "http:post:/approvals/{id}/reject",
++  },
+   {
+     capabilityMethod: "transport.request",
+     operationId: "paperclip.embedded.costs.summary.v2",
+diff --git a/ui/src/api/agents.ts b/ui/src/api/agents.ts
+index 6b42b1f..4de2f51 100644
+--- a/ui/src/api/agents.ts
++++ b/ui/src/api/agents.ts
+@@ -104,7 +104,9 @@ export const agentsApi = {
+     api.get<Record<string, unknown>[]>(`/companies/${companyId}/agent-configurations`),
+   get: async (id: string, companyId?: string) => {
+     try {
+-      return await api.get<AgentDetail>(agentPath(id, companyId));
++      return await api.get<AgentDetail>(
++        `/agents/${id}${companyId ? `?companyId=${encodeURIComponent(companyId)}` : ""}`,
++      );
+     } catch (error) {
+       // Backward-compat fallback: if backend shortname lookup reports ambiguity,
+       // resolve using company agent list while ignoring terminated agents.
+@@ -125,7 +127,9 @@ export const agentsApi = {
+         (agent) => agent.status !== "terminated" && normalizeAgentUrlKey(agent.urlKey) === urlKey,
+       );
+       if (matches.length !== 1) throw error;
+-      return api.get<AgentDetail>(agentPath(matches[0]!.id, companyId));
++      return api.get<AgentDetail>(
++        `/agents/${matches[0]!.id}${companyId ? `?companyId=${encodeURIComponent(companyId)}` : ""}`,
++      );
+     }
+   },
+   getConfiguration: (id: string, companyId?: string) =>
+diff --git a/ui/src/api/projects.ts b/ui/src/api/projects.ts
+index af1c736..f68db76 100644
+--- a/ui/src/api/projects.ts
++++ b/ui/src/api/projects.ts
+@@ -22,9 +22,14 @@ export const projectsApi = {
+     const params = new URLSearchParams();
+     if (opts.includeArchived) params.set("includeArchived", "true");
+     const query = params.toString();
+-    return api.get<Project[]>("/companies/" + encodeURIComponent(companyId) + "/projects" + (query ? "?" + query : ""));
++    return api.get<Project[]>(
++      `/companies/${companyId}/projects${query ? `?${query}` : ""}`,
++    );
+   },
+-  get: (id: string, companyId?: string) => api.get<Project>(projectPath(id, companyId)),
++  get: (id: string, companyId?: string) =>
++    api.get<Project>(
++      `/projects/${id}${companyId ? `?companyId=${encodeURIComponent(companyId)}` : ""}`,
++    ),
+   create: (companyId: string, data: Record<string, unknown>) =>
+     api.post<Project>(`/companies/${companyId}/projects`, data),
+   update: (id: string, data: Record<string, unknown>, companyId?: string) =>
+diff --git a/ui/src/context/EmbeddedCapabilityContext.tsx b/ui/src/context/EmbeddedCapabilityContext.tsx
+index cd5933d..0568177 100644
+--- a/ui/src/context/EmbeddedCapabilityContext.tsx
++++ b/ui/src/context/EmbeddedCapabilityContext.tsx
+@@ -68,3 +68,18 @@ export function EmbeddedUnsupportedRoute() {
+     </section>
+   );
+ }
++
++export function EmbeddedUnsupportedCapability({ label }: { label?: string }) {
++  const { t } = useTranslation();
++  return (
++    <div
++      className="rounded-lg border border-dashed border-border bg-muted/30 p-4 text-sm text-muted-foreground"
++      data-paperclip-unsupported-capability="true"
++    >
++      <p className="font-medium text-foreground">
++        {label ?? t("embedded.unsupportedCapability.title")}
++      </p>
++      <p className="mt-1">{t("embedded.unsupportedCapability.description")}</p>
++    </div>
++  );
++}
+diff --git a/ui/src/embed/api-adapter.ts b/ui/src/embed/api-adapter.ts
+index 5d22deb..eabc5bb 100644
+--- a/ui/src/embed/api-adapter.ts
++++ b/ui/src/embed/api-adapter.ts
+@@ -11,6 +11,12 @@ const EMBEDDED_API_DEFINITIONS = Object.freeze([
+     pathTemplate: "/companies/{companyId}/projects",
+     queryKeys: ["includeArchived"],
+   },
++  {
++    method: "GET",
++    operationId: "paperclip.embedded.projects.get.v2",
++    pathTemplate: "/projects/{id}",
++    queryKeys: ["companyId"],
++  },
+   {
+     method: "GET",
+     operationId: "paperclip.embedded.issues.list.v2",
+@@ -62,6 +68,12 @@ const EMBEDDED_API_DEFINITIONS = Object.freeze([
+     pathTemplate: "/companies/{companyId}/agents",
+     queryKeys: [],
+   },
++  {
++    method: "GET",
++    operationId: "paperclip.embedded.agents.get.v2",
++    pathTemplate: "/agents/{id}",
++    queryKeys: ["companyId"],
++  },
+   {
+     method: "GET",
+     operationId: "paperclip.embedded.runs.list.v2",
+@@ -84,6 +96,24 @@ const EMBEDDED_API_DEFINITIONS = Object.freeze([
+     method: "GET",
+     operationId: "paperclip.embedded.approvals.list.v2",
+     pathTemplate: "/companies/{companyId}/approvals",
++    queryKeys: ["status"],
++  },
++  {
++    method: "GET",
++    operationId: "paperclip.embedded.approvals.get.v2",
++    pathTemplate: "/approvals/{id}",
++    queryKeys: [],
++  },
++  {
++    method: "POST",
++    operationId: "paperclip.embedded.approvals.approve.v2",
++    pathTemplate: "/approvals/{id}/approve",
++    queryKeys: [],
++  },
++  {
++    method: "POST",
++    operationId: "paperclip.embedded.approvals.reject.v2",
++    pathTemplate: "/approvals/{id}/reject",
+     queryKeys: [],
+   },
+   {
+diff --git a/ui/src/embed/core-capability-profile.ts b/ui/src/embed/core-capability-profile.ts
+index 47b8c75..e4fe1a5 100644
+--- a/ui/src/embed/core-capability-profile.ts
++++ b/ui/src/embed/core-capability-profile.ts
+@@ -9,10 +9,8 @@ const CORE_ROUTES = Object.freeze([
+   "/issues/:issueId",
+   "/projects",
+   "/projects/:projectId",
+-  "/projects/:projectId/overview",
+   "/agents/all",
+   "/agents/:agentId",
+-  "/agents/:agentId/:tab",
+   "/approvals/pending",
+   "/approvals/all",
+   "/approvals/:approvalId",
+@@ -22,6 +20,8 @@ const CORE_ACTIONS = Object.freeze([
+   "issue.create",
+   "issue.update",
+   "issue.comment",
++  "approval.approve",
++  "approval.reject",
+ ] as const);
+ 
+ export const CORE_EMBEDDED_CAPABILITY_PROFILE: EmbeddedCapabilityProfile = Object.freeze({
+diff --git a/ui/src/embed/operations.ts b/ui/src/embed/operations.ts
+index 0446ffc..8845388 100644
+--- a/ui/src/embed/operations.ts
++++ b/ui/src/embed/operations.ts
+@@ -110,6 +110,18 @@ export function listProjects(
+   );
+ }
+ 
++export function getProject(
++  transport: LockedOperationTransport,
++  id: EmbeddedEntityId,
++): Promise<EmbeddedRecord> {
++  return validateRecordResponse(
++    transport.request({
++      operationId: "paperclip.embedded.projects.get.v2",
++      input: { id },
++    }),
++  );
++}
++
+ export function listIssues(
+   transport: LockedOperationTransport,
+   companyId: EmbeddedEntityId,
+@@ -196,6 +208,18 @@ export function listAgents(
+   );
+ }
+ 
++export function getAgent(
++  transport: LockedOperationTransport,
++  id: EmbeddedEntityId,
++): Promise<EmbeddedRecord> {
++  return validateRecordResponse(
++    transport.request({
++      operationId: "paperclip.embedded.agents.get.v2",
++      input: { id },
++    }),
++  );
++}
++
+ export function listRuns(
+   transport: LockedOperationTransport,
+   id: EmbeddedEntityId,
+@@ -244,6 +268,42 @@ export function listApprovals(
+   );
+ }
+ 
++export function getApproval(
++  transport: LockedOperationTransport,
++  id: EmbeddedEntityId,
++): Promise<EmbeddedRecord> {
++  return validateRecordResponse(
++    transport.request({
++      operationId: "paperclip.embedded.approvals.get.v2",
++      input: { id },
++    }),
++  );
++}
++
++export function approveApproval(
++  transport: LockedOperationTransport,
++  id: EmbeddedEntityId,
++): Promise<EmbeddedRecord> {
++  return validateRecordResponse(
++    transport.request({
++      operationId: "paperclip.embedded.approvals.approve.v2",
++      input: { id },
++    }),
++  );
++}
++
++export function rejectApproval(
++  transport: LockedOperationTransport,
++  id: EmbeddedEntityId,
++): Promise<EmbeddedRecord> {
++  return validateRecordResponse(
++    transport.request({
++      operationId: "paperclip.embedded.approvals.reject.v2",
++      input: { id },
++    }),
++  );
++}
++
+ export function readCostSummary(
+   transport: LockedOperationTransport,
+   companyId: EmbeddedEntityId,
+@@ -300,6 +360,7 @@ export function openEnvironmentTerminal(
+ export const EMBEDDED_OPERATION_COMMANDS = Object.freeze([
+   listCompanies,
+   listProjects,
++  getProject,
+   listIssues,
+   getIssue,
+   createIssue,
+@@ -307,10 +368,14 @@ export const EMBEDDED_OPERATION_COMMANDS = Object.freeze([
+   listIssueComments,
+   addIssueComment,
+   listAgents,
++  getAgent,
+   listRuns,
+   listSessions,
+   listSkills,
+   listApprovals,
++  getApproval,
++  approveApproval,
++  rejectApproval,
+   readCostSummary,
+   openBoardChat,
+   subscribeCompanyEvents,
+diff --git a/ui/src/hooks/useResourceMemberships.ts b/ui/src/hooks/useResourceMemberships.ts
+index db0d2a8..f7e3421 100644
+--- a/ui/src/hooks/useResourceMemberships.ts
++++ b/ui/src/hooks/useResourceMemberships.ts
+@@ -136,11 +136,14 @@ export function starredResourceIds(
+   return Array.isArray(ids) ? ids : [];
+ }
+ 
+-export function useResourceMemberships(companyId: string | null | undefined) {
++export function useResourceMemberships(
++  companyId: string | null | undefined,
++  enabled = true,
++) {
+   return useQuery({
+     queryKey: queryKeys.resourceMemberships.mine(companyId ?? "__none__"),
+     queryFn: () => resourceMembershipsApi.listMine(companyId!),
+-    enabled: !!companyId,
++    enabled: !!companyId && enabled,
+   });
+ }
+ 
+diff --git a/ui/src/i18n/locales/en.json b/ui/src/i18n/locales/en.json
+index 72a4096..3662831 100644
+--- a/ui/src/i18n/locales/en.json
++++ b/ui/src/i18n/locales/en.json
+@@ -7,6 +7,14 @@
+     }
+   },
+   "embedded": {
++    "coreDetails": {
++      "agent": "Agent",
++      "approval": "Approval",
++      "approve": "Approve",
++      "project": "Project",
++      "reject": "Reject",
++      "unavailable": "This record is unavailable"
++    },
+     "firstUse": {
+       "cta": "Create task",
+       "description": "GitHave connected this repository to an isolated agent workspace. Start with one clear outcome.",
+@@ -32,6 +40,10 @@
+       "description": "This view is outside the GitHave Agent Workspace capability profile.",
+       "title": "Workspace view unavailable"
+     },
++    "unsupportedCapability": {
++      "description": "Advanced controls stay disabled until their exact operation closure is verified.",
++      "title": "Advanced capability unavailable"
++    },
+     "workspace": {
+       "eyebrow": "Agent Workspace",
+       "title": "GitHave Core"
+diff --git a/ui/src/i18n/locales/zh-CN.json b/ui/src/i18n/locales/zh-CN.json
+index b90e6ae..9c280e4 100644
+--- a/ui/src/i18n/locales/zh-CN.json
++++ b/ui/src/i18n/locales/zh-CN.json
+@@ -7,6 +7,14 @@
+     }
+   },
+   "embedded": {
++    "coreDetails": {
++      "agent": "Agent",
++      "approval": "审批",
++      "approve": "批准",
++      "project": "项目",
++      "reject": "拒绝",
++      "unavailable": "暂时无法读取这条记录"
++    },
+     "firstUse": {
+       "cta": "创建任务",
+       "description": "GitHave 已将当前仓库接入隔离的 Agent 工作区。先写下一个清晰的交付目标。",
+@@ -32,6 +40,10 @@
+       "description": "此视图不在 GitHave Agent 工作台当前开放的能力范围内。",
+       "title": "此工作区视图暂不可用"
+     },
++    "unsupportedCapability": {
++      "description": "高级操作会保持禁用，直到其精确操作闭包通过验证。",
++      "title": "高级能力暂不可用"
++    },
+     "workspace": {
+       "eyebrow": "Agent 工作台",
+       "title": "GitHave 核心工作区"
+diff --git a/ui/src/pages/AgentDetail.tsx b/ui/src/pages/AgentDetail.tsx
+index b76eb60..5fdf344 100644
+--- a/ui/src/pages/AgentDetail.tsx
++++ b/ui/src/pages/AgentDetail.tsx
+@@ -24,6 +24,11 @@ import { useSidebar } from "../context/SidebarContext";
+ import { useCompany } from "../context/CompanyContext";
+ import { useToastActions } from "../context/ToastContext";
+ import { useBreadcrumbs } from "../context/BreadcrumbContext";
++import {
++  EmbeddedUnsupportedCapability,
++  useEmbeddedCapabilityProfile,
++} from "../context/EmbeddedCapabilityContext";
++import { useTranslation } from "../i18n";
+ import { queryKeys } from "../lib/queryKeys";
+ import { copyTextToClipboard } from "../lib/clipboard";
+ import { AgentSkillsTab } from "./agent-skills/AgentSkillsTab";
+@@ -689,7 +694,46 @@ function WorkspaceOperationsSection({
+   );
+ }
+ 
++function EmbeddedAgentDetail() {
++  const { agentId } = useParams<{ agentId: string }>();
++  const { selectedCompanyId } = useCompany();
++  const { t } = useTranslation();
++  const { data: agent, isLoading, error } = useQuery({
++    queryKey: queryKeys.agents.detail(agentId!),
++    queryFn: () => agentsApi.get(agentId!, selectedCompanyId ?? undefined),
++    enabled: !!agentId,
++  });
++
++  if (isLoading) return <PageSkeleton variant="detail" />;
++  if (error || !agent) {
++    return <EmbeddedUnsupportedCapability label={t("embedded.coreDetails.unavailable")} />;
++  }
++
++  return (
++    <div className="space-y-6">
++      <div className="flex flex-wrap items-start justify-between gap-3">
++        <div>
++          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
++            {t("embedded.coreDetails.agent")}
++          </p>
++          <h1 className="mt-1 text-2xl font-semibold">{agent.name}</h1>
++          <p className="mt-1 text-sm text-muted-foreground">{agent.title ?? agent.role}</p>
++        </div>
++        <StatusBadge status={agent.status} />
++      </div>
++      {agent.capabilities ? (
++        <p className="max-w-3xl text-sm leading-6 text-muted-foreground">{agent.capabilities}</p>
++      ) : null}
++      <EmbeddedUnsupportedCapability />
++    </div>
++  );
++}
++
+ export function AgentDetail() {
++  return useEmbeddedCapabilityProfile() ? <EmbeddedAgentDetail /> : <StandaloneAgentDetail />;
++}
++
++function StandaloneAgentDetail() {
+   const { companyPrefix, agentId, tab: urlTab, runId: urlRunId } = useParams<{
+     companyPrefix?: string;
+     agentId: string;
+diff --git a/ui/src/pages/Agents.tsx b/ui/src/pages/Agents.tsx
+index f22cadd..faaaebd 100644
+--- a/ui/src/pages/Agents.tsx
++++ b/ui/src/pages/Agents.tsx
+@@ -9,6 +9,7 @@ import { instanceSettingsApi } from "../api/instanceSettings";
+ import { useCompany } from "../context/CompanyContext";
+ import { useDialogActions } from "../context/DialogContext";
+ import { useBreadcrumbs } from "../context/BreadcrumbContext";
++import { useEmbeddedCapabilityProfile } from "../context/EmbeddedCapabilityContext";
+ import { useSidebar } from "../context/SidebarContext";
+ import { queryKeys } from "../lib/queryKeys";
+ import { AgentStatusBadge, AgentStatusCapsule } from "../components/StatusBadge";
+@@ -187,6 +188,7 @@ function filterOrgTree(nodes: OrgNode[], tab: FilterTab, builtInAgentIds: Set<st
+ 
+ export function Agents() {
+   const { selectedCompanyId } = useCompany();
++  const embedded = useEmbeddedCapabilityProfile() !== null;
+   const { openNewAgent } = useDialogActions();
+   const { setBreadcrumbs } = useBreadcrumbs();
+   const navigate = useNavigate();
+@@ -194,14 +196,14 @@ export function Agents() {
+   const { isMobile } = useSidebar();
+   const pathSegment = location.pathname.split("/").pop() ?? "all";
+   const requestedTab: FilterTab = isFilterTab(pathSegment) ? pathSegment : "all";
+-  const [view, setView] = useState<"list" | "org">("org");
++  const [view, setView] = useState<"list" | "org">(embedded ? "list" : "org");
+   const forceListView = isMobile;
+   const effectiveView: "list" | "org" = forceListView ? "list" : view;
+ 
+   const { data: instanceSettings } = useQuery({
+     queryKey: queryKeys.instance.settings,
+     queryFn: () => instanceSettingsApi.get(),
+-    enabled: !!selectedCompanyId,
++    enabled: !!selectedCompanyId && !embedded,
+   });
+   const builtInAgentsEnabled = instanceSettings?.experimental.enableBuiltInAgents === true;
+   const tab: FilterTab = requestedTab === "builtin" && !builtInAgentsEnabled ? "all" : requestedTab;
+@@ -235,7 +237,7 @@ export function Agents() {
+   const { data: orgTree } = useQuery({
+     queryKey: queryKeys.org(selectedCompanyId!),
+     queryFn: () => agentsApi.org(selectedCompanyId!),
+-    enabled: !!selectedCompanyId && effectiveView === "org",
++    enabled: !!selectedCompanyId && !embedded && effectiveView === "org",
+   });
+ 
+   const environmentsEnabled = instanceSettings?.experimental.enableEnvironments === true;
+@@ -257,7 +259,7 @@ export function Agents() {
+     companyId: selectedCompanyId,
+     resourceKey: "live-runs:agents-page",
+     queryKey: runsQueryKey,
+-    enabled: !!selectedCompanyId,
++    enabled: !!selectedCompanyId && !embedded,
+     refetchInterval: 15_000,
+     leaderOnly: true,
+   });
+@@ -268,7 +270,7 @@ export function Agents() {
+     refetchInterval: sharedRuns.refetchInterval,
+   });
+   usePublishSharedQueryData(sharedRuns, runs, runsUpdatedAt);
+-  const membershipsQuery = useResourceMemberships(selectedCompanyId);
++  const membershipsQuery = useResourceMemberships(selectedCompanyId, !embedded);
+   const membershipMutation = useResourceMembershipMutation(selectedCompanyId);
+ 
+   // Map agentId -> first live run + live run count
+diff --git a/ui/src/pages/ApprovalDetail.tsx b/ui/src/pages/ApprovalDetail.tsx
+index 972b920..3709c64 100644
+--- a/ui/src/pages/ApprovalDetail.tsx
++++ b/ui/src/pages/ApprovalDetail.tsx
+@@ -5,6 +5,12 @@ import { approvalsApi } from "../api/approvals";
+ import { agentsApi } from "../api/agents";
+ import { useCompany } from "../context/CompanyContext";
+ import { useBreadcrumbs } from "../context/BreadcrumbContext";
++import {
++  EmbeddedUnsupportedCapability,
++  useEmbeddedCapability,
++  useEmbeddedCapabilityProfile,
++} from "../context/EmbeddedCapabilityContext";
++import { useTranslation } from "../i18n";
+ import { queryKeys } from "../lib/queryKeys";
+ import { StatusBadge } from "../components/StatusBadge";
+ import { Identity } from "../components/Identity";
+@@ -16,7 +22,75 @@ import { CheckCircle2, ChevronRight, Sparkles } from "lucide-react";
+ import type { ApprovalComment } from "@paperclipai/shared";
+ import { MarkdownBody } from "../components/MarkdownBody";
+ 
++function EmbeddedApprovalDetail() {
++  const { approvalId } = useParams<{ approvalId: string }>();
++  const { t } = useTranslation();
++  const { allowsAction } = useEmbeddedCapability();
++  const queryClient = useQueryClient();
++  const { data: approval, isLoading, error } = useQuery({
++    queryKey: queryKeys.approvals.detail(approvalId!),
++    queryFn: () => approvalsApi.get(approvalId!),
++    enabled: !!approvalId,
++  });
++  const refresh = () => queryClient.invalidateQueries({
++    queryKey: queryKeys.approvals.detail(approvalId!),
++  });
++  const approveMutation = useMutation({
++    mutationFn: () => approvalsApi.approve(approvalId!),
++    onSuccess: refresh,
++  });
++  const rejectMutation = useMutation({
++    mutationFn: () => approvalsApi.reject(approvalId!),
++    onSuccess: refresh,
++  });
++
++  if (isLoading) return <PageSkeleton variant="detail" />;
++  if (error || !approval) {
++    return <EmbeddedUnsupportedCapability label={t("embedded.coreDetails.unavailable")} />;
++  }
++
++  return (
++    <div className="space-y-6">
++      <div className="flex flex-wrap items-start justify-between gap-3">
++        <div>
++          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
++            {t("embedded.coreDetails.approval")}
++          </p>
++          <h1 className="mt-1 text-2xl font-semibold">{approval.type}</h1>
++        </div>
++        <StatusBadge status={approval.status} />
++      </div>
++      {approval.decisionNote ? (
++        <p className="max-w-3xl text-sm leading-6 text-muted-foreground">{approval.decisionNote}</p>
++      ) : null}
++      {approval.status === "pending" ? (
++        <div className="flex flex-wrap gap-2">
++          {allowsAction("approval.approve") ? (
++            <Button onClick={() => approveMutation.mutate()} disabled={approveMutation.isPending}>
++              {t("embedded.coreDetails.approve")}
++            </Button>
++          ) : null}
++          {allowsAction("approval.reject") ? (
++            <Button
++              variant="outline"
++              onClick={() => rejectMutation.mutate()}
++              disabled={rejectMutation.isPending}
++            >
++              {t("embedded.coreDetails.reject")}
++            </Button>
++          ) : null}
++        </div>
++      ) : null}
++      <EmbeddedUnsupportedCapability />
++    </div>
++  );
++}
++
+ export function ApprovalDetail() {
++  return useEmbeddedCapabilityProfile() ? <EmbeddedApprovalDetail /> : <StandaloneApprovalDetail />;
++}
++
++function StandaloneApprovalDetail() {
+   const { approvalId } = useParams<{ approvalId: string }>();
+   const { selectedCompanyId, setSelectedCompanyId } = useCompany();
+   const { setBreadcrumbs } = useBreadcrumbs();
+diff --git a/ui/src/pages/ProjectDetail.tsx b/ui/src/pages/ProjectDetail.tsx
+index 7041a4a..f2b84d2 100644
+--- a/ui/src/pages/ProjectDetail.tsx
++++ b/ui/src/pages/ProjectDetail.tsx
+@@ -14,6 +14,11 @@ import { usePanel } from "../context/PanelContext";
+ import { useCompany } from "../context/CompanyContext";
+ import { useToastActions } from "../context/ToastContext";
+ import { useBreadcrumbs } from "../context/BreadcrumbContext";
++import {
++  EmbeddedUnsupportedCapability,
++  useEmbeddedCapabilityProfile,
++} from "../context/EmbeddedCapabilityContext";
++import { useTranslation } from "../i18n";
+ import { queryKeys } from "../lib/queryKeys";
+ import { ProjectProperties, type ProjectConfigFieldKey, type ProjectFieldSaveState } from "../components/ProjectProperties";
+ import { InlineEditor } from "../components/InlineEditor";
+@@ -363,7 +368,45 @@ function ProjectPluginOperationsList({
+ 
+ /* ── Main project page ── */
+ 
++function EmbeddedProjectDetail() {
++  const { projectId } = useParams<{ projectId: string }>();
++  const { selectedCompanyId } = useCompany();
++  const { t } = useTranslation();
++  const { data: project, isLoading, error } = useQuery({
++    queryKey: queryKeys.projects.detail(projectId!),
++    queryFn: () => projectsApi.get(projectId!, selectedCompanyId ?? undefined),
++    enabled: !!projectId,
++  });
++
++  if (isLoading) return <PageSkeleton variant="detail" />;
++  if (error || !project) {
++    return <EmbeddedUnsupportedCapability label={t("embedded.coreDetails.unavailable")} />;
++  }
++
++  return (
++    <div className="space-y-6">
++      <div className="flex flex-wrap items-start justify-between gap-3">
++        <div>
++          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
++            {t("embedded.coreDetails.project")}
++          </p>
++          <h1 className="mt-1 text-2xl font-semibold">{project.name}</h1>
++        </div>
++        <StatusBadge status={project.status} />
++      </div>
++      {project.description ? (
++        <p className="max-w-3xl text-sm leading-6 text-muted-foreground">{project.description}</p>
++      ) : null}
++      <EmbeddedUnsupportedCapability />
++    </div>
++  );
++}
++
+ export function ProjectDetail() {
++  return useEmbeddedCapabilityProfile() ? <EmbeddedProjectDetail /> : <StandaloneProjectDetail />;
++}
++
++function StandaloneProjectDetail() {
+   const { companyPrefix, projectId, filter } = useParams<{
+     companyPrefix?: string;
+     projectId: string;
+diff --git a/ui/src/pages/Projects.tsx b/ui/src/pages/Projects.tsx
+index 50c5133..3d6e6c9 100644
+--- a/ui/src/pages/Projects.tsx
++++ b/ui/src/pages/Projects.tsx
+@@ -5,6 +5,7 @@ import { projectsApi } from "../api/projects";
+ import { useCompany } from "../context/CompanyContext";
+ import { useDialogActions } from "../context/DialogContext";
+ import { useBreadcrumbs } from "../context/BreadcrumbContext";
++import { useEmbeddedCapabilityProfile } from "../context/EmbeddedCapabilityContext";
+ import { queryKeys } from "../lib/queryKeys";
+ import { EntityRow } from "../components/EntityRow";
+ import { ProjectTile } from "../components/ProjectTile";
+@@ -78,6 +79,7 @@ function sortProjects(projects: Project[], sortField: ProjectSortField, sortDir:
+ 
+ export function Projects() {
+   const { selectedCompanyId } = useCompany();
++  const embedded = useEmbeddedCapabilityProfile() !== null;
+   const { openNewProject } = useDialogActions();
+   const { setBreadcrumbs } = useBreadcrumbs();
+   const [sortField, setSortField] = useState<ProjectSortField>("name");
+@@ -92,7 +94,7 @@ export function Projects() {
+     queryFn: () => projectsApi.list(selectedCompanyId!),
+     enabled: !!selectedCompanyId,
+   });
+-  const membershipsQuery = useResourceMemberships(selectedCompanyId);
++  const membershipsQuery = useResourceMemberships(selectedCompanyId, !embedded);
+   const membershipMutation = useResourceMembershipMutation(selectedCompanyId);
+   const projects = useMemo(
+     () => allProjects ?? [],

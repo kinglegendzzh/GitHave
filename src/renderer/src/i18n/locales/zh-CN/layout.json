@@ -12,6 +12,8 @@
     "scan": "上下文索引",
     "model": "模型与环境",
     "agent": "智能体",
+    "agentRuntimes": "Agent 运行环境",
+    "agentFlow": "Agent 编排",
     "sender": "消息推送",
     "onboarding": "新手引导",
     "ide": "IDE",
@@ -85,6 +87,9 @@
       "stopped": "已停止"
     },
     "import": {
+      "unknownBranch": "未提供。请核对当前副本后再导入",
+      "busy": "请先完成或取消上一个仓库操作，再重新打开链接。",
+      "mismatch": "本地副本与索引分支 {branch} 不一致。请先切换分支。",
       "title": "导入索引文件",
       "detected": "检测到索引文件导入请求",
       "repoUrl": "仓库地址",

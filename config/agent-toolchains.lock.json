@@ -1,0 +1,1131 @@
+{
+  "schemaVersion": 1,
+  "lockRevision": "2026-08-30",
+  "tools": {
+    "paperclip": {
+      "toolId": "paperclip",
+      "category": "orchestrator",
+      "delivery": "bundled",
+      "displayNameKey": "agentToolchains.tools.paperclip",
+      "adapterId": null,
+      "capabilities": ["orchestration", "task_management", "project_binding"],
+      "platforms": {
+        "darwin-arm64": {
+          "availability": "existing_authority",
+          "authority": {
+            "kind": "paperclip_epoch",
+            "sourceLockPath": "vendor/paperclip/source-locks/epoch-30.json",
+            "runtimeInputLockPath": "config/paperclip-runtime-inputs.lock.json"
+          },
+          "channels": {},
+          "probeProfile": "paperclip_runtime"
+        },
+        "darwin-x64": {
+          "availability": "existing_authority",
+          "authority": {
+            "kind": "paperclip_epoch",
+            "sourceLockPath": "vendor/paperclip/source-locks/epoch-30.json",
+            "runtimeInputLockPath": "config/paperclip-runtime-inputs.lock.json"
+          },
+          "channels": {},
+          "probeProfile": "paperclip_runtime"
+        },
+        "win32-arm64": {
+          "availability": "existing_authority",
+          "authority": {
+            "kind": "paperclip_epoch",
+            "sourceLockPath": "vendor/paperclip/source-locks/epoch-30.json",
+            "runtimeInputLockPath": "config/paperclip-runtime-inputs.lock.json"
+          },
+          "channels": {},
+          "probeProfile": "paperclip_runtime"
+        },
+        "win32-x64": {
+          "availability": "existing_authority",
+          "authority": {
+            "kind": "paperclip_epoch",
+            "sourceLockPath": "vendor/paperclip/source-locks/epoch-30.json",
+            "runtimeInputLockPath": "config/paperclip-runtime-inputs.lock.json"
+          },
+          "channels": {},
+          "probeProfile": "paperclip_runtime"
+        }
+      }
+    },
+    "cc-switch": {
+      "toolId": "cc-switch",
+      "category": "configuration_sidecar",
+      "delivery": "bundled",
+      "displayNameKey": "agentToolchains.tools.ccSwitch",
+      "adapterId": null,
+      "capabilities": ["provider_config", "mcp_config", "skills_config", "backup"],
+      "platforms": {
+        "darwin-arm64": {
+          "availability": "existing_authority",
+          "authority": {
+            "kind": "cc_switch_core",
+            "sourceLockPath": "config/cc-switch-core.lock.json",
+            "runtimeInputLockPath": "config/agent-toolchains.lock.json"
+          },
+          "channels": {},
+          "probeProfile": "cc_switch_core"
+        },
+        "darwin-x64": {
+          "availability": "existing_authority",
+          "authority": {
+            "kind": "cc_switch_core",
+            "sourceLockPath": "config/cc-switch-core.lock.json",
+            "runtimeInputLockPath": "config/agent-toolchains.lock.json"
+          },
+          "channels": {},
+          "probeProfile": "cc_switch_core"
+        },
+        "win32-arm64": {
+          "availability": "existing_authority",
+          "authority": {
+            "kind": "cc_switch_core",
+            "sourceLockPath": "config/cc-switch-core.lock.json",
+            "runtimeInputLockPath": "config/agent-toolchains.lock.json"
+          },
+          "channels": {},
+          "probeProfile": "cc_switch_core"
+        },
+        "win32-x64": {
+          "availability": "existing_authority",
+          "authority": {
+            "kind": "cc_switch_core",
+            "sourceLockPath": "config/cc-switch-core.lock.json",
+            "runtimeInputLockPath": "config/agent-toolchains.lock.json"
+          },
+          "channels": {},
+          "probeProfile": "cc_switch_core"
+        }
+      }
+    },
+    "codex": {
+      "toolId": "codex",
+      "category": "agent_cli",
+      "delivery": "managed_private",
+      "displayNameKey": "agentToolchains.tools.codex",
+      "adapterId": "codex_local",
+      "capabilities": [
+        "managed_run",
+        "session_continuity",
+        "cancel",
+        "tool_events",
+        "cost",
+        "skills",
+        "verification"
+      ],
+      "platforms": {
+        "darwin-arm64": {
+          "availability": "locked_assets",
+          "authority": null,
+          "channels": {
+            "stable": {
+              "version": "0.151.0",
+              "origin": "https://github.com/openai/codex/releases/download/rust-v0.151.0/codex-aarch64-apple-darwin.tar.gz",
+              "redirectHosts": ["release-assets.githubusercontent.com"],
+              "assetName": "codex-aarch64-apple-darwin.tar.gz",
+              "byteLength": 92447008,
+              "sha256": "6409e2c65994d294a92bc7330148ebc447ab23908bd7f5c71e718425a622c965",
+              "extraction": "tar_gz",
+              "fileCount": 2,
+              "treeDigest": "9b5adbebca7f55ee640223ab050e0ea8cae46ea90247820bd4e86802c49cc1f0",
+              "files": [
+                {
+                  "path": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                  "byteLength": 10927,
+                  "sha256": "fada9cda895b67af092f74f75ba23230e8d4eeef3d06af394a1dc79093d10787",
+                  "mode": "data"
+                },
+                {
+                  "path": "codex-aarch64-apple-darwin",
+                  "byteLength": 231563824,
+                  "sha256": "98491713ffb196061003ee148636e743997cc31d76144ba7c53462269896891d",
+                  "mode": "executable"
+                }
+              ],
+              "entrypoint": "codex-aarch64-apple-darwin",
+              "license": {
+                "spdx": "Apache-2.0",
+                "noticePath": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                "sourcePath": "codex/LICENSE.txt"
+              },
+              "probe": {
+                "argv": ["--version"],
+                "outputRegex": "^codex-cli 0\\.151\\.0\\n?$",
+                "outputStream": "stdout",
+                "timeoutMs": 10000,
+                "maxOutputBytes": 8192
+              }
+            }
+          },
+          "probeProfile": "codex_cli"
+        },
+        "darwin-x64": {
+          "availability": "locked_assets",
+          "authority": null,
+          "channels": {
+            "stable": {
+              "version": "0.151.0",
+              "origin": "https://github.com/openai/codex/releases/download/rust-v0.151.0/codex-x86_64-apple-darwin.tar.gz",
+              "redirectHosts": ["release-assets.githubusercontent.com"],
+              "assetName": "codex-x86_64-apple-darwin.tar.gz",
+              "byteLength": 100836964,
+              "sha256": "40dd5b231d3946a8db3667e09740d2f78429070ffe0586cef6a681fb351f657e",
+              "extraction": "tar_gz",
+              "fileCount": 2,
+              "treeDigest": "78939d9493ba92341536b390de34162003a07dc1d48c5e2ae77e6b16c8ae7259",
+              "files": [
+                {
+                  "path": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                  "byteLength": 10927,
+                  "sha256": "fada9cda895b67af092f74f75ba23230e8d4eeef3d06af394a1dc79093d10787",
+                  "mode": "data"
+                },
+                {
+                  "path": "codex-x86_64-apple-darwin",
+                  "byteLength": 249833040,
+                  "sha256": "52e7b9519170c83ac9363d23e5d8b8ff116d211149614d098cb3ce10bef82d95",
+                  "mode": "executable"
+                }
+              ],
+              "entrypoint": "codex-x86_64-apple-darwin",
+              "license": {
+                "spdx": "Apache-2.0",
+                "noticePath": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                "sourcePath": "codex/LICENSE.txt"
+              },
+              "probe": {
+                "argv": ["--version"],
+                "outputRegex": "^codex-cli 0\\.151\\.0\\n?$",
+                "outputStream": "stdout",
+                "timeoutMs": 10000,
+                "maxOutputBytes": 8192
+              }
+            }
+          },
+          "probeProfile": "codex_cli"
+        },
+        "win32-arm64": {
+          "availability": "locked_assets",
+          "authority": null,
+          "channels": {
+            "stable": {
+              "version": "0.151.0",
+              "origin": "https://github.com/openai/codex/releases/download/rust-v0.151.0/codex-aarch64-pc-windows-msvc.exe.zip",
+              "redirectHosts": ["release-assets.githubusercontent.com"],
+              "assetName": "codex-aarch64-pc-windows-msvc.exe.zip",
+              "byteLength": 101516441,
+              "sha256": "ad706acd8a75d56d7df283c34024a9ac7f17e71480cbc9803256afcd96429554",
+              "extraction": "zip",
+              "fileCount": 4,
+              "treeDigest": "3361757d2f7465ca7248377d13ecdac3b136727cfd61319bd0ef60882df0a955",
+              "files": [
+                {
+                  "path": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                  "byteLength": 10927,
+                  "sha256": "fada9cda895b67af092f74f75ba23230e8d4eeef3d06af394a1dc79093d10787",
+                  "mode": "data"
+                },
+                {
+                  "path": "codex-aarch64-pc-windows-msvc.exe",
+                  "byteLength": 265462064,
+                  "sha256": "04da38480f95c111c2396d7011b0c599b301e238f134e78aef3f3a7c9840f108",
+                  "mode": "executable"
+                }
+              ],
+              "entrypoint": "codex-aarch64-pc-windows-msvc.exe",
+              "license": {
+                "spdx": "Apache-2.0",
+                "noticePath": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                "sourcePath": "codex/LICENSE.txt"
+              },
+              "probe": {
+                "argv": ["--version"],
+                "outputRegex": "^codex-cli 0\\.151\\.0\\n?$",
+                "outputStream": "stdout",
+                "timeoutMs": 10000,
+                "maxOutputBytes": 8192
+              }
+            }
+          },
+          "probeProfile": "codex_cli"
+        },
+        "win32-x64": {
+          "availability": "locked_assets",
+          "authority": null,
+          "channels": {
+            "stable": {
+              "version": "0.151.0",
+              "origin": "https://github.com/openai/codex/releases/download/rust-v0.151.0/codex-x86_64-pc-windows-msvc.exe.zip",
+              "redirectHosts": ["release-assets.githubusercontent.com"],
+              "assetName": "codex-x86_64-pc-windows-msvc.exe.zip",
+              "byteLength": 109921864,
+              "sha256": "7c3bb1585c7148642e7d5df9208b52abd5ce732ec36d04d66949d5d821eb062c",
+              "extraction": "zip",
+              "fileCount": 4,
+              "treeDigest": "14a9bcd11030574badf9a4b92e5a1bc63d6014fda973980e27bc2baf93c05a0d",
+              "files": [
+                {
+                  "path": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                  "byteLength": 10927,
+                  "sha256": "fada9cda895b67af092f74f75ba23230e8d4eeef3d06af394a1dc79093d10787",
+                  "mode": "data"
+                },
+                {
+                  "path": "codex-x86_64-pc-windows-msvc.exe",
+                  "byteLength": 313958192,
+                  "sha256": "cf68265897197ac5f3bff6a10c168eec159842b353129726da5e3ed6b91ef0f4",
+                  "mode": "executable"
+                }
+              ],
+              "entrypoint": "codex-x86_64-pc-windows-msvc.exe",
+              "license": {
+                "spdx": "Apache-2.0",
+                "noticePath": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                "sourcePath": "codex/LICENSE.txt"
+              },
+              "probe": {
+                "argv": ["--version"],
+                "outputRegex": "^codex-cli 0\\.151\\.0\\n?$",
+                "outputStream": "stdout",
+                "timeoutMs": 10000,
+                "maxOutputBytes": 8192
+              }
+            }
+          },
+          "probeProfile": "codex_cli"
+        }
+      }
+    },
+    "claude": {
+      "toolId": "claude",
+      "category": "agent_cli",
+      "delivery": "managed_private",
+      "displayNameKey": "agentToolchains.tools.claude",
+      "adapterId": "claude_local",
+      "capabilities": [
+        "managed_run",
+        "session_continuity",
+        "cancel",
+        "tool_events",
+        "cost",
+        "skills",
+        "verification"
+      ],
+      "platforms": {
+        "darwin-arm64": {
+          "availability": "locked_assets",
+          "authority": null,
+          "channels": {
+            "stable": {
+              "version": "2.1.226",
+              "origin": "https://storage.googleapis.com/claude-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/claude-code-releases/2.1.226/darwin-arm64/claude",
+              "redirectHosts": [],
+              "assetName": "claude",
+              "byteLength": 279661952,
+              "sha256": "013a1cf17df5ff1dcc189d5d6fd3fdd5f097ddc3cd41aa9992e99805574febbe",
+              "extraction": "binary",
+              "fileCount": 2,
+              "treeDigest": "8975f6c5d905d9d53bd321a1a0212cbc744a5cc1faa9fe4c974f620e5859df5f",
+              "files": [
+                {
+                  "path": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                  "byteLength": 799,
+                  "sha256": "39251f141a6fca6448e10bfba4c90ce7eb521005db223b8ce7494dc51c8c10b5",
+                  "mode": "data"
+                },
+                {
+                  "path": "claude",
+                  "byteLength": 279661952,
+                  "sha256": "013a1cf17df5ff1dcc189d5d6fd3fdd5f097ddc3cd41aa9992e99805574febbe",
+                  "mode": "executable"
+                }
+              ],
+              "entrypoint": "claude",
+              "license": {
+                "spdx": "LicenseRef-Anthropic-Commercial",
+                "noticePath": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                "sourcePath": "claude/NOTICE.txt"
+              },
+              "probe": {
+                "argv": ["--version"],
+                "outputRegex": "^2\\.1\\.226 \\(Claude Code\\)\\n?$",
+                "outputStream": "stdout",
+                "timeoutMs": 10000,
+                "maxOutputBytes": 8192
+              }
+            }
+          },
+          "probeProfile": "claude_cli"
+        },
+        "darwin-x64": {
+          "availability": "locked_assets",
+          "authority": null,
+          "channels": {
+            "stable": {
+              "version": "2.1.226",
+              "origin": "https://downloads.claude.ai/claude-code-releases/2.1.226/darwin-x64/claude",
+              "redirectHosts": [],
+              "assetName": "claude",
+              "byteLength": 289284768,
+              "sha256": "773b095876f13ddb8336bfae202a57c62e358b1882746f1d55e3680601a32c59",
+              "extraction": "binary",
+              "fileCount": 2,
+              "treeDigest": "2d82855158bfdcd77f5b2bb745a92fd507b7a969145fc91a0944e3a13f15929f",
+              "files": [
+                {
+                  "path": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                  "byteLength": 799,
+                  "sha256": "39251f141a6fca6448e10bfba4c90ce7eb521005db223b8ce7494dc51c8c10b5",
+                  "mode": "data"
+                },
+                {
+                  "path": "claude",
+                  "byteLength": 289284768,
+                  "sha256": "773b095876f13ddb8336bfae202a57c62e358b1882746f1d55e3680601a32c59",
+                  "mode": "executable"
+                }
+              ],
+              "entrypoint": "claude",
+              "license": {
+                "spdx": "LicenseRef-Anthropic-Commercial",
+                "noticePath": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                "sourcePath": "claude/NOTICE.txt"
+              },
+              "probe": {
+                "argv": ["--version"],
+                "outputRegex": "^2\\.1\\.226 \\(Claude Code\\)\\n?$",
+                "outputStream": "stdout",
+                "timeoutMs": 10000,
+                "maxOutputBytes": 8192
+              }
+            }
+          },
+          "probeProfile": "claude_cli"
+        },
+        "win32-arm64": {
+          "availability": "locked_assets",
+          "authority": null,
+          "channels": {
+            "stable": {
+              "version": "2.1.226",
+              "origin": "https://downloads.claude.ai/claude-code-releases/2.1.226/win32-arm64/claude.exe",
+              "redirectHosts": [],
+              "assetName": "claude.exe",
+              "byteLength": 281726112,
+              "sha256": "6512422580a1f705301f7a1f6cebe436b207ed4f8a3fc23caf23295b7e8745bd",
+              "extraction": "binary",
+              "fileCount": 2,
+              "treeDigest": "fbecfcbcaf6efcccaab8d29ffe545f70ca550e3aa1c17fb0fe0bdcf398467cd0",
+              "files": [
+                {
+                  "path": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                  "byteLength": 799,
+                  "sha256": "39251f141a6fca6448e10bfba4c90ce7eb521005db223b8ce7494dc51c8c10b5",
+                  "mode": "data"
+                },
+                {
+                  "path": "claude.exe",
+                  "byteLength": 281726112,
+                  "sha256": "6512422580a1f705301f7a1f6cebe436b207ed4f8a3fc23caf23295b7e8745bd",
+                  "mode": "executable"
+                }
+              ],
+              "entrypoint": "claude.exe",
+              "license": {
+                "spdx": "LicenseRef-Anthropic-Commercial",
+                "noticePath": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                "sourcePath": "claude/NOTICE.txt"
+              },
+              "probe": {
+                "argv": ["--version"],
+                "outputRegex": "^2\\.1\\.226 \\(Claude Code\\)\\n?$",
+                "outputStream": "stdout",
+                "timeoutMs": 10000,
+                "maxOutputBytes": 8192
+              }
+            }
+          },
+          "probeProfile": "claude_cli"
+        },
+        "win32-x64": {
+          "availability": "locked_assets",
+          "authority": null,
+          "channels": {
+            "stable": {
+              "version": "2.1.226",
+              "origin": "https://downloads.claude.ai/claude-code-releases/2.1.226/win32-x64/claude.exe",
+              "redirectHosts": [],
+              "assetName": "claude.exe",
+              "byteLength": 287053472,
+              "sha256": "cec4e772e8237357554a8a5a86f821db9081e9fb05499bc4e5fd14b73f48708c",
+              "extraction": "binary",
+              "fileCount": 2,
+              "treeDigest": "c6da6251905bfebd094f5a33af1621754c7a05120d3feda56774c4ecde38241c",
+              "files": [
+                {
+                  "path": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                  "byteLength": 799,
+                  "sha256": "39251f141a6fca6448e10bfba4c90ce7eb521005db223b8ce7494dc51c8c10b5",
+                  "mode": "data"
+                },
+                {
+                  "path": "claude.exe",
+                  "byteLength": 287053472,
+                  "sha256": "cec4e772e8237357554a8a5a86f821db9081e9fb05499bc4e5fd14b73f48708c",
+                  "mode": "executable"
+                }
+              ],
+              "entrypoint": "claude.exe",
+              "license": {
+                "spdx": "LicenseRef-Anthropic-Commercial",
+                "noticePath": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                "sourcePath": "claude/NOTICE.txt"
+              },
+              "probe": {
+                "argv": ["--version"],
+                "outputRegex": "^2\\.1\\.226 \\(Claude Code\\)\\n?$",
+                "outputStream": "stdout",
+                "timeoutMs": 10000,
+                "maxOutputBytes": 8192
+              }
+            }
+          },
+          "probeProfile": "claude_cli"
+        }
+      }
+    },
+    "opencode": {
+      "toolId": "opencode",
+      "category": "agent_cli",
+      "delivery": "managed_private",
+      "displayNameKey": "agentToolchains.tools.opencode",
+      "adapterId": "opencode_local",
+      "capabilities": [
+        "managed_run",
+        "session_continuity",
+        "cancel",
+        "tool_events",
+        "verification"
+      ],
+      "platforms": {
+        "darwin-arm64": {
+          "availability": "locked_assets",
+          "authority": null,
+          "channels": {
+            "stable": {
+              "version": "1.18.25",
+              "origin": "https://github.com/anomalyco/opencode/releases/download/v1.18.25/opencode-darwin-arm64.zip",
+              "redirectHosts": ["release-assets.githubusercontent.com"],
+              "assetName": "opencode-darwin-arm64.zip",
+              "byteLength": 46216338,
+              "sha256": "606b09722d98069605e16037fb8c3c7c8ebbfed9ba713079a5efb2e5b065ae27",
+              "extraction": "zip",
+              "fileCount": 2,
+              "treeDigest": "33449f5eb38e0be04bbd7017b7423ec7d30b60cab222ae0f04c222e5d1302860",
+              "files": [
+                {
+                  "path": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                  "byteLength": 1066,
+                  "sha256": "d1a549bbb600032e0184f9e874d4d96cd951f26dcce6dbf1e1313c819a231dac",
+                  "mode": "data"
+                },
+                {
+                  "path": "opencode",
+                  "byteLength": 144123746,
+                  "sha256": "88eed7b0c2431162422cb0625aa68a55239970446951e4c9aad6a4f1fbc232b9",
+                  "mode": "executable"
+                }
+              ],
+              "entrypoint": "opencode",
+              "license": {
+                "spdx": "MIT",
+                "noticePath": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                "sourcePath": "opencode/LICENSE.txt"
+              },
+              "probe": {
+                "argv": ["--version"],
+                "outputRegex": "^1\\.18\\.25\\n?$",
+                "outputStream": "stdout",
+                "timeoutMs": 10000,
+                "maxOutputBytes": 8192
+              }
+            }
+          },
+          "probeProfile": "opencode_cli"
+        },
+        "darwin-x64": {
+          "availability": "locked_assets",
+          "authority": null,
+          "channels": {
+            "stable": {
+              "version": "1.18.25",
+              "origin": "https://github.com/anomalyco/opencode/releases/download/v1.18.25/opencode-darwin-x64.zip",
+              "redirectHosts": ["release-assets.githubusercontent.com"],
+              "assetName": "opencode-darwin-x64.zip",
+              "byteLength": 48410239,
+              "sha256": "6c5c569f779b197e1df6390c62278bbdf0e73e7cc248a429648680c63a6f3f1c",
+              "extraction": "zip",
+              "fileCount": 2,
+              "treeDigest": "aa4191d194f8a1dc21d0a2736707a2a2061016298e5641fb1f4abd0a2475136b",
+              "files": [
+                {
+                  "path": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                  "byteLength": 1066,
+                  "sha256": "d1a549bbb600032e0184f9e874d4d96cd951f26dcce6dbf1e1313c819a231dac",
+                  "mode": "data"
+                },
+                {
+                  "path": "opencode",
+                  "byteLength": 149602384,
+                  "sha256": "df050f87b799e76b50c1cc27ab572cb64457358b11f5b4d4beccb60de88c7549",
+                  "mode": "executable"
+                }
+              ],
+              "entrypoint": "opencode",
+              "license": {
+                "spdx": "MIT",
+                "noticePath": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                "sourcePath": "opencode/LICENSE.txt"
+              },
+              "probe": {
+                "argv": ["--version"],
+                "outputRegex": "^1\\.18\\.25\\n?$",
+                "outputStream": "stdout",
+                "timeoutMs": 10000,
+                "maxOutputBytes": 8192
+              }
+            }
+          },
+          "probeProfile": "opencode_cli"
+        },
+        "win32-arm64": {
+          "availability": "locked_assets",
+          "authority": null,
+          "channels": {
+            "stable": {
+              "version": "1.18.25",
+              "origin": "https://github.com/anomalyco/opencode/releases/download/v1.18.25/opencode-windows-arm64.zip",
+              "redirectHosts": ["release-assets.githubusercontent.com"],
+              "assetName": "opencode-windows-arm64.zip",
+              "byteLength": 58821953,
+              "sha256": "5b86809de6469b9c4f730ea4e85cda5cbcd8d48cec47c31a364a1291e10699d5",
+              "extraction": "zip",
+              "fileCount": 2,
+              "treeDigest": "4013f3c9ef5a64b3d8af78d4b0fc1a2e92cf797f5ce500e6dbcbc4f095d2edd7",
+              "files": [
+                {
+                  "path": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                  "byteLength": 1066,
+                  "sha256": "d1a549bbb600032e0184f9e874d4d96cd951f26dcce6dbf1e1313c819a231dac",
+                  "mode": "data"
+                },
+                {
+                  "path": "opencode.exe",
+                  "byteLength": 175547432,
+                  "sha256": "020d3f5aec24242aaba691fc637cc8ba6273c326a3cebbc6dce7d556bd699d54",
+                  "mode": "executable"
+                }
+              ],
+              "entrypoint": "opencode.exe",
+              "license": {
+                "spdx": "MIT",
+                "noticePath": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                "sourcePath": "opencode/LICENSE.txt"
+              },
+              "probe": {
+                "argv": ["--version"],
+                "outputRegex": "^1\\.18\\.25\\n?$",
+                "outputStream": "stdout",
+                "timeoutMs": 10000,
+                "maxOutputBytes": 8192
+              }
+            }
+          },
+          "probeProfile": "opencode_cli"
+        },
+        "win32-x64": {
+          "availability": "locked_assets",
+          "authority": null,
+          "channels": {
+            "stable": {
+              "version": "1.18.25",
+              "origin": "https://github.com/anomalyco/opencode/releases/download/v1.18.25/opencode-windows-x64.zip",
+              "redirectHosts": ["release-assets.githubusercontent.com"],
+              "assetName": "opencode-windows-x64.zip",
+              "byteLength": 60659144,
+              "sha256": "831e213e5f454d6e8b26f0fb24c7b3d42b40e47d73d154672a9192702eb08416",
+              "extraction": "zip",
+              "fileCount": 2,
+              "treeDigest": "51ff7d0be7952c2d4d208d84f668bc24fee651b4903d7ba06baf911232b4b17c",
+              "files": [
+                {
+                  "path": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                  "byteLength": 1066,
+                  "sha256": "d1a549bbb600032e0184f9e874d4d96cd951f26dcce6dbf1e1313c819a231dac",
+                  "mode": "data"
+                },
+                {
+                  "path": "opencode.exe",
+                  "byteLength": 179651624,
+                  "sha256": "ef06e41a35795066e95acde276a42fbbf85d7a683c2787f6a19ed20bcde9b6ff",
+                  "mode": "executable"
+                }
+              ],
+              "entrypoint": "opencode.exe",
+              "license": {
+                "spdx": "MIT",
+                "noticePath": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                "sourcePath": "opencode/LICENSE.txt"
+              },
+              "probe": {
+                "argv": ["--version"],
+                "outputRegex": "^1\\.18\\.25\\n?$",
+                "outputStream": "stdout",
+                "timeoutMs": 10000,
+                "maxOutputBytes": 8192
+              }
+            }
+          },
+          "probeProfile": "opencode_cli"
+        }
+      }
+    },
+    "pi": {
+      "toolId": "pi",
+      "category": "agent_cli",
+      "delivery": "managed_private",
+      "displayNameKey": "agentToolchains.tools.pi",
+      "adapterId": "pi_local",
+      "capabilities": [
+        "managed_run",
+        "session_continuity",
+        "cancel",
+        "tool_events",
+        "verification"
+      ],
+      "platforms": {
+        "darwin-arm64": {
+          "availability": "locked_assets",
+          "authority": null,
+          "channels": {
+            "stable": {
+              "version": "0.84.4",
+              "origin": "https://github.com/earendil-works/pi/releases/download/v0.84.4/pi-darwin-arm64.tar.gz",
+              "redirectHosts": ["release-assets.githubusercontent.com"],
+              "assetName": "pi-darwin-arm64.tar.gz",
+              "byteLength": 30928407,
+              "sha256": "c68e3ac4d05b4e282aaab2e6c76f161d3e9e68f19a22e38913cbfaadb6c800f0",
+              "extraction": "tar_gz",
+              "fileCount": 215,
+              "treeDigest": "539e3203d25ce633df40566b2622741684213204932bd7443f0e9fda67281dc4",
+              "files": [
+                {
+                  "path": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                  "byteLength": 1070,
+                  "sha256": "4f6a1985796db5225e3b1e59972bd47e07a27a0748427cb3d3c8fbf39f9311f0",
+                  "mode": "data"
+                },
+                {
+                  "path": "pi/pi",
+                  "byteLength": 74410082,
+                  "sha256": "2397437cd07299d6cb1e701b54a4913a6b4ec26ff18fe022d2c7ba7f75badda7",
+                  "mode": "executable"
+                }
+              ],
+              "entrypoint": "pi/pi",
+              "license": {
+                "spdx": "MIT",
+                "noticePath": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                "sourcePath": "pi/LICENSE.txt"
+              },
+              "probe": {
+                "argv": ["--version"],
+                "outputRegex": "^0\\.84\\.4\\n?$",
+                "outputStream": "stdout",
+                "timeoutMs": 10000,
+                "maxOutputBytes": 8192
+              }
+            }
+          },
+          "probeProfile": "pi_cli"
+        },
+        "darwin-x64": {
+          "availability": "locked_assets",
+          "authority": null,
+          "channels": {
+            "stable": {
+              "version": "0.84.4",
+              "origin": "https://github.com/earendil-works/pi/releases/download/v0.84.4/pi-darwin-x64.tar.gz",
+              "redirectHosts": ["release-assets.githubusercontent.com"],
+              "assetName": "pi-darwin-x64.tar.gz",
+              "byteLength": 33440191,
+              "sha256": "7a042d6413065421387001a4986190a1a03186c95a695f4dee0bdc76e60de8f7",
+              "extraction": "tar_gz",
+              "fileCount": 215,
+              "treeDigest": "b24c1ad680d4bdf7675699ad33e933020f7bbba5d0ac19abb2b3677a1e7fe51d",
+              "files": [
+                {
+                  "path": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                  "byteLength": 1070,
+                  "sha256": "4f6a1985796db5225e3b1e59972bd47e07a27a0748427cb3d3c8fbf39f9311f0",
+                  "mode": "data"
+                },
+                {
+                  "path": "pi/pi",
+                  "byteLength": 80052304,
+                  "sha256": "bbf57545d4367ca193d8d2326127e7ba2218ac03ddf029cbac0cbe47deab06bc",
+                  "mode": "executable"
+                }
+              ],
+              "entrypoint": "pi/pi",
+              "license": {
+                "spdx": "MIT",
+                "noticePath": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                "sourcePath": "pi/LICENSE.txt"
+              },
+              "probe": {
+                "argv": ["--version"],
+                "outputRegex": "^0\\.84\\.4\\n?$",
+                "outputStream": "stdout",
+                "timeoutMs": 10000,
+                "maxOutputBytes": 8192
+              }
+            }
+          },
+          "probeProfile": "pi_cli"
+        },
+        "win32-arm64": {
+          "availability": "locked_assets",
+          "authority": null,
+          "channels": {
+            "stable": {
+              "version": "0.84.4",
+              "origin": "https://github.com/earendil-works/pi/releases/download/v0.84.4/pi-windows-arm64.zip",
+              "redirectHosts": ["release-assets.githubusercontent.com"],
+              "assetName": "pi-windows-arm64.zip",
+              "byteLength": 43455125,
+              "sha256": "6b2726efc34a9158ab06bf7b981f7bcccf15de9ea236a3f4ef7a894a78aa386e",
+              "extraction": "zip",
+              "fileCount": 215,
+              "treeDigest": "7878087df83e8f3a9fd17dfddc8f016f39e747631de2c92f7786adf3ac614ff6",
+              "files": [
+                {
+                  "path": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                  "byteLength": 1070,
+                  "sha256": "4f6a1985796db5225e3b1e59972bd47e07a27a0748427cb3d3c8fbf39f9311f0",
+                  "mode": "data"
+                },
+                {
+                  "path": "pi.exe",
+                  "byteLength": 105460736,
+                  "sha256": "93d8343d9897da9f88cf6432fe047c6ae88fad376400cc2e6cd78685dcd1f096",
+                  "mode": "executable"
+                }
+              ],
+              "entrypoint": "pi.exe",
+              "license": {
+                "spdx": "MIT",
+                "noticePath": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                "sourcePath": "pi/LICENSE.txt"
+              },
+              "probe": {
+                "argv": ["--version"],
+                "outputRegex": "^0\\.84\\.4\\n?$",
+                "outputStream": "stdout",
+                "timeoutMs": 10000,
+                "maxOutputBytes": 8192
+              }
+            }
+          },
+          "probeProfile": "pi_cli"
+        },
+        "win32-x64": {
+          "availability": "locked_assets",
+          "authority": null,
+          "channels": {
+            "stable": {
+              "version": "0.84.4",
+              "origin": "https://github.com/earendil-works/pi/releases/download/v0.84.4/pi-windows-x64.zip",
+              "redirectHosts": ["release-assets.githubusercontent.com"],
+              "assetName": "pi-windows-x64.zip",
+              "byteLength": 44907374,
+              "sha256": "03b2318774f18721e959d9f8f3340a9f942e7aa516fb7030d3007a12a40a4a97",
+              "extraction": "zip",
+              "fileCount": 215,
+              "treeDigest": "f3a0f4e949a99c16affe16b0b7804a429a39776ca546146cbf3e1037822d4194",
+              "files": [
+                {
+                  "path": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                  "byteLength": 1070,
+                  "sha256": "4f6a1985796db5225e3b1e59972bd47e07a27a0748427cb3d3c8fbf39f9311f0",
+                  "mode": "data"
+                },
+                {
+                  "path": "pi.exe",
+                  "byteLength": 108634112,
+                  "sha256": "6cceba2a5572921d3f9c0f74de6845d5cae2a9f7cf403e439073172010c6418b",
+                  "mode": "executable"
+                }
+              ],
+              "entrypoint": "pi.exe",
+              "license": {
+                "spdx": "MIT",
+                "noticePath": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                "sourcePath": "pi/LICENSE.txt"
+              },
+              "probe": {
+                "argv": ["--version"],
+                "outputRegex": "^0\\.84\\.4\\n?$",
+                "outputStream": "stdout",
+                "timeoutMs": 10000,
+                "maxOutputBytes": 8192
+              }
+            }
+          },
+          "probeProfile": "pi_cli"
+        }
+      }
+    },
+    "hermes": {
+      "toolId": "hermes",
+      "category": "agent_cli",
+      "delivery": "managed_private",
+      "displayNameKey": "agentToolchains.tools.hermes",
+      "adapterId": "hermes_local",
+      "capabilities": [
+        "managed_run",
+        "session_continuity",
+        "cancel",
+        "tool_events",
+        "verification"
+      ],
+      "platforms": {
+        "darwin-arm64": {
+          "availability": "unsupported",
+          "authority": null,
+          "channels": {},
+          "probeProfile": "hermes_cli"
+        },
+        "darwin-x64": {
+          "availability": "unsupported",
+          "authority": null,
+          "channels": {},
+          "probeProfile": "hermes_cli"
+        },
+        "win32-arm64": {
+          "availability": "unsupported",
+          "authority": null,
+          "channels": {},
+          "probeProfile": "hermes_cli"
+        },
+        "win32-x64": {
+          "availability": "unsupported",
+          "authority": null,
+          "channels": {},
+          "probeProfile": "hermes_cli"
+        }
+      }
+    },
+    "deepseek-harness": {
+      "toolId": "deepseek-harness",
+      "category": "agent_harness",
+      "delivery": "managed_private",
+      "displayNameKey": "agentToolchains.tools.deepseekHarness",
+      "adapterId": null,
+      "capabilities": [
+        "standalone_harness",
+        "managed_run",
+        "session_continuity",
+        "cancel",
+        "tool_events",
+        "verification"
+      ],
+      "platforms": {
+        "darwin-arm64": {
+          "availability": "locked_assets",
+          "authority": null,
+          "channels": {
+            "stable": {
+              "version": "0.1.1-rc.2",
+              "origin": "https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-0.1.1-rc.2.tgz",
+              "redirectHosts": [],
+              "assetName": "dsh-0.1.1-rc.2.tgz",
+              "byteLength": 33675,
+              "sha256": "47ec05f45ada5ab87779ae18a90456b5ebff5421dc0ff5c179677d65e1c16057",
+              "extraction": "npm_lock",
+              "fileCount": 29598,
+              "treeDigest": "d645779d578fba5e5ce0a3476ad1d6bb1e2874a714ecb6fadc353a9f100d6e92",
+              "files": [
+                {
+                  "path": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                  "byteLength": 1311,
+                  "sha256": "bae3d22c4380cf5d49647c05aa21207699b7903943cdd18627f73049fd3a5d41",
+                  "mode": "data"
+                },
+                {
+                  "path": "node_modules/@deepseek-ai/dsh/lib/bin.js",
+                  "byteLength": 8274,
+                  "sha256": "c0226687bb20f45c603ec6fe50f3de16d1c3510c3a803304ec575ef9bc366c62",
+                  "mode": "executable"
+                }
+              ],
+              "entrypoint": "node_modules/@deepseek-ai/dsh/lib/bin.js",
+              "license": {
+                "spdx": "MIT",
+                "noticePath": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                "sourcePath": "deepseek-harness/NOTICE.txt"
+              },
+              "probe": {
+                "argv": ["--version"],
+                "outputRegex": "^0\\.1\\.1-rc\\.2\\n?$",
+                "outputStream": "stdout",
+                "timeoutMs": 30000,
+                "maxOutputBytes": 1048576
+              }
+            }
+          },
+          "probeProfile": "deepseek_harness"
+        },
+        "darwin-x64": {
+          "availability": "locked_assets",
+          "authority": null,
+          "channels": {
+            "stable": {
+              "version": "0.1.1-rc.2",
+              "origin": "https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-0.1.1-rc.2.tgz",
+              "redirectHosts": [],
+              "assetName": "dsh-0.1.1-rc.2.tgz",
+              "byteLength": 33675,
+              "sha256": "47ec05f45ada5ab87779ae18a90456b5ebff5421dc0ff5c179677d65e1c16057",
+              "extraction": "npm_lock",
+              "fileCount": 29598,
+              "treeDigest": "9bde0f16c56cb0fff2bcd1119735256f37b45acc5b7fe33556e5b689bb546aee",
+              "files": [
+                {
+                  "path": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                  "byteLength": 1311,
+                  "sha256": "bae3d22c4380cf5d49647c05aa21207699b7903943cdd18627f73049fd3a5d41",
+                  "mode": "data"
+                },
+                {
+                  "path": "node_modules/@deepseek-ai/dsh/lib/bin.js",
+                  "byteLength": 8274,
+                  "sha256": "c0226687bb20f45c603ec6fe50f3de16d1c3510c3a803304ec575ef9bc366c62",
+                  "mode": "executable"
+                }
+              ],
+              "entrypoint": "node_modules/@deepseek-ai/dsh/lib/bin.js",
+              "license": {
+                "spdx": "MIT",
+                "noticePath": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                "sourcePath": "deepseek-harness/NOTICE.txt"
+              },
+              "probe": {
+                "argv": ["--version"],
+                "outputRegex": "^0\\.1\\.1-rc\\.2\\n?$",
+                "outputStream": "stdout",
+                "timeoutMs": 30000,
+                "maxOutputBytes": 1048576
+              }
+            }
+          },
+          "probeProfile": "deepseek_harness"
+        },
+        "win32-arm64": {
+          "availability": "locked_assets",
+          "authority": null,
+          "channels": {
+            "stable": {
+              "version": "0.1.1-rc.2",
+              "origin": "https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-0.1.1-rc.2.tgz",
+              "redirectHosts": [],
+              "assetName": "dsh-0.1.1-rc.2.tgz",
+              "byteLength": 33675,
+              "sha256": "47ec05f45ada5ab87779ae18a90456b5ebff5421dc0ff5c179677d65e1c16057",
+              "extraction": "npm_lock",
+              "fileCount": 29597,
+              "treeDigest": "cd2ca0a7d669cf6fbd67523b0fdfe728869adb5771648359cfc3400f9c2095d3",
+              "files": [
+                {
+                  "path": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                  "byteLength": 1311,
+                  "sha256": "bae3d22c4380cf5d49647c05aa21207699b7903943cdd18627f73049fd3a5d41",
+                  "mode": "data"
+                },
+                {
+                  "path": "node_modules/@deepseek-ai/dsh/lib/bin.js",
+                  "byteLength": 8274,
+                  "sha256": "c0226687bb20f45c603ec6fe50f3de16d1c3510c3a803304ec575ef9bc366c62",
+                  "mode": "executable"
+                }
+              ],
+              "entrypoint": "node_modules/@deepseek-ai/dsh/lib/bin.js",
+              "license": {
+                "spdx": "MIT",
+                "noticePath": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                "sourcePath": "deepseek-harness/NOTICE.txt"
+              },
+              "probe": {
+                "argv": ["--version"],
+                "outputRegex": "^0\\.1\\.1-rc\\.2\\n?$",
+                "outputStream": "stdout",
+                "timeoutMs": 30000,
+                "maxOutputBytes": 1048576
+              }
+            }
+          },
+          "probeProfile": "deepseek_harness"
+        },
+        "win32-x64": {
+          "availability": "locked_assets",
+          "authority": null,
+          "channels": {
+            "stable": {
+              "version": "0.1.1-rc.2",
+              "origin": "https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-0.1.1-rc.2.tgz",
+              "redirectHosts": [],
+              "assetName": "dsh-0.1.1-rc.2.tgz",
+              "byteLength": 33675,
+              "sha256": "47ec05f45ada5ab87779ae18a90456b5ebff5421dc0ff5c179677d65e1c16057",
+              "extraction": "npm_lock",
+              "fileCount": 29596,
+              "treeDigest": "9eb9f7da15f4291bbabb8fcc4d36bb4e4425e0323ba27ede6f493c79fdd35809",
+              "files": [
+                {
+                  "path": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                  "byteLength": 1311,
+                  "sha256": "bae3d22c4380cf5d49647c05aa21207699b7903943cdd18627f73049fd3a5d41",
+                  "mode": "data"
+                },
+                {
+                  "path": "node_modules/@deepseek-ai/dsh/lib/bin.js",
+                  "byteLength": 8274,
+                  "sha256": "c0226687bb20f45c603ec6fe50f3de16d1c3510c3a803304ec575ef9bc366c62",
+                  "mode": "executable"
+                }
+              ],
+              "entrypoint": "node_modules/@deepseek-ai/dsh/lib/bin.js",
+              "license": {
+                "spdx": "MIT",
+                "noticePath": "THIRD_PARTY-NOTICES/LICENSE.txt",
+                "sourcePath": "deepseek-harness/NOTICE.txt"
+              },
+              "probe": {
+                "argv": ["--version"],
+                "outputRegex": "^0\\.1\\.1-rc\\.2\\n?$",
+                "outputStream": "stdout",
+                "timeoutMs": 30000,
+                "maxOutputBytes": 1048576
+              }
+            }
+          },
+          "probeProfile": "deepseek_harness"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,125 @@
+--- a/packages/adapters/claude-local/src/server/execute.ts
++++ b/packages/adapters/claude-local/src/server/execute.ts
+@@ -86,7 +86,11 @@ import { claudeCommandSupportsEffortFlag } from "./cli-capabilities.js";
+ import { resolveClaudeDesiredSkillNames } from "./skills.js";
+ import { isBedrockModelId } from "./models.js";
+ import { prepareClaudePromptBundle } from "./prompt-cache.js";
+-import { buildClaudeExecutionPermissionArgs } from "./permissions.js";
++import {
++  buildClaudeExecutionPermissionArgs,
++  compileEmbeddedClaudeToolSurface,
++  embeddedClaudeProfileEnabled,
++} from "./permissions.js";
+ import { SANDBOX_INSTALL_COMMAND } from "../index.js";
+ import {
+   createClaudeAcpExecutor,
+@@ -878,7 +882,12 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
+       args.push("--mcp-config", effectiveMcpConfigPath, "--strict-mcp-config");
+     }
+     args.push("--add-dir", effectivePromptBundleAddDir);
+-    if (extraArgs.length > 0) args.push(...extraArgs);
++    const compiledExtraArgs = compileEmbeddedClaudeToolSurface({
++      extraArgs,
++      embedded: embeddedClaudeProfileEnabled(process.env),
++      hasManagedMcp: runtimeMcpServers.length > 0,
++    });
++    if (compiledExtraArgs.length > 0) args.push(...compiledExtraArgs);
+     return args;
+   };
+ 
+--- a/packages/adapters/claude-local/src/server/permissions.ts
++++ b/packages/adapters/claude-local/src/server/permissions.ts
+@@ -17,6 +17,64 @@ const SANDBOX_ALLOWED_TOOLS =
+   "NotebookEdit PushNotification Read RemoteTrigger ScheduleWakeup Skill " +
+   "TaskOutput TaskStop TodoWrite ToolSearch WebFetch WebSearch Write";
+ 
++const EMBEDDED_PROFILE = "githave-embedded-v1";
++const EMBEDDED_PROFILE_ENV = "GITHAVE_PAPERCLIP_EMBEDDED_PROFILE";
++const OWNED_TOOL_FLAGS = new Set([
++  "--tools",
++  "--disallowedTools",
++  "--disallowed-tools",
++  "--bare",
++  "--dangerously-skip-permissions",
++  "--allow-dangerously-skip-permissions",
++]);
++
++class EmbeddedClaudeToolSurfacePolicyError extends Error {
++  readonly code = "GITHAVE_EMBEDDED_CLAUDE_TOOL_SURFACE_DENIED";
++
++  constructor(message: string) {
++    super(message);
++    this.name = "EmbeddedClaudeToolSurfacePolicyError";
++  }
++}
++
++export function embeddedClaudeProfileEnabled(
++  env: Record<string, string | undefined>,
++): boolean {
++  return env[EMBEDDED_PROFILE_ENV] === EMBEDDED_PROFILE;
++}
++
++export function compileEmbeddedClaudeToolSurface(input: {
++  extraArgs: string[];
++  embedded: boolean;
++  hasManagedMcp: boolean;
++}): string[] {
++  if (!input.embedded) return [...input.extraArgs];
++
++  let allowedTools: string | null = null;
++  for (let index = 0; index < input.extraArgs.length; index += 1) {
++    const argument = input.extraArgs[index]!;
++    if (OWNED_TOOL_FLAGS.has(argument)) {
++      throw new EmbeddedClaudeToolSurfacePolicyError(
++        `GitHave embedded Claude owns the ${argument} policy flag`,
++      );
++    }
++    if (argument !== "--allowedTools" && argument !== "--allowed-tools") continue;
++    const value = input.extraArgs[index + 1];
++    if (allowedTools !== null || typeof value !== "string" || value.trim().length === 0) {
++      throw new EmbeddedClaudeToolSurfacePolicyError(
++        "GitHave embedded Claude requires one non-empty allowed-tools list",
++      );
++    }
++    allowedTools = value;
++    index += 1;
++  }
++
++  const compiled = [...input.extraArgs];
++  if (allowedTools !== null) compiled.push("--tools", allowedTools);
++  if (!input.hasManagedMcp) compiled.push("--disallowedTools", "mcp__*");
++  return compiled;
++}
++
+ export function buildClaudeProbePermissionArgs(input: {
+   dangerouslySkipPermissions: boolean;
+   targetIsRemote: boolean;
+--- a/packages/adapters/claude-local/src/server/test.ts
++++ b/packages/adapters/claude-local/src/server/test.ts
+@@ -34,7 +34,11 @@ import {
+ } from "./parse.js";
+ import { claudeCommandLooksLike, claudeCommandSupportsEffortFlag } from "./cli-capabilities.js";
+ import { isBedrockModelId } from "./models.js";
+-import { buildClaudeProbePermissionArgs } from "./permissions.js";
++import {
++  buildClaudeProbePermissionArgs,
++  compileEmbeddedClaudeToolSurface,
++  embeddedClaudeProfileEnabled,
++} from "./permissions.js";
+ import { materializeRemoteClaudeConfig, prepareClaudeConfigSeed } from "./claude-config.js";
+ import { SANDBOX_INSTALL_COMMAND } from "../index.js";
+ import { resolveClaudeExecutionEngineForRun, testClaudeAcpEnvironment } from "./acp.js";
+@@ -361,7 +365,12 @@ export async function testEnvironment(
+       }
+       if (effectiveEffort) args.push("--effort", effectiveEffort);
+       if (maxTurns > 0) args.push("--max-turns", String(maxTurns));
+-      if (extraArgs.length > 0) args.push(...extraArgs);
++      const compiledExtraArgs = compileEmbeddedClaudeToolSurface({
++        extraArgs,
++        embedded: embeddedClaudeProfileEnabled(process.env),
++        hasManagedMcp: false,
++      });
++      if (compiledExtraArgs.length > 0) args.push(...compiledExtraArgs);
+ 
+       // Sandbox bridges still add lease warmup and transport overhead, but
+       // the standard-2 Cloudflare tier now probes fast enough that a 90s

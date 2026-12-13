@@ -1,0 +1,334 @@
+diff --git a/ui/src/components/EmbeddedFirstUseGuide.tsx b/ui/src/components/EmbeddedFirstUseGuide.tsx
+index 956d5ce..a23b6a7 100644
+--- a/ui/src/components/EmbeddedFirstUseGuide.tsx
++++ b/ui/src/components/EmbeddedFirstUseGuide.tsx
+@@ -1,43 +1,45 @@
+ import { ArrowRight, CheckCircle2, CircleDot, GitBranch } from "lucide-react";
+ import { Button } from "@/components/ui/button";
+ import { useDialogActions } from "../context/DialogContext";
++import { useTranslation } from "../i18n";
+ 
+ export function EmbeddedFirstUseGuide({ bootstrapProjectId }: { bootstrapProjectId: string }) {
+   const { openNewIssue } = useDialogActions();
++  const { t } = useTranslation();
+ 
+   return (
+     <section className="mx-auto flex min-h-full max-w-3xl items-center py-8" data-paperclip-first-use="true">
+       <div className="w-full rounded-xl border border-border bg-card p-6 shadow-sm md:p-8">
+-        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Workspace ready</p>
+-        <h1 className="mt-2 text-2xl font-semibold tracking-tight">Create your first task</h1>
++        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{t("embedded.firstUse.eyebrow")}</p>
++        <h1 className="mt-2 text-2xl font-semibold tracking-tight">{t("embedded.firstUse.title")}</h1>
+         <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+-          GitHave has connected this repository to an isolated agent workspace. Start with one clear outcome.
++          {t("embedded.firstUse.description")}
+         </p>
+ 
+         <ol className="mt-6 grid gap-3 md:grid-cols-3">
+           <li className="rounded-lg border border-border bg-background p-4" data-paperclip-first-use-step="1">
+             <CircleDot className="h-5 w-5 text-primary" />
+-            <p className="mt-3 text-sm font-medium">Describe the task</p>
+-            <p className="mt-1 text-xs leading-5 text-muted-foreground">State the result you want the agent to deliver.</p>
++            <p className="mt-3 text-sm font-medium">{t("embedded.firstUse.step1Title")}</p>
++            <p className="mt-1 text-xs leading-5 text-muted-foreground">{t("embedded.firstUse.step1Description")}</p>
+           </li>
+           <li className="rounded-lg border border-border bg-background p-4" data-paperclip-first-use-step="2">
+             <GitBranch className="h-5 w-5 text-primary" />
+-            <p className="mt-3 text-sm font-medium">Review the workspace</p>
+-            <p className="mt-1 text-xs leading-5 text-muted-foreground">The task runs in its own managed git worktree.</p>
++            <p className="mt-3 text-sm font-medium">{t("embedded.firstUse.step2Title")}</p>
++            <p className="mt-1 text-xs leading-5 text-muted-foreground">{t("embedded.firstUse.step2Description")}</p>
+           </li>
+           <li className="rounded-lg border border-border bg-background p-4" data-paperclip-first-use-step="3">
+             <CheckCircle2 className="h-5 w-5 text-primary" />
+-            <p className="mt-3 text-sm font-medium">Track the result</p>
+-            <p className="mt-1 text-xs leading-5 text-muted-foreground">Follow progress, comments, and status here.</p>
++            <p className="mt-3 text-sm font-medium">{t("embedded.firstUse.step3Title")}</p>
++            <p className="mt-1 text-xs leading-5 text-muted-foreground">{t("embedded.firstUse.step3Description")}</p>
+           </li>
+         </ol>
+ 
+         <div className="mt-6 flex items-center gap-3">
+           <Button onClick={() => openNewIssue({ projectId: bootstrapProjectId })}>
+-            Create task
++            {t("embedded.firstUse.cta")}
+             <ArrowRight className="ml-2 h-4 w-4" />
+           </Button>
+-          <span className="text-xs text-muted-foreground">You can edit every detail before the task starts.</span>
++          <span className="text-xs text-muted-foreground">{t("embedded.firstUse.hint")}</span>
+         </div>
+       </div>
+     </section>
+diff --git a/ui/src/components/EmbeddedLayout.tsx b/ui/src/components/EmbeddedLayout.tsx
+index 740142c..59d6b00 100644
+--- a/ui/src/components/EmbeddedLayout.tsx
++++ b/ui/src/components/EmbeddedLayout.tsx
+@@ -7,20 +7,23 @@ import { NewIssueDialog } from "./NewIssueDialog";
+ import { RouteErrorBoundary } from "./RouteErrorBoundary";
+ import { SidebarNavExpandedProvider, SidebarNavItem } from "./SidebarNavItem";
+ import { ToastViewport } from "./ToastViewport";
++import { useTranslation } from "../i18n";
+ 
+ export function EmbeddedLayout() {
+   const { openNewIssue } = useDialogActions();
+   const capability = useEmbeddedCapability();
++  const { t } = useTranslation();
++  const navigationLabel = t("embedded.nav.label");
+ 
+   return (
+     <div className="flex h-full min-h-0 min-w-0 bg-background text-foreground" data-paperclip-embedded-layout="v2">
+       <aside className="hidden w-56 shrink-0 border-r border-border bg-background md:flex md:flex-col">
+         <div className="border-b border-border px-5 py-4">
+-          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Agent Workspace</p>
+-          <p className="mt-1 text-sm font-semibold">GitHave Core</p>
++          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{t("embedded.workspace.eyebrow")}</p>
++          <p className="mt-1 text-sm font-semibold">{t("embedded.workspace.title")}</p>
+         </div>
+         <SidebarNavExpandedProvider>
+-          <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-2 py-3" aria-label="Agent Workspace">
++          <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-2 py-3" aria-label={navigationLabel}>
+             {capability.allowsAction("issue.create") ? (
+               <button
+                 type="button"
+@@ -28,13 +31,13 @@ export function EmbeddedLayout() {
+                 onClick={() => openNewIssue()}
+               >
+                 <Plus className="h-4 w-4" />
+-                New Task
++                {t("embedded.nav.newTask")}
+               </button>
+             ) : null}
+-            <SidebarNavItem to="/issues" label="Tasks" icon={CircleDot} />
+-            <SidebarNavItem to="/projects" label="Projects" icon={FolderOpen} />
+-            <SidebarNavItem to="/agents/all" label="Agents" icon={Bot} />
+-            <SidebarNavItem to="/approvals/pending" label="Approvals" icon={ShieldCheck} />
++            <SidebarNavItem to="/issues" label={t("embedded.nav.tasks")} icon={CircleDot} />
++            <SidebarNavItem to="/projects" label={t("embedded.nav.projects")} icon={FolderOpen} />
++            <SidebarNavItem to="/agents/all" label={t("embedded.nav.agents")} icon={Bot} />
++            <SidebarNavItem to="/approvals/pending" label={t("embedded.nav.approvals")} icon={ShieldCheck} />
+           </nav>
+         </SidebarNavExpandedProvider>
+       </aside>
+diff --git a/ui/src/context/EmbeddedCapabilityContext.tsx b/ui/src/context/EmbeddedCapabilityContext.tsx
+index 460f62f..cd5933d 100644
+--- a/ui/src/context/EmbeddedCapabilityContext.tsx
++++ b/ui/src/context/EmbeddedCapabilityContext.tsx
+@@ -5,6 +5,7 @@ import {
+   allowsEmbeddedRoute,
+   type EmbeddedCapabilityProfile,
+ } from "@/embed/core-capability-profile";
++import { useTranslation } from "../i18n";
+ 
+ const EmbeddedCapabilityContext = createContext<EmbeddedCapabilityProfile | null>(null);
+ 
+@@ -55,12 +56,13 @@ export function EmbeddedRouteGate() {
+ }
+ 
+ export function EmbeddedUnsupportedRoute() {
++  const { t } = useTranslation();
+   return (
+     <section className="mx-auto max-w-xl py-10" data-paperclip-unsupported-route="true">
+       <div className="rounded-lg border border-border bg-card p-6">
+-        <h1 className="text-xl font-semibold">Workspace view unavailable</h1>
++        <h1 className="text-xl font-semibold">{t("embedded.unsupported.title")}</h1>
+         <p className="mt-2 text-sm text-muted-foreground">
+-          This view is outside the GitHave Agent Workspace capability profile.
++          {t("embedded.unsupported.description")}
+         </p>
+       </div>
+     </section>
+diff --git a/ui/src/embed.tsx b/ui/src/embed.tsx
+index af4210b..a102ef8 100644
+--- a/ui/src/embed.tsx
++++ b/ui/src/embed.tsx
+@@ -6,6 +6,7 @@ const HOST_EVENT_KEYS = Object.freeze(["action", "commandEventId", "instanceId",
+ const LIFECYCLE_ACTIONS = Object.freeze([
+   "mount",
+   "navigate",
++  "locale",
+   "theme",
+   "dispose",
+ ] as const);
+@@ -46,6 +47,7 @@ type LifecycleAction = (typeof LIFECYCLE_ACTIONS)[number];
+ type LifecycleCode = (typeof LIFECYCLE_CODES)[number];
+ type EmbeddedView = (typeof VIEWS)[number];
+ type EmbeddedTheme = "dark" | "light" | "system";
++type EmbeddedLocale = "en" | "zh-CN";
+ type EmbeddedLocation = Readonly<{
+   entityIds: Readonly<Record<string, string>>;
+   revision: number;
+@@ -66,6 +68,7 @@ type LocalLifecycleResult = Readonly<{
+ type EmbeddedHandle = Readonly<{
+   dispose(): void;
+   navigate(location: string): void;
++  setLocale(locale: EmbeddedLocale): void;
+   setTheme(theme: "dark" | "light"): void;
+ }>;
+ type PaperclipHost = Readonly<{
+@@ -340,6 +343,7 @@ export async function mountPaperclipEmbed(
+     { EmbeddedCapabilityProvider },
+     { CORE_EMBEDDED_CAPABILITY_PROFILE },
+     { EmbeddedBootstrapProvider },
++    { setEmbeddedLocale },
+   ] = await Promise.all([
+     import("react"),
+     import("react-dom/client"),
+@@ -365,6 +369,7 @@ export async function mountPaperclipEmbed(
+     import("./context/EmbeddedCapabilityContext"),
+     import("./embed/core-capability-profile"),
+     import("./context/EmbeddedBootstrapContext"),
++    import("./i18n"),
+     import("./embed.css"),
+   ]);
+ 
+@@ -468,6 +473,7 @@ export async function mountPaperclipEmbed(
+     const navigate = await navigatorReady;
+     return {
+       navigate,
++      setLocale: setEmbeddedLocale,
+       setTheme: hostAdapters.setTheme,
+       dispose() {
+         try {
+@@ -558,6 +564,24 @@ function normalizeHostEvent(value: unknown): LocalHostEvent {
+       payload: Object.freeze({ location, revision: payload.revision }),
+     });
+   }
++  if (action === "locale") {
++    if (
++      !hasExactKeys(payload, ["locale", "revision"]) ||
++      !isRevision(payload.revision) ||
++      !["en", "zh-CN"].includes(payload.locale as string)
++    ) {
++      throw lifecycleError(
++        "INVALID_LIFECYCLE",
++        "Lifecycle locale payload is invalid",
++      );
++    }
++    return Object.freeze({
++      action,
++      commandEventId: value.commandEventId,
++      instanceId: value.instanceId,
++      payload: Object.freeze({ ...payload }),
++    });
++  }
+   if (action === "theme") {
+     if (
+       !hasExactKeys(payload, ["revision", "theme"]) ||
+@@ -688,6 +712,8 @@ async function handleLifecycleEvent(
+         mounted.handle.navigate(
+           resolveEmbeddedLocation(event.payload.location),
+         );
++      } else if (event.action === "locale") {
++        mounted.handle.setLocale(event.payload.locale as EmbeddedLocale);
+       } else if (event.action === "theme") {
+         mounted.handle.setTheme(
+           resolveTheme(event.payload.theme as EmbeddedTheme),
+diff --git a/ui/src/i18n/index.ts b/ui/src/i18n/index.ts
+index fb0bacd..20c74b2 100644
+--- a/ui/src/i18n/index.ts
++++ b/ui/src/i18n/index.ts
+@@ -22,5 +22,22 @@ export function t(key: string, options: TOptions = {}) {
+   return i18n.t(key, options);
+ }
+ 
++export const EMBEDDED_SUPPORTED_LOCALES = ["en", "zh-CN"] as const;
++export type EmbeddedLocale = (typeof EMBEDDED_SUPPORTED_LOCALES)[number];
++
++export function normalizeEmbeddedLocale(value: unknown): EmbeddedLocale | null {
++  if (value === "zh-CN") return "zh-CN";
++  if (value === "en" || value === "en-US") return "en";
++  return null;
++}
++
++export function setEmbeddedLocale(value: unknown) {
++  const locale = normalizeEmbeddedLocale(value);
++  if (locale === null) {
++    throw new Error("Embedded locale must be en or zh-CN");
++  }
++  return i18n.changeLanguage(locale);
++}
++
+ export const useTranslation = useReactI18nextTranslation;
+ export { i18n };
+diff --git a/ui/src/i18n/locales/en.json b/ui/src/i18n/locales/en.json
+index 9e50199..72a4096 100644
+--- a/ui/src/i18n/locales/en.json
++++ b/ui/src/i18n/locales/en.json
+@@ -5,5 +5,36 @@
+       "description": "Get started by creating a company.",
+       "newCompany": "New Company"
+     }
++  },
++  "embedded": {
++    "firstUse": {
++      "cta": "Create task",
++      "description": "GitHave connected this repository to an isolated agent workspace. Start with one clear outcome.",
++      "eyebrow": "Workspace ready",
++      "hint": "You can edit every detail before the task starts.",
++      "step1Description": "State the result you want the agent to deliver.",
++      "step1Title": "Describe the task",
++      "step2Description": "The task runs in its own managed git worktree.",
++      "step2Title": "Review the workspace",
++      "step3Description": "Follow progress, comments, and status here.",
++      "step3Title": "Track the result",
++      "title": "Create your first task"
++    },
++    "nav": {
++      "agents": "Agents",
++      "approvals": "Approvals",
++      "label": "Agent Workspace",
++      "newTask": "New task",
++      "projects": "Projects",
++      "tasks": "Tasks"
++    },
++    "unsupported": {
++      "description": "This view is outside the GitHave Agent Workspace capability profile.",
++      "title": "Workspace view unavailable"
++    },
++    "workspace": {
++      "eyebrow": "Agent Workspace",
++      "title": "GitHave Core"
++    }
+   }
+ }
+diff --git a/ui/src/i18n/locales/zh-CN.json b/ui/src/i18n/locales/zh-CN.json
+index a9c8436..b90e6ae 100644
+--- a/ui/src/i18n/locales/zh-CN.json
++++ b/ui/src/i18n/locales/zh-CN.json
+@@ -5,5 +5,36 @@
+       "description": "通过创建公司开始。",
+       "newCompany": "新公司"
+     }
++  },
++  "embedded": {
++    "firstUse": {
++      "cta": "创建任务",
++      "description": "GitHave 已将当前仓库接入隔离的 Agent 工作区。先写下一个清晰的交付目标。",
++      "eyebrow": "工作区已就绪",
++      "hint": "任务开始前，你仍可修改全部细节。",
++      "step1Description": "写清楚希望 Agent 交付的结果。",
++      "step1Title": "描述任务",
++      "step2Description": "任务将在独立的托管 git worktree 中运行。",
++      "step2Title": "确认工作区",
++      "step3Description": "在这里跟踪进度、评论和状态。",
++      "step3Title": "跟踪结果",
++      "title": "创建第一个任务"
++    },
++    "nav": {
++      "agents": "Agent",
++      "approvals": "审批",
++      "label": "Agent 工作台",
++      "newTask": "新建任务",
++      "projects": "项目",
++      "tasks": "任务"
++    },
++    "unsupported": {
++      "description": "此视图不在 GitHave Agent 工作台当前开放的能力范围内。",
++      "title": "此工作区视图暂不可用"
++    },
++    "workspace": {
++      "eyebrow": "Agent 工作台",
++      "title": "GitHave 核心工作区"
++    }
+   }
+ }

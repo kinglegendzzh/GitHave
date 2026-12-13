@@ -12,6 +12,8 @@
     "scan": "Context index",
     "model": "Models & environment",
     "agent": "Agents",
+    "agentRuntimes": "Agent runtimes",
+    "agentFlow": "Agent flow",
     "sender": "Notifications",
     "onboarding": "Onboarding",
     "ide": "IDE",
@@ -85,6 +87,9 @@
       "stopped": "Stopped"
     },
     "import": {
+      "unknownBranch": "Unknown. Check your checkout before importing.",
+      "busy": "Finish or cancel the pending repository operation, then reopen the link.",
+      "mismatch": "Switch your local checkout to {branch} before importing.",
       "title": "Import index file",
       "detected": "An index-file import request was detected",
       "repoUrl": "Repository URL",

@@ -1,0 +1,476 @@
+/* Global art style
+ * One fixed editorial palette derived from the approved art-direction-v2 study.
+ * The selector is intentionally rooted at data-githave-style so classic mode
+ * keeps the existing Vuetify light/dark behaviour without any visual residue. */
+
+:root[data-githave-style='art'],
+:root[data-githave-style='art'] .v-theme--light,
+:root[data-githave-style='art'] .v-theme--dark,
+:root[data-githave-style='art'] [data-theme='light'],
+:root[data-githave-style='art'] [data-theme='dark'] {
+  color-scheme: light;
+
+  --art-ink: #142858;
+  --art-blue: #2451c6;
+  --art-lilac: #e6edff;
+  --art-orange: #ff875a;
+  --art-cream: #fcf8ed;
+  --art-mint: #93d6bf;
+  --art-paper: #ffffff;
+  --art-coal: #11161d;
+  --art-edge: 1px solid color-mix(in srgb, var(--art-ink) 26%, transparent);
+  --art-edge-strong: 2px solid var(--art-ink);
+
+  --gh-brand: var(--art-blue);
+  --gh-brand-hover: #234bb7;
+  --gh-brand-active: var(--art-ink);
+  --gh-brand-subtle: #e6edff;
+  --gh-brand-muted: color-mix(in srgb, var(--art-lilac) 80%, var(--art-blue));
+
+  --gh-success: #147058;
+  --gh-success-subtle: color-mix(in srgb, var(--art-mint) 42%, var(--art-paper));
+  --gh-warning: #985028;
+  --gh-warning-subtle: color-mix(in srgb, var(--art-orange) 18%, var(--art-paper));
+  --gh-error: #c43432;
+  --gh-error-subtle: color-mix(in srgb, #d95145 15%, var(--art-paper));
+  --gh-info: var(--art-blue);
+  --gh-info-subtle: color-mix(in srgb, var(--art-lilac) 42%, var(--art-paper));
+
+  --gh-bg-0: #fff;
+  --gh-bg-1: #f8fafd;
+  --gh-bg-2: #edf2fa;
+  --gh-bg-3: #e2ebfa;
+  --gh-border: #d7e1f0;
+  --gh-border-subtle: #e7edf6;
+  --gh-border-strong: #b4c4de;
+  --gh-text-1: var(--art-ink);
+  --gh-text-2: #263d67;
+  --gh-text-3: #586c8c;
+  --gh-text-4: #687e9f;
+  --gh-overlay: rgb(7 16 79 / 48%);
+
+  --gh-radius-sm: 3px;
+  --gh-radius-md: 6px;
+  --gh-radius-lg: 10px;
+  --gh-shadow-sm: 0 1px 2px rgb(20 40 88 / 4%);
+  --gh-shadow-md: 0 3px 9px rgb(20 40 88 / 8%);
+  --gh-shadow-lg: 0 8px 28px rgb(20 40 88 / 12%);
+  --gh-shadow-xl: 0 14px 48px rgb(20 40 88 / 14%);
+
+  --gh-graph-bg: var(--art-paper);
+  --gh-graph-edge: rgb(7 16 79 / 28%);
+  --gh-graph-edge-strong: rgb(7 16 79 / 68%);
+  --gh-graph-label: var(--art-ink);
+  --gh-graph-label-secondary: #586c8c;
+  --gh-graph-node-1: var(--art-lilac);
+  --gh-graph-node-2: var(--art-mint);
+  --gh-graph-node-3: var(--art-orange);
+  --gh-graph-node-4: var(--art-blue);
+  --gh-graph-node-5: #4b5daf;
+  --gh-graph-node-6: var(--art-ink);
+  --gh-graph-selected: var(--art-orange);
+  --gh-graph-hover-ring: rgb(255 97 55 / 36%);
+
+  --gh-md-code-bg: color-mix(in srgb, var(--art-lilac) 24%, var(--art-paper));
+  --gh-md-code-text: var(--art-ink);
+  --gh-md-code-block-bg: var(--art-paper);
+  --gh-md-code-border: var(--gh-border);
+  --gh-md-blockquote-bg: var(--gh-brand-subtle);
+  --gh-md-blockquote-border: var(--art-blue);
+  --gh-md-table-header-bg: var(--gh-bg-2);
+  --gh-md-table-zebra-bg: color-mix(in srgb, var(--art-cream) 62%, var(--art-paper));
+  --gh-md-link: var(--art-blue);
+
+  --v-theme-background: 248, 250, 254;
+  --v-theme-surface: 255, 255, 255;
+  --v-theme-surface-bright: 255, 255, 255;
+  --v-theme-surface-light: 241, 245, 251;
+  --v-theme-surface-variant: 229, 237, 255;
+  --v-theme-on-background: 20, 40, 88;
+  --v-theme-on-surface: 38, 61, 103;
+  --v-theme-primary: 36, 81, 198;
+  --v-theme-on-primary: 255, 255, 255;
+  --v-theme-secondary: 255, 135, 90;
+  --v-theme-on-secondary: 20, 40, 88;
+  --v-theme-tertiary: 147, 214, 191;
+  --v-theme-outline: 20, 40, 88;
+  --v-theme-success: 47, 143, 120;
+  --v-theme-warning: 217, 71, 37;
+  --v-theme-error: 196, 52, 50;
+  --v-theme-info: 36, 81, 198;
+
+  --el-color-primary: var(--art-blue);
+  --el-color-primary-light-3: #556fc0;
+  --el-color-primary-light-5: #8999cf;
+  --el-color-primary-light-7: #bcc1dd;
+  --el-color-primary-light-9: #e7ddeb;
+  --el-color-primary-dark-2: var(--art-ink);
+  --el-bg-color: var(--art-paper);
+  --el-bg-color-page: var(--art-cream);
+  --el-fill-color: var(--gh-bg-2);
+  --el-fill-color-light: color-mix(in srgb, var(--art-lilac) 18%, var(--art-paper));
+  --el-fill-color-lighter: var(--art-paper);
+  --el-text-color-primary: var(--art-ink);
+  --el-text-color-regular: #263d67;
+  --el-text-color-secondary: #586c8c;
+  --el-border-color: color-mix(in srgb, var(--art-ink) 25%, transparent);
+  --el-border-color-light: color-mix(in srgb, var(--art-ink) 14%, transparent);
+  --el-border-radius-base: 6px;
+}
+
+/* The simple workspace is an application surface, not an editorial poster.
+ * Rebase its upstream semantic tokens onto Arco's neutral/component palette so
+ * cards, forms, menus, overlays and navigation share the same contrast, radius
+ * and interaction language as the Arco host controls. Both embedded theme
+ * states intentionally stay light while GitHave's fixed art style is active. */
+:root[data-githave-style='art'] .githave-paperclip-root[data-paperclip-theme='light'],
+:root[data-githave-style='art'] .githave-paperclip-root[data-paperclip-theme='dark'] {
+  color-scheme: light;
+
+  --background: var(--color-fill-1);
+  --foreground: var(--color-text-1);
+  --card: var(--color-bg-1);
+  --card-foreground: var(--color-text-1);
+  --popover: var(--color-bg-popup);
+  --popover-foreground: var(--color-text-1);
+  --primary: rgb(var(--primary-6));
+  --primary-foreground: var(--color-white);
+  --secondary: var(--color-secondary);
+  --secondary-foreground: var(--color-text-1);
+  --muted: var(--color-fill-2);
+  --muted-foreground: var(--color-text-3);
+  --accent: var(--color-primary-light-1);
+  --accent-foreground: rgb(var(--primary-6));
+  --destructive: rgb(var(--danger-6));
+  --destructive-foreground: var(--color-white);
+  --border: var(--color-border-2);
+  --input: var(--color-border-3);
+  --ring: rgb(var(--primary-6));
+  --chart-1: rgb(var(--primary-6));
+  --chart-2: rgb(var(--orange-6));
+  --chart-3: rgb(var(--green-6));
+  --chart-4: rgb(var(--purple-6));
+  --chart-5: rgb(var(--cyan-6));
+  --sidebar: var(--color-bg-2);
+  --sidebar-foreground: var(--color-text-1);
+  --sidebar-primary: rgb(var(--primary-6));
+  --sidebar-primary-foreground: var(--color-white);
+  --sidebar-accent: var(--color-primary-light-1);
+  --sidebar-accent-foreground: rgb(var(--primary-6));
+  --sidebar-border: var(--color-border-1);
+  --sidebar-ring: rgb(var(--primary-6));
+  --githave-canvas: var(--color-fill-1);
+  --githave-panel: var(--color-bg-1);
+  --githave-panel-subtle: var(--color-fill-2);
+  --githave-shadow-sm: 0 1px 3px rgb(0 0 0 / 6%);
+  --githave-shadow-md: 0 4px 12px rgb(0 0 0 / 8%);
+
+  color: var(--foreground);
+  background: var(--githave-canvas);
+}
+
+/* Paperclip's embedded sidebar contains a mix of sidebar-aware utilities and
+ * generic text-foreground/text-muted-foreground utilities. Scope the generic
+ * aliases to navigation so both families resolve to the same readable Arco
+ * palette without leaking into the workspace canvas. */
+:root[data-githave-style='art']
+  .githave-paperclip-root
+  .githave-paperclip-sidebar {
+  --foreground: var(--sidebar-foreground);
+  --muted-foreground: color-mix(in srgb, var(--sidebar-foreground) 72%, transparent);
+
+  color: var(--sidebar-foreground);
+}
+
+:root[data-githave-style='art'] :where(body, #app, .app-container, .custom-main, .router-view-container, .v-application, .v-application__wrap) {
+  color: var(--gh-text-2) !important;
+  background-color: var(--gh-bg-0) !important;
+}
+
+:root[data-githave-style='art'] .custom-main {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+:root[data-githave-style='art'] .v-application__wrap {
+  height: 100dvh;
+  min-height: 0;
+}
+
+:root[data-githave-style='art'] body .app-container .app-drawer.v-navigation-drawer {
+  color: var(--art-ink) !important;
+  background: #f5f8fd !important;
+  border-right: 1px solid var(--gh-border) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+:root[data-githave-style='art'] .workspace-options .v-list-item {
+  justify-content: flex-start !important;
+  gap: 12px;
+  padding: 0 10px !important;
+  cursor: pointer;
+}
+:root[data-githave-style='art'] .workspace-options .v-list-item:hover,
+:root[data-githave-style='art'] .app-drawer .rail-button:hover {
+  background: var(--gh-bg-2) !important;
+  transform: none;
+}
+:root[data-githave-style='art'] .workspace-options .v-list-item .v-icon {
+  color: var(--gh-brand) !important;
+}
+
+:root[data-githave-style='art'] body .app-container .tabs-toolbar,
+:root[data-githave-style='art'] body .app-container .tabs-toolbar.dark-toolbar {
+  height: 44px;
+  flex-shrink: 0;
+  color: var(--art-ink) !important;
+  background: #edf2f9 !important;
+  border-bottom: 1px solid var(--gh-border) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+:root[data-githave-style='art'] .tabs-toolbar.macos-toolbar { padding-left: 82px; }
+:root[data-githave-style='art'] .tabs-toolbar:not(.macos-toolbar) {padding-left: 10px;}
+:root[data-githave-style='art'] .tabs-toolbar .toolbar-nav-buttons .v-btn {
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+}
+:root[data-githave-style='art'] .tabs-toolbar .workspace-find {
+  background: #fff !important;
+  font: 12px var(--gh-font-mono);
+  color: var(--gh-text-2);
+  text-transform: none;
+  margin-inline: 5px;
+}
+:root[data-githave-style='art'] .tabs-toolbar .tab-item {
+  height: 36px !important;
+  margin: 5px 1px 0 !important;
+  border-radius: 9px 9px 0 0 !important;
+  transition: color 150ms ease, background-color 150ms ease !important;
+  text-transform: none;
+  transform: none;
+  font-size: 13px;
+  letter-spacing: normal;
+}
+:root[data-githave-style='art'] .tabs-toolbar .v-tab--selected {
+  color: var(--art-blue) !important;
+  background: #fff !important;
+  box-shadow: 0 -1px 4px rgb(20 40 88 / 5%) !important;
+}
+:root[data-githave-style='art'] .tabs-toolbar .tab-item:not(.v-tab--selected) {
+  color: var(--gh-text-3) !important;
+}
+:root[data-githave-style='art'] .tabs-toolbar .tab-close-btn:focus-visible {
+  opacity: 1 !important;
+}
+:root[data-githave-style='art'] .tab-switching-overlay {
+  background: rgb(255 255 255 / 68%) !important;
+  backdrop-filter: none !important;
+  animation: workspace-pending 160ms ease 240ms backwards;
+}
+@keyframes workspace-pending {
+  from {opacity: 0;}
+  to {opacity: 1;}
+}
+:root[data-githave-style='art'] .workspace-health-error {
+  color: var(--gh-error);
+  font-size: 13px;
+}
+
+/* Major routed modules share the same paper field and semantic hierarchy. */
+:root[data-githave-style='art']
+  :where(
+    .mc-v2,
+    .mc-page,
+    .mg-page,
+    .sl-v2-page,
+    .commit-review,
+    .fp-root,
+    .research-container,
+    .search-container,
+    .paperclip-workspace-host,
+    .virtual-terminal
+  ) {
+  color: var(--gh-text-2) !important;
+  background-color: var(--gh-bg-0) !important;
+}
+
+:root[data-githave-style='art']
+  :where(
+    .v-card,
+    .v-sheet,
+    .v-toolbar,
+    .v-expansion-panel,
+    .el-card,
+    .el-dialog,
+    .el-drawer,
+    .ant-card,
+    .ant-modal-content,
+    .ant-drawer-content,
+    .ant-collapse,
+    .ant-list
+  ) {
+  color: var(--gh-text-2) !important;
+  background-color: var(--art-paper) !important;
+  border-color: var(--gh-border) !important;
+  box-shadow: var(--gh-shadow-sm) !important;
+}
+
+:root[data-githave-style='art']
+  :where(
+    .v-card-title,
+    .v-toolbar-title,
+    .v-list-item-title,
+    .el-card__header,
+    .el-dialog__title,
+    .ant-card-head-title,
+    .ant-modal-title,
+    h1,
+    h2,
+    h3
+  ) {
+  color: var(--art-ink) !important;
+}
+
+:root[data-githave-style='art']
+  :where(
+    .v-overlay__content > .v-list,
+    .el-popper,
+    .el-select__popper,
+    .el-dropdown__popper,
+    .ant-dropdown-menu,
+    .ant-select-dropdown,
+    .ant-popover-inner,
+    .ant-picker-dropdown .ant-picker-panel-container,
+    .ant-tooltip-inner
+  ) {
+  color: var(--gh-text-2) !important;
+  background: var(--art-paper) !important;
+  border: var(--art-edge) !important;
+  box-shadow: var(--gh-shadow-lg) !important;
+}
+
+:root[data-githave-style='art']
+  :where(
+    input,
+    textarea,
+    select,
+    .v-field,
+    .el-input__wrapper,
+    .el-textarea__inner,
+    .el-select__wrapper,
+    .ant-input,
+    .ant-input-affix-wrapper,
+    .ant-select-selector,
+    .ant-picker,
+    .ant-input-number
+  ) {
+  color: var(--art-ink) !important;
+  background-color: var(--art-paper) !important;
+  border-color: var(--gh-border) !important;
+  box-shadow: none !important;
+}
+
+:root[data-githave-style='art']
+  :where(
+    .v-field--focused,
+    .el-input__wrapper.is-focus,
+    .el-select__wrapper.is-focused,
+    .ant-input:focus,
+    .ant-input-affix-wrapper-focused,
+    .ant-select-focused .ant-select-selector
+  ) {
+  border-color: var(--art-blue) !important;
+  box-shadow: 0 0 0 3px rgb(36 81 198 / 17%) !important;
+}
+
+:root[data-githave-style='art'] ::placeholder {
+  color: var(--gh-text-4) !important;
+}
+
+:root[data-githave-style='art']
+  :where(.v-btn, .el-button, .ant-btn, .commit-review__button, .commit-review__row-action) {
+  transition:
+    color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+:root[data-githave-style='art']
+  :where(
+    .v-btn,
+    .el-button,
+    .ant-btn,
+    .commit-review__button,
+    .commit-review__row-action
+  ):active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+}
+
+/* Environment settings gets a deliberate art-directed header and step system. */
+:root[data-githave-style='art'] .mc-v2__header {
+  background-color: var(--gh-bg-1) !important;
+  border-bottom: 1px solid var(--gh-border) !important;
+}
+
+:root[data-githave-style='art'] .mc-v2__step {
+  color: var(--art-ink) !important;
+  background-color: color-mix(in srgb, var(--art-paper) 58%, transparent) !important;
+  border-color: rgb(7 16 79 / 36%) !important;
+  border-radius: 5px !important;
+}
+
+:root[data-githave-style='art'] .mc-v2__step:hover {
+  background-color: var(--art-mint) !important;
+  border-color: var(--art-ink) !important;
+}
+
+:root[data-githave-style='art'] .mc-v2__step--active,
+:root[data-githave-style='art'] .mc-v2__step--active:hover {
+  color: var(--art-ink) !important;
+  background-color: var(--gh-brand-subtle) !important;
+  border-color: var(--art-ink) !important;
+  box-shadow: none;
+}
+
+:root[data-githave-style='art'] .mc-v2__step--active .mc-v2__step-icon {
+  color: var(--art-cream) !important;
+  background-color: var(--art-ink) !important;
+}
+
+/* Review surfaces use the same hard-edged editorial language. */
+:root[data-githave-style='art'] :where(.commit-review__filters, .commit-review__table-shell) {
+  border-color: rgb(7 16 79 / 34%) !important;
+  box-shadow: var(--gh-shadow-sm) !important;
+}
+
+:root[data-githave-style='art'] .commit-review__eyebrow,
+:root[data-githave-style='art'] .commit-review__hash,
+:root[data-githave-style='art'] .commit-review__row-action.is-review {
+  color: var(--art-blue) !important;
+}
+
+:root[data-githave-style='art'] .commit-review__button.is-primary {
+  color: var(--art-cream) !important;
+  background-color: var(--art-blue) !important;
+  border-color: var(--art-blue) !important;
+}
+
+:root[data-githave-style='art'] .commit-review__table tbody tr.is-selected {
+  background-color: color-mix(in srgb, var(--art-mint) 42%, var(--art-paper)) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-githave-style='art'] *,
+  :root[data-githave-style='art'] *::before,
+  :root[data-githave-style='art'] *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

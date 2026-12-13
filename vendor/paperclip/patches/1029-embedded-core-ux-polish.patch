@@ -1,0 +1,811 @@
+diff --git a/ui/src/components/AgentActionButtons.tsx b/ui/src/components/AgentActionButtons.tsx
+index 2460e4e..5767205 100644
+--- a/ui/src/components/AgentActionButtons.tsx
++++ b/ui/src/components/AgentActionButtons.tsx
+@@ -47,11 +47,12 @@ import type {
+   AgentInstructionsFileSummary,
+   HeartbeatRun,
+ } from "@paperclipai/shared";
++import { useTranslation } from "../i18n";
+ 
+ export function RunButton({
+   onClick,
+   disabled,
+-  label = "Run now",
++  label,
+   size = "sm",
+ }: {
+   onClick: () => void;
+@@ -59,10 +60,11 @@ export function RunButton({
+   label?: string;
+   size?: "sm" | "default";
+ }) {
++  const { t } = useTranslation();
+   return (
+     <Button variant="outline" size={size} onClick={onClick} disabled={disabled}>
+       <Play className="h-3.5 w-3.5 sm:mr-1" />
+-      <span className="hidden sm:inline">{label}</span>
++      <span className="hidden sm:inline">{label ?? t("embedded.ux.runHeartbeat")}</span>
+     </Button>
+   );
+ }
+@@ -80,11 +82,12 @@ export function PauseResumeButton({
+   disabled?: boolean;
+   size?: "sm" | "default";
+ }) {
++  const { t } = useTranslation();
+   if (isPaused) {
+     return (
+       <Button variant="outline" size={size} onClick={onResume} disabled={disabled}>
+         <Play className="h-3.5 w-3.5 sm:mr-1" />
+-        <span className="hidden sm:inline">Resume</span>
++        <span className="hidden sm:inline">{t("embedded.ux.resume")}</span>
+       </Button>
+     );
+   }
+@@ -92,7 +95,7 @@ export function PauseResumeButton({
+   return (
+     <Button variant="outline" size={size} onClick={onPause} disabled={disabled}>
+       <Pause className="h-3.5 w-3.5 sm:mr-1" />
+-      <span className="hidden sm:inline">Pause</span>
++      <span className="hidden sm:inline">{t("embedded.ux.pause")}</span>
+     </Button>
+   );
+ }
+@@ -106,6 +109,7 @@ export function ClearErrorButton({
+   disabled?: boolean;
+   size?: "sm" | "default";
+ }) {
++  const { t } = useTranslation();
+   return (
+     <Button
+       variant="outline"
+@@ -113,10 +117,10 @@ export function ClearErrorButton({
+       onClick={onClick}
+       disabled={disabled}
+       className="border-destructive/60 text-destructive hover:bg-destructive/10 hover:text-destructive dark:border-destructive/50"
+-      aria-label="Clear error and return agent to idle"
++      aria-label={t("embedded.ux.clearError")}
+     >
+       <CheckCircle2 className="h-3.5 w-3.5 sm:mr-1" />
+-      <span className="hidden sm:inline">Clear error</span>
++      <span className="hidden sm:inline">{t("embedded.ux.clearError")}</span>
+     </Button>
+   );
+ }
+@@ -158,8 +162,8 @@ export function AgentActionButtons({
+   agent,
+   companyId,
+   size = "sm",
+-  assignLabel = "Assign Task",
+-  runLabel = "Run now",
++  assignLabel,
++  runLabel,
+   showStatus = true,
+   actionsDisabled = false,
+   workActionsDisabled = false,
+@@ -201,6 +205,7 @@ export function AgentActionButtons({
+   children?: React.ReactNode;
+   className?: string;
+ }) {
++  const { t } = useTranslation();
+   const navigate = useNavigate();
+   const queryClient = useQueryClient();
+   const { openNewIssue } = useDialogActions();
+@@ -218,10 +223,10 @@ export function AgentActionButtons({
+       if (onActionError) {
+         onActionError(message);
+       } else {
+-        pushToast({ title: "Action failed", body: message, tone: "error" });
++        pushToast({ title: t("embedded.ux.actionFailed"), body: message, tone: "error" });
+       }
+     },
+-    [onActionError, pushToast],
++    [onActionError, pushToast, t],
+   );
+ 
+   const invalidateAgent = useCallback(() => {
+@@ -297,11 +302,11 @@ export function AgentActionButtons({
+   const handleDuplicateAgent = useCallback(() => {
+     if (duplicateAgent.isPending) return;
+     const nextName = duplicateAgentName(agent.name);
+-    const confirmed = window.confirm(`Duplicate ${agent.name} as ${nextName}?`);
++    const confirmed = window.confirm(t("embedded.ux.duplicateConfirm", { name: agent.name, nextName }));
+     setMoreOpen(false);
+     if (!confirmed) return;
+     duplicateAgent.mutate();
+-  }, [agent.name, duplicateAgent]);
++  }, [agent.name, duplicateAgent, t]);
+ 
+   const resetTaskSession = useMutation({
+     mutationFn: () => agentsApi.resetSession(agent.id, null, resolvedCompanyId ?? undefined),
+@@ -331,7 +336,7 @@ export function AgentActionButtons({
+         title={workActionsDisabled ? workActionsDisabledReason : undefined}
+       >
+         <Plus className="h-3.5 w-3.5 sm:mr-1" />
+-        <span className="hidden sm:inline">{assignLabel}</span>
++        <span className="hidden sm:inline">{assignLabel ?? t("embedded.ux.assignTask")}</span>
+       </Button>
+       <RunButton
+         onClick={() => agentAction.mutate("invoke")}
+@@ -364,9 +369,9 @@ export function AgentActionButtons({
+               </AlertDialogDescription>
+             </AlertDialogHeader>
+             <AlertDialogFooter>
+-              <AlertDialogCancel>Cancel</AlertDialogCancel>
++              <AlertDialogCancel>{t("embedded.ux.cancel")}</AlertDialogCancel>
+               <AlertDialogAction onClick={() => agentAction.mutate("pause")}>
+-                Pause anyway
++                {t("embedded.ux.pauseAnyway")}
+               </AlertDialogAction>
+             </AlertDialogFooter>
+           </AlertDialogContent>
+@@ -380,7 +385,7 @@ export function AgentActionButtons({
+       {children}
+       <Popover open={moreOpen} onOpenChange={setMoreOpen}>
+         <PopoverTrigger asChild>
+-          <Button variant="ghost" size="icon-xs" aria-label={`Open actions for ${agent.name}`}>
++          <Button variant="ghost" size="icon-xs" aria-label={`${t("embedded.ux.moreActions")}: ${agent.name}`}>
+             <MoreHorizontal className="h-4 w-4" />
+           </Button>
+         </PopoverTrigger>
+@@ -395,19 +400,19 @@ export function AgentActionButtons({
+             ) : (
+               <Copy className="h-3 w-3" />
+             )}
+-            Duplicate Agent
++            {t("embedded.ux.duplicateAgent")}
+           </button>
+           <button
+             className="flex items-center gap-2 w-full px-2 py-1.5 text-xs rounded hover:bg-accent/50"
+             onClick={() => {
+               void copyTextToClipboard(agent.id).catch(() => {
+-                pushToast({ title: "Copy failed", body: "Clipboard access is unavailable.", tone: "error" });
++                pushToast({ title: t("embedded.ux.copyFailed"), body: t("embedded.ux.copyUnavailable"), tone: "error" });
+               });
+               setMoreOpen(false);
+             }}
+           >
+             <Copy className="h-3 w-3" />
+-            Copy Agent ID
++            {t("embedded.ux.copyAgentId")}
+           </button>
+           <button
+             className="flex items-center gap-2 w-full px-2 py-1.5 text-xs rounded hover:bg-accent/50"
+@@ -417,7 +422,7 @@ export function AgentActionButtons({
+             }}
+           >
+             <RotateCcw className="h-3 w-3" />
+-            Reset Sessions
++            {t("embedded.ux.resetSessions")}
+           </button>
+           {!hideTerminate && (
+             <button
+@@ -428,7 +433,7 @@ export function AgentActionButtons({
+               }}
+             >
+               <Trash2 className="h-3 w-3" />
+-              Terminate
++              {t("embedded.ux.terminateAgent")}
+             </button>
+           )}
+         </PopoverContent>
+diff --git a/ui/src/components/IssuesList.tsx b/ui/src/components/IssuesList.tsx
+index d463691..e5223d0 100644
+--- a/ui/src/components/IssuesList.tsx
++++ b/ui/src/components/IssuesList.tsx
+@@ -78,6 +78,7 @@ import {
+   type KanbanColumnPageSize,
+ } from "./KanbanBoard";
+ import { buildIssueTree, countDescendants } from "../lib/issue-tree";
++import { useTranslation } from "../i18n";
+ import { getInboxKeyboardSelectionIndex } from "../lib/inbox";
+ import { hasBlockingShortcutDialog, isKeyboardShortcutTextInputTarget } from "../lib/keyboardShortcuts";
+ import { useGeneralSettings } from "../context/GeneralSettingsContext";
+@@ -505,6 +506,7 @@ function IssueSearchInput({
+   value: string;
+   onDebouncedChange?: (search: string) => void;
+ }) {
++  const { t } = useTranslation();
+   const [draftValue, setDraftValue] = useState(value);
+   const lastCommittedValueRef = useRef(value);
+ 
+@@ -551,9 +553,9 @@ function IssueSearchInput({
+             e.currentTarget.blur();
+           }
+         }}
+-        placeholder="Search tasks..."
++        placeholder={t("embedded.ux.searchTasks")}
+         className="pl-7 text-xs sm:text-sm"
+-        aria-label="Search tasks"
++        aria-label={t("embedded.ux.searchTasksLabel")}
+         data-page-search-target="true"
+       />
+     </div>
+@@ -708,6 +710,7 @@ export function IssuesList({
+   onSearchChange,
+   onUpdateIssue,
+ }: IssuesListProps) {
++  const { t } = useTranslation();
+   const rootRef = useRef<HTMLDivElement | null>(null);
+   const navigate = useNavigate();
+   const queryClient = useQueryClient();
+@@ -1622,8 +1625,8 @@ export function IssuesList({
+     viewState.groupBy,
+   ]);
+ 
+-  const createActionLabel = createIssueLabel ? `Create ${createIssueLabel}` : "Create Task";
+-  const createButtonLabel = createIssueLabel ? `New ${createIssueLabel}` : "New Task";
++  const createActionLabel = createIssueLabel ? `Create ${createIssueLabel}` : t("embedded.ux.createTask");
++  const createButtonLabel = createIssueLabel ? `New ${createIssueLabel}` : t("embedded.ux.newTask");
+   const openCreateIssueDialog = useCallback((group?: { key: string; items: Issue[] }) => {
+     openNewIssue(newIssueDefaults(group));
+   }, [newIssueDefaults, openNewIssue]);
+diff --git a/ui/src/components/MembershipAction.tsx b/ui/src/components/MembershipAction.tsx
+index 1ecc7b9..7ee16be 100644
+--- a/ui/src/components/MembershipAction.tsx
++++ b/ui/src/components/MembershipAction.tsx
+@@ -3,6 +3,7 @@ import { Loader2, LogIn, LogOut } from "lucide-react";
+ import type { ResourceMembershipState } from "@paperclipai/shared";
+ import { Button } from "@/components/ui/button";
+ import { cn } from "../lib/utils";
++import { useTranslation } from "../i18n";
+ 
+ interface MembershipActionProps {
+   state: ResourceMembershipState;
+@@ -23,11 +24,12 @@ export function MembershipAction({
+   onJoin,
+   onLeave,
+ }: MembershipActionProps) {
++  const { t } = useTranslation();
+   const isLeft = state === "left";
+   const label = pending
+-    ? pendingState === "left" ? "Leaving..." : "Joining..."
+-    : isLeft ? "Join" : "Leave";
+-  const ariaLabel = `${isLeft ? "Join" : "Leave"} ${resourceName}`;
++    ? t(pendingState === "left" ? "embedded.ux.leaving" : "embedded.ux.joining")
++    : t(isLeft ? "embedded.ux.join" : "embedded.ux.leave");
++  const ariaLabel = `${t(isLeft ? "embedded.ux.join" : "embedded.ux.leave")} ${resourceName}`;
+   const Icon = pending ? Loader2 : isLeft ? LogIn : LogOut;
+ 
+   function handleClick(event: MouseEvent<HTMLButtonElement>) {
+diff --git a/ui/src/context/EmbeddedCapabilityContext.tsx b/ui/src/context/EmbeddedCapabilityContext.tsx
+index 0568177..05c52ad 100644
+--- a/ui/src/context/EmbeddedCapabilityContext.tsx
++++ b/ui/src/context/EmbeddedCapabilityContext.tsx
+@@ -73,8 +73,9 @@ export function EmbeddedUnsupportedCapability({ label }: { label?: string }) {
+   const { t } = useTranslation();
+   return (
+     <div
+-      className="rounded-lg border border-dashed border-border bg-muted/30 p-4 text-sm text-muted-foreground"
++      className="rounded-xl border border-primary/15 bg-primary/5 p-4 text-sm leading-6 text-muted-foreground"
+       data-paperclip-unsupported-capability="true"
++      data-paperclip-capability-guidance="true"
+     >
+       <p className="font-medium text-foreground">
+         {label ?? t("embedded.unsupportedCapability.title")}
+diff --git a/ui/src/embed/EmbeddedCoreEntityDetail.tsx b/ui/src/embed/EmbeddedCoreEntityDetail.tsx
+index 106eef9..ed39010 100644
+--- a/ui/src/embed/EmbeddedCoreEntityDetail.tsx
++++ b/ui/src/embed/EmbeddedCoreEntityDetail.tsx
+@@ -87,7 +87,11 @@ export function EmbeddedCoreEntityDetail({ kind }: { kind: EmbeddedCoreEntityKin
+   const status = text(record.status);
+ 
+   return (
+-    <section className="space-y-6" data-paperclip-core-detail={kind}>
++    <section
++      className="mx-auto max-w-5xl space-y-6 rounded-2xl border border-border bg-card p-5 shadow-sm md:p-7"
++      data-paperclip-core-detail={kind}
++      data-paperclip-core-detail-card="true"
++    >
+       <header className="flex flex-wrap items-start justify-between gap-3">
+         <div className="min-w-0">
+           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+diff --git a/ui/src/i18n/locales/en.json b/ui/src/i18n/locales/en.json
+index e5f3452..10ad017 100644
+--- a/ui/src/i18n/locales/en.json
++++ b/ui/src/i18n/locales/en.json
+@@ -36,14 +36,72 @@
+       "step3Title": "Track the result",
+       "title": "Create your first task"
+     },
+-    "nav": {
++  "nav": {
+       "agents": "Agents",
+       "approvals": "Approvals",
+       "label": "Agent Workspace",
+       "newTask": "New task",
+       "projects": "Projects",
+-      "tasks": "Tasks"
+-    },
++    "tasks": "Tasks"
++  },
++  "ux": {
++    "actionFailed": "Action failed",
++    "addProject": "Add project",
++    "agentsTitle": "Agents",
++    "agentCount": "{{count}} agent",
++    "agentCount_other": "{{count}} agents",
++    "active": "Active",
++    "all": "All",
++    "assignTask": "Assign task",
++    "builtIn": "Built-in",
++    "cancel": "Cancel",
++    "clearError": "Clear error",
++    "copyAgentId": "Copy agent ID",
++    "copyFailed": "Copy failed",
++    "copyUnavailable": "Clipboard access is unavailable.",
++    "createTask": "Create task",
++    "duplicateAgent": "Duplicate agent",
++    "duplicateConfirm": "Duplicate {{name}} as {{nextName}}?",
++    "error": "Error",
++    "join": "Join",
++    "joining": "Joining…",
++    "leave": "Leave",
++    "leaving": "Leaving…",
++    "moreActions": "More actions",
++    "newAgent": "New agent",
++    "noAgents": "Create your first agent to get started.",
++    "noAgentsMatch": "No agents match the selected status.",
++    "newTask": "New task",
++    "pause": "Pause",
++    "pauseAnyway": "Pause anyway",
++    "paused": "Paused",
++    "asc": "Ascending",
++    "desc": "Descending",
++    "myProjects": "My projects",
++    "noProjects": "No projects yet. Create one to organize related tasks.",
++    "otherProjects": "Other projects",
++    "projectCount": "{{count}} project",
++    "projectCount_other": "{{count}} projects",
++    "projectsTitle": "Projects",
++    "resetSessions": "Reset sessions",
++    "resume": "Resume",
++    "runHeartbeat": "Run heartbeat",
++    "searchTasks": "Search tasks…",
++    "searchTasksLabel": "Search tasks",
++    "selectCompanyAgents": "Select a company to view agents.",
++    "selectCompanyProjects": "Select a company to view projects.",
++    "sort": "Sort",
++    "sortCreated": "Created",
++    "sortName": "Name",
++    "sortTargetDate": "Target date",
++    "sortUpdated": "Updated",
++    "taskCount": "{{count}} task",
++    "taskCount_other": "{{count}} tasks",
++    "terminateAgent": "Terminate agent",
++    "viewList": "List view",
++    "viewMode": "View mode",
++    "viewOrg": "Organization chart view"
++  },
+     "tasks": {
+       "breadcrumb": "Tasks",
+       "selectCompany": "Select a company to view tasks."
+@@ -52,9 +110,9 @@
+       "description": "This view is outside the GitHave Agent Workspace capability profile.",
+       "title": "Workspace view unavailable"
+     },
+-    "unsupportedCapability": {
+-      "description": "Advanced controls stay disabled until their exact operation closure is verified.",
+-      "title": "Advanced capability unavailable"
++  "unsupportedCapability": {
++    "description": "You can review the current record here. Actions that are not available in this workspace remain safely disabled.",
++    "title": "Safe browsing mode"
+     },
+     "workspace": {
+       "eyebrow": "Agent Workspace",
+diff --git a/ui/src/i18n/locales/zh-CN.json b/ui/src/i18n/locales/zh-CN.json
+index e5afcc6..f86e872 100644
+--- a/ui/src/i18n/locales/zh-CN.json
++++ b/ui/src/i18n/locales/zh-CN.json
+@@ -10,8 +10,8 @@
+     "common": {
+       "cancel": "取消"
+     },
+-    "coreDetails": {
+-      "agent": "Agent",
++  "coreDetails": {
++    "agent": "智能体",
+       "approval": "审批",
+       "approve": "批准",
+       "issue": "任务",
+@@ -36,14 +36,72 @@
+       "step3Title": "跟踪结果",
+       "title": "创建第一个任务"
+     },
+-    "nav": {
+-      "agents": "Agent",
++  "nav": {
++    "agents": "智能体",
+       "approvals": "审批",
+       "label": "Agent 工作台",
+       "newTask": "新建任务",
+       "projects": "项目",
+-      "tasks": "任务"
+-    },
++    "tasks": "任务"
++  },
++  "ux": {
++    "actionFailed": "操作失败",
++    "addProject": "新建项目",
++    "agentsTitle": "智能体",
++    "agentCount": "{{count}} 个智能体",
++    "agentCount_other": "{{count}} 个智能体",
++    "active": "运行中",
++    "all": "全部",
++    "assignTask": "分配任务",
++    "builtIn": "内置",
++    "cancel": "取消",
++    "clearError": "清除错误",
++    "copyAgentId": "复制智能体 ID",
++    "copyFailed": "复制失败",
++    "copyUnavailable": "暂时无法访问剪贴板。",
++    "createTask": "创建任务",
++    "duplicateAgent": "复制智能体",
++    "duplicateConfirm": "将 {{name}} 复制为 {{nextName}}？",
++    "error": "异常",
++    "join": "加入",
++    "joining": "正在加入…",
++    "leave": "离开",
++    "leaving": "正在离开…",
++    "moreActions": "更多操作",
++    "newAgent": "新建智能体",
++    "noAgents": "创建第一个智能体，然后为它分配清晰的任务。",
++    "noAgentsMatch": "没有符合当前状态的智能体。",
++    "newTask": "新建任务",
++    "pause": "暂停",
++    "pauseAnyway": "仍要暂停",
++    "paused": "已暂停",
++    "asc": "升序",
++    "desc": "降序",
++    "myProjects": "我的项目",
++    "noProjects": "还没有项目。创建项目后，可以集中管理相关任务。",
++    "otherProjects": "其他项目",
++    "projectCount": "{{count}} 个项目",
++    "projectCount_other": "{{count}} 个项目",
++    "projectsTitle": "项目",
++    "resetSessions": "重置会话",
++    "resume": "继续运行",
++    "runHeartbeat": "立即运行",
++    "searchTasks": "搜索任务…",
++    "searchTasksLabel": "搜索任务",
++    "selectCompanyAgents": "请选择公司以查看智能体。",
++    "selectCompanyProjects": "请选择公司以查看项目。",
++    "sort": "排序",
++    "sortCreated": "创建时间",
++    "sortName": "名称",
++    "sortTargetDate": "目标日期",
++    "sortUpdated": "更新时间",
++    "taskCount": "{{count}} 个任务",
++    "taskCount_other": "{{count}} 个任务",
++    "terminateAgent": "终止智能体",
++    "viewList": "列表视图",
++    "viewMode": "视图模式",
++    "viewOrg": "组织结构图"
++  },
+     "tasks": {
+       "breadcrumb": "任务",
+       "selectCompany": "请选择公司以查看任务。"
+@@ -52,9 +110,9 @@
+       "description": "此视图不在 GitHave Agent 工作台当前开放的能力范围内。",
+       "title": "此工作区视图暂不可用"
+     },
+-    "unsupportedCapability": {
+-      "description": "高级操作会保持禁用，直到其精确操作闭包通过验证。",
+-      "title": "高级能力暂不可用"
++  "unsupportedCapability": {
++    "description": "你可以在这里查看当前记录；此工作区尚未开放的操作会保持安全禁用。",
++    "title": "当前为安全浏览模式"
+     },
+     "workspace": {
+       "eyebrow": "Agent 工作台",
+diff --git a/ui/src/pages/Agents.tsx b/ui/src/pages/Agents.tsx
+index faaaebd..a5db41f 100644
+--- a/ui/src/pages/Agents.tsx
++++ b/ui/src/pages/Agents.tsx
+@@ -35,6 +35,7 @@ import {
+ import { usePublishSharedQueryData, useSharedPollingQuery } from "../hooks/useSharedPolling";
+ 
+ import { getAdapterLabel } from "../adapters/adapter-display-registry";
++import { useTranslation } from "../i18n";
+ 
+ const roleLabels = AGENT_ROLE_LABELS as Record<string, string>;
+ 
+@@ -49,12 +50,12 @@ const ConfigureBuiltInAgentModal = lazy(() =>
+ export const AGENT_FILTER_TABS = ["all", "active", "paused", "error", "builtin"] as const;
+ type FilterTab = (typeof AGENT_FILTER_TABS)[number];
+ 
+-const AGENT_FILTER_TAB_ITEMS: { value: FilterTab; label: string }[] = [
+-  { value: "all", label: "All" },
+-  { value: "active", label: "Active" },
+-  { value: "paused", label: "Paused" },
+-  { value: "error", label: "Error" },
+-  { value: "builtin", label: "Built-in" },
++const AGENT_FILTER_TAB_ITEMS: { value: FilterTab; labelKey: string }[] = [
++  { value: "all", labelKey: "embedded.ux.all" },
++  { value: "active", labelKey: "embedded.ux.active" },
++  { value: "paused", labelKey: "embedded.ux.paused" },
++  { value: "error", labelKey: "embedded.ux.error" },
++  { value: "builtin", labelKey: "embedded.ux.builtIn" },
+ ];
+ 
+ function isFilterTab(value: string): value is FilterTab {
+@@ -187,6 +188,7 @@ function filterOrgTree(nodes: OrgNode[], tab: FilterTab, builtInAgentIds: Set<st
+ }
+ 
+ export function Agents() {
++  const { t } = useTranslation();
+   const { selectedCompanyId } = useCompany();
+   const embedded = useEmbeddedCapabilityProfile() !== null;
+   const { openNewAgent } = useDialogActions();
+@@ -208,8 +210,10 @@ export function Agents() {
+   const builtInAgentsEnabled = instanceSettings?.experimental.enableBuiltInAgents === true;
+   const tab: FilterTab = requestedTab === "builtin" && !builtInAgentsEnabled ? "all" : requestedTab;
+   const visibleTabItems = useMemo(
+-    () => AGENT_FILTER_TAB_ITEMS.filter((item) => item.value !== "builtin" || builtInAgentsEnabled),
+-    [builtInAgentsEnabled],
++    () => AGENT_FILTER_TAB_ITEMS
++      .filter((item) => item.value !== "builtin" || builtInAgentsEnabled)
++      .map((item) => ({ value: item.value, label: t(item.labelKey) })),
++    [builtInAgentsEnabled, t],
+   );
+ 
+   const { data: builtInAgents } = useQuery({
+@@ -317,8 +321,8 @@ export function Agents() {
+   }, [agents, environmentsById, environmentCapabilities, instanceSettings?.defaultEnvironmentId]);
+ 
+   useEffect(() => {
+-    setBreadcrumbs([{ label: "Agents" }]);
+-  }, [setBreadcrumbs]);
++    setBreadcrumbs([{ label: t("embedded.ux.agentsTitle") }]);
++  }, [setBreadcrumbs, t]);
+ 
+   useEffect(() => {
+     if (selectedCompanyId && requestedTab === "builtin" && instanceSettings && !builtInAgentsEnabled) {
+@@ -327,7 +331,7 @@ export function Agents() {
+   }, [builtInAgentsEnabled, instanceSettings, navigate, requestedTab, selectedCompanyId]);
+ 
+   if (!selectedCompanyId) {
+-    return <EmptyState icon={Bot} message="Select a company to view agents." />;
++    return <EmptyState icon={Bot} message={t("embedded.ux.selectCompanyAgents")} />;
+   }
+ 
+   if (isLoading) {
+@@ -453,7 +457,7 @@ export function Agents() {
+                 <AgentActionButtons
+                   agent={agent}
+                   companyId={selectedCompanyId}
+-                  runLabel="Run Heartbeat"
++                  runLabel={t("embedded.ux.runHeartbeat")}
+                   showStatus={false}
+                 />
+               </div>
+@@ -495,7 +499,7 @@ export function Agents() {
+   };
+ 
+   return (
+-    <div className="space-y-4">
++    <div className="mx-auto max-w-6xl space-y-5 px-4 py-5 sm:px-6 lg:px-8">
+       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+         <Tabs value={tab} onValueChange={(v) => navigate(`/agents/${v}`)}>
+           <PageTabBar
+@@ -507,15 +511,15 @@ export function Agents() {
+         <div className="flex items-center gap-2">
+           {/* View toggle */}
+           {!forceListView && (
+-            <div className="flex items-center border border-border" role="group" aria-label="View mode">
++            <div className="flex items-center border border-border" role="group" aria-label={t("embedded.ux.viewMode")}>
+               <button
+                 className={cn(
+                   "p-1.5 transition-colors",
+                   effectiveView === "list" ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent/50"
+                 )}
+                 onClick={() => setView("list")}
+-                title="List view"
+-                aria-label="List view"
++                title={t("embedded.ux.viewList")}
++                aria-label={t("embedded.ux.viewList")}
+                 aria-pressed={effectiveView === "list"}
+               >
+                 <List className="h-3.5 w-3.5" />
+@@ -526,8 +530,8 @@ export function Agents() {
+                   effectiveView === "org" ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent/50"
+                 )}
+                 onClick={() => setView("org")}
+-                title="Org chart view"
+-                aria-label="Org chart view"
++                title={t("embedded.ux.viewOrg")}
++                aria-label={t("embedded.ux.viewOrg")}
+                 aria-pressed={effectiveView === "org"}
+               >
+                 <GitBranch className="h-3.5 w-3.5" />
+@@ -536,13 +540,13 @@ export function Agents() {
+           )}
+           <Button size="sm" variant="outline" onClick={openNewAgent}>
+             <Plus className="h-3.5 w-3.5 mr-1.5" />
+-            New Agent
++            {t("embedded.ux.newAgent")}
+           </Button>
+         </div>
+       </div>
+ 
+       {filtered.length > 0 && (
+-        <p className="text-xs text-muted-foreground">{filtered.length} agent{filtered.length !== 1 ? "s" : ""}</p>
++        <p className="text-xs text-muted-foreground">{t("embedded.ux.agentCount", { count: filtered.length })}</p>
+       )}
+ 
+       {error && <p className="text-sm text-destructive">{error.message}</p>}
+@@ -550,8 +554,8 @@ export function Agents() {
+       {agents && agents.length === 0 && (
+         <EmptyState
+           icon={Bot}
+-          message="Create your first agent to get started."
+-          action="New Agent"
++          message={t("embedded.ux.noAgents")}
++          action={t("embedded.ux.newAgent")}
+           onAction={openNewAgent}
+         />
+       )}
+@@ -565,7 +569,7 @@ export function Agents() {
+ 
+       {effectiveView === "list" && agents && agents.length > 0 && filtered.length === 0 && (
+         <p className="text-sm text-muted-foreground text-center py-8">
+-          No agents match the selected status.
++          {t("embedded.ux.noAgentsMatch")}
+         </p>
+       )}
+ 
+diff --git a/ui/src/pages/Projects.tsx b/ui/src/pages/Projects.tsx
+index 3d6e6c9..d4b6a3c 100644
+--- a/ui/src/pages/Projects.tsx
++++ b/ui/src/pages/Projects.tsx
+@@ -25,16 +25,12 @@ import { Button } from "@/components/ui/button";
+ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+ import { ArrowUpDown, Check, Hexagon, Plus } from "lucide-react";
+ import { Card } from "@/components/ui/card";
++import { useTranslation } from "../i18n";
+ 
+ type ProjectSortField = "name" | "updated" | "created" | "targetDate";
+ type ProjectSortDir = "asc" | "desc";
+ 
+-const PROJECT_SORT_OPTIONS: Array<{ field: ProjectSortField; label: string }> = [
+-  { field: "name", label: "Name" },
+-  { field: "updated", label: "Updated" },
+-  { field: "created", label: "Created" },
+-  { field: "targetDate", label: "Target date" },
+-];
++const PROJECT_SORT_FIELDS: ProjectSortField[] = ["name", "updated", "created", "targetDate"];
+ 
+ function compareProjectNames(left: Project, right: Project) {
+   const nameDiff = left.name.localeCompare(right.name, undefined, { sensitivity: "base" });
+@@ -78,6 +74,7 @@ function sortProjects(projects: Project[], sortField: ProjectSortField, sortDir:
+ }
+ 
+ export function Projects() {
++  const { t } = useTranslation();
+   const { selectedCompanyId } = useCompany();
+   const embedded = useEmbeddedCapabilityProfile() !== null;
+   const { openNewProject } = useDialogActions();
+@@ -86,8 +83,8 @@ export function Projects() {
+   const [sortDir, setSortDir] = useState<ProjectSortDir>("asc");
+ 
+   useEffect(() => {
+-    setBreadcrumbs([{ label: "Projects" }]);
+-  }, [setBreadcrumbs]);
++    setBreadcrumbs([{ label: t("embedded.ux.projectsTitle") }]);
++  }, [setBreadcrumbs, t]);
+ 
+   const { data: allProjects, isLoading, error } = useQuery({
+     queryKey: queryKeys.projects.list(selectedCompanyId!),
+@@ -118,10 +115,16 @@ export function Projects() {
+ 
+     return groups;
+   }, [membershipsQuery.data, sortedProjects]);
+-  const sortLabel = PROJECT_SORT_OPTIONS.find((option) => option.field === sortField)?.label ?? "Name";
++  const sortKeys: Record<ProjectSortField, string> = {
++    name: "embedded.ux.sortName",
++    updated: "embedded.ux.sortUpdated",
++    created: "embedded.ux.sortCreated",
++    targetDate: "embedded.ux.sortTargetDate",
++  };
++  const sortLabel = t(sortKeys[sortField]);
+ 
+   if (!selectedCompanyId) {
+-    return <EmptyState icon={Hexagon} message="Select a company to view projects." />;
++    return <EmptyState icon={Hexagon} message={t("embedded.ux.selectCompanyProjects")} />;
+   }
+ 
+   if (isLoading) {
+@@ -129,40 +132,40 @@ export function Projects() {
+   }
+ 
+   return (
+-    <div className="space-y-4">
++    <div className="mx-auto max-w-6xl space-y-5 px-4 py-5 sm:px-6 lg:px-8">
+       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+         <Popover>
+           <PopoverTrigger asChild>
+-            <Button variant="ghost" size="sm" className="w-fit text-xs" title="Sort">
++            <Button variant="ghost" size="sm" className="w-fit text-xs" title={t("embedded.ux.sort")}>
+               <ArrowUpDown className="h-3.5 w-3.5 sm:h-3 sm:w-3 sm:mr-1" />
+-              <span>Sort: {sortLabel}</span>
++              <span>{t("embedded.ux.sort")}: {sortLabel}</span>
+             </Button>
+           </PopoverTrigger>
+           <PopoverContent align="start" className="w-44 p-0">
+             <div className="p-2 space-y-0.5">
+-              {PROJECT_SORT_OPTIONS.map((option) => (
++              {PROJECT_SORT_FIELDS.map((field) => (
+                 <button
+-                  key={option.field}
++                  key={field}
+                   type="button"
+                   className={`flex w-full items-center justify-between rounded-sm px-2 py-1.5 text-sm ${
+-                    sortField === option.field
++                    sortField === field
+                       ? "bg-accent/50 text-foreground"
+                       : "text-muted-foreground hover:bg-accent/50"
+                   }`}
+                   onClick={() => {
+-                    if (sortField === option.field) {
++                    if (sortField === field) {
+                       setSortDir((current) => (current === "asc" ? "desc" : "asc"));
+                       return;
+                     }
+-                    setSortField(option.field);
+-                    setSortDir(option.field === "name" || option.field === "targetDate" ? "asc" : "desc");
++                    setSortField(field);
++                    setSortDir(field === "name" || field === "targetDate" ? "asc" : "desc");
+                   }}
+                 >
+-                  <span>{option.label}</span>
+-                  {sortField === option.field ? (
++                  <span>{t(sortKeys[field])}</span>
++                  {sortField === field ? (
+                     <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                       <Check className="h-3 w-3" />
+-                      {sortDir === "asc" ? "Asc" : "Desc"}
++                      {t(sortDir === "asc" ? "embedded.ux.asc" : "embedded.ux.desc")}
+                     </span>
+                   ) : null}
+                 </button>
+@@ -172,7 +175,7 @@ export function Projects() {
+         </Popover>
+         <Button size="sm" variant="outline" onClick={openNewProject}>
+           <Plus className="h-4 w-4 mr-1" />
+-          Add Project
++          {t("embedded.ux.addProject")}
+         </Button>
+       </div>
+ 
+@@ -181,8 +184,8 @@ export function Projects() {
+       {!isLoading && projects.length === 0 && (
+         <EmptyState
+           icon={Hexagon}
+-          message="No projects yet."
+-          action="Add Project"
++          message={t("embedded.ux.noProjects")}
++          action={t("embedded.ux.addProject")}
+           onAction={openNewProject}
+         />
+       )}
+@@ -190,8 +193,8 @@ export function Projects() {
+       {projects.length > 0 && (
+         <div className="space-y-6">
+           {([
+-            ["My Projects", groupedProjects.mine],
+-            ["Other Projects", groupedProjects.other],
++            [t("embedded.ux.myProjects"), groupedProjects.mine],
++            [t("embedded.ux.otherProjects"), groupedProjects.other],
+           ] as const).map(([label, sectionProjects]) => {
+             if (sectionProjects.length === 0) return null;
+ 
+@@ -200,7 +203,7 @@ export function Projects() {
+                 <div className="flex items-center justify-between">
+                   <h2 className="text-sm font-medium">{label}</h2>
+                   <span className="text-xs text-muted-foreground">
+-                    {sectionProjects.length} project{sectionProjects.length === 1 ? "" : "s"}
++                    {t("embedded.ux.projectCount", { count: sectionProjects.length })}
+                   </span>
+                 </div>
+                 <Card className="block py-0 overflow-hidden divide-y divide-border">

@@ -109,6 +109,589 @@
     "serious": "Serious",
     "newMode": "New mode"
   },
+  "workspaceNavigation": {
+    "shortcuts": "GitHave workspace shortcuts",
+    "open": "View {view} on the simple board",
+    "openProfessional": "View {view} for the GitHave organization in Professional mode",
+    "opening": "Opening the Paperclip workspace",
+    "wait": "You can keep editing your draft in Plan & canvas.",
+    "failed": "Professional mode couldn’t open",
+    "recover": "You can keep editing here or check tasks and approvals in Simple mode.",
+    "return": "Back to Plan & canvas",
+    "retry": "Try again"
+  },
+  "paperclipHost": {
+    "errorDescription": "Other GitHave features remain available. Try the Agent Workspace again.",
+    "errorTitle": "Agent Workspace is temporarily unavailable",
+    "modeLabel": "Workspace display mode",
+    "modeCanvas": "Plan & canvas",
+    "modeProfessional": "Professional",
+    "modeSimple": "Simple",
+    "professionalFrameTitle": "Paperclip professional workspace",
+    "progressEyebrow": "Preparing workspace",
+    "progressTitle": "Opening the task board",
+    "retry": "Retry workspace",
+    "stageBoard": "Loading the task board",
+    "stageRuntime": "Starting the managed runtime",
+    "stageWorkspace": "Preparing the default workspace"
+  },
+  "runtime": {
+    "eyebrow": "Managed runtimes",
+    "title": "Agent runtimes",
+    "subtitle": "Paperclip and CC Switch ship with GitHave. Other Agent CLIs install only inside the app-private store and never modify your system environment.",
+    "refresh": "Refresh status",
+    "journey": {
+      "kicker": "Three steps",
+      "title": "Repository to delivery",
+      "step1Title": "Prepare a runtime",
+      "step1Description": "Make sure the Agent you need is ready.",
+      "step2Title": "Choose a repository",
+      "step2Description": "Reuse repositories and indexes already in GitHave.",
+      "step3Title": "Create and track work",
+      "step3Description": "Assign a task and follow its progress."
+    },
+    "errors": {
+      "title": "Runtime operation did not complete",
+      "description": "Error code: {code}. The current state was not presented as a success; refresh and try again."
+    },
+    "progress": {
+      "started": "Working on {tool}…",
+      "completed": "{tool} completed successfully.",
+      "failed": "{tool} failed; the previous environment was preserved."
+    },
+    "summary": {
+      "ready": "Assignment-ready tools",
+      "builtin": "Built in",
+      "managed": "Private installs",
+      "attention": "Needs attention"
+    },
+    "sections": {
+      "builtinKicker": "Ready out of the box",
+      "builtin": "Built into GitHave",
+      "builtinDescription": "Pinned sources, delivered with the app, and verified by the main process before launch.",
+      "cliKicker": "Install on demand",
+      "cli": "Agent runtimes",
+      "cliDescription": "Install, verify, update, and remove each CLI or standalone harness independently. Program files and account data stay separate."
+    },
+    "coverage": {
+      "title": "Assignment tools and model sources",
+      "hint": "Automatic assignment also requires a repository and Paperclip. These presets are for GitHave analysis and indexing. Selection only previews options. Availability depends on the provider and account.",
+      "configure": "Model settings",
+      "presets": "Provider presets",
+      "cloud": "Cloud model options",
+      "embedding": "Embedding model options",
+      "read": "List local Ollama models",
+      "reading": "Reading local inventory",
+      "localHint": "Only reads the local inventory. No models are downloaded or run.",
+      "failed": "Cannot read local inventory. Check Ollama status.",
+      "noModels": "No local models found. Check the Ollama installation and model inventory.",
+      "configUnavailable": "CC Switch is unavailable. Provider settings cannot be read.",
+      "providerHint": "Showing providers configured for {app}. Check sign-in after switching. A configured provider may not have model access.",
+      "switchProvider": "Switch {app} to {provider}? This will change the tool configuration.",
+      "status": {
+        "available": "Ready for assignment",
+        "setup": "Setup required",
+        "standalone": "Standalone runtime",
+        "unconnected": "No automatic assignment",
+        "unsupported": "Unsupported on this platform"
+      }
+    },
+    "ccSwitch": {
+      "kicker": "Configuration center",
+      "title": "CC Switch safe management",
+      "description": "Review providers, MCP servers, skills, and configuration snapshots in one place. Every write maps to a fixed Main-process operation; the page has no command execution surface.",
+      "unavailable": "CC Switch Core is unavailable ({code}). Other Agent runtimes are unaffected.",
+      "loading": "Reading managed configuration…",
+      "app": "For",
+      "tabs": {
+        "providers": "Providers",
+        "mcp": "MCP servers",
+        "skills": "Skills",
+        "snapshots": "Snapshots"
+      },
+      "apps": {
+        "codex": "Codex",
+        "claude": "Claude Code",
+        "opencode": "OpenCode",
+        "pi": "Pi",
+        "hermes": "Hermes"
+      },
+      "actions": {
+        "activate": "Make current",
+        "delete": "Delete",
+        "enable": "Enable",
+        "disable": "Disable",
+        "uninstall": "Uninstall skill",
+        "createSnapshot": "Create snapshot",
+        "restore": "Restore snapshot"
+      },
+      "empty": {
+        "providers": "No provider is configured for this Agent.",
+        "mcp": "No MCP server is configured.",
+        "skills": "No managed skill is installed.",
+        "snapshots": "No configuration snapshot exists yet."
+      },
+      "snapshotHint": "Create a snapshot before changing providers, MCP servers, or skills so the configuration can be restored.",
+      "confirm": {
+        "provider_delete": "Delete this provider configuration? Stored credentials and related settings may be removed.",
+        "mcp_delete": "Delete this MCP server configuration?",
+        "skill_uninstall": "Uninstall this skill? CC Switch keeps its recoverable backup.",
+        "snapshot_restore": "Restore this snapshot? The current CC Switch configuration will be replaced."
+      }
+    },
+    "next": {
+      "kicker": "Next",
+      "title": "Assign a ready Agent to a real repository",
+      "description": "Review your existing repositories, then create a trackable task in the Agent Workspace.",
+      "repositories": "View repositories",
+      "workspace": "Open Agent Workspace"
+    },
+    "metadata": { "version": "Version", "license": "License" },
+    "tools": {
+      "paperclip": {
+        "name": "Paperclip",
+        "description": "Built-in orchestration for tasks, projects, approvals, and Agent collaboration."
+      },
+      "cc-switch": {
+        "name": "CC Switch Core",
+        "description": "Safely manage providers, MCP, skills, and configuration snapshots inside GitHave."
+      },
+      "codex": {
+        "name": "Codex CLI",
+        "description": "A repository-focused Agent for implementation, refactoring, review, and validation."
+      },
+      "claude": {
+        "name": "Claude Code",
+        "description": "A terminal Agent for long-running work, code understanding, and tool use."
+      },
+      "opencode": {
+        "name": "OpenCode",
+        "description": "An open terminal coding Agent with multi-model workflows."
+      },
+      "pi": { "name": "Pi", "description": "A lightweight, extensible terminal Agent runtime." },
+      "hermes": {
+        "name": "Hermes",
+        "description": "An Agent CLI focused on tool use and automated workflows."
+      },
+      "deepseek-harness": {
+        "name": "DeepSeek Harness",
+        "description": "DeepSeek's official standalone agent harness, managed privately without pretending to be a Paperclip adapter."
+      }
+    },
+    "status": {
+      "ready": "Ready to use",
+      "embedded": "Built in",
+      "installed": "Installed",
+      "absent": "Not installed",
+      "external_adopted": "External install detected",
+      "repair_required": "Repair required",
+      "unsupported": "Unsupported device",
+      "unknown": "Unknown status"
+    },
+    "dimensions": {
+      "adapterStatus": {
+        "available": "Adapter ready",
+        "unavailable": "Adapter unavailable",
+        "not_applicable": "No adapter needed",
+        "unknown": "Adapter unknown"
+      },
+      "runtimeStatus": {
+        "embedded": "Built in",
+        "installed": "Runtime installed",
+        "absent": "Runtime not installed",
+        "external_adopted": "External runtime",
+        "repair_required": "Runtime needs repair",
+        "unsupported": "Platform unsupported",
+        "unknown": "Runtime unknown"
+      },
+      "authStatus": {
+        "authenticated": "Account connected",
+        "required": "Sign-in required",
+        "not_required": "No sign-in needed",
+        "unknown": "Sign-in unknown"
+      },
+      "healthStatus": {
+        "ready": "Healthy",
+        "degraded": "Partially available",
+        "failed": "Check failed",
+        "unchecked": "Not checked",
+        "unknown": "Health unknown"
+      },
+      "updateStatus": {
+        "current": "Pinned version",
+        "available": "Managed update ready",
+        "rollback_available": "Rollback available",
+        "blocked": "Update blocked",
+        "not_applicable": "No update needed",
+        "unknown": "Update unknown"
+      }
+    },
+    "actions": {
+      "install": "Install in GitHave",
+      "install_managed": "Install managed copy",
+      "verify": "Check again",
+      "login": "Connect account",
+      "repair": "Safe repair",
+      "update": "Update",
+      "rollback": "Roll back",
+      "uninstall_preserve_data": "Uninstall and keep data",
+      "purge": "Remove completely",
+      "none": "Waiting for pinned source"
+    },
+    "reasons": {
+      "toolchain": {
+        "in_use": "This runtime is in use by a task, so only verification is available.",
+        "receipt_drift": "Program files no longer match the installation receipt. Repair is required before use.",
+        "lock_pending": "The pinned version and integrity manifest are not closed yet, so installation remains disabled.",
+        "adapter_unavailable": "The Paperclip adapter is currently unavailable.",
+        "auth_required": "The runtime is installed. Connect an account to continue.",
+        "health_failed": "The health check failed; use Safe repair.",
+        "runtime_absent": "This runtime is not installed in GitHave's private store.",
+        "not_ready": "One preparation condition is still unmet."
+      }
+    },
+    "confirm": {
+      "purge": "Remove {tool}, including its private data? This cannot be undone.",
+      "uninstall_preserve_data": "Uninstall {tool} program files while keeping account and configuration data?"
+    }
+  },
+  "workflow": {
+    "eyebrow": "Repository-driven agent collaboration",
+    "title": "Agent orchestration",
+    "subtitle": "Start with a GitHave repository and its index, choose a ready Agent, then let Paperclip create, run, and track the work.",
+    "connectionReady": "Ready for governed work",
+    "connectionNeedsRuntime": "Prepare a runtime first",
+    "refresh": "Refresh",
+    "dismiss": "Dismiss",
+    "errors": {
+      "title": "The operation did not complete",
+      "unknown": "An unrecognized error occurred ({code}). Existing repositories, runtimes, and tasks were not presented as a success.",
+      "codes": {
+        "AGENT_GRAPH_REPOSITORY_MISMATCH": "The repository was not found or does not match this plan. Select a repository again.",
+        "AGENT_GRAPH_RESPONSE_INVALID": "The receipt does not match the plan. Check tasks in Paperclip before retrying.",
+        "AGENT_GRAPH_NODE_LIMIT": "A canvas supports up to 256 tasks.",
+        "AGENT_WORKFLOW_SERVICE_UNAVAILABLE": "Agent orchestration is temporarily unavailable. Refresh and try again.",
+        "AGENT_WORKFLOW_INPUT_INVALID": "The task is incomplete or contains unsupported fields. Review it and try again.",
+        "AGENT_WORKFLOW_RUNTIME_NOT_READY": "The selected Agent has not completed installation, sign-in, or its health check.",
+        "AGENT_WORKFLOW_RUNTIME_UNSUPPORTED": "The selected runtime does not have a fixed Paperclip adapter yet.",
+        "AGENT_WORKFLOW_INDEX_NOT_READY": "The repository index is not ready. Finish indexing or use repository files as context.",
+        "AGENT_WORKFLOW_PAPERCLIP_UNAVAILABLE": "Paperclip governance is not ready, so no task was created.",
+        "AGENT_WORKFLOW_BINDING_UNAVAILABLE": "The repository has not been bound to a Paperclip project.",
+        "AGENT_WORKFLOW_AGENT_UNAVAILABLE": "The corresponding Paperclip Agent is unavailable.",
+        "AGENT_WORKFLOW_CREATE_FAILED": "The task could not be created or started. Refresh the status and try again.",
+        "AGENT_WORKFLOW_RESPONSE_INVALID": "Paperclip returned an unverifiable response; the task was not shown as successful.",
+        "AGENT_WORKFLOW_SIDECAR_INVALID": "The local Paperclip service connection is invalid, so no task was created.",
+        "INVALID_AGENT_WORKFLOW_SURFACE": "This page is not authorized to use Agent orchestration.",
+        "AGENT_GRAPH_SERVICE_UNAVAILABLE": "The session canvas is temporarily unavailable. Refresh and try again.",
+        "AGENT_GRAPH_INPUT_INVALID": "The canvas contains invalid or unsupported content.",
+        "AGENT_GRAPH_CYCLE": "Session dependencies cannot form a cycle. Remove one edge from the loop.",
+        "AGENT_GRAPH_EDGE_LIMIT": "A canvas supports up to 1,024 dependencies.",
+        "AGENT_GRAPH_DISPATCH_BUSY": "This plan is being submitted. Your edits are still here. Try again shortly.",
+        "AGENT_GRAPH_REVISION_CONFLICT": "Another window saved a newer version. Your edits are still here. Compare the two plans before continuing.",
+        "AGENT_GRAPH_RUNTIME_NOT_READY": "At least one Agent on the canvas has not completed installation, sign-in, or its health check.",
+        "AGENT_GRAPH_INDEX_NOT_READY": "The canvas uses code-index context, but the repository index is not ready.",
+        "AGENT_GRAPH_PAPERCLIP_UNAVAILABLE": "Paperclip governance is not ready, so the session graph did not run.",
+        "AGENT_GRAPH_BINDING_UNAVAILABLE": "The repository has not been bound to a Paperclip project.",
+        "AGENT_GRAPH_AGENT_UNAVAILABLE": "A Paperclip Agent required by the canvas is unavailable.",
+        "AGENT_GRAPH_EXECUTOR_UNSUPPORTED": "The import uses an executor that the current Paperclip gateway cannot assign. Use Codex or Claude Code.",
+        "AGENT_GRAPH_PLAN_PACKAGE_INVALID": "The PlanWeave package failed the official schema or task-graph validation.",
+        "AGENT_GRAPH_PROMPT_MISSING": "A Markdown prompt referenced by the package is missing.",
+        "AGENT_GRAPH_IMPORT_INVALID": "The import is malformed, incomplete, or contains an unsafe field.",
+        "AGENT_GRAPH_IMPORT_PATH_INVALID": "The package contains an absolute path or directory traversal.",
+        "AGENT_GRAPH_IMPORT_LIMIT": "The import exceeds the canvas or text safety limit.",
+        "AGENT_GRAPH_EXPORT_INVALID": "The current canvas cannot be converted into a valid PlanWeave package.",
+        "AGENT_GRAPH_CLIPBOARD_FAILED": "The system clipboard is unavailable. Select and copy the text manually.",
+        "AGENT_GRAPH_SAVE_FAILED": "The canvas could not be saved. Unsaved content remains on this page.",
+        "AGENT_GRAPH_RUN_FAILED": "Dispatch did not finish. Check existing tasks in Paperclip before retrying.",
+        "INVALID_AGENT_GRAPH_SURFACE": "This page is not authorized to use the session canvas."
+      }
+    },
+    "builder": {
+      "kicker": "One clear next step",
+      "title": "Create trackable work",
+      "description": "Confirm the repository, runtime, and delivery target. GitHave prepares the remaining configuration safely."
+    },
+    "repository": {
+      "title": "Choose a repository",
+      "description": "Reuse repositories and FlashMemory code indexes already in GitHave.",
+      "prepareIndex": "Prepare index",
+      "indexStates": {
+        "ready": "Code index ready",
+        "indexing": "Building code index",
+        "partial": "Code index incomplete",
+        "missing": "No code index yet"
+      },
+      "indexHints": {
+        "ready": "The verified index snapshot can help the Agent understand the codebase.",
+        "indexing": "The index is still being built and will become read-only context when complete.",
+        "partial": "Index files are incomplete. Rebuild before using them for a task.",
+        "missing": "Start with repository files, or open Deep Search to build an index."
+      }
+    },
+    "runtime": {
+      "title": "Choose an Agent",
+      "description": "Only runtimes with a fixed Paperclip adapter are shown here.",
+      "prepare": "Prepare Agent runtimes",
+      "prepareHint": "Install, sign in to, and verify Codex or Claude Code",
+      "ready": "Ready for assignment"
+    },
+    "task": {
+      "title": "Describe the delivery target",
+      "description": "State the result you need. Paperclip keeps the task, status, and activity record.",
+      "titleLabel": "Task title",
+      "titlePlaceholder": "For example: Fix login loading and add regression tests",
+      "descriptionLabel": "Acceptance target and essential context",
+      "descriptionPlaceholder": "Describe the symptom, expected result, scope limits, and verification method…",
+      "launch": "Create and run task",
+      "hints": {
+        "repository": "Choose a repository first.",
+        "runtime": "Prepare and choose an available Agent first.",
+        "index": "The code index is not ready. Finish indexing or use repository files as context.",
+        "details": "Complete the task title and delivery description.",
+        "ready": "Ready: GitHave will create a Paperclip task, assign the Agent, and wake it immediately."
+      }
+    },
+    "context": {
+      "title": "Context source",
+      "indexed": "Code index",
+      "indexedHint": "Locate symbols and related code quickly, then verify against the repository",
+      "repository": "Repository files",
+      "repositoryHint": "Use the current repository files as execution context"
+    },
+    "canvas": {
+      "kicker": "Execution graph",
+      "title": "Repository-to-delivery loop",
+      "description": "Drag nodes to inspect boundaries. Edges carry typed context, tasks, and governance receipts only.",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "fit": "Fit canvas",
+      "legendContext": "Code context",
+      "legendExecution": "Isolated execution",
+      "legendGovernance": "Task governance"
+    },
+    "nodes": {
+      "repository": {
+        "eyebrow": "GitHave foundation",
+        "title": "Choose repository",
+        "selected": "Repository identity bound",
+        "detail": "Every task is bound to one GitHave repository"
+      },
+      "index": {
+        "eyebrow": "FlashMemory",
+        "title": "Read-only code index"
+      },
+      "runtime": {
+        "eyebrow": "Isolated harness",
+        "title": "Choose Agent",
+        "detail": "Waiting for a verified runtime"
+      },
+      "governance": {
+        "eyebrow": "Paperclip",
+        "title": "Task and approval governance",
+        "running": "Creating, assigning, and waking the Agent",
+        "detail": "Keeps tasks, status, activity, and cost boundaries"
+      },
+      "result": {
+        "eyebrow": "Verifiable delivery",
+        "title": "Results and evidence",
+        "complete": "Task {id} entered the governance loop",
+        "detail": "Waiting for a task receipt and verifiable result"
+      }
+    },
+    "result": {
+      "kicker": "Task entered the governance loop",
+      "title": "The Agent received the task",
+      "description": "Paperclip task {id} was created and triggered. Open the workspace to review status, approvals, and activity.",
+      "open": "Open Agent Workspace"
+    },
+    "plan": {
+      "title": "Repository plan",
+      "view": "Plan view",
+      "list": "Plan",
+      "canvas": "Canvas",
+      "order": "Task dependencies",
+      "count": "{count} task | {count} tasks",
+      "orderHint": "Numbers indicate dependency levels. Tasks on the same level can run in parallel. Connect tasks on the canvas to change dependencies.",
+      "add": "Add task",
+      "details": "Task details",
+      "dependencies": "Prerequisites",
+      "root": "None",
+      "openIssue": "Open task",
+      "goal": "Enter a goal or paste a reuse request",
+      "goalHint": "Sources are kept as plain text. Check the request and remove sensitive information before adding it to this repository plan.",
+      "compare": {
+        "notice": "A newer plan is available",
+        "open": "Compare versions",
+        "backup": "Export my draft",
+        "tasks": "Check tasks",
+        "title": "Choose the changes to keep",
+        "hint": "Changes made on one side are preselected. Choose a version for each shared edit.",
+        "same": "The tasks, dependencies and policy match. You can load the latest version.",
+        "draft": "My draft",
+        "latest": "Saved version",
+        "both": "Changed on both sides",
+        "onlySaved": "Select all saved versions",
+        "policy": "Assignment policy",
+        "node": "Task",
+        "edge": "Dependency",
+        "remove": "Remove this item",
+        "omit": "Leave this item out",
+        "missing": "Missing task",
+        "location": "Canvas position ({x}, {y})",
+        "instructions": "View instructions",
+        "unresolved": "Choose a version for {count} more change. | Choose a version for {count} more changes.",
+        "cycle": "These dependencies form a cycle. Change your selection.",
+        "invalid": "A dependency is missing a task. Keep the task or remove the dependency.",
+        "duplicate": "Keep one dependency per task pair.",
+        "limit": "The result exceeds 256 tasks or 1,024 dependencies. Choose fewer items.",
+        "ready": "Tasks {tasks} · Dependencies {links}. Nothing is saved or dispatched automatically.",
+        "back": "Back to my draft",
+        "load": "Load saved version",
+        "apply": "Update draft"
+      },
+      "reuse": {
+        "tool": "Assigned tool",
+        "readerHint": "Open the repository plan and optionally cite the file name and line numbers",
+        "include": "Cite lines",
+        "remove": "Remove citation",
+        "dismiss": "Dismiss reading position",
+        "included": "Added to the goal. Specify the module if multiple files share this name.",
+        "noSource": "Only the file name and line numbers will be added.",
+        "goalFirst": "Enter a goal to cite this location.",
+        "reference": "Reading position (check for duplicate file names)",
+        "open": "Split into 3 tasks",
+        "close": "Hide preview",
+        "sequence": "Three-step reuse plan",
+        "preview": "This local template makes no model calls. Each step includes the original request. You can edit tasks before confirming dispatch.",
+        "apply": "Add 3 tasks",
+        "runtime": "No assignable tool is available. Check your tools or switch to manual assignment.",
+        "limit": "Shorten the goal or instructions to fit the task limits.",
+        "stepTitle": "{stage} · {title}",
+        "research": "Inspect the module and its callers. Identify reusable interfaces, dependencies and compatibility risks. Report evidence and recommendations without editing files.",
+        "implementation": "Check the earlier findings against the constraints. Make the smallest necessary change, add tests and record the scope and results.",
+        "review": "Independently check the changes against the goal, including compatibility, failure cases and test results. Report open issues for human review."
+      },
+      "placeholder": "Source: https://github.com/owner/repo\nModule: Component to reuse\nGoal: Expected result\nConstraints: Interfaces, scope and acceptance criteria",
+      "draft": "Preview draft",
+      "boundary": "Execution scope",
+      "repositories": "Manage repositories",
+      "governanceHint": "Approvals, activity and costs are for the current Paperclip organization. The organization controls budget and permissions.",
+      "views": {
+        "tasks": "Tasks",
+        "approvals": "Approvals",
+        "activity": "Activity",
+        "costs": "Costs & budget"
+      },
+      "check": "Review plan",
+      "blockers": {
+        "cycle": "Remove the dependency cycle on the canvas.",
+        "invalid": "Check the connections for missing tasks.",
+        "runtime": "A required agent is unavailable. Prepare its runtime or choose manual assignment.",
+        "index": "Build the index or switch affected tasks to repository files."
+      },
+      "pendingGoal": "Preview the pending goal or clear it before submitting.",
+      "project": "View project",
+      "confirmTitle": "Confirm submission",
+      "confirmSummary": "Save this plan and submit {count} task to the Paperclip project for {repo}. | Save this plan and submit {count} tasks to the Paperclip project for {repo}.",
+      "manual": "Tasks will wait for members to claim them. The listed agents are requirements only and will not start automatically.",
+      "coordinator": "Paperclip will assign agents and may create or resume them. Tasks without dependencies can start immediately and incur costs.",
+      "reviewHint": "Check the instructions and references before assigning. Paperclip and the runtime control permissions and approvals.",
+      "back": "Back to editing",
+      "confirm": {
+        "manual": "Create unassigned tasks",
+        "coordinator": "Assign and run"
+      },
+      "discard": "Leave and discard unsaved plan changes or pending goals?",
+      "replace": "Importing will replace all tasks and connections in this plan. Continue?"
+    },
+    "graph": {
+      "title": "Multi-Agent session canvas",
+      "subtitle": "Give every node an isolated, resumable Agent session. Pass tasks, artifacts, and evidence through typed edges while Paperclip governs every run.",
+      "repositoryHint": "Each canvas is bound to one repository",
+      "sessionsTitle": "Session nodes",
+      "sessionsHint": "Every node has its own Paperclip task and context",
+      "addSession": "Add to plan",
+      "governanceTitle": "Approvals and costs",
+      "governanceHint": "Edges become task dependencies. Paperclip wakes downstream sessions when upstream work completes.",
+      "canvasEyebrow": "Resumable execution graph",
+      "noRepository": "No repository selected",
+      "unsaved": "Unsaved",
+      "deleteSelection": "Delete selected node or edge",
+      "edit": "Edit",
+      "save": "Save",
+      "run": "Run canvas",
+      "starting": "Starting",
+      "connectHint": "Drag from a node's right handle to another node's left handle to create a typed dependency",
+      "independentSession": "Independent session",
+      "emptyTitle": "Start with one isolated session",
+      "emptyDescription": "Add an Agent, state a clear delivery target, then connect more nodes into a resumable collaboration flow.",
+      "addFirstSession": "Add first session",
+      "nodeCount": "{count} task | {count} tasks",
+      "edgeCount": "{count} dependency | {count} dependencies",
+      "safetyLimit": "Up to 256 tasks and 1,024 dependencies per canvas",
+      "receiptEyebrow": "Paperclip dispatch",
+      "receiptTitle": "Received {count} task receipt | Received {count} task receipts",
+      "receiptHint": "Root sessions are queued. Downstream sessions wake automatically after every dependency completes.",
+      "receiptHints": {
+        "manual": "Tasks are waiting for a claim. Assign an owner in Professional mode.",
+        "coordinator": "Root tasks are assigned. Paperclip advances downstream work after every dependency completes."
+      },
+      "dispatch": {
+        "title": "Assignment policy",
+        "manual": "Manual claim",
+        "manualHint": "Create unassigned work for team members to claim in Paperclip",
+        "coordinator": "Coordinator scheduling",
+        "coordinatorHint": "Assign roots automatically and use native blockers downstream"
+      },
+      "nodeTypeLabel": "Work type",
+      "stageLabel": "Workflow stage",
+      "stagePlaceholder": "For example: research, implementation, acceptance",
+      "skillsLabel": "Required skills",
+      "skillsPlaceholder": "Comma-separated, for example: web-research, code-review",
+      "skillCount": "{count} skill | {count} skills",
+      "nodeTypes": {
+        "implementation": "Implementation",
+        "review": "Review",
+        "decision": "Decision",
+        "research": "Research"
+      },
+      "exchange": {
+        "eyebrow": "Open workflow exchange",
+        "import": "Import",
+        "export": "Export",
+        "importTitle": "Import workflow",
+        "exportTitle": "Export PlanWeave package",
+        "planweaveHint": "Official plan-package/v1 plus Markdown prompts",
+        "wayfinderHint": "Markdown decision tickets and frontier dependencies",
+        "planweaveInstructions": "Paste JSON containing manifest and files. GitHave validates it with PlanWeave's official schema and compiler before creating the canvas.",
+        "wayfinderInstructions": "Paste one or more Markdown tickets. Separate files with “--- 01-name.md ---”. Blocked by becomes dependency edges.",
+        "exportHint": "The export contains only the manifest and relative-path Markdown. It never includes secrets, absolute paths, or runtime credentials.",
+        "apply": "Validate and import",
+        "importing": "Validating",
+        "copy": "Copy package"
+      },
+      "dialogEyebrow": "Task draft",
+      "createSession": "Add task",
+      "editSession": "Edit task",
+      "runtimeLabel": "Execution tool",
+      "sessionTitlePlaceholder": "For example: Find the root cause of login loading",
+      "instructionLabel": "Delivery target and acceptance requirements",
+      "instructionPlaceholder": "Describe scope, expected artifacts, constraints, and verification…",
+      "apply": "Apply changes",
+      "edgeEyebrow": "Typed context transfer",
+      "edgeTitle": "Choose edge purpose",
+      "edgeTypes": {
+        "task": "Task handoff",
+        "artifact": "Artifact input",
+        "evidence": "Evidence reference"
+      },
+      "edgeTypeHints": {
+        "task": "Continue downstream after the upstream task completes",
+        "artifact": "Use an upstream verified artifact as downstream input",
+        "evidence": "Use upstream conclusions and evidence as read-only context"
+      }
+    }
+  },
   "alerts": {
     "saved": "Settings saved!",
     "confirmDeleteRepo": "Delete this repository?",

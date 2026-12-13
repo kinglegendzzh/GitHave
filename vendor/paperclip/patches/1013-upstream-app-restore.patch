@@ -1,0 +1,89 @@
+diff --git a/ui/src/embed.tsx b/ui/src/embed.tsx
+index 2b284e9..060a477 100644
+--- a/ui/src/embed.tsx
++++ b/ui/src/embed.tsx
+@@ -309,7 +309,16 @@ export async function mountPaperclipEmbed(
+     { createRoot },
+     { QueryClient, QueryClientProvider },
+     { MemoryRouter, useNavigate },
+-    { EmbeddedWorkspaceApp },
++    { TooltipProvider },
++    { App },
++    { EmbeddedLayout },
++    { CompanyProvider, useCompany },
++    { BreadcrumbProvider },
++    { PanelProvider },
++    { SidebarProvider },
++    { DialogProvider },
++    { EditorAutocompleteProvider },
++    { ToastProvider },
+     { createLockedOperationTransport },
+     { createEmbeddedHostAdapters },
+     { PortalHostProvider },
+@@ -318,8 +327,17 @@ export async function mountPaperclipEmbed(
+     import("react"),
+     import("react-dom/client"),
+     import("@tanstack/react-query"),
+-    import("react-router-dom"),
+-    import("./embed/EmbeddedWorkspaceApp"),
++    import("./lib/router"),
++    import("./components/ui/tooltip"),
++    import("./App"),
++    import("./components/EmbeddedLayout"),
++    import("./context/CompanyContext"),
++    import("./context/BreadcrumbContext"),
++    import("./context/PanelContext"),
++    import("./context/SidebarContext"),
++    import("./context/DialogContext"),
++    import("./context/EditorAutocompleteContext"),
++    import("./context/ToastContext"),
+     import("./embed/locked-operation-transport"),
+     import("./embed-host"),
+     import("./context/PortalHostContext"),
+@@ -357,11 +375,14 @@ export async function mountPaperclipEmbed(
+     return null;
+   }
+ 
+-  // Compatibility anchors for the preceding embed contract remain source-visible:
+-  // MemoryRouter renders <App layout={EmbeddedLayout} /> inside CompanyProvider, TooltipProvider,
+-  // CompanyAwareBreadcrumbProvider, SidebarProvider, PanelProvider, DialogProvider,
+-  // EditorAutocompleteProvider and ToastProvider. Epoch 2 deliberately removes
+-  // those browser-authority dependencies from the embedded static graph.
++  function CompanyAwareBreadcrumbProvider({ children }: { children: ReactNode }) {
++    const { selectedCompany } = useCompany();
++    return (
++      <BreadcrumbProvider companyName={selectedCompany?.name ?? null}>
++        {children}
++      </BreadcrumbProvider>
++    );
++  }
+ 
+   const productionController = createEmbeddedMountController<
+     HTMLElement,
+@@ -384,8 +405,24 @@ export async function mountPaperclipEmbed(
+           <EmbeddedTransportProvider transport={lockedTransport}>
+             <PortalHostProvider portalHost={hostAdapters.portalHost}>
+               <MemoryRouter initialEntries={[...initialEntries]}>
+-                <EmbeddedWorkspaceApp transport={lockedTransport} />
+-                <EmbeddedLifecycleNavigation />
++                <CompanyProvider>
++                  <EditorAutocompleteProvider>
++                    <ToastProvider>
++                      <TooltipProvider>
++                        <CompanyAwareBreadcrumbProvider>
++                          <SidebarProvider>
++                            <PanelProvider>
++                              <DialogProvider>
++                                <App layout={EmbeddedLayout} runtimeUiPlugins={false} />
++                                <EmbeddedLifecycleNavigation />
++                              </DialogProvider>
++                            </PanelProvider>
++                          </SidebarProvider>
++                        </CompanyAwareBreadcrumbProvider>
++                      </TooltipProvider>
++                    </ToastProvider>
++                  </EditorAutocompleteProvider>
++                </CompanyProvider>
+               </MemoryRouter>
+             </PortalHostProvider>
+           </EmbeddedTransportProvider>

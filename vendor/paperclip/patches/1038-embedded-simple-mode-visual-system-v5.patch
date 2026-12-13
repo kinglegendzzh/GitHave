@@ -1,0 +1,1105 @@
+diff --git a/ui/src/components/EmbeddedLayout.tsx b/ui/src/components/EmbeddedLayout.tsx
+index 22718ce0f..29afbdb45 100644
+--- a/ui/src/components/EmbeddedLayout.tsx
++++ b/ui/src/components/EmbeddedLayout.tsx
+@@ -33,16 +33,16 @@ export function EmbeddedLayout() {
+   return (
+     <div
+       className="githave-paperclip-app-shell flex h-full min-h-0 min-w-0 bg-background text-foreground"
+-      data-paperclip-embedded-layout="v4"
+-      data-paperclip-visual-system="v4"
++      data-paperclip-embedded-layout="v5"
++      data-paperclip-visual-system="v5"
+     >
+       <aside
+-        className="githave-paperclip-sidebar hidden w-72 shrink-0 bg-sidebar md:flex md:flex-col"
++        className="githave-paperclip-sidebar hidden w-64 shrink-0 bg-sidebar md:flex md:flex-col"
+         data-paperclip-workspace-sidebar="true"
+       >
+         <div className="githave-paperclip-brand px-5 pb-5 pt-6">
+           <div className="flex items-center gap-3">
+-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm ring-1 ring-primary/15">
++            <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm ring-1 ring-primary/15">
+               <Bot className="h-[18px] w-[18px]" />
+             </span>
+             <div className="min-w-0">
+@@ -60,7 +60,7 @@ export function EmbeddedLayout() {
+             {capability.allowsAction("issue.create") ? (
+               <button
+                 type="button"
+-                className="mb-4 flex h-10 items-center justify-center gap-2 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/92 active:translate-y-px"
++                className="mb-4 flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/92 active:translate-y-px"
+                 onClick={() => openNewIssue()}
+               >
+                 <Plus className="h-4 w-4" />
+@@ -77,7 +77,7 @@ export function EmbeddedLayout() {
+           </nav>
+         </SidebarNavExpandedProvider>
+         <div className="px-5 py-4">
+-          <div className="flex items-center gap-2 rounded-xl bg-background/70 px-3 py-2 text-[11px] text-muted-foreground ring-1 ring-border/45">
++          <div className="flex items-center gap-2 rounded-md bg-background/70 px-3 py-2 text-[11px] text-muted-foreground ring-1 ring-border/45">
+             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+             {t("embedded.workspace.ready")}
+           </div>
+@@ -92,7 +92,7 @@ export function EmbeddedLayout() {
+           {capability.allowsAction("issue.create") ? (
+             <button
+               type="button"
+-              className="flex h-9 shrink-0 items-center gap-2 rounded-xl bg-primary px-3 text-sm font-medium text-primary-foreground shadow-sm"
++              className="flex h-9 shrink-0 items-center gap-2 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground shadow-sm"
+               onClick={() => openNewIssue()}
+               aria-label={t("embedded.nav.newTask")}
+             >
+@@ -111,7 +111,7 @@ export function EmbeddedLayout() {
+               to={String(to)}
+               aria-label={String(label)}
+               className={({ isActive }) =>
+-                `flex h-9 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-medium ${
++                `flex h-9 shrink-0 items-center gap-2 rounded-md px-3 text-sm font-medium ${
+                   isActive
+                     ? "bg-accent text-accent-foreground"
+                     : "text-foreground/75 hover:bg-accent/55"
+@@ -142,7 +142,7 @@ export function EmbeddedLayout() {
+         </div>
+         <main
+           id="paperclip-main-content"
+-          className="githave-paperclip-workspace-canvas min-h-0 min-w-0 flex-1 overflow-hidden p-3 outline-none md:p-5 lg:p-6"
++          className="githave-paperclip-workspace-canvas min-h-0 min-w-0 flex-1 overflow-hidden p-2 outline-none md:p-3 lg:p-4"
+           data-paperclip-workspace-content="true"
+           tabIndex={-1}
+         >
+diff --git a/ui/src/components/IssuesList.tsx b/ui/src/components/IssuesList.tsx
+index ee2d1042b..40d38c6b1 100644
+--- a/ui/src/components/IssuesList.tsx
++++ b/ui/src/components/IssuesList.tsx
+@@ -1667,7 +1667,7 @@ export function IssuesList({
+     <div
+       ref={rootRef}
+       className={cn("space-y-4", embedded && "githave-paperclip-issues-list")}
+-      data-paperclip-issues-list={embedded ? "v4" : undefined}
++      data-paperclip-issues-list={embedded ? "v5" : undefined}
+     >
+       {embedded ? (
+         <section className="githave-paperclip-issues-overview" aria-labelledby="paperclip-task-center-title">
+diff --git a/ui/src/components/NewAgentDialog.tsx b/ui/src/components/NewAgentDialog.tsx
+index 5eabcbfbf..e730e11c5 100644
+--- a/ui/src/components/NewAgentDialog.tsx
++++ b/ui/src/components/NewAgentDialog.tsx
+@@ -10,7 +10,16 @@ import { queryKeys } from "@/lib/queryKeys";
+ import {
+   Dialog,
+   DialogContent,
++  DialogDescription,
++  DialogTitle,
+ } from "@/components/ui/dialog";
++import {
++  Select,
++  SelectContent,
++  SelectItem,
++  SelectTrigger,
++  SelectValue,
++} from "@/components/ui/select";
+ import { Button } from "@/components/ui/button";
+ import { Textarea } from "@/components/ui/textarea";
+ import {
+@@ -77,10 +86,10 @@ function EmbeddedNewAgentDialog() {
+   });
+   return <Dialog open={newAgentOpen} onOpenChange={(open) => { if (!open) closeNewAgent(); }}>
+     <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-lg">
+-      <div className="border-b border-border px-6 py-5"><p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary/80">{t("embedded.production.agentWorkspace")}</p><h2 className="mt-1 text-xl font-semibold tracking-tight">{t("embedded.production.createAgent")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("embedded.production.createAgentHint")}</p></div>
++      <div className="border-b border-border px-6 py-5"><p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary/80">{t("embedded.production.agentWorkspace")}</p><DialogTitle className="mt-1 text-xl font-semibold tracking-tight">{t("embedded.production.createAgent")}</DialogTitle><DialogDescription className="mt-1 text-sm text-muted-foreground">{t("embedded.production.createAgentHint")}</DialogDescription></div>
+       <div className="space-y-4 px-6 py-5">
+         <div className="space-y-2"><Label>{t("embedded.production.name")}</Label><Input autoFocus value={name} onChange={(event) => setName(event.target.value)} placeholder={t("embedded.production.agentNamePlaceholder")} /></div>
+-        <div className="grid gap-4 sm:grid-cols-2"><div className="space-y-2"><Label>{t("embedded.production.role")}</Label><select className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={role} onChange={(event) => setRole(event.target.value)}>{["engineer", "designer", "pm", "qa", "researcher", "general"].map((value) => <option key={value} value={value}>{t(`embedded.production.roles.${value}`)}</option>)}</select></div><div className="space-y-2"><Label>{t("embedded.production.runtime")}</Label><select className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={adapterType} onChange={(event) => setAdapterType(event.target.value)}><option value="claude_local">Claude Code</option><option value="codex_local">Codex</option></select></div></div>
++        <div className="grid gap-4 sm:grid-cols-2"><div className="space-y-2"><Label>{t("embedded.production.role")}</Label><Select value={role} onValueChange={setRole}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{["engineer", "designer", "pm", "qa", "researcher", "general"].map((value) => <SelectItem key={value} value={value}>{t(`embedded.production.roles.${value}`)}</SelectItem>)}</SelectContent></Select></div><div className="space-y-2"><Label>{t("embedded.production.runtime")}</Label><Select value={adapterType} onValueChange={setAdapterType}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="claude_local">Claude Code</SelectItem><SelectItem value="codex_local">Codex</SelectItem></SelectContent></Select></div></div>
+         <div className="space-y-2"><Label>{t("embedded.production.capabilities")}</Label><Textarea className="min-h-28" value={capabilities} onChange={(event) => setCapabilities(event.target.value)} placeholder={t("embedded.production.capabilitiesPlaceholder")} /></div>
+         {createAgent.error ? <p className="text-sm text-destructive">{createAgent.error instanceof Error ? createAgent.error.message : t("embedded.production.actionFailed")}</p> : null}
+       </div>
+diff --git a/ui/src/components/ui/alert-dialog.tsx b/ui/src/components/ui/alert-dialog.tsx
+index 37e62c49b..32325595d 100644
+--- a/ui/src/components/ui/alert-dialog.tsx
++++ b/ui/src/components/ui/alert-dialog.tsx
+@@ -3,6 +3,7 @@ import { AlertDialog as AlertDialogPrimitive } from "radix-ui"
+ 
+ import { cn } from "@/lib/utils"
+ import { buttonVariants } from "@/components/ui/button"
++import { usePortalHost } from "@/context/PortalHostContext"
+ 
+ function AlertDialog({
+   ...props
+@@ -17,9 +18,17 @@ function AlertDialogTrigger({
+ }
+ 
+ function AlertDialogPortal({
++  container,
+   ...props
+ }: React.ComponentProps<typeof AlertDialogPrimitive.Portal>) {
+-  return <AlertDialogPrimitive.Portal data-slot="alert-dialog-portal" {...props} />
++  const contextPortalHost = usePortalHost()
++  return (
++    <AlertDialogPrimitive.Portal
++      container={container ?? contextPortalHost}
++      data-slot="alert-dialog-portal"
++      {...props}
++    />
++  )
+ }
+ 
+ function AlertDialogOverlay({
+diff --git a/ui/src/components/ui/dropdown-menu.tsx b/ui/src/components/ui/dropdown-menu.tsx
+index 2c4eed01d..1ae6d7659 100644
+--- a/ui/src/components/ui/dropdown-menu.tsx
++++ b/ui/src/components/ui/dropdown-menu.tsx
+@@ -5,6 +5,7 @@ import { CheckIcon, ChevronRightIcon, CircleIcon } from "lucide-react"
+ import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui"
+ 
+ import { cn } from "@/lib/utils"
++import { usePortalHost } from "@/context/PortalHostContext"
+ 
+ function DropdownMenu({
+   ...props
+@@ -13,10 +14,16 @@ function DropdownMenu({
+ }
+ 
+ function DropdownMenuPortal({
++  container,
+   ...props
+ }: React.ComponentProps<typeof DropdownMenuPrimitive.Portal>) {
++  const contextPortalHost = usePortalHost()
+   return (
+-    <DropdownMenuPrimitive.Portal data-slot="dropdown-menu-portal" {...props} />
++    <DropdownMenuPrimitive.Portal
++      container={container ?? contextPortalHost}
++      data-slot="dropdown-menu-portal"
++      {...props}
++    />
+   )
+ }
+ 
+@@ -37,7 +44,7 @@ function DropdownMenuContent({
+   ...props
+ }: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
+   return (
+-    <DropdownMenuPrimitive.Portal>
++    <DropdownMenuPortal>
+       <DropdownMenuPrimitive.Content
+         data-slot="dropdown-menu-content"
+         sideOffset={sideOffset}
+@@ -47,7 +54,7 @@ function DropdownMenuContent({
+         )}
+         {...props}
+       />
+-    </DropdownMenuPrimitive.Portal>
++    </DropdownMenuPortal>
+   )
+ }
+ 
+diff --git a/ui/src/components/ui/popover.tsx b/ui/src/components/ui/popover.tsx
+index c250a7d99..cc4ea11e5 100644
+--- a/ui/src/components/ui/popover.tsx
++++ b/ui/src/components/ui/popover.tsx
+@@ -2,6 +2,7 @@ import * as React from "react"
+ import { Popover as PopoverPrimitive } from "radix-ui"
+ 
+ import { cn } from "@/lib/utils"
++import { usePortalHost } from "@/context/PortalHostContext"
+ 
+ function Popover({
+   ...props
+@@ -22,6 +23,7 @@ function PopoverContent({
+   disablePortal = false,
+   ...props
+ }: React.ComponentProps<typeof PopoverPrimitive.Content> & { disablePortal?: boolean }) {
++  const portalHost = usePortalHost()
+   const content = (
+     <PopoverPrimitive.Content
+       data-slot="popover-content"
+@@ -35,7 +37,7 @@ function PopoverContent({
+     />
+   )
+   if (disablePortal) return content
+-  return <PopoverPrimitive.Portal>{content}</PopoverPrimitive.Portal>
++  return <PopoverPrimitive.Portal container={portalHost}>{content}</PopoverPrimitive.Portal>
+ }
+ 
+ function PopoverAnchor({
+diff --git a/ui/src/components/ui/select.tsx b/ui/src/components/ui/select.tsx
+index fa2a98a1e..c7832dd43 100644
+--- a/ui/src/components/ui/select.tsx
++++ b/ui/src/components/ui/select.tsx
+@@ -3,6 +3,7 @@ import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react"
+ import { Select as SelectPrimitive } from "radix-ui"
+ 
+ import { cn } from "@/lib/utils"
++import { usePortalHost } from "@/context/PortalHostContext"
+ 
+ function Select({
+   ...props
+@@ -55,8 +56,9 @@ function SelectContent({
+   align = "center",
+   ...props
+ }: React.ComponentProps<typeof SelectPrimitive.Content>) {
++  const portalHost = usePortalHost()
+   return (
+-    <SelectPrimitive.Portal>
++    <SelectPrimitive.Portal container={portalHost}>
+       <SelectPrimitive.Content
+         data-slot="select-content"
+         className={cn(
+diff --git a/ui/src/components/ui/sheet.tsx b/ui/src/components/ui/sheet.tsx
+index 596309057..8cd9d9a3c 100644
+--- a/ui/src/components/ui/sheet.tsx
++++ b/ui/src/components/ui/sheet.tsx
+@@ -5,6 +5,7 @@ import { XIcon } from "lucide-react"
+ import { Dialog as SheetPrimitive } from "radix-ui"
+ 
+ import { cn } from "@/lib/utils"
++import { usePortalHost } from "@/context/PortalHostContext"
+ 
+ function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
+   return <SheetPrimitive.Root data-slot="sheet" {...props} />
+@@ -23,9 +24,17 @@ function SheetClose({
+ }
+ 
+ function SheetPortal({
++  container,
+   ...props
+ }: React.ComponentProps<typeof SheetPrimitive.Portal>) {
+-  return <SheetPrimitive.Portal data-slot="sheet-portal" {...props} />
++  const contextPortalHost = usePortalHost()
++  return (
++    <SheetPrimitive.Portal
++      container={container ?? contextPortalHost}
++      data-slot="sheet-portal"
++      {...props}
++    />
++  )
+ }
+ 
+ function SheetOverlay({
+diff --git a/ui/src/components/ui/tooltip.tsx b/ui/src/components/ui/tooltip.tsx
+index ae0ea03d2..295de1b5f 100644
+--- a/ui/src/components/ui/tooltip.tsx
++++ b/ui/src/components/ui/tooltip.tsx
+@@ -4,6 +4,7 @@ import * as React from "react"
+ import { Tooltip as TooltipPrimitive } from "radix-ui"
+ 
+ import { cn } from "@/lib/utils"
++import { usePortalHost } from "@/context/PortalHostContext"
+ 
+ function TooltipProvider({
+   delayDuration = 0,
+@@ -36,8 +37,9 @@ function TooltipContent({
+   children,
+   ...props
+ }: React.ComponentProps<typeof TooltipPrimitive.Content>) {
++  const portalHost = usePortalHost()
+   return (
+-    <TooltipPrimitive.Portal>
++    <TooltipPrimitive.Portal container={portalHost}>
+       <TooltipPrimitive.Content
+         data-slot="tooltip-content"
+         sideOffset={sideOffset}
+diff --git a/ui/src/embed/EmbeddedCoreEntityDetail.tsx b/ui/src/embed/EmbeddedCoreEntityDetail.tsx
+index 5f683baf6..92875cac0 100644
+--- a/ui/src/embed/EmbeddedCoreEntityDetail.tsx
++++ b/ui/src/embed/EmbeddedCoreEntityDetail.tsx
+@@ -11,6 +11,7 @@ import { Button } from "../components/ui/button";
+ import { Input } from "../components/ui/input";
+ import { Label } from "../components/ui/label";
+ import { Textarea } from "../components/ui/textarea";
++import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
+ import { PageSkeleton } from "../components/PageSkeleton";
+ import { StatusBadge } from "../components/StatusBadge";
+ import { useCompany } from "../context/CompanyContext";
+@@ -24,7 +25,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
+ }
+ 
+ function Surface({ children, className = "" }: { children: ReactNode; className?: string }) {
+-  return <section className={`rounded-2xl bg-card p-5 ring-1 ring-border/55 shadow-sm ${className}`}>{children}</section>;
++  return <section className={`rounded-lg border border-border/70 bg-card p-5 shadow-none ${className}`}>{children}</section>;
+ }
+ 
+ function MutationMessage({ error, pending, success }: { error: unknown; pending: boolean; success: boolean }) {
+@@ -72,7 +73,7 @@ function ProjectCoreDetail({ project, refresh }: { project: Project; refresh: ()
+     <Surface><div className="mb-5 flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><FolderKanban className="h-4 w-4" /></span><div><h2 className="font-semibold">{t("embedded.production.projectSettings")}</h2><p className="text-xs text-muted-foreground">{t("embedded.production.projectSettingsHint")}</p></div></div><div className="space-y-4">
+       <Field label={t("embedded.production.name")}><Input value={name} onChange={(event) => setName(event.target.value)} /></Field>
+       <Field label={t("embedded.production.description")}><Textarea className="min-h-28" value={description} onChange={(event) => setDescription(event.target.value)} /></Field>
+-      <Field label={t("embedded.production.status")}><select className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={status} onChange={(event) => setStatus(event.target.value as Project["status"])}>{["backlog", "planned", "in_progress", "completed", "cancelled"].map((value) => <option key={value} value={value}>{t(`embedded.production.statuses.${value}`)}</option>)}</select></Field>
++      <Field label={t("embedded.production.status")}><Select value={status} onValueChange={(value) => setStatus(value as Project["status"])}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{["backlog", "planned", "in_progress", "completed", "cancelled"].map((value) => <SelectItem key={value} value={value}>{t(`embedded.production.statuses.${value}`)}</SelectItem>)}</SelectContent></Select></Field>
+       <div className="flex items-center gap-3"><Button onClick={() => update.mutate()} disabled={!allowsAction("project.update") || !name.trim() || update.isPending}><Save className="h-4 w-4" />{t("embedded.production.save")}</Button><MutationMessage error={update.error} pending={update.isPending} success={update.isSuccess} /></div>
+     </div></Surface>
+     <Surface><div className="mb-4 flex items-center justify-between"><h2 className="font-semibold">{t("embedded.production.projectTasks")}</h2><span className="text-xs text-muted-foreground">{issues.data?.length ?? 0}</span></div><RelatedIssues issues={issues.data} emptyLabel={t("embedded.production.noProjectTasks")} /></Surface>
+@@ -122,7 +123,7 @@ function IssueCoreDetail({ issue, refresh }: { issue: Issue; refresh: () => Prom
+   return <><EntityHeader kind="issue" title={issue.title} status={issue.status} /><div className="mx-auto grid w-full max-w-6xl gap-5 p-6 md:grid-cols-[minmax(0,1.35fr)_minmax(320px,.85fr)] md:p-8">
+     <Surface><div className="mb-5 flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><CircleDot className="h-4 w-4" /></span><div><h2 className="font-semibold">{t("embedded.production.taskDetails")}</h2><p className="text-xs text-muted-foreground">{issue.identifier ?? t("embedded.production.task")}</p></div></div><div className="space-y-4">
+       <Field label={t("embedded.production.title")}><Input value={title} onChange={(event) => setTitle(event.target.value)} /></Field><Field label={t("embedded.production.description")}><Textarea className="min-h-40" value={description} onChange={(event) => setDescription(event.target.value)} /></Field>
+-      <div className="grid gap-4 sm:grid-cols-2"><Field label={t("embedded.production.status")}><select className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={status} onChange={(event) => setStatus(event.target.value as Issue["status"])}>{["backlog", "todo", "in_progress", "in_review", "done", "blocked", "cancelled"].map((value) => <option key={value} value={value}>{t(`embedded.production.statuses.${value}`)}</option>)}</select></Field><Field label={t("embedded.production.assignee")}><select className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={assigneeAgentId} onChange={(event) => setAssigneeAgentId(event.target.value)}><option value="">{t("embedded.production.unassigned")}</option>{agents.data?.map((agent) => <option key={agent.id} value={agent.id}>{agent.name}</option>)}</select></Field></div>
++      <div className="grid gap-4 sm:grid-cols-2"><Field label={t("embedded.production.status")}><Select value={status} onValueChange={(value) => setStatus(value as Issue["status"])}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{["backlog", "todo", "in_progress", "in_review", "done", "blocked", "cancelled"].map((value) => <SelectItem key={value} value={value}>{t(`embedded.production.statuses.${value}`)}</SelectItem>)}</SelectContent></Select></Field><Field label={t("embedded.production.assignee")}><Select value={assigneeAgentId || "unassigned"} onValueChange={(value) => setAssigneeAgentId(value === "unassigned" ? "" : value)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="unassigned">{t("embedded.production.unassigned")}</SelectItem>{agents.data?.map((agent) => <SelectItem key={agent.id} value={agent.id}>{agent.name}</SelectItem>)}</SelectContent></Select></Field></div>
+       <div className="flex items-center gap-3"><Button onClick={() => update.mutate()} disabled={!allowsAction("issue.update") || !title.trim() || update.isPending}><Save className="h-4 w-4" />{t("embedded.production.save")}</Button><MutationMessage error={update.error} pending={update.isPending} success={update.isSuccess} /></div>
+     </div></Surface>
+     <Surface className="flex min-h-[420px] flex-col"><div className="mb-4 flex items-center gap-2"><MessageSquare className="h-4 w-4 text-primary" /><h2 className="font-semibold">{t("embedded.production.activity")}</h2></div><div className="min-h-0 flex-1 space-y-3 overflow-y-auto">{comments.data?.length ? comments.data.map((entry: IssueComment) => <article key={entry.id} className="rounded-lg bg-muted/50 p-3"><p className="whitespace-pre-wrap text-sm leading-6">{entry.body}</p></article>) : <p className="py-8 text-center text-sm text-muted-foreground">{t("embedded.production.noComments")}</p>}</div><div className="mt-4 space-y-2 border-t border-border/70 pt-4"><Textarea value={comment} onChange={(event) => setComment(event.target.value)} placeholder={t("embedded.production.commentPlaceholder")} /><div className="flex items-center justify-between gap-3"><MutationMessage error={addComment.error} pending={addComment.isPending} success={addComment.isSuccess} /><Button size="sm" onClick={() => addComment.mutate()} disabled={!allowsAction("issue.comment") || !comment.trim() || addComment.isPending}>{t("embedded.production.send")}</Button></div></div></Surface>
+diff --git a/ui/src/embed/EmbeddedCoreIssueDialog.tsx b/ui/src/embed/EmbeddedCoreIssueDialog.tsx
+index a11361550..ccc4d6853 100644
+--- a/ui/src/embed/EmbeddedCoreIssueDialog.tsx
++++ b/ui/src/embed/EmbeddedCoreIssueDialog.tsx
+@@ -2,7 +2,7 @@ import { useState } from "react";
+ import { useMutation, useQueryClient } from "@tanstack/react-query";
+ import { issuesApi } from "../api/issues";
+ import { Button } from "../components/ui/button";
+-import { Dialog, DialogContent } from "../components/ui/dialog";
++import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../components/ui/dialog";
+ import { Input } from "../components/ui/input";
+ import { Textarea } from "../components/ui/textarea";
+ import { useCompany } from "../context/CompanyContext";
+@@ -44,30 +44,47 @@ export function EmbeddedCoreIssueDialog() {
+   if (profile === null) return null;
+   return (
+     <Dialog open={newIssueOpen} onOpenChange={(open) => !open && closeNewIssue()}>
+-      <DialogContent className="max-w-xl" data-paperclip-core-issue-dialog="true">
+-        <div className="space-y-5">
+-          <div>
+-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+-              {t("embedded.firstUse.eyebrow")}
+-            </p>
+-            <h2 className="mt-1 text-xl font-semibold">{t("embedded.issueDialog.title")}</h2>
+-            <p className="mt-1 text-sm text-muted-foreground">{t("embedded.issueDialog.description")}</p>
++      <DialogContent className="max-w-xl gap-0 overflow-hidden p-0" data-paperclip-core-issue-dialog="true">
++        <header data-paperclip-dialog-header="true">
++          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
++            {t("embedded.firstUse.eyebrow")}
++          </p>
++          <DialogTitle className="mt-1 text-xl font-semibold">{t("embedded.issueDialog.title")}</DialogTitle>
++          <DialogDescription className="mt-1 text-sm text-muted-foreground">{t("embedded.issueDialog.description")}</DialogDescription>
++        </header>
++        <div data-paperclip-dialog-body="true">
++          <div className="space-y-2">
++            <label className="text-sm font-medium" htmlFor="paperclip-issue-title">
++              {t("embedded.issueDialog.titleLabel")}
++            </label>
++            <Input
++              id="paperclip-issue-title"
++              autoFocus
++              value={title}
++              onChange={(event) => setTitle(event.target.value)}
++              placeholder={t("embedded.issueDialog.titlePlaceholder")}
++            />
++            <p className="text-xs text-muted-foreground">{t("embedded.firstUse.step1Description")}</p>
++          </div>
++          <div className="space-y-2">
++            <label className="text-sm font-medium" htmlFor="paperclip-issue-description">
++              {t("embedded.issueDialog.descriptionLabel")}
++            </label>
++            <Textarea
++              id="paperclip-issue-description"
++              value={description}
++              onChange={(event) => setDescription(event.target.value)}
++              placeholder={t("embedded.issueDialog.descriptionPlaceholder")}
++              rows={6}
++            />
++          </div>
++        </div>
++        <footer data-paperclip-dialog-footer="true">
++          <div className="min-h-5 flex-1" aria-live="polite">
++            {createIssue.error ? (
++              <p className="text-sm text-destructive">{t("embedded.coreDetails.unavailable")}</p>
++            ) : null}
+           </div>
+-          <Input
+-            autoFocus
+-            value={title}
+-            onChange={(event) => setTitle(event.target.value)}
+-            placeholder={t("embedded.firstUse.step1Title")}
+-          />
+-          <Textarea
+-            value={description}
+-            onChange={(event) => setDescription(event.target.value)}
+-            placeholder={t("embedded.firstUse.step1Description")}
+-            rows={6}
+-          />
+-          {createIssue.error ? (
+-            <p className="text-sm text-destructive">{t("embedded.coreDetails.unavailable")}</p>
+-          ) : null}
+           <div className="flex justify-end gap-2">
+             <Button variant="outline" onClick={closeNewIssue}>
+               {t("embedded.common.cancel")}
+@@ -76,10 +93,10 @@ export function EmbeddedCoreIssueDialog() {
+               onClick={() => createIssue.mutate()}
+               disabled={!selectedCompanyId || title.trim().length === 0 || createIssue.isPending}
+             >
+-              {t("embedded.firstUse.cta")}
++              {createIssue.isPending ? t("embedded.issueDialog.creating") : t("embedded.firstUse.cta")}
+             </Button>
+           </div>
+-        </div>
++        </footer>
+       </DialogContent>
+     </Dialog>
+   );
+diff --git a/ui/src/embed.css b/ui/src/embed.css
+index 72b23bbd3..b8046ab38 100644
+--- a/ui/src/embed.css
++++ b/ui/src/embed.css
+@@ -1,37 +1,37 @@
+ .githave-paperclip-root {
+   --githave-paperclip-theme-bridge: v1;
+-  --githave-paperclip-visual-system: v4;
+-  --radius: 1rem;
+-  --background: oklch(0.985 0.006 255);
+-  --foreground: oklch(0.205 0.018 255);
+-  --card: oklch(1 0 0);
+-  --card-foreground: oklch(0.205 0.018 255);
+-  --popover: oklch(1 0 0);
+-  --popover-foreground: oklch(0.205 0.018 255);
+-  --primary: oklch(0.57 0.2 255);
+-  --primary-foreground: oklch(0.985 0.006 255);
+-  --secondary: oklch(0.955 0.012 255);
+-  --secondary-foreground: oklch(0.28 0.025 255);
+-  --muted: oklch(0.958 0.009 255);
+-  --muted-foreground: oklch(0.49 0.025 255);
+-  --accent: oklch(0.935 0.03 255);
+-  --accent-foreground: oklch(0.3 0.08 255);
+-  --destructive: oklch(0.55 0.22 27);
+-  --destructive-foreground: oklch(0.985 0 0);
+-  --border: oklch(0.905 0.01 255);
+-  --input: oklch(0.89 0.012 255);
+-  --ring: oklch(0.57 0.2 255);
+-  --sidebar: oklch(0.972 0.01 255);
+-  --sidebar-foreground: oklch(0.225 0.02 255);
+-  --githave-canvas: oklch(0.968 0.013 255);
+-  --githave-panel: oklch(1 0 0);
+-  --githave-panel-subtle: oklch(0.97 0.009 255);
+-  --githave-shadow-sm: 0 1px 2px oklch(0.2 0.03 255 / 6%);
+-  --githave-shadow-md: 0 20px 56px oklch(0.2 0.04 255 / 10%);
++  --githave-paperclip-visual-system: v5;
++  --radius: var(--gh-radius-md, 6px);
++  --background: var(--gh-bg-0, oklch(0.99 0.005 250));
++  --foreground: var(--gh-text-1, oklch(0.18 0.01 250));
++  --card: var(--gh-bg-1, oklch(0.97 0.007 250));
++  --card-foreground: var(--gh-text-1, oklch(0.18 0.01 250));
++  --popover: var(--gh-ide-ctx-bg, var(--gh-bg-1, oklch(0.97 0.007 250)));
++  --popover-foreground: var(--gh-text-1, oklch(0.18 0.01 250));
++  --primary: var(--gh-brand, oklch(0.55 0.18 250));
++  --primary-foreground: oklch(0.99 0.005 250);
++  --secondary: var(--gh-bg-2, oklch(0.94 0.01 250));
++  --secondary-foreground: var(--gh-text-2, oklch(0.38 0.01 250));
++  --muted: var(--gh-bg-2, oklch(0.94 0.01 250));
++  --muted-foreground: var(--gh-text-3, oklch(0.55 0.008 250));
++  --accent: var(--gh-bg-2, oklch(0.94 0.01 250));
++  --accent-foreground: var(--gh-text-1, oklch(0.18 0.01 250));
++  --destructive: var(--gh-error, oklch(0.58 0.22 25));
++  --destructive-foreground: oklch(0.99 0 0);
++  --border: var(--gh-border, oklch(0.88 0.01 250));
++  --input: var(--gh-border-strong, oklch(0.78 0.012 250));
++  --ring: var(--gh-brand, oklch(0.55 0.18 250));
++  --sidebar: var(--gh-bg-1, oklch(0.97 0.007 250));
++  --sidebar-foreground: var(--gh-text-1, oklch(0.18 0.01 250));
++  --githave-canvas: var(--gh-bg-0, oklch(0.99 0.005 250));
++  --githave-panel: var(--gh-bg-1, oklch(0.97 0.007 250));
++  --githave-panel-subtle: var(--gh-bg-2, oklch(0.94 0.01 250));
++  --githave-shadow-sm: var(--gh-shadow-sm, 0 1px 2px oklch(0.18 0.01 250 / 6%));
++  --githave-shadow-md: var(--gh-shadow-md, 0 2px 8px oklch(0.18 0.01 250 / 8%));
+   background: var(--githave-canvas);
+   color: var(--foreground);
+   color-scheme: light;
+-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
++  font-family: var(--gh-font-sans, "Geist"), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+   min-height: 0;
+   min-width: 0;
+@@ -43,32 +43,6 @@
+ }
+ 
+ .githave-paperclip-root[data-paperclip-theme="dark"] {
+-  --background: oklch(0.17 0.018 255);
+-  --foreground: oklch(0.94 0.01 255);
+-  --card: oklch(0.205 0.02 255);
+-  --card-foreground: oklch(0.95 0.008 255);
+-  --popover: oklch(0.21 0.02 255);
+-  --popover-foreground: oklch(0.95 0.008 255);
+-  --primary: oklch(0.68 0.17 250);
+-  --primary-foreground: oklch(0.985 0.004 255);
+-  --secondary: oklch(0.255 0.02 255);
+-  --secondary-foreground: oklch(0.94 0.01 255);
+-  --muted: oklch(0.245 0.018 255);
+-  --muted-foreground: oklch(0.7 0.025 255);
+-  --accent: oklch(0.29 0.04 255);
+-  --accent-foreground: oklch(0.96 0.01 255);
+-  --destructive: oklch(0.64 0.22 25);
+-  --destructive-foreground: oklch(0.985 0 0);
+-  --border: oklch(0.37 0.018 255 / 48%);
+-  --input: oklch(0.39 0.022 255 / 62%);
+-  --ring: oklch(0.68 0.17 250);
+-  --sidebar: oklch(0.185 0.02 255);
+-  --sidebar-foreground: oklch(0.93 0.01 255);
+-  --githave-canvas: oklch(0.14 0.018 255);
+-  --githave-panel: oklch(0.205 0.02 255);
+-  --githave-panel-subtle: oklch(0.235 0.02 255);
+-  --githave-shadow-sm: 0 1px 2px oklch(0.04 0.02 255 / 38%);
+-  --githave-shadow-md: 0 16px 44px oklch(0.04 0.02 255 / 42%);
+   color-scheme: dark;
+ }
+ 
+@@ -105,39 +79,38 @@
+ }
+ 
+ .githave-paperclip-root [data-paperclip-workspace-sidebar="true"] {
+-  background: color-mix(in oklch, var(--sidebar) 94%, var(--primary) 6%);
+-  border-radius: 1.5rem;
+-  box-shadow: var(--githave-shadow-md), 0 0 0 1px color-mix(in oklch, var(--border) 66%, transparent);
+-  height: calc(100% - 1.5rem);
+-  margin: 0.75rem 0 0.75rem 0.75rem;
++  background: var(--sidebar);
++  border-right: 1px solid var(--border);
++  border-radius: 0;
++  box-shadow: none;
++  height: 100%;
++  margin: 0;
+   overflow: hidden;
+ }
+ 
+ .githave-paperclip-root [data-paperclip-workspace-content="true"] {
+-  background:
+-    radial-gradient(circle at 82% 4%, color-mix(in oklch, var(--primary) 10%, transparent), transparent 30rem),
+-    var(--githave-canvas);
++  background: var(--githave-canvas);
+ }
+ 
+ .githave-paperclip-root .githave-paperclip-brand {
+-  background: linear-gradient(145deg, color-mix(in oklch, var(--primary) 11%, transparent), transparent 72%);
+-  border-bottom: 1px solid color-mix(in oklch, var(--border) 55%, transparent);
++  background: var(--sidebar);
++  border-bottom: 1px solid var(--gh-border-subtle, var(--border));
+ }
+ 
+ .githave-paperclip-root .githave-paperclip-workspace-column {
+-  padding: 0.75rem;
++  padding: 0;
+ }
+ 
+ .githave-paperclip-root .githave-paperclip-workspace-toolbar {
+   align-items: center;
+-  background: color-mix(in oklch, var(--background) 94%, transparent);
++  background: var(--background);
++  border-bottom: 1px solid var(--gh-border-subtle, var(--border));
+   display: flex;
+   gap: 0.75rem;
+-  border-radius: 1rem;
+-  min-height: 3.75rem;
++  border-radius: 0;
++  min-height: 3.5rem;
+   padding: 0 1rem;
+-  box-shadow: var(--githave-shadow-sm), 0 0 0 1px color-mix(in oklch, var(--border) 55%, transparent);
+-  backdrop-filter: blur(16px);
++  box-shadow: none;
+ }
+ 
+ .githave-paperclip-root .githave-paperclip-workspace-toolbar > :first-child {
+@@ -146,10 +119,10 @@
+ 
+ .githave-paperclip-root .githave-paperclip-refresh {
+   align-items: center;
+-  background: var(--card);
+-  border: 0;
+-  border-radius: 0.75rem;
+-  box-shadow: var(--githave-shadow-sm), 0 0 0 1px color-mix(in oklch, var(--border) 70%, transparent);
++  background: var(--background);
++  border: 1px solid var(--border);
++  border-radius: var(--gh-radius-md, 6px);
++  box-shadow: var(--githave-shadow-sm);
+   color: var(--muted-foreground);
+   cursor: pointer;
+   display: inline-flex;
+@@ -164,7 +137,7 @@
+ .githave-paperclip-root .githave-paperclip-refresh:hover:not(:disabled) {
+   background: var(--accent);
+   color: var(--accent-foreground);
+-  transform: translateY(-1px);
++  border-color: var(--gh-border-strong, var(--border));
+ }
+ 
+ .githave-paperclip-root .githave-paperclip-refresh:disabled {
+@@ -177,27 +150,27 @@
+ }
+ 
+ .githave-paperclip-root .githave-paperclip-workspace-frame {
+-  background: color-mix(in oklch, var(--background) 96%, transparent);
+-  border-radius: 1.5rem;
+-  box-shadow: var(--githave-shadow-md), 0 0 0 1px color-mix(in oklch, var(--border) 65%, transparent);
++  background: var(--background);
++  border: 1px solid var(--gh-border-subtle, var(--border));
++  border-radius: var(--gh-radius-lg, 8px);
++  box-shadow: var(--githave-shadow-sm);
+   height: 100%;
+   min-height: 0;
+   overflow: auto;
+-  padding: clamp(1rem, 1.6vw, 1.75rem);
++  padding: clamp(0.875rem, 1.4vw, 1.25rem);
+ }
+ 
+ .githave-paperclip-root .githave-paperclip-issues-overview {
+   align-items: end;
+-  background:
+-    radial-gradient(circle at 88% 0%, color-mix(in oklch, var(--primary) 20%, transparent), transparent 18rem),
+-    linear-gradient(135deg, color-mix(in oklch, var(--primary) 8%, var(--card)), var(--card));
+-  border-radius: 1.35rem;
+-  box-shadow: var(--githave-shadow-sm), 0 0 0 1px color-mix(in oklch, var(--primary) 14%, var(--border));
++  background: var(--card);
++  border: 1px solid var(--gh-border-subtle, var(--border));
++  border-radius: var(--gh-radius-lg, 8px);
++  box-shadow: none;
+   display: flex;
+   gap: 1.5rem;
+   justify-content: space-between;
+   overflow: hidden;
+-  padding: clamp(1.25rem, 2vw, 2rem);
++  padding: clamp(1rem, 1.6vw, 1.5rem);
+   position: relative;
+ }
+ 
+@@ -235,9 +208,10 @@
+ }
+ 
+ .githave-paperclip-root .githave-paperclip-issues-metrics > div {
+-  background: color-mix(in oklch, var(--background) 82%, transparent);
+-  border-radius: 1rem;
+-  box-shadow: 0 0 0 1px color-mix(in oklch, var(--border) 55%, transparent);
++  background: var(--gh-bg-2, var(--muted));
++  border: 1px solid var(--gh-border-subtle, var(--border));
++  border-radius: var(--gh-radius-md, 6px);
++  box-shadow: none;
+   min-width: 5.25rem;
+   padding: 0.75rem 0.9rem;
+ }
+@@ -256,27 +230,290 @@
+ }
+ 
+ .githave-paperclip-root .githave-paperclip-issues-toolbar {
+-  background: color-mix(in oklch, var(--card) 88%, transparent);
+-  border-radius: 1rem;
+-  box-shadow: var(--githave-shadow-sm), 0 0 0 1px color-mix(in oklch, var(--border) 55%, transparent);
++  background: var(--card);
++  border: 1px solid var(--gh-border-subtle, var(--border));
++  border-radius: var(--gh-radius-lg, 8px);
++  box-shadow: var(--githave-shadow-sm);
+   padding: 0.65rem;
+ }
+ 
+-.githave-paperclip-root [data-paperclip-issues-list="v4"] [data-issue-row-id] {
+-  background: color-mix(in oklch, var(--card) 92%, transparent);
+-  border-radius: 1rem;
+-  box-shadow: 0 1px 2px color-mix(in oklch, var(--foreground) 5%, transparent), 0 0 0 1px color-mix(in oklch, var(--border) 62%, transparent);
++.githave-paperclip-root [data-paperclip-issues-list="v5"] [data-issue-row-id] {
++  background: var(--card);
++  border: 1px solid var(--gh-border-subtle, var(--border));
++  border-radius: var(--gh-radius-md, 6px);
++  box-shadow: none;
+   margin-bottom: 0.5rem;
+   padding: 0.25rem 0.5rem;
+ }
+ 
+-.githave-paperclip-root [data-paperclip-issues-list="v4"] [data-issue-row-id]:hover {
+-  box-shadow: 0 10px 24px color-mix(in oklch, var(--foreground) 8%, transparent), 0 0 0 1px color-mix(in oklch, var(--primary) 25%, var(--border));
+-  transform: translateY(-1px);
++.githave-paperclip-root [data-paperclip-issues-list="v5"] [data-issue-row-id]:hover {
++  background: var(--gh-bg-2, var(--accent));
++  border-color: var(--gh-border-strong, var(--border));
++}
++
++/* Shared embedded primitives. Keep every overlay inside the same token and motion contract. */
++.githave-paperclip-root [data-slot="button"] {
++  min-height: 2.25rem;
++  border-radius: var(--gh-radius-md, 6px);
++  box-shadow: none;
++  font-size: 0.8125rem;
++  font-weight: 600;
++  letter-spacing: -0.005em;
++}
++
++.githave-paperclip-root [data-slot="button"][data-variant="default"] {
++  background: var(--primary);
++  color: var(--primary-foreground);
++  box-shadow: var(--githave-shadow-sm);
++}
++
++.githave-paperclip-root [data-slot="button"][data-variant="default"]:hover:not(:disabled) {
++  background: var(--gh-brand-hover, color-mix(in oklch, var(--primary) 88%, white));
++}
++
++.githave-paperclip-root [data-slot="button"][data-variant="outline"] {
++  background: var(--background);
++  border: 1px solid var(--border);
++  color: var(--foreground);
++  box-shadow: var(--githave-shadow-sm);
++}
++
++.githave-paperclip-root [data-slot="button"][data-variant="outline"]:hover:not(:disabled),
++.githave-paperclip-root [data-slot="button"][data-variant="ghost"]:hover:not(:disabled) {
++  background: var(--gh-bg-2, var(--accent));
++  border-color: var(--gh-border-strong, var(--border));
++  color: var(--foreground);
++}
++
++.githave-paperclip-root [data-slot="button"][data-variant="destructive"] {
++  background: var(--destructive);
++  color: var(--destructive-foreground);
++}
++
++.githave-paperclip-root [data-slot="button"]:active:not(:disabled) {
++  transform: scale(0.98);
++}
++
++.githave-paperclip-root [data-slot="button"]:disabled,
++.githave-paperclip-root [aria-disabled="true"] {
++  cursor: not-allowed;
++  opacity: 0.46;
++}
++
++.githave-paperclip-root [data-slot="input"],
++.githave-paperclip-root [data-slot="textarea"],
++.githave-paperclip-root [data-slot="select-trigger"] {
++  width: 100%;
++  border: 1px solid var(--border);
++  border-radius: var(--gh-radius-md, 6px);
++  background: var(--background);
++  color: var(--foreground);
++  box-shadow: inset 0 1px 0 color-mix(in oklch, white 24%, transparent);
++  font-size: 0.875rem;
++}
++
++.githave-paperclip-root [data-slot="input"],
++.githave-paperclip-root [data-slot="select-trigger"] {
++  min-height: 2.25rem;
++}
++
++.githave-paperclip-root [data-slot="textarea"] {
++  min-height: 7rem;
++  resize: vertical;
++}
++
++.githave-paperclip-root [data-slot="input"]::placeholder,
++.githave-paperclip-root [data-slot="textarea"]::placeholder {
++  color: var(--gh-text-4, var(--muted-foreground));
++}
++
++.githave-paperclip-root [data-slot="input"]:hover:not(:disabled),
++.githave-paperclip-root [data-slot="textarea"]:hover:not(:disabled),
++.githave-paperclip-root [data-slot="select-trigger"]:hover:not(:disabled) {
++  border-color: var(--gh-border-strong, var(--border));
++}
++
++.githave-paperclip-root [data-slot="input"]:focus,
++.githave-paperclip-root [data-slot="textarea"]:focus,
++.githave-paperclip-root [data-slot="select-trigger"]:focus-visible {
++  border-color: var(--ring);
++  box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 14%, transparent);
++}
++
++.githave-paperclip-root [data-slot="dialog-overlay"],
++.githave-paperclip-root [data-slot="alert-dialog-overlay"],
++.githave-paperclip-root [data-slot="sheet-overlay"] {
++  background: var(--gh-overlay, oklch(0 0 0 / 0.4));
++  backdrop-filter: blur(2px);
++}
++
++.githave-paperclip-root [data-slot="dialog-content"],
++.githave-paperclip-root [data-slot="alert-dialog-content"] {
++  max-height: calc(100dvh - 2rem);
++  border: 1px solid var(--border);
++  border-radius: var(--gh-radius-lg, 8px);
++  background: var(--background);
++  color: var(--foreground);
++  box-shadow: var(--gh-shadow-xl, 0 16px 48px oklch(0 0 0 / 0.18));
++}
++
++.githave-paperclip-root [data-paperclip-core-issue-dialog="true"] {
++  display: flex;
++  width: min(36rem, calc(100vw - 2rem));
++  flex-direction: column;
++  padding: 0;
++}
++
++.githave-paperclip-root [data-paperclip-dialog-header="true"] {
++  padding: 1.25rem 1.5rem 1rem;
++  border-bottom: 1px solid var(--gh-border-subtle, var(--border));
++}
++
++.githave-paperclip-root [data-paperclip-dialog-header="true"] h2 {
++  color: var(--foreground);
++  font-size: 1.25rem;
++  font-weight: 600;
++  letter-spacing: -0.02em;
++  line-height: 1.25;
++}
++
++.githave-paperclip-root [data-paperclip-dialog-body="true"] {
++  display: grid;
++  gap: 1.25rem;
++  min-height: 0;
++  overflow-y: auto;
++  padding: 1.25rem 1.5rem;
++}
++
++.githave-paperclip-root [data-paperclip-dialog-footer="true"] {
++  display: flex;
++  align-items: center;
++  gap: 1rem;
++  justify-content: space-between;
++  padding: 0.875rem 1.5rem;
++  border-top: 1px solid var(--gh-border-subtle, var(--border));
++  background: var(--gh-bg-1, var(--card));
++}
++
++.githave-paperclip-root [data-slot="dialog-close"] {
++  display: inline-grid;
++  width: 2rem;
++  height: 2rem;
++  place-items: center;
++  border-radius: var(--gh-radius-md, 6px);
++  color: var(--muted-foreground);
++}
++
++.githave-paperclip-root [data-slot="dialog-close"]:hover {
++  background: var(--gh-bg-2, var(--accent));
++  color: var(--foreground);
++  opacity: 1;
++}
++
++.githave-paperclip-root [data-slot="select-content"],
++.githave-paperclip-root [data-slot="popover-content"],
++.githave-paperclip-root [data-slot="dropdown-menu-content"],
++.githave-paperclip-root [data-slot="dropdown-menu-sub-content"] {
++  max-width: calc(100vw - 1.5rem);
++  max-height: min(24rem, calc(100dvh - 1.5rem));
++  overflow: auto;
++  border: 1px solid var(--gh-ide-ctx-border, var(--border));
++  border-radius: var(--gh-radius-lg, 8px);
++  background: var(--popover);
++  color: var(--popover-foreground);
++  box-shadow: var(--gh-ide-ctx-shadow, var(--gh-shadow-xl, var(--githave-shadow-md)));
++}
++
++.githave-paperclip-root [data-slot="popover-content"] {
++  padding: 0.75rem;
++}
++
++.githave-paperclip-root :where(
++  [data-slot="select-item"],
++  [data-slot="dropdown-menu-item"],
++  [data-slot="dropdown-menu-checkbox-item"],
++  [data-slot="dropdown-menu-radio-item"],
++  [data-slot="dropdown-menu-sub-trigger"]
++) {
++  min-height: 2rem;
++  border-radius: var(--gh-radius-md, 6px);
++  cursor: pointer;
++}
++
++.githave-paperclip-root :where(
++  [data-slot="select-item"],
++  [data-slot="dropdown-menu-item"],
++  [data-slot="dropdown-menu-checkbox-item"],
++  [data-slot="dropdown-menu-radio-item"],
++  [data-slot="dropdown-menu-sub-trigger"]
++):is(:focus, [data-highlighted]) {
++  background: var(--gh-ide-ctx-hover, var(--accent));
++  color: var(--foreground);
++}
++
++.githave-paperclip-root [data-slot="tooltip-content"] {
++  max-width: min(20rem, calc(100vw - 1.5rem));
++  border: 1px solid var(--gh-ide-tooltip-border, var(--border));
++  border-radius: var(--gh-radius-md, 6px);
++  background: var(--gh-ide-tooltip-bg, var(--popover));
++  color: var(--popover-foreground);
++  box-shadow: var(--gh-ide-tooltip-shadow, var(--githave-shadow-md));
++  line-height: 1.45;
++}
++
++.githave-paperclip-root [data-slot="sheet-content"] {
++  border-color: var(--border);
++  background: var(--background);
++  color: var(--foreground);
++  box-shadow: var(--gh-shadow-xl, var(--githave-shadow-md));
++}
++
++.githave-paperclip-root [data-slot="card"] {
++  border: 1px solid var(--gh-border-subtle, var(--border));
++  border-radius: var(--gh-radius-lg, 8px);
++  background: var(--card);
++  box-shadow: none;
++}
++
++.githave-paperclip-root [data-slot="tabs-list"] {
++  border-radius: var(--gh-radius-md, 6px);
++  background: var(--gh-bg-2, var(--muted));
++}
++
++.githave-paperclip-root [data-slot="tabs-trigger"] {
++  border-radius: var(--gh-radius-sm, 4px);
++}
++
++.githave-paperclip-root [data-slot="badge"] {
++  border-radius: var(--gh-radius-full, 9999px);
++  font-size: 0.6875rem;
++  font-weight: 600;
++}
++
++.githave-paperclip-root :where([data-state="open"])[data-slot$="content"] {
++  animation-duration: var(--gh-duration-normal, 200ms);
++  animation-timing-function: var(--gh-ease-snappy, cubic-bezier(0.22, 1, 0.36, 1));
++}
++
++.githave-paperclip-root :where(
++  [data-slot="dialog-overlay"],
++  [data-slot="alert-dialog-overlay"],
++  [data-slot="sheet-overlay"],
++  [data-slot="dialog-content"],
++  [data-slot="alert-dialog-content"],
++  [data-slot="sheet-content"],
++  [data-slot="select-content"],
++  [data-slot="popover-content"],
++  [data-slot="dropdown-menu-content"],
++  [data-slot="dropdown-menu-sub-content"],
++  [data-slot="tooltip-content"]
++) {
++  animation-duration: var(--gh-duration-normal, 200ms);
++  animation-timing-function: var(--gh-ease-snappy, cubic-bezier(0.22, 1, 0.36, 1));
+ }
+ 
+ .githave-paperclip-root [data-paperclip-production-core="true"] section {
+-  transition: box-shadow 180ms cubic-bezier(0.2, 0, 0, 1), transform 180ms cubic-bezier(0.2, 0, 0, 1);
++  transition: box-shadow var(--gh-duration-normal, 200ms) var(--gh-ease-snappy, cubic-bezier(0.22, 1, 0.36, 1)), transform var(--gh-duration-normal, 200ms) var(--gh-ease-snappy, cubic-bezier(0.22, 1, 0.36, 1));
+ }
+ 
+ .githave-paperclip-root [data-paperclip-production-core="true"] section:focus-within {
+@@ -305,7 +542,7 @@
+ 
+ @media (max-width: 720px) {
+   .githave-paperclip-root,
+-  .githave-paperclip-root [data-paperclip-embedded-layout="v4"] {
++  .githave-paperclip-root [data-paperclip-embedded-layout="v5"] {
+     max-width: 100%;
+     min-width: 0;
+   }
+@@ -324,7 +561,7 @@
+   }
+ 
+   .githave-paperclip-root .githave-paperclip-workspace-frame {
+-    border-radius: 1.1rem;
++    border-radius: var(--gh-radius-md, 6px);
+     padding: 0.875rem;
+   }
+ 
+@@ -337,3 +574,23 @@
+     grid-template-columns: repeat(3, 1fr);
+   }
+ }
++
++@media (max-width: 520px) {
++  .githave-paperclip-root [data-paperclip-dialog-header="true"],
++  .githave-paperclip-root [data-paperclip-dialog-body="true"] {
++    padding-right: 1rem;
++    padding-left: 1rem;
++  }
++
++  .githave-paperclip-root [data-paperclip-dialog-footer="true"] {
++    align-items: stretch;
++    flex-direction: column;
++    padding-right: 1rem;
++    padding-left: 1rem;
++  }
++
++  .githave-paperclip-root [data-paperclip-dialog-footer="true"] > :last-child,
++  .githave-paperclip-root [data-paperclip-dialog-footer="true"] [data-slot="button"] {
++    width: 100%;
++  }
++}
+diff --git a/ui/src/i18n/locales/en.json b/ui/src/i18n/locales/en.json
+index 62d970c6b..78e0f1cd9 100644
+--- a/ui/src/i18n/locales/en.json
++++ b/ui/src/i18n/locales/en.json
+@@ -96,7 +96,12 @@
+       "unavailable": "This record is unavailable"
+     },
+     "issueDialog": {
++      "creating": "Creating…",
+       "description": "Describe a clear outcome. GitHave will keep this task inside the trusted repository project.",
++      "descriptionLabel": "Delivery details",
++      "descriptionPlaceholder": "Add acceptance criteria, constraints, or useful context",
++      "titleLabel": "Task outcome",
++      "titlePlaceholder": "What should the agent deliver?",
+       "title": "Create a task"
+     },
+     "firstUse": {
+diff --git a/ui/src/i18n/locales/zh-CN.json b/ui/src/i18n/locales/zh-CN.json
+index dc83a8e52..f63c6d33d 100644
+--- a/ui/src/i18n/locales/zh-CN.json
++++ b/ui/src/i18n/locales/zh-CN.json
+@@ -96,7 +96,12 @@
+       "unavailable": "暂时无法读取这条记录"
+     },
+     "issueDialog": {
++      "creating": "正在创建…",
+       "description": "描述一个清晰的交付结果。GitHave 会把任务限制在当前可信仓库项目内。",
++      "descriptionLabel": "交付细节",
++      "descriptionPlaceholder": "补充验收标准、约束条件或必要背景",
++      "titleLabel": "任务目标",
++      "titlePlaceholder": "希望 Agent 最终交付什么？",
+       "title": "创建任务"
+     },
+     "firstUse": {
+diff --git a/ui/src/pages/Approvals.tsx b/ui/src/pages/Approvals.tsx
+index 135eaf8ed..a5f1ecdf1 100644
+--- a/ui/src/pages/Approvals.tsx
++++ b/ui/src/pages/Approvals.tsx
+@@ -111,18 +111,18 @@ export function Approvals() {
+       </div>
+ 
+       {error ? (
+-        <p className="rounded-xl bg-destructive/8 px-4 py-3 text-sm text-destructive ring-1 ring-destructive/15">
++        <p className="rounded-md bg-destructive/8 px-4 py-3 text-sm text-destructive ring-1 ring-destructive/15">
+           {error.message}
+         </p>
+       ) : null}
+       {actionError ? (
+-        <p className="rounded-xl bg-destructive/8 px-4 py-3 text-sm text-destructive ring-1 ring-destructive/15">
++        <p className="rounded-md bg-destructive/8 px-4 py-3 text-sm text-destructive ring-1 ring-destructive/15">
+           {actionError}
+         </p>
+       ) : null}
+ 
+       {filtered.length === 0 ? (
+-        <div className="rounded-2xl bg-card px-6 py-14 text-center shadow-sm ring-1 ring-border/45">
++        <div className="rounded-lg border border-border/70 bg-card px-6 py-14 text-center">
+           <ShieldCheck className="mx-auto mb-3 h-9 w-9 text-primary/45" />
+           <p className="text-sm text-muted-foreground">
+             {t(statusFilter === "pending" ? "embedded.approvals.emptyPending" : "embedded.approvals.emptyAll")}
+@@ -130,8 +130,10 @@ export function Approvals() {
+         </div>
+       ) : (
+         <div className="grid gap-3">
+-          {filtered.map((approval) => (
+-            <ApprovalCard
++          {filtered.map((approval) => {
++            const approving = approveMutation.isPending && approveMutation.variables === approval.id;
++            const rejecting = rejectMutation.isPending && rejectMutation.variables === approval.id;
++            return <ApprovalCard
+               key={approval.id}
+               approval={approval}
+               requesterAgent={approval.requestedByAgentId
+@@ -140,10 +142,10 @@ export function Approvals() {
+               onApprove={() => approveMutation.mutate(approval.id)}
+               onReject={() => rejectMutation.mutate(approval.id)}
+               detailLink={`/approvals/${approval.id}`}
+-              isPending={approveMutation.isPending || rejectMutation.isPending}
+-              pendingAction={approveMutation.isPending ? "approve" : rejectMutation.isPending ? "reject" : null}
+-            />
+-          ))}
++              isPending={approving || rejecting}
++              pendingAction={approving ? "approve" : rejecting ? "reject" : null}
++            />;
++          })}
+         </div>
+       )}
+     </div>

@@ -1,0 +1,1181 @@
+diff --git a/server/src/app.ts b/server/src/app.ts
+index 98e13226e6dc61d1bd2958392855e51aab4445c3..9303e9730e5324e32f62b42e28049bb2aaba5e51 100644
+--- a/server/src/app.ts
++++ b/server/src/app.ts
+@@ -97,6 +97,7 @@ import { apiCompression } from "./middleware/api-compression.js";
+ import type { EmbeddedGuard } from "./embedded-guard.js";
+ import type { GitHaveEmbeddedPolicy } from "./embedded-policy.js";
+ import { resolveBoardChatPolicy } from "./board-chat-policy.js";
++import { resolveExecutablePluginPolicy } from "./executable-plugin-policy.js";
+ 
+ type UiMode = "none" | "static" | "vite-dev";
+ const FEEDBACK_EXPORT_FLUSH_INTERVAL_MS = 5_000;
+@@ -286,6 +287,10 @@ export async function createApp(
+     resolveBoardChatPolicy(undefined);
+   }
+   const boardChatPolicy = resolveBoardChatPolicy(opts.embeddedPolicy ?? null);
++  const executablePluginPolicy = resolveExecutablePluginPolicy({
++    coreExecutablePlugins: [],
++    embeddedPolicy: opts.embeddedPolicy ?? null,
++  });
+   const captureRawBody = (req: express.Request, _res: express.Response, buf: Buffer) => {
+     (req as unknown as { rawBody: Buffer }).rawBody = buf;
+   };
+@@ -489,6 +494,9 @@ export async function createApp(
+   const loader = pluginLoader(
+     db,
+     {
++      enableLocalFilesystem: executablePluginPolicy.discovery.filesystem,
++      enableNpmDiscovery: executablePluginPolicy.discovery.npm,
++      executablePluginPolicy,
+       localPluginDir: opts.localPluginDir ?? DEFAULT_LOCAL_PLUGIN_DIR,
+       migrationDb: opts.pluginMigrationDb,
+     },
+@@ -536,6 +544,7 @@ export async function createApp(
+       { toolDispatcher },
+       { workerManager },
+       { toolGateway },
++      executablePluginPolicy,
+     ),
+   );
+   api.use(adapterRoutes());
+diff --git a/server/src/executable-plugin-policy.ts b/server/src/executable-plugin-policy.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..6195a1b704e5d05301dbdf529c333ab8b213826d
+--- /dev/null
++++ b/server/src/executable-plugin-policy.ts
+@@ -0,0 +1,441 @@
++import crypto from "node:crypto";
++import path from "node:path";
++import {
++  assertEmbeddedResolvedPolicy,
++  type GitHaveEmbeddedPolicy,
++} from "./embedded-policy.js";
++
++const SHA256_PATTERN = /^[a-f0-9]{64}$/;
++const COMMIT_PATTERN = /^[a-f0-9]{40}$/;
++const MODULE_ID_PATTERN = /^(?!\/)(?!.*(?:^|\/)\.\.?\/?)(?!.*\\)[A-Za-z0-9._/-]+\.mjs$/;
++
++type ExecutablePluginOperation =
++  | "startup-load"
++  | "filesystem-discovery"
++  | "npm-discovery"
++  | "local-install"
++  | "npm-install"
++  | "autobuild"
++  | "manifest-import";
++
++type ModuleLock = Readonly<{
++  dependencies: readonly string[];
++  moduleId: string;
++  sha256: string;
++  size: number;
++}>;
++
++type LoaderLock = Readonly<{ id: string; sha256: string; version: string }>;
++
++type ClosureInput = Readonly<{
++  format: "single-file-esm-v1" | "module-graph-v1";
++  loader?: LoaderLock;
++  modules: readonly ModuleLock[];
++}>;
++
++type CoreExecutablePluginLock = Readonly<{
++  closure: ClosureInput & Readonly<{ digest: string }>;
++  executionSurface: "server";
++  id: string;
++  license: Readonly<{ noticeSha256: string; spdx: string }>;
++  provenance: Readonly<{ commit: string; repository: string }>;
++  sbom: Readonly<{ format: "cyclonedx-json-v1"; sha256: string }>;
++  version: string;
++}>;
++
++export type ExecutablePluginPolicy = Readonly<{
++  autobuildEnabled: boolean;
++  corePluginIds: readonly string[];
++  discovery: Readonly<{ filesystem: boolean; npm: boolean }>;
++  installEnabled: boolean;
++  profile: "embedded" | "standalone";
++  runtimeUiPlugins: boolean;
++  startupLoader: "legacy" | "locked-core-only";
++}>;
++
++class ExecutablePluginPolicyError extends Error {
++  readonly code:
++    | "EXECUTABLE_PLUGIN_DISABLED"
++    | "EXECUTABLE_PLUGIN_CLOSURE_MISMATCH"
++    | "INVALID_EXECUTABLE_PLUGIN_LOCK"
++    | "INVALID_EXECUTABLE_PLUGIN_POLICY"
++    | "UNSAFE_EXECUTABLE_PLUGIN_MODULE";
++
++  constructor(code: ExecutablePluginPolicyError["code"], message: string) {
++    super(message);
++    this.name = "ExecutablePluginPolicyError";
++    this.code = code;
++  }
++}
++
++const issuedLocks = new WeakMap<ExecutablePluginPolicy, ReadonlyMap<string, CoreExecutablePluginLock>>();
++
++function isPlainObject(value: unknown): value is Record<string, unknown> {
++  return value !== null && typeof value === "object" && !Array.isArray(value);
++}
++
++function exactKeys(value: Record<string, unknown>, expected: readonly string[]): boolean {
++  const actual = Object.keys(value).sort();
++  const wanted = [...expected].sort();
++  return actual.length === wanted.length && actual.every((key, index) => key === wanted[index]);
++}
++
++function canonicalJson(value: unknown): string {
++  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
++  if (isPlainObject(value)) {
++    return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`).join(",")}}`;
++  }
++  return JSON.stringify(value);
++}
++
++function sha256(bytes: Uint8Array | string): string {
++  return crypto.createHash("sha256").update(bytes).digest("hex");
++}
++
++export function computeExecutablePluginClosureDigest(input: ClosureInput): string {
++  const canonical = {
++    format: input.format,
++    ...(input.loader ? { loader: input.loader } : {}),
++    modules: input.modules,
++  };
++  return sha256(canonicalJson(canonical));
++}
++
++function invalidLock(message: string): never {
++  throw new ExecutablePluginPolicyError("INVALID_EXECUTABLE_PLUGIN_LOCK", message);
++}
++
++function validateModuleLock(value: unknown): ModuleLock {
++  if (!isPlainObject(value) || !exactKeys(value, ["dependencies", "moduleId", "sha256", "size"])) {
++    return invalidLock("Executable plugin module lock must use the closed schema");
++  }
++  if (
++    typeof value.moduleId !== "string" ||
++    !MODULE_ID_PATTERN.test(value.moduleId) ||
++    typeof value.sha256 !== "string" ||
++    !SHA256_PATTERN.test(value.sha256) ||
++    !Number.isSafeInteger(value.size) ||
++    (value.size as number) < 0 ||
++    !Array.isArray(value.dependencies)
++  ) {
++    return invalidLock("Executable plugin module identity is invalid");
++  }
++  const dependencies = value.dependencies;
++  if (
++    dependencies.some((dependency) => typeof dependency !== "string" || !MODULE_ID_PATTERN.test(dependency)) ||
++    new Set(dependencies).size !== dependencies.length
++  ) {
++    return invalidLock("Executable plugin dependency set is invalid");
++  }
++  return Object.freeze({
++    dependencies: Object.freeze([...dependencies] as string[]),
++    moduleId: value.moduleId,
++    sha256: value.sha256,
++    size: value.size as number,
++  });
++}
++
++function validateLoaderLock(value: unknown): LoaderLock {
++  if (!isPlainObject(value) || !exactKeys(value, ["id", "sha256", "version"])) {
++    return invalidLock("Content-addressed loader lock must use the closed schema");
++  }
++  if (
++    value.id !== "githave-content-addressed-esm-v1" ||
++    typeof value.version !== "string" ||
++    value.version.length === 0 ||
++    typeof value.sha256 !== "string" ||
++    !SHA256_PATTERN.test(value.sha256)
++  ) {
++    return invalidLock("Content-addressed loader identity is invalid");
++  }
++  return Object.freeze({ id: value.id, sha256: value.sha256, version: value.version });
++}
++
++function validateCorePluginLock(value: unknown): CoreExecutablePluginLock {
++  if (
++    !isPlainObject(value) ||
++    !exactKeys(value, ["closure", "executionSurface", "id", "license", "provenance", "sbom", "version"])
++  ) {
++    return invalidLock("Core executable plugin lock must use the closed schema");
++  }
++  if (
++    value.executionSurface !== "server" ||
++    typeof value.id !== "string" ||
++    !/^[a-z0-9][a-z0-9._-]{1,127}$/.test(value.id) ||
++    typeof value.version !== "string" ||
++    value.version.length === 0
++  ) {
++    return invalidLock("Core executable plugin identity is invalid");
++  }
++  if (
++    !isPlainObject(value.license) ||
++    !exactKeys(value.license, ["noticeSha256", "spdx"]) ||
++    typeof value.license.spdx !== "string" ||
++    value.license.spdx.length === 0 ||
++    typeof value.license.noticeSha256 !== "string" ||
++    !SHA256_PATTERN.test(value.license.noticeSha256)
++  ) {
++    return invalidLock("Core executable plugin license evidence is invalid");
++  }
++  if (
++    !isPlainObject(value.sbom) ||
++    !exactKeys(value.sbom, ["format", "sha256"]) ||
++    value.sbom.format !== "cyclonedx-json-v1" ||
++    typeof value.sbom.sha256 !== "string" ||
++    !SHA256_PATTERN.test(value.sbom.sha256)
++  ) {
++    return invalidLock("Core executable plugin SBOM evidence is invalid");
++  }
++  if (
++    !isPlainObject(value.provenance) ||
++    !exactKeys(value.provenance, ["commit", "repository"]) ||
++    typeof value.provenance.commit !== "string" ||
++    !COMMIT_PATTERN.test(value.provenance.commit) ||
++    typeof value.provenance.repository !== "string" ||
++    !/^[a-z0-9_.-]+\/[a-z0-9_.-]+$/i.test(value.provenance.repository)
++  ) {
++    return invalidLock("Core executable plugin provenance is invalid");
++  }
++  if (
++    !isPlainObject(value.closure) ||
++    !["single-file-esm-v1", "module-graph-v1"].includes(String(value.closure.format)) ||
++    typeof value.closure.digest !== "string" ||
++    !SHA256_PATTERN.test(value.closure.digest) ||
++    !Array.isArray(value.closure.modules)
++  ) {
++    return invalidLock("Core executable plugin closure is invalid");
++  }
++  const format = value.closure.format as ClosureInput["format"];
++  const expectedClosureKeys = format === "single-file-esm-v1"
++    ? ["digest", "format", "modules"]
++    : ["digest", "format", "loader", "modules"];
++  if (!exactKeys(value.closure, expectedClosureKeys)) {
++    return invalidLock("Core executable plugin closure must use the exact format schema");
++  }
++  const modules = value.closure.modules.map(validateModuleLock);
++  if (modules.length === 0 || new Set(modules.map((module) => module.moduleId)).size !== modules.length) {
++    return invalidLock("Core executable plugin closure modules must be nonempty and unique");
++  }
++  let loader: LoaderLock | undefined;
++  if (format === "single-file-esm-v1") {
++    if (modules.length !== 1 || modules[0]!.dependencies.length !== 0) {
++      return invalidLock("single-file-esm-v1 must contain exactly one dependency-free module");
++    }
++  } else {
++    loader = validateLoaderLock(value.closure.loader);
++  }
++  const moduleIds = new Set(modules.map((module) => module.moduleId));
++  if (modules.some((module) => module.dependencies.some((dependency) => !moduleIds.has(dependency)))) {
++    return invalidLock("Core executable plugin closure contains an unresolved dependency edge");
++  }
++  const closureInput: ClosureInput = Object.freeze({
++    format,
++    ...(loader ? { loader } : {}),
++    modules: Object.freeze(modules),
++  });
++  if (computeExecutablePluginClosureDigest(closureInput) !== value.closure.digest) {
++    return invalidLock("Core executable plugin closure digest is invalid");
++  }
++  return Object.freeze({
++    closure: Object.freeze({ ...closureInput, digest: value.closure.digest }),
++    executionSurface: "server",
++    id: value.id,
++    license: Object.freeze({ ...value.license }) as CoreExecutablePluginLock["license"],
++    provenance: Object.freeze({ ...value.provenance }) as CoreExecutablePluginLock["provenance"],
++    sbom: Object.freeze({ ...value.sbom }) as CoreExecutablePluginLock["sbom"],
++    version: value.version,
++  });
++}
++
++export function resolveExecutablePluginPolicy(input: {
++  coreExecutablePlugins: unknown;
++  embeddedPolicy: GitHaveEmbeddedPolicy | null | unknown;
++}): ExecutablePluginPolicy {
++  if (!Array.isArray(input.coreExecutablePlugins)) {
++    throw new ExecutablePluginPolicyError(
++      "INVALID_EXECUTABLE_PLUGIN_POLICY",
++      "Core executable plugin allowlist must be an explicit array",
++    );
++  }
++  if (input.embeddedPolicy === null) {
++    if (input.coreExecutablePlugins.length !== 0) {
++      throw new ExecutablePluginPolicyError(
++        "INVALID_EXECUTABLE_PLUGIN_POLICY",
++        "Standalone mode does not consume embedded core plugin locks",
++      );
++    }
++    const standalone = Object.freeze({
++      autobuildEnabled: true,
++      corePluginIds: Object.freeze([] as string[]),
++      discovery: Object.freeze({ filesystem: true, npm: true }),
++      installEnabled: true,
++      profile: "standalone" as const,
++      runtimeUiPlugins: true,
++      startupLoader: "legacy" as const,
++    });
++    issuedLocks.set(standalone, new Map());
++    return standalone;
++  }
++  try {
++    assertEmbeddedResolvedPolicy(input.embeddedPolicy);
++  } catch {
++    throw new ExecutablePluginPolicyError(
++      "INVALID_EXECUTABLE_PLUGIN_POLICY",
++      "Executable plugin policy requires the exact resolved embedded policy",
++    );
++  }
++  const locks = input.coreExecutablePlugins.map(validateCorePluginLock);
++  const lockMap = new Map(locks.map((lock) => [lock.id, lock]));
++  if (lockMap.size !== locks.length) invalidLock("Core executable plugin IDs must be unique");
++  const embedded = Object.freeze({
++    autobuildEnabled: false,
++    corePluginIds: Object.freeze(locks.map((lock) => lock.id)),
++    discovery: Object.freeze({ filesystem: false, npm: false }),
++    installEnabled: false,
++    profile: "embedded" as const,
++    runtimeUiPlugins: false,
++    startupLoader: "locked-core-only" as const,
++  });
++  issuedLocks.set(embedded, lockMap);
++  return embedded;
++}
++
++export function assertExecutablePluginOperationAllowed(
++  policy: ExecutablePluginPolicy,
++  input: { operation: ExecutablePluginOperation | string; pluginId?: string },
++): void {
++  const locks = issuedLocks.get(policy);
++  if (!locks) {
++    throw new ExecutablePluginPolicyError(
++      "INVALID_EXECUTABLE_PLUGIN_POLICY",
++      "Executable plugin policy was not issued by the resolver",
++    );
++  }
++  if (policy.profile === "standalone") return;
++  if (
++    (input.operation === "startup-load" || input.operation === "manifest-import") &&
++    typeof input.pluginId === "string" &&
++    locks.has(input.pluginId)
++  ) {
++    return;
++  }
++  throw new ExecutablePluginPolicyError(
++    "EXECUTABLE_PLUGIN_DISABLED",
++    `Executable plugin operation ${JSON.stringify(input.operation)} is disabled`,
++  );
++}
++
++function closureMismatch(message: string): never {
++  throw new ExecutablePluginPolicyError("EXECUTABLE_PLUGIN_CLOSURE_MISMATCH", message);
++}
++
++function unsafeModule(message: string): never {
++  throw new ExecutablePluginPolicyError("UNSAFE_EXECUTABLE_PLUGIN_MODULE", message);
++}
++
++function resolveRelativeDependency(moduleId: string, specifier: string): string {
++  if (!specifier.startsWith("./") && !specifier.startsWith("../")) {
++    return unsafeModule("Bare or external module specifiers are forbidden");
++  }
++  const resolved = path.posix.normalize(path.posix.join(path.posix.dirname(moduleId), specifier));
++  if (!MODULE_ID_PATTERN.test(resolved)) return unsafeModule("Module dependency escapes the locked closure");
++  return resolved;
++}
++
++function inspectModuleSource(moduleId: string, bytes: Uint8Array): string[] {
++  let source: string;
++  try {
++    source = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
++  } catch {
++    return unsafeModule("Executable plugin module is not valid UTF-8");
++  }
++  if (
++    /\bimport\s*\(/.test(source) ||
++    /\brequire\s*\(/.test(source) ||
++    /(?:^|["'])[^"']*\.(?:node|wasm)(?:["']|$)/i.test(source) ||
++    /\b(?:node:|https?:|data:|file:)/i.test(source)
++  ) {
++    return unsafeModule("Dynamic, native, WASM, URL, or CommonJS resolution is forbidden");
++  }
++  const specifiers: string[] = [];
++  const patterns = [
++    /\bimport\s+(?:[^"']*?\s+from\s+)?["']([^"']+)["']/g,
++    /\bexport\s+[^"']*?\s+from\s+["']([^"']+)["']/g,
++  ];
++  for (const pattern of patterns) {
++    for (const match of source.matchAll(pattern)) {
++      specifiers.push(resolveRelativeDependency(moduleId, match[1]!));
++    }
++  }
++  return [...new Set(specifiers)].sort();
++}
++
++export async function loadCoreExecutablePlugin(input: {
++  artifact: { modules: Array<{ bytes: Uint8Array; moduleId: string }> };
++  linkModuleGraph(input: {
++    loader: LoaderLock;
++    modules: Array<{ bytes: Uint8Array; dependencies: string[]; moduleId: string }>;
++  }): Promise<unknown> | unknown;
++  pluginId: string;
++  policy: ExecutablePluginPolicy;
++  importSingleFile(input: { bytes: Uint8Array; moduleId: string }): Promise<unknown> | unknown;
++}): Promise<unknown> {
++  assertExecutablePluginOperationAllowed(input.policy, {
++    operation: "manifest-import",
++    pluginId: input.pluginId,
++  });
++  const lock = issuedLocks.get(input.policy)?.get(input.pluginId);
++  if (!lock) return closureMismatch("Executable plugin is not present in the issued lock");
++  if (!isPlainObject(input.artifact) || !Array.isArray(input.artifact.modules)) {
++    return closureMismatch("Executable plugin artifact is invalid");
++  }
++  const artifacts = new Map<string, Uint8Array>();
++  for (const module of input.artifact.modules) {
++    if (
++      !isPlainObject(module) ||
++      !exactKeys(module, ["bytes", "moduleId"]) ||
++      typeof module.moduleId !== "string" ||
++      !(module.bytes instanceof Uint8Array) ||
++      artifacts.has(module.moduleId)
++    ) {
++      return closureMismatch("Executable plugin artifact module set is invalid");
++    }
++    artifacts.set(module.moduleId, module.bytes);
++  }
++  if (artifacts.size !== lock.closure.modules.length) {
++    return closureMismatch("Executable plugin artifact module count differs from the lock");
++  }
++  const verifiedModules: Array<{ bytes: Uint8Array; dependencies: string[]; moduleId: string }> = [];
++  for (const moduleLock of lock.closure.modules) {
++    const bytes = artifacts.get(moduleLock.moduleId);
++    if (
++      !bytes ||
++      bytes.byteLength !== moduleLock.size ||
++      sha256(bytes) !== moduleLock.sha256
++    ) {
++      return closureMismatch(`Executable plugin bytes differ for ${moduleLock.moduleId}`);
++    }
++    const dependencies = inspectModuleSource(moduleLock.moduleId, bytes);
++    if (lock.closure.format === "single-file-esm-v1" && dependencies.length !== 0) {
++      return unsafeModule("single-file-esm-v1 cannot resolve another module");
++    }
++    if (canonicalJson(dependencies) !== canonicalJson([...moduleLock.dependencies].sort())) {
++      return closureMismatch(`Executable plugin dependency edges differ for ${moduleLock.moduleId}`);
++    }
++    verifiedModules.push({ bytes, dependencies, moduleId: moduleLock.moduleId });
++  }
++  for (const moduleId of artifacts.keys()) {
++    if (!lock.closure.modules.some((module) => module.moduleId === moduleId)) {
++      return closureMismatch(`Executable plugin contains unlocked module ${moduleId}`);
++    }
++  }
++  if (lock.closure.format === "single-file-esm-v1") {
++    const [module] = verifiedModules;
++    if (!module || module.dependencies.length !== 0) {
++      return unsafeModule("single-file-esm-v1 cannot resolve another module");
++    }
++    return input.importSingleFile({ bytes: module.bytes, moduleId: module.moduleId });
++  }
++  if (!lock.closure.loader) return closureMismatch("Module graph loader identity is missing");
++  return input.linkModuleGraph({ loader: lock.closure.loader, modules: verifiedModules });
++}
+diff --git a/server/src/routes/plugins.ts b/server/src/routes/plugins.ts
+index 17f1823725a5b72e9d2fc749d315ceea4c34fd08..dab05840da5bc3285e2288c7e4a1d5a559ed5738 100644
+--- a/server/src/routes/plugins.ts
++++ b/server/src/routes/plugins.ts
+@@ -53,6 +53,10 @@ import {
+   pluginLoader,
+   REPO_ROOT,
+ } from "../services/plugin-loader.js";
++import {
++  resolveExecutablePluginPolicy,
++  type ExecutablePluginPolicy,
++} from "../executable-plugin-policy.js";
+ import { logActivity } from "../services/activity-log.js";
+ import { publishGlobalLiveEvent } from "../services/live-events.js";
+ import { issueService } from "../services/issues.js";
+@@ -518,6 +522,10 @@ export function pluginRoutes(
+   toolDeps?: PluginRouteToolDeps,
+   bridgeDeps?: PluginRouteBridgeDeps,
+   toolGatewayDeps?: PluginRouteToolGatewayDeps,
++  executablePluginPolicy: ExecutablePluginPolicy = resolveExecutablePluginPolicy({
++    coreExecutablePlugins: [],
++    embeddedPolicy: null,
++  }),
+ ) {
+   const router = Router();
+   const registry = pluginRegistryService(db);
+@@ -1123,7 +1131,8 @@ export function pluginRoutes(
+    * - `403` — install source not permitted on a cloud-managed instance
+    * - `500` — installation succeeded but manifest is missing (indicates a loader bug)
+    */
+-  router.post("/plugins/install", async (req, res) => {
++  if (executablePluginPolicy.installEnabled) {
++    router.post("/plugins/install", async (req, res) => {
+     assertInstanceAdmin(req);
+     const { packageName, version, isLocalPath } = req.body as PluginInstallRequest;
+ 
+@@ -1220,7 +1229,8 @@ export function pluginRoutes(
+       const message = err instanceof Error ? err.message : String(err);
+       res.status(400).json({ error: message });
+     }
+-  });
++    });
++  }
+ 
+   // ===========================================================================
+   // UI Bridge proxy routes (getData / performAction)
+diff --git a/server/src/services/plugin-loader.ts b/server/src/services/plugin-loader.ts
+index c298bd10d32b76e9639258adf143c884ebdb2b8f..7ba8c2cbf0cb778e5747240b2a5968d26c2e923b 100644
+--- a/server/src/services/plugin-loader.ts
++++ b/server/src/services/plugin-loader.ts
+@@ -51,6 +51,11 @@ import type { PluginJobStore } from "./plugin-job-store.js";
+ import type { PluginToolDispatcher } from "./plugin-tool-dispatcher.js";
+ import type { PluginLifecycleManager } from "./plugin-lifecycle.js";
+ import { pluginDatabaseService } from "./plugin-database.js";
++import {
++  assertExecutablePluginOperationAllowed,
++  resolveExecutablePluginPolicy,
++  type ExecutablePluginPolicy,
++} from "../executable-plugin-policy.js";
+ 
+ const execFileAsync = promisify(execFile);
+ const __dirname = path.dirname(fileURLToPath(import.meta.url));
+@@ -240,6 +245,9 @@ export interface PluginLoaderOptions {
+    */
+   enableNpmDiscovery?: boolean;
+ 
++  /** Closed executable-plugin authority for this server profile. */
++  executablePluginPolicy?: ExecutablePluginPolicy;
++
+   /**
+    * Future: URL of the remote plugin registry to query.
+    * When set, the loader will also fetch available plugins from this endpoint.
+@@ -1095,6 +1103,10 @@ export function pluginLoader(
+     migrationDb = db,
+     enableLocalFilesystem = true,
+     enableNpmDiscovery = true,
++    executablePluginPolicy = resolveExecutablePluginPolicy({
++      coreExecutablePlugins: [],
++      embeddedPolicy: null,
++    }),
+   } = options;
+ 
+   const registry = pluginRegistryService(db);
+@@ -1153,6 +1165,17 @@ export function pluginLoader(
+     if (!packageName && !localPath) {
+       throw new Error("Either packageName or localPath must be provided");
+     }
++    if (localPath) {
++      assertExecutablePluginOperationAllowed(executablePluginPolicy, {
++        operation: "local-install",
++        pluginId: localPath,
++      });
++    } else {
++      assertExecutablePluginOperationAllowed(executablePluginPolicy, {
++        operation: "npm-install",
++        pluginId: packageName,
++      });
++    }
+ 
+     const targetInstallDir = installDir ?? localPluginDir;
+ 
+@@ -1227,6 +1250,10 @@ export function pluginLoader(
+     if (!pkgJson) throw new Error(`Missing package.json at ${resolvedPackagePath}`);
+ 
+     if (localPath) {
++      assertExecutablePluginOperationAllowed(executablePluginPolicy, {
++        operation: "autobuild",
++        pluginId: resolvedPackageName,
++      });
+       await ensureLocalPluginBuilt(resolvedPackagePath, pkgJson);
+     }
+ 
+@@ -1291,6 +1318,10 @@ export function pluginLoader(
+   async function loadManifestFromPath(
+     manifestPath: string,
+   ): Promise<PaperclipPluginManifestV1> {
++    assertExecutablePluginOperationAllowed(executablePluginPolicy, {
++      operation: "manifest-import",
++      pluginId: path.basename(path.dirname(manifestPath)),
++    });
+     let raw: unknown;
+ 
+     try {
+@@ -1422,6 +1453,9 @@ export function pluginLoader(
+       const sources: PluginSource[] = [];
+ 
+       if (enableLocalFilesystem) {
++        assertExecutablePluginOperationAllowed(executablePluginPolicy, {
++          operation: "filesystem-discovery",
++        });
+         sources.push("local-filesystem");
+         const fsResult = await this.discoverFromLocalFilesystem();
+         allDiscovered.push(...fsResult.discovered);
+@@ -1429,6 +1463,9 @@ export function pluginLoader(
+       }
+ 
+       if (enableNpmDiscovery) {
++        assertExecutablePluginOperationAllowed(executablePluginPolicy, {
++          operation: "npm-discovery",
++        });
+         sources.push("npm");
+         const npmResult = await this.discoverFromNpm(npmSearchDirs);
+         // Deduplicate against already-discovered packages (same package path)
+@@ -1467,6 +1504,9 @@ export function pluginLoader(
+     // -----------------------------------------------------------------------
+ 
+     async discoverFromLocalFilesystem(dir?: string): Promise<PluginDiscoveryResult> {
++      assertExecutablePluginOperationAllowed(executablePluginPolicy, {
++        operation: "filesystem-discovery",
++      });
+       const scanDir = dir ?? localPluginDir;
+       const discovered: DiscoveredPlugin[] = [];
+       const errors: Array<{ packagePath: string; packageName: string; error: string }> = [];
+@@ -1549,6 +1589,9 @@ export function pluginLoader(
+     // -----------------------------------------------------------------------
+ 
+     async discoverFromNpm(searchDirs?: string[]): Promise<PluginDiscoveryResult> {
++      assertExecutablePluginOperationAllowed(executablePluginPolicy, {
++        operation: "npm-discovery",
++      });
+       const discovered: DiscoveredPlugin[] = [];
+       const errors: Array<{ packagePath: string; packageName: string; error: string }> = [];
+ 
+@@ -1893,6 +1936,15 @@ export function pluginLoader(
+      * @returns A promise that resolves with summary statistics of the load operation.
+      */
+     async loadAll(): Promise<PluginLoadAllResult> {
++      if (executablePluginPolicy.profile === "embedded") {
++        for (const pluginId of executablePluginPolicy.corePluginIds) {
++          assertExecutablePluginOperationAllowed(executablePluginPolicy, {
++            operation: "startup-load",
++            pluginId,
++          });
++        }
++        return { total: 0, succeeded: 0, failed: 0, results: [] };
++      }
+       if (!runtimeServices) {
+         throw new Error(
+           "Cannot loadAll: no PluginRuntimeServices provided. " +
+@@ -1966,6 +2018,10 @@ export function pluginLoader(
+      * @returns A promise that resolves with the result of the activation.
+      */
+     async loadSingle(pluginId: string, options: PluginLoadSingleOptions = {}): Promise<PluginLoadResult> {
++      assertExecutablePluginOperationAllowed(executablePluginPolicy, {
++        operation: "startup-load",
++        pluginId,
++      });
+       if (!runtimeServices) {
+         throw new Error(
+           "Cannot loadSingle: no PluginRuntimeServices provided. " +
+@@ -2145,6 +2201,10 @@ export function pluginLoader(
+         registered,
+       };
+     }
++    assertExecutablePluginOperationAllowed(executablePluginPolicy, {
++      operation: "startup-load",
++      pluginId: plugin.pluginKey,
++    });
+ 
+     const {
+       workerManager,
+diff --git a/ui/src/App.tsx b/ui/src/App.tsx
+index 913caefb13b28f4a8f55b3c5f0492081aa63c8e1..47cd416df4b6a95ae4c9f9e238872e543dc1d4e1 100644
+--- a/ui/src/App.tsx
++++ b/ui/src/App.tsx
+@@ -99,6 +99,8 @@ import {
+   shouldRedirectCompanylessRouteToOnboarding,
+ } from "./lib/onboarding-route";
+ import { normalizeRememberedInstanceSettingsPath } from "./lib/instance-settings";
++import { RuntimeUiPluginLoaderProvider } from "./plugins/slots";
++import type { RuntimeUiPluginLoader } from "./plugins/runtime-loader";
+ 
+ function boardRoutes(runtimeUiPlugins: boolean, boardChatEnabled: boolean) {
+   return (
+@@ -553,16 +555,21 @@ function NoCompaniesStartPage() {
+ type AppProps = {
+   boardChatEnabled?: boolean;
+   layout?: ComponentType;
++  runtimeUiPluginLoader?: RuntimeUiPluginLoader;
+   runtimeUiPlugins?: boolean;
+ };
+ 
+ export function App({
+   boardChatEnabled = false,
+   layout: LayoutComponent = Layout,
++  runtimeUiPluginLoader,
+   runtimeUiPlugins = false,
+ }: AppProps = {}) {
+   return (
+-    <>
++    <RuntimeUiPluginLoaderProvider
++      loader={runtimeUiPlugins ? runtimeUiPluginLoader ?? null : null}
++    >
++      <>
+       <Routes>
+         <Route path="auth" element={<AuthPage />} />
+         <Route path="board-claim/:token" element={<BoardClaimPage />} />
+@@ -639,6 +646,7 @@ export function App({
+         </Route>
+       </Routes>
+       <OnboardingWizardVariant />
+-    </>
++      </>
++    </RuntimeUiPluginLoaderProvider>
+   );
+ }
+diff --git a/ui/src/main.tsx b/ui/src/main.tsx
+index 8dcde391a8121101fd72e73b95171de7a69d0ddd..e5fc30265591e19651fbafbb3f71239a8fb2f339 100644
+--- a/ui/src/main.tsx
++++ b/ui/src/main.tsx
+@@ -17,6 +17,7 @@ import { ThemeProvider } from "./context/ThemeContext";
+ import { TooltipProvider } from "@/components/ui/tooltip";
+ import { initPluginBridge } from "./plugins/bridge-init";
+ import { PluginLauncherProvider } from "./plugins/launchers";
++import { loadRuntimeUiPluginModule } from "./plugins/runtime-loader";
+ import { startPerfMeasureReaper } from "./lib/perf-measure-reaper";
+ import "@mdxeditor/editor/style.css";
+ import "./index.css";
+@@ -67,7 +68,11 @@ createRoot(document.getElementById("root")!).render(
+                         <PanelProvider>
+                           <PluginLauncherProvider>
+                             <DialogProvider>
+-                              <App runtimeUiPlugins boardChatEnabled />
++                              <App
++                                runtimeUiPlugins
++                                runtimeUiPluginLoader={loadRuntimeUiPluginModule}
++                                boardChatEnabled
++                              />
+                             </DialogProvider>
+                           </PluginLauncherProvider>
+                         </PanelProvider>
+diff --git a/ui/src/plugins/launchers.tsx b/ui/src/plugins/launchers.tsx
+index 4dfc447a5d1207f67a629d98f11c340b161a2d4f..d278a74e9a302f77dac1849881b703fe3a385c7d 100644
+--- a/ui/src/plugins/launchers.tsx
++++ b/ui/src/plugins/launchers.tsx
+@@ -41,7 +41,9 @@ import {
+   ensurePluginContributionLoaded,
+   resolveRegisteredPluginComponent,
+   type RegisteredPluginComponent,
++  useRuntimeUiPluginLoader,
+ } from "./slots";
++import type { RuntimeUiPluginLoader } from "./runtime-loader";
+ 
+ export type PluginLauncherContext = {
+   companyId?: string | null;
+@@ -355,11 +357,12 @@ export function usePluginLaunchers(
+ async function resolveLauncherComponent(
+   contribution: PluginUiContribution,
+   launcher: ResolvedPluginLauncher,
++  runtimeLoader: RuntimeUiPluginLoader,
+ ): Promise<RegisteredPluginComponent | null> {
+   const exportName = launcher.action.target;
+   const existing = resolveRegisteredPluginComponent(launcher.pluginKey, exportName);
+   if (existing) return existing;
+-  await ensurePluginContributionLoaded(contribution);
++  await ensurePluginContributionLoaded(contribution, runtimeLoader);
+   return resolveRegisteredPluginComponent(launcher.pluginKey, exportName);
+ }
+ 
+@@ -618,6 +621,7 @@ export function PluginLauncherProvider({ children }: { children: ReactNode }) {
+   stackRef.current = stack;
+   const location = useLocation();
+   const navigate = useNavigate();
++  const runtimeUiPluginLoader = useRuntimeUiPluginLoader();
+ 
+   const closeLauncher = useCallback(
+     async (key: string, event: PluginRenderCloseEvent) => {
+@@ -698,7 +702,12 @@ export function PluginLauncherProvider({ children }: { children: ReactNode }) {
+         case "openModal":
+         case "openDrawer":
+         case "openPopover": {
+-          const component = await resolveLauncherComponent(contribution, launcher);
++          if (!runtimeUiPluginLoader) return;
++          const component = await resolveLauncherComponent(
++            contribution,
++            launcher,
++            runtimeUiPluginLoader,
++          );
+           const sourceRect = sourceEl?.getBoundingClientRect() ?? null;
+           const nextEntry: LauncherInstance = {
+             key: `${launcher.pluginId}:${launcher.id}:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`,
+@@ -717,7 +726,7 @@ export function PluginLauncherProvider({ children }: { children: ReactNode }) {
+         }
+       }
+     },
+-    [navigate],
++    [navigate, runtimeUiPluginLoader],
+   );
+ 
+   const value = useMemo<PluginLauncherRuntimeContextValue>(
+diff --git a/ui/src/plugins/runtime-loader.ts b/ui/src/plugins/runtime-loader.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..ba2e19d5616ab897843e951b7a272584e6479a20
+--- /dev/null
++++ b/ui/src/plugins/runtime-loader.ts
+@@ -0,0 +1,151 @@
++import * as ReactModule from "react";
++import type { PluginUiContribution } from "@/api/plugins";
++
++export type RuntimeUiPluginLoader = (
++  contribution: PluginUiContribution,
++) => Promise<Record<string, unknown>>;
++
++function buildPluginUiUrl(contribution: PluginUiContribution): string {
++  const cacheHint = encodeURIComponent(contribution.updatedAt ?? contribution.version ?? "0");
++  return `/_plugins/${encodeURIComponent(contribution.pluginId)}/ui/${contribution.uiEntryFile}?v=${cacheHint}`;
++}
++
++const shimBlobUrls: Record<string, string> = {};
++
++function applyJsxRuntimeKey(
++  props: Record<string, unknown> | null | undefined,
++  key: string | number | undefined,
++): Record<string, unknown> {
++  if (key === undefined) return props ?? {};
++  return { ...(props ?? {}), key };
++}
++
++function createReactShimSource(reactModule: object): string {
++  const exportNames = Object.keys(reactModule)
++    .filter((name) => name !== "default" && /^[A-Za-z_$][\w$]*$/.test(name))
++    .sort();
++  const namedExports = exportNames
++    .map((name) => `        export const ${name} = R.${name};`)
++    .join("\n");
++
++  return `
++        const R = globalThis.__paperclipPluginBridge__?.react;
++        if (!R) {
++          throw new Error("Paperclip plugin React runtime is not initialized.");
++        }
++        export default R;
++${namedExports}
++      `;
++}
++
++function getShimBlobUrl(
++  specifier: "react" | "react-dom" | "react-dom/client" | "react/jsx-runtime" | "sdk-ui",
++): string {
++  if (shimBlobUrls[specifier]) return shimBlobUrls[specifier];
++
++  let source: string;
++  switch (specifier) {
++    case "react":
++      source = createReactShimSource(ReactModule);
++      break;
++    case "react/jsx-runtime":
++      source = `
++        const R = globalThis.__paperclipPluginBridge__?.react;
++        const withKey = ${applyJsxRuntimeKey.toString()};
++        export const jsx = (type, props, key) => R.createElement(type, withKey(props, key));
++        export const jsxs = (type, props, key) => R.createElement(type, withKey(props, key));
++        export const Fragment = R.Fragment;
++      `;
++      break;
++    case "react-dom":
++    case "react-dom/client":
++      source = `
++        const RD = globalThis.__paperclipPluginBridge__?.reactDom;
++        export default RD;
++        const { createRoot, hydrateRoot, createPortal, flushSync } = RD ?? {};
++        export { createRoot, hydrateRoot, createPortal, flushSync };
++      `;
++      break;
++    case "sdk-ui":
++      source = `
++        const SDK = globalThis.__paperclipPluginBridge__?.sdkUi ?? {};
++        function missing(name) {
++          return function MissingPaperclipSdkUiComponent() {
++            throw new Error('Paperclip plugin UI runtime is not initialized for "' + name + '". Ensure the host loaded the plugin bridge before rendering this UI module.');
++          };
++        }
++        const { usePluginData, usePluginAction, useHostContext, useHostLocation, useHostNavigation, usePluginStream, usePluginToast, copyTextToClipboard } = SDK;
++        const MetricCard = SDK.MetricCard ?? missing("MetricCard");
++        const StatusBadge = SDK.StatusBadge ?? missing("StatusBadge");
++        const DataTable = SDK.DataTable ?? missing("DataTable");
++        const TimeseriesChart = SDK.TimeseriesChart ?? missing("TimeseriesChart");
++        const MarkdownBlock = SDK.MarkdownBlock ?? missing("MarkdownBlock");
++        const MarkdownEditor = SDK.MarkdownEditor ?? missing("MarkdownEditor");
++        const KeyValueList = SDK.KeyValueList ?? missing("KeyValueList");
++        const ActionBar = SDK.ActionBar ?? missing("ActionBar");
++        const LogView = SDK.LogView ?? missing("LogView");
++        const JsonTree = SDK.JsonTree ?? missing("JsonTree");
++        const Spinner = SDK.Spinner ?? missing("Spinner");
++        const ErrorBoundary = SDK.ErrorBoundary ?? missing("ErrorBoundary");
++        const FileTree = SDK.FileTree ?? missing("FileTree");
++        const IssuesList = SDK.IssuesList ?? missing("IssuesList");
++        const AssigneePicker = SDK.AssigneePicker ?? missing("AssigneePicker");
++        const ProjectPicker = SDK.ProjectPicker ?? missing("ProjectPicker");
++        const ManagedRoutinesList = SDK.ManagedRoutinesList ?? missing("ManagedRoutinesList");
++        export { usePluginData, usePluginAction, useHostContext, useHostLocation, useHostNavigation, usePluginStream, usePluginToast, copyTextToClipboard, MetricCard, StatusBadge, DataTable, TimeseriesChart, MarkdownBlock, MarkdownEditor, KeyValueList, ActionBar, LogView, JsonTree, Spinner, ErrorBoundary, FileTree, IssuesList, AssigneePicker, ProjectPicker, ManagedRoutinesList };
++      `;
++      break;
++  }
++
++  const blob = new Blob([source], { type: "application/javascript" });
++  const url = URL.createObjectURL(blob);
++  shimBlobUrls[specifier] = url;
++  return url;
++}
++
++function rewriteBareSpecifiers(source: string): string {
++  const rewrites: Record<string, string> = {
++    '"@paperclipai/plugin-sdk/ui"': `"${getShimBlobUrl("sdk-ui")}"`,
++    "'@paperclipai/plugin-sdk/ui'": `'${getShimBlobUrl("sdk-ui")}'`,
++    '"@paperclipai/plugin-sdk/ui/hooks"': `"${getShimBlobUrl("sdk-ui")}"`,
++    "'@paperclipai/plugin-sdk/ui/hooks'": `'${getShimBlobUrl("sdk-ui")}'`,
++    '"react/jsx-runtime"': `"${getShimBlobUrl("react/jsx-runtime")}"`,
++    "'react/jsx-runtime'": `'${getShimBlobUrl("react/jsx-runtime")}'`,
++    '"react-dom/client"': `"${getShimBlobUrl("react-dom/client")}"`,
++    "'react-dom/client'": `'${getShimBlobUrl("react-dom/client")}'`,
++    '"react-dom"': `"${getShimBlobUrl("react-dom")}"`,
++    "'react-dom'": `'${getShimBlobUrl("react-dom")}'`,
++    '"react"': `"${getShimBlobUrl("react")}"`,
++    "'react'": `'${getShimBlobUrl("react")}'`,
++  };
++
++  let result = source;
++  for (const [from, to] of Object.entries(rewrites)) {
++    result = result.replaceAll(` from ${from}`, ` from ${to}`);
++    result = result.replaceAll(`import ${from}`, `import ${to}`);
++  }
++  return result;
++}
++
++export async function loadRuntimeUiPluginModule(
++  contribution: PluginUiContribution,
++): Promise<Record<string, unknown>> {
++  const url = buildPluginUiUrl(contribution);
++  if (!globalThis.__paperclipPluginBridge__) {
++    console.warn("[plugin-loader] Bridge registry not initialized, falling back to direct import");
++    return import(/* @vite-ignore */ url);
++  }
++
++  const response = await fetch(url);
++  if (!response.ok) {
++    throw new Error(`Failed to fetch plugin module: ${response.status} ${response.statusText}`);
++  }
++  const rewritten = rewriteBareSpecifiers(await response.text());
++  const blob = new Blob([rewritten], { type: "application/javascript" });
++  const blobUrl = URL.createObjectURL(blob);
++  try {
++    return await import(/* @vite-ignore */ blobUrl) as Record<string, unknown>;
++  } finally {
++    URL.revokeObjectURL(blobUrl);
++  }
++}
+diff --git a/ui/src/plugins/slots.tsx b/ui/src/plugins/slots.tsx
+index d93455a883eed282106ff9d008c6ac04f2ce224e..1a6d49788f58f9c13d050fc453a0266bb83de602 100644
+--- a/ui/src/plugins/slots.tsx
++++ b/ui/src/plugins/slots.tsx
+@@ -20,8 +20,10 @@
+  */
+ import {
+   Component,
++  createContext,
+   createElement,
+   useEffect,
++  useContext,
+   useMemo,
+   useRef,
+   useState,
+@@ -45,6 +47,7 @@ import {
+   PluginBridgeContext,
+   type PluginHostContext,
+ } from "./bridge";
++import type { RuntimeUiPluginLoader } from "./runtime-loader";
+ 
+ export type PluginSlotContext = {
+   companyId?: string | null;
+@@ -64,6 +67,26 @@ export type ResolvedPluginSlot = PluginUiSlotDeclaration & {
+   pluginVersion: string;
+ };
+ 
++const RuntimeUiPluginLoaderContext = createContext<RuntimeUiPluginLoader | null>(null);
++
++export function RuntimeUiPluginLoaderProvider({
++  children,
++  loader,
++}: {
++  children: ReactNode;
++  loader: RuntimeUiPluginLoader | null;
++}) {
++  return (
++    <RuntimeUiPluginLoaderContext.Provider value={loader}>
++      {children}
++    </RuntimeUiPluginLoaderContext.Provider>
++  );
++}
++
++export function useRuntimeUiPluginLoader(): RuntimeUiPluginLoader | null {
++  return useContext(RuntimeUiPluginLoaderContext);
++}
++
+ /**
+  * Returns the unique `routeSidebar` slot that pairs with a single `page` slot
+  * for the given route, or `null` if no unambiguous pairing exists.
+@@ -248,11 +271,6 @@ function buildPluginModuleKey(contribution: PluginUiContribution): string {
+   return `${contribution.pluginId}:${cacheHint}`;
+ }
+ 
+-function buildPluginUiUrl(contribution: PluginUiContribution): string {
+-  const cacheHint = encodeURIComponent(contribution.updatedAt ?? contribution.version ?? "0");
+-  return `/_plugins/${encodeURIComponent(contribution.pluginId)}/ui/${contribution.uiEntryFile}?v=${cacheHint}`;
+-}
+-
+ /**
+  * Import a plugin's UI entry module with bare-specifier rewriting.
+  *
+@@ -412,38 +430,6 @@ function rewriteBareSpecifiers(source: string): string {
+  * @param url - The URL to the plugin's UI entry module
+  * @returns The module's exports
+  */
+-async function importPluginModule(url: string): Promise<Record<string, unknown>> {
+-  // Check if the bridge registry is available. If not, fall back to direct
+-  // import (which will fail on bare specifiers but won't crash the loader).
+-  if (!globalThis.__paperclipPluginBridge__) {
+-    console.warn("[plugin-loader] Bridge registry not initialized, falling back to direct import");
+-    return import(/* @vite-ignore */ url);
+-  }
+-
+-  // Fetch the module source text
+-  const response = await fetch(url);
+-  if (!response.ok) {
+-    throw new Error(`Failed to fetch plugin module: ${response.status} ${response.statusText}`);
+-  }
+-
+-  const source = await response.text();
+-
+-  // Rewrite bare specifier imports to blob URLs
+-  const rewritten = rewriteBareSpecifiers(source);
+-
+-  // Create a blob URL from the rewritten source and import it
+-  const blob = new Blob([rewritten], { type: "application/javascript" });
+-  const blobUrl = URL.createObjectURL(blob);
+-
+-  try {
+-    const mod = await import(/* @vite-ignore */ blobUrl);
+-    return mod;
+-  } finally {
+-    // Clean up the blob URL after import (the module is already loaded)
+-    URL.revokeObjectURL(blobUrl);
+-  }
+-}
+-
+ /**
+  * Dynamically import a plugin's UI entry module and register all named
+  * exports that look like React components (functions or classes) into the
+@@ -462,7 +448,10 @@ async function importPluginModule(url: string): Promise<Record<string, unknown>>
+  * that matches an `exportName` declared in a slot AND that export is a
+  * string (the custom element tag name), it's registered as a web component.
+  */
+-async function loadPluginModule(contribution: PluginUiContribution): Promise<void> {
++async function loadPluginModule(
++  contribution: PluginUiContribution,
++  runtimeLoader: RuntimeUiPluginLoader,
++): Promise<void> {
+   const { pluginId, pluginKey, slots, launchers } = contribution;
+   const moduleKey = buildPluginModuleKey(contribution);
+ 
+@@ -487,13 +476,11 @@ async function loadPluginModule(contribution: PluginUiContribution): Promise<voi
+ 
+   pluginLoadStates.set(moduleKey, "loading");
+ 
+-  const url = buildPluginUiUrl(contribution);
+-
+   const importPromise = (async () => {
+     try {
+       // Dynamic ESM import of the plugin's UI entry module with
+       // bare-specifier rewriting for host-provided dependencies.
+-      const mod: Record<string, unknown> = await importPluginModule(url);
++      const mod: Record<string, unknown> = await runtimeLoader(contribution);
+ 
+       // Collect the set of export names declared across all UI contributions so
+       // we only register what the manifest advertises (ignore extra exports).
+@@ -562,16 +549,20 @@ function isLauncherComponentTarget(launcher: PluginLauncherDeclaration): boolean
+  * Returns a promise that resolves once all modules have been loaded (or
+  * failed). Plugins that are already loaded are skipped.
+  */
+-async function ensurePluginModulesLoaded(contributions: PluginUiContribution[]): Promise<void> {
++async function ensurePluginModulesLoaded(
++  contributions: PluginUiContribution[],
++  runtimeLoader: RuntimeUiPluginLoader,
++): Promise<void> {
+   await Promise.all(
+-    contributions.map((c) => loadPluginModule(c)),
++    contributions.map((contribution) => loadPluginModule(contribution, runtimeLoader)),
+   );
+ }
+ 
+ export async function ensurePluginContributionLoaded(
+   contribution: PluginUiContribution,
++  runtimeLoader: RuntimeUiPluginLoader,
+ ): Promise<void> {
+-  await loadPluginModule(contribution);
++  await loadPluginModule(contribution, runtimeLoader);
+ }
+ 
+ /**
+@@ -601,11 +592,14 @@ function aggregateLoadState(contributions: PluginUiContribution[]): "loading" |
+  * who consume slots via `usePluginSlots()` automatically get module loading
+  * without extra wiring.
+  */
+-function usePluginModuleLoader(contributions: PluginUiContribution[] | undefined) {
++function usePluginModuleLoader(
++  contributions: PluginUiContribution[] | undefined,
++  runtimeLoader: RuntimeUiPluginLoader | null,
++) {
+   const [, setTick] = useState(0);
+ 
+   useEffect(() => {
+-    if (!contributions || contributions.length === 0) return;
++    if (!runtimeLoader || !contributions || contributions.length === 0) return;
+ 
+     // Filter to contributions that haven't been loaded yet.
+     const unloaded = contributions.filter((c) => {
+@@ -616,7 +610,7 @@ function usePluginModuleLoader(contributions: PluginUiContribution[] | undefined
+     if (unloaded.length === 0) return;
+ 
+     let cancelled = false;
+-    void ensurePluginModulesLoaded(unloaded).then(() => {
++    void ensurePluginModulesLoaded(unloaded, runtimeLoader).then(() => {
+       // Re-render so the slot mount can resolve the newly-registered components.
+       if (!cancelled) setTick((t) => t + 1);
+     });
+@@ -624,7 +618,7 @@ function usePluginModuleLoader(contributions: PluginUiContribution[] | undefined
+     return () => {
+       cancelled = true;
+     };
+-  }, [contributions]);
++  }, [contributions, runtimeLoader]);
+ }
+ 
+ /**
+@@ -639,7 +633,8 @@ function usePluginModuleLoader(contributions: PluginUiContribution[] | undefined
+  * newly-discovered contributions. Components render once loading completes.
+  */
+ export function usePluginSlots(filters: SlotFilters): UsePluginSlotsResult {
+-  const queryEnabled = filters.enabled ?? true;
++  const runtimeLoader = useRuntimeUiPluginLoader();
++  const queryEnabled = runtimeLoader !== null && (filters.enabled ?? true);
+   const { data, isLoading: isQueryLoading, error } = useQuery({
+     queryKey: queryKeys.plugins.uiContributions,
+     queryFn: () => pluginsApi.listUiContributions(),
+@@ -647,7 +642,7 @@ export function usePluginSlots(filters: SlotFilters): UsePluginSlotsResult {
+   });
+ 
+   // Kick off dynamic imports for any new plugin contributions.
+-  usePluginModuleLoader(data);
++  usePluginModuleLoader(data, runtimeLoader);
+ 
+   const slotTypesKey = useMemo(() => [...filters.slotTypes].sort().join("|"), [filters.slotTypes]);
+ 

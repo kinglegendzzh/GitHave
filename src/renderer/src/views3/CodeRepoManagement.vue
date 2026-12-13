@@ -570,8 +570,8 @@
 </template>
 
 <script setup>
-import { ref, reactive, watch, onMounted, computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, reactive, watch, onMounted, onActivated, onUnmounted, computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 
 const { t: $i18n } = useI18n()
@@ -590,6 +590,7 @@ import { VSelect, VSnackbar } from 'vuetify/components'
 
 // 获取 Vue Router 实例
 const router = useRouter()
+const route = useRoute()
 
 // 新写法：简易 toast 列表
 const toasts = ref([]) // [{ id, message, color, timeout, visible }]
@@ -1455,6 +1456,14 @@ const importLocalRepo = async () => {
     showErrorSnackbar(errorMsg)
   }
 }
+
+onActivated(() => {
+  if (route.name === 'repo' && route.query.action === 'local' && !localImportDialog.value) {
+    openLocalImportDialog()
+  }
+})
+
+onUnmounted(() => window.removeEventListener('repo-imported', handleRepoImported))
 
 onMounted(() => {
   fetchRepos()

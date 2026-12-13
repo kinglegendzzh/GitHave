@@ -4,7 +4,7 @@
       <div class="terminal-title">
         <span class="terminal-icon">🖥️</span>
         <span>GitHave Terminal</span>
-        <span class="terminal-cwd">{{ currentPath }}</span>
+        <span v-if="!resourceSessionId" class="terminal-cwd">{{ currentPath }}</span>
       </div>
       <div class="terminal-controls">
         <button class="control-btn" :title="$t('subviews.term.search')" @click="toggleSearch">
@@ -65,6 +65,10 @@ import FrontendTerminal from '../utils/terminal.js'
 export default {
   name: 'VirtualTerminal',
   props: {
+    resourceSessionId: {
+      type: String,
+      default: null
+    },
     initialPath: {
       type: String,
       default: ''
@@ -297,12 +301,19 @@ export default {
         this.frontendTerminal = new FrontendTerminal()
 
         // 获取初始路径
-        const initialPath = this.initialPath || window.electron?.homeDir || ''
-        this.currentPath = initialPath
+        const initialPath = this.resourceSessionId
+          ? ''
+          : this.initialPath || window.electron?.homeDir || ''
+        this.currentPath = this.resourceSessionId ? '' : initialPath
+        const connectionAuthority = this.resourceSessionId ? {
+          resourceSessionId: this.resourceSessionId
+        } : {
+          cwd: initialPath
+        }
 
         // 初始化终端
         const result = await this.frontendTerminal.init({
-          cwd: initialPath,
+          ...connectionAuthority,
           cols: this.terminal.cols,
           rows: this.terminal.rows,
           onData: (data) => {
@@ -333,6 +344,16 @@ export default {
      * 重新连接终端
      */
     async reconnectTerminal() {
+      if (this.resourceSessionId) {
+        this.terminal.clear()
+        if (this.frontendTerminal?.isAlive()) {
+          this.frontendTerminal.resize(this.terminal.cols, this.terminal.rows)
+          this.terminal.focus()
+        } else {
+          this.$emit('close')
+        }
+        return
+      }
       if (this.frontendTerminal) {
         this.frontendTerminal.destroy()
       }

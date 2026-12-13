@@ -1,18 +1,48 @@
 import { resolve } from 'path'
+import { realpathSync } from 'node:fs'
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
 import vue from '@vitejs/plugin-vue'
 import vuetify from 'vite-plugin-vuetify'
+import { precompileI18nLocales } from './scripts/vite/precompile-i18n-locales.mjs'
+
+const externalNodeModulesRoot = realpathSync('node_modules')
+const externalBuildOutputRoot = process.env.GITHAVE_BUILD_OUTPUT_ROOT
+  ? resolve(process.env.GITHAVE_BUILD_OUTPUT_ROOT)
+  : null
+const buildOutput = (name) =>
+  externalBuildOutputRoot === null ? undefined : resolve(externalBuildOutputRoot, name)
 
 export default defineConfig({
   main: {
-    plugins: [externalizeDepsPlugin()]
+    plugins: [externalizeDepsPlugin({ exclude: ['@planweave-ai/runtime'] })],
+    build: {
+      outDir: buildOutput('main'),
+      commonjsOptions: {
+        include: [/node_modules/, /src\/main\/security\//, /src\/main\/paperclip\//],
+        extensions: ['.js', '.cjs']
+      }
+    }
   },
   preload: {
     plugins: [
       externalizeDepsPlugin()
     ],
     build: {
+      outDir: buildOutput('preload'),
+      commonjsOptions: {
+        include: [
+          /node_modules/,
+          /src\/preload\//,
+          /src\/main\/security\//,
+          /src\/main\/paperclip\/hostResourceSchemas\.js/
+        ],
+        extensions: ['.js', '.cjs']
+      },
       rollupOptions: {
+        input: {
+          index: resolve('src/preload/index.js'),
+          startup: resolve('src/preload/startup.js')
+        },
         external: ['os', 'fs', 'path']
       }
     }
@@ -21,12 +51,21 @@ export default defineConfig({
     resolve: {
       alias: {
         '@renderer': resolve('src/renderer/src'),
+        // Electron CSP 不允许 eval。所有 locale JSON 由下方插件预编译，运行时只保留
+        // vue-i18n 的无消息编译器构建，避免首屏翻译触发 new Function。
+        'vue-i18n': resolve('node_modules/vue-i18n/dist/vue-i18n.runtime.esm-bundler.js'),
         // geist 包用 exports 字段锁死了入口，无法直接 url('geist/dist/fonts/...')，
         // 这里映射到字体目录，CSS 里走 url('@geist-fonts/...')
         '@geist-fonts': resolve('node_modules/geist/dist/fonts')
       }
     },
     server: {
+      port: 45173,
+      strictPort: true,
+      // node_modules 可位于仓库外或经软链接挂载；只开放它的真实根，不扩大到父目录。
+      fs: {
+        allow: [resolve('.'), externalNodeModulesRoot]
+      },
       proxy: {
         // dev 环境走 vite 同源代理，绕开 api.githave.com 的 CORS
         '/githave-api': {
@@ -81,11 +120,21 @@ export default defineConfig({
       ]
     },
     plugins: [
+      precompileI18nLocales(),
       vue ( ) ,
       // Electron 使用 file:// 直接读取原始资源，不会对 .gz/.br 做 HTTP 内容协商。
       // 不生成不可用的预压缩副本，避免放大安装包和发行构建的磁盘占用。
       vuetify ( {  autoImport : false  },) ,  // 默认启用
-    ]
+    ],
+    build: {
+      outDir: buildOutput('renderer'),
+      rollupOptions: {
+        input: {
+          index: resolve('src/renderer/index.html'),
+          startup: resolve('src/renderer/startup.html')
+        }
+      }
+    }
   },
   resolve: {
     alias: {

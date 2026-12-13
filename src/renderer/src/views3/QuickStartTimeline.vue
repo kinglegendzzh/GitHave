@@ -245,7 +245,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { useTheme } from 'vuetify'
 import { useI18n } from 'vue-i18n'
@@ -367,12 +367,11 @@ function initPretextMatrix(canvas, isDark) {
 
   // Prepare all text snippets via Pretext engine
   const FONT_BODY = '12px "SF Mono", "Fira Code", "Cascadia Code", Menlo, Monaco, monospace'
-  const FONT_LABEL = '10px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-  
+
   const preparedTexts = MATRIX_SNIPPETS.map(text => {
     try {
       return { text, prepared: prepare(text, FONT_BODY) }
-    } catch (e) {
+    } catch {
       // Fallback: skip prepare if it fails on this environment
       return { text, prepared: null }
     }
@@ -408,7 +407,7 @@ function initPretextMatrix(canvas, isDark) {
         try {
           const result = layout(snippet.prepared, bubbleWidth)
           lines = result.lines.map(l => l.text)
-        } catch (e) {
+        } catch {
           // Fallback: manual line breaking
           lines = manualWrap(snippet.text, bubbleWidth, ctx, FONT_BODY)
         }
@@ -564,7 +563,7 @@ function initPretextMatrix(canvas, isDark) {
           try {
             const result = layout(newSnippet.prepared, b.width - 2 * BUBBLE_PAD_X)
             b.lines = result.lines.map(l => l.text)
-          } catch (e) {
+          } catch {
             b.lines = manualWrap(newSnippet.text, b.width - 2 * BUBBLE_PAD_X, ctx, FONT_BODY)
           }
         } else {
@@ -615,26 +614,6 @@ function initPretextMatrix(canvas, isDark) {
 // Theme-aware logo
 const logoSrc = computed(() => {
   return theme.global.current.value.dark ? titleNSrc : titleSrc
-})
-
-// Demo links for clipboard import
-const demoLinks = ref([
-  {
-    url: 'https://github.com/cloudwego/eino',
-    description: 'CloudWeGo Eino - Enterprise AI Framework'
-  },
-  {
-    url: 'https://github.com/tree-sitter/go-tree-sitter',
-    description: 'go-tree-sitter - Efficient syntax parser'
-  }
-])
-
-// Computed: current sub-step description
-const currentSubDescription = computed(() => {
-  const step = steps.value[activeStep.value]
-  if (!step?.selectedSubStepKey) return ''
-  const sub = step.subSteps?.find((s) => s.key === step.selectedSubStepKey)
-  return sub?.description || ''
 })
 
 // Steps data — 用 selectedSubStepKey 保存"已选子项的稳定 key"，跨语言不丢
@@ -748,12 +727,6 @@ async function jumpToRoute(route) {
       if (err.name !== 'NavigationDuplicated') console.error(err)
     })
   }
-}
-
-function copyDemoLink(url) {
-  navigator.clipboard.writeText(url)
-    .then(() => console.log('[QuickStart] Link copied:', url))
-    .catch((err) => console.error('[QuickStart] Copy failed:', err))
 }
 
 function scrollToSteps() {
@@ -887,8 +860,6 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-@import url('https://fonts.googleapis.com/css2?family=ZCOOL+XiaoWei&display=swap');
-
 /* ============================================================
  * QuickStartTimeline — Apple / Linear / Anthropic aesthetic
  * 100% design-token based. No hardcoded colors or gradients.
@@ -1063,7 +1034,7 @@ onUnmounted(() => {
 }
 
 .qs-hero-title {
-  font-family: 'ZCOOL XiaoWei', Georgia, 'Noto Serif SC', serif;
+  font-family: Georgia, 'Noto Serif SC', serif;
   font-size: clamp(2.4rem, 5vw, 4rem);
   font-weight: 500;
   color: var(--gh-text-1);

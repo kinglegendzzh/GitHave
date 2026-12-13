@@ -1,0 +1,50 @@
+diff --git a/ui/src/i18n/locales.ts b/ui/src/i18n/locales.ts
+--- a/ui/src/i18n/locales.ts
++++ b/ui/src/i18n/locales.ts
+@@ -5,22 +5,44 @@ import { assertValidLocaleMessages } from "./locale-validation";
+ export const DEFAULT_LOCALE = "en" as const;
+ 
++function isMessageObject(value: unknown): value is Record<string, unknown> {
++  return value !== null && typeof value === "object" && !Array.isArray(value);
++}
++
+ const localeModules = import.meta.glob("./locales/*.json", {
+   eager: true,
+   import: "default",
+ }) as Record<string, unknown>;
+ 
+-export const localeMessages = Object.fromEntries(
++const rawLocaleMessages = Object.fromEntries(
+   Object.entries(localeModules).map(([path, messages]) => {
+     const locale = path.match(/\/([A-Za-z0-9_-]+)\.json$/)?.[1];
+     if (!locale) {
+       throw new Error(`Invalid locale file path: ${path}`);
+     }
+     return [locale, messages];
+   }),
+ );
+ 
+-if (!(DEFAULT_LOCALE in localeMessages)) {
++if (!(DEFAULT_LOCALE in rawLocaleMessages)) {
+   throw new Error(`Missing default locale messages for ${DEFAULT_LOCALE}`);
+ }
+ 
++const defaultMessages = rawLocaleMessages[DEFAULT_LOCALE];
++if (!isMessageObject(defaultMessages) || !Object.hasOwn(defaultMessages, "embedded")) {
++  throw new Error(`Missing embedded fallback messages for ${DEFAULT_LOCALE}`);
++}
++
++export const localeMessages = Object.fromEntries(
++  Object.entries(rawLocaleMessages).map(([locale, messages]) => {
++    if (
++      locale === DEFAULT_LOCALE ||
++      (isMessageObject(messages) && Object.hasOwn(messages, "embedded"))
++    ) {
++      return [locale, messages];
++    }
++    if (!isMessageObject(messages)) return [locale, messages];
++    return [locale, { ...messages, embedded: defaultMessages.embedded }];
++  }),
++);
++
+ for (const [locale, messages] of Object.entries(localeMessages)) {

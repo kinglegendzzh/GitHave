@@ -1,0 +1,285 @@
+diff --git a/ui/src/App.tsx b/ui/src/App.tsx
+index 3a5c387..9f2799d 100644
+--- a/ui/src/App.tsx
++++ b/ui/src/App.tsx
+@@ -1,3 +1,4 @@
++import type { ComponentType } from "react";
+ import { Navigate, Outlet, Route, Routes, useActiveCompanyPrefix, useLocation, useParams } from "@/lib/router";
+ import { Button } from "@/components/ui/button";
+ import { useTranslation } from "@/i18n";
+@@ -99,7 +100,7 @@ import {
+ } from "./lib/onboarding-route";
+ import { normalizeRememberedInstanceSettingsPath } from "./lib/instance-settings";
+ 
+-function boardRoutes() {
++function boardRoutes(runtimeUiPlugins: boolean) {
+   return (
+     <>
+       <Route index element={<Navigate to="dashboard" replace />} />
+@@ -153,10 +154,16 @@ function boardRoutes() {
+       <Route path="company/settings/instance/access" element={<InstanceAccess />} />
+       <Route path="company/settings/instance/heartbeats" element={<InstanceSettings />} />
+       <Route path="company/settings/instance/experimental" element={<InstanceExperimentalSettings />} />
+-      <Route path="company/settings/instance/plugins" element={<PluginManager />} />
+-      <Route path="company/settings/instance/plugins/:pluginId" element={<PluginSettings />} />
++      {runtimeUiPlugins ? (
++        <>
++          <Route path="company/settings/instance/plugins" element={<PluginManager />} />
++          <Route path="company/settings/instance/plugins/:pluginId" element={<PluginSettings />} />
++        </>
++      ) : null}
+       <Route path="company/settings/instance/adapters" element={<AdapterManager />} />
+-      <Route path="company/settings/:settingsRoutePath/*" element={<CompanySettingsPluginPage />} />
++      {runtimeUiPlugins ? (
++        <Route path="company/settings/:settingsRoutePath/*" element={<CompanySettingsPluginPage />} />
++      ) : null}
+       <Route path="skills/studio" element={<SkillStudio />} />
+       <Route path="skills/studio/new" element={<SkillStudio />} />
+       <Route path="skills/studio/:skillId" element={<SkillStudio />} />
+@@ -164,7 +171,7 @@ function boardRoutes() {
+       <Route path="skills/*" element={<CompanySkills />} />
+       <Route path="settings" element={<LegacySettingsRedirect />} />
+       <Route path="settings/*" element={<LegacySettingsRedirect />} />
+-      <Route path="plugins/:pluginId" element={<PluginPage />} />
++      {runtimeUiPlugins ? <Route path="plugins/:pluginId" element={<PluginPage />} /> : null}
+       <Route path="org" element={<OrgChart />} />
+       <Route path="agents" element={<Navigate to="/agents/all" replace />} />
+       {AGENT_FILTER_TABS.map((tab) => (
+@@ -301,7 +308,7 @@ function boardRoutes() {
+       <Route path="u/:userSlug" element={<UserProfile />} />
+       <Route path="design-guide" element={<DesignGuide />} />
+       <Route path="instance/settings/adapters" element={<AdapterManager />} />
+-      <Route path=":pluginRoutePath/*" element={<PluginPage />} />
++      {runtimeUiPlugins ? <Route path=":pluginRoutePath/*" element={<PluginPage />} /> : null}
+       <Route path="*" element={<NotFoundPage scope="board" />} />
+     </>
+   );
+@@ -541,7 +548,15 @@ function NoCompaniesStartPage() {
+   );
+ }
+ 
+-export function App() {
++type AppProps = {
++  layout?: ComponentType;
++  runtimeUiPlugins?: boolean;
++};
++
++export function App({
++  layout: LayoutComponent = Layout,
++  runtimeUiPlugins = false,
++}: AppProps = {}) {
+   return (
+     <>
+       <Routes>
+@@ -613,8 +628,8 @@ export function App() {
+           <Route path="execution-workspaces/:workspaceId/runtime-logs" element={<UnprefixedBoardRedirect />} />
+           <Route path="execution-workspaces/:workspaceId/issues" element={<UnprefixedBoardRedirect />} />
+           <Route path="execution-workspaces/:workspaceId/routines" element={<UnprefixedBoardRedirect />} />
+-          <Route path=":companyPrefix" element={<Layout />}>
+-            {boardRoutes()}
++          <Route path=":companyPrefix" element={<LayoutComponent />}>
++            {boardRoutes(runtimeUiPlugins)}
+           </Route>
+           <Route path="*" element={<NotFoundPage scope="global" />} />
+         </Route>
+diff --git a/ui/src/main.tsx b/ui/src/main.tsx
+index 3da35e4..34683ec 100644
+--- a/ui/src/main.tsx
++++ b/ui/src/main.tsx
+@@ -67,7 +67,7 @@ createRoot(document.getElementById("root")!).render(
+                         <PanelProvider>
+                           <PluginLauncherProvider>
+                             <DialogProvider>
+-                              <App />
++                              <App runtimeUiPlugins />
+                             </DialogProvider>
+                           </PluginLauncherProvider>
+                         </PanelProvider>
+diff --git a/ui/src/components/EmbeddedLayout.tsx b/ui/src/components/EmbeddedLayout.tsx
+new file mode 100644
+index 0000000..f22f015
+--- /dev/null
++++ b/ui/src/components/EmbeddedLayout.tsx
+@@ -0,0 +1,9 @@
++import { Outlet } from "@/lib/router";
++
++export function EmbeddedLayout() {
++  return (
++    <main className="min-h-0 min-w-0 flex-1 overflow-auto" data-paperclip-embedded-layout="v1">
++      <Outlet />
++    </main>
++  );
++}
+diff --git a/ui/src/embed.tsx b/ui/src/embed.tsx
+new file mode 100644
+index 0000000..ac19fe6
+--- /dev/null
++++ b/ui/src/embed.tsx
+@@ -0,0 +1,167 @@
++import type { ReactNode } from "react";
++
++export const EMBEDDED_UI_RUNTIME_PLUGIN_ERROR = "EMBEDDED_UI_RUNTIME_PLUGIN_DISABLED";
++
++type QueryClientHandle = {
++  clear(): void;
++};
++
++type RootHandle = {
++  render(node: ReactNode): void;
++  unmount(): void;
++};
++
++type EmbeddedMountInput<TContainer> = {
++  container: TContainer;
++  initialEntries: readonly string[];
++  runtimePlugins?: unknown;
++};
++
++type EmbeddedMountDependencies<TContainer, TQueryClient extends QueryClientHandle> = {
++  createQueryClient(): TQueryClient;
++  createRoot(container: TContainer): RootHandle;
++  renderTree(input: {
++    initialEntries: readonly string[];
++    queryClient: TQueryClient;
++  }): ReactNode;
++};
++
++function assertRuntimePluginsDisabled(runtimePlugins: unknown): void {
++  if (runtimePlugins === undefined) return;
++  if (Array.isArray(runtimePlugins) && runtimePlugins.length === 0) return;
++
++  const error = new Error("Runtime UI plugins are disabled in the GitHave embedded surface") as Error & {
++    code: string;
++  };
++  error.code = EMBEDDED_UI_RUNTIME_PLUGIN_ERROR;
++  throw error;
++}
++
++export function createEmbeddedMountController<
++  TContainer,
++  TQueryClient extends QueryClientHandle,
++>(dependencies: EmbeddedMountDependencies<TContainer, TQueryClient>) {
++  return {
++    mount(input: EmbeddedMountInput<TContainer>) {
++      assertRuntimePluginsDisabled(input.runtimePlugins);
++
++      const queryClient = dependencies.createQueryClient();
++      const root = dependencies.createRoot(input.container);
++      let disposed = false;
++
++      try {
++        root.render(
++          dependencies.renderTree({
++            initialEntries: [...input.initialEntries],
++            queryClient,
++          }),
++        );
++      } catch (error) {
++        root.unmount();
++        queryClient.clear();
++        throw error;
++      }
++
++      return {
++        dispose() {
++          if (disposed) return;
++          disposed = true;
++          root.unmount();
++          queryClient.clear();
++        },
++      };
++    },
++  };
++}
++
++export async function mountPaperclipEmbed(
++  container: HTMLElement,
++  input: {
++    initialEntries: readonly string[];
++    runtimePlugins?: unknown;
++  },
++) {
++  assertRuntimePluginsDisabled(input.runtimePlugins);
++
++  const [
++    { StrictMode },
++    { createRoot },
++    { QueryClient, QueryClientProvider },
++    { MemoryRouter },
++    { TooltipProvider },
++    { App },
++    { EmbeddedLayout },
++    { CompanyProvider, useCompany },
++    { BreadcrumbProvider },
++    { PanelProvider },
++    { SidebarProvider },
++    { DialogProvider },
++    { EditorAutocompleteProvider },
++    { ToastProvider },
++  ] = await Promise.all([
++    import("react"),
++    import("react-dom/client"),
++    import("@tanstack/react-query"),
++    import("./lib/router"),
++    import("./components/ui/tooltip"),
++    import("./App"),
++    import("./components/EmbeddedLayout"),
++    import("./context/CompanyContext"),
++    import("./context/BreadcrumbContext"),
++    import("./context/PanelContext"),
++    import("./context/SidebarContext"),
++    import("./context/DialogContext"),
++    import("./context/EditorAutocompleteContext"),
++    import("./context/ToastContext"),
++  ]);
++
++  function CompanyAwareBreadcrumbProvider({ children }: { children: ReactNode }) {
++    const { selectedCompany } = useCompany();
++    return (
++      <BreadcrumbProvider companyName={selectedCompany?.name ?? null}>
++        {children}
++      </BreadcrumbProvider>
++    );
++  }
++
++  const productionController = createEmbeddedMountController<HTMLElement, InstanceType<typeof QueryClient>>({
++    createQueryClient: () =>
++      new QueryClient({
++        defaultOptions: {
++          queries: {
++            gcTime: 5 * 60_000,
++            refetchOnWindowFocus: false,
++            staleTime: 30_000,
++          },
++        },
++      }),
++    createRoot: (rootContainer) => createRoot(rootContainer),
++    renderTree: ({ initialEntries, queryClient }) => (
++      <StrictMode>
++        <QueryClientProvider client={queryClient}>
++          <MemoryRouter initialEntries={[...initialEntries]}>
++            <CompanyProvider>
++              <EditorAutocompleteProvider>
++                <ToastProvider>
++                  <TooltipProvider>
++                    <CompanyAwareBreadcrumbProvider>
++                      <SidebarProvider>
++                        <PanelProvider>
++                          <DialogProvider>
++                            <App layout={EmbeddedLayout} />
++                          </DialogProvider>
++                        </PanelProvider>
++                      </SidebarProvider>
++                    </CompanyAwareBreadcrumbProvider>
++                  </TooltipProvider>
++                </ToastProvider>
++              </EditorAutocompleteProvider>
++            </CompanyProvider>
++          </MemoryRouter>
++        </QueryClientProvider>
++      </StrictMode>
++    ),
++  });
++
++  return productionController.mount({ container, ...input });
++}

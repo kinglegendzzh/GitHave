@@ -28,9 +28,11 @@ electron.vite.config.*.mjs
 __pycache__/
 *.pyc
 
-# ── Agent / 工具链本地目录（不入库） ──
+# ── Agent / 工具链本地目录（仅项目规则入库） ──
 .agents/
-.claude/
+.claude/*
+!.claude/rules/
+!.claude/rules/*.md
 .superpowers/
 .trae/
 skills/

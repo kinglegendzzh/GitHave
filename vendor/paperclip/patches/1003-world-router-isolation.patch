@@ -1,0 +1,12 @@
+diff --git a/ui/src/embed.tsx b/ui/src/embed.tsx
+--- a/ui/src/embed.tsx
++++ b/ui/src/embed.tsx
+@@ -318,7 +318,7 @@ export async function mountPaperclipEmbed(
+     import("react"),
+     import("react-dom/client"),
+     import("@tanstack/react-query"),
+-    import("./lib/router"),
++    import("react-router-dom"),
+     import("./embed/EmbeddedWorkspaceApp"),
+     import("./embed/locked-operation-transport"),
+     import("./embed-host"),

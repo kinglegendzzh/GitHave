@@ -109,6 +109,583 @@
     "serious": "严肃",
     "newMode": "新模式"
   },
+  "workspaceNavigation": {
+    "shortcuts": "GitHave 工作台快捷入口",
+    "open": "在简易看板查看{view}",
+    "openProfessional": "在专业模式查看 GitHave 组织的{view}",
+    "opening": "正在打开 Paperclip 专业工作台",
+    "wait": "可以先回到计划与画布，继续编辑草稿。",
+    "failed": "专业模式未能打开",
+    "recover": "当前草稿仍在。你可以继续编辑，或在简易模式查看任务和审批。",
+    "return": "返回计划与画布",
+    "retry": "重新打开"
+  },
+  "paperclipHost": {
+    "errorDescription": "GitHave 的其他功能仍可继续使用。请重试 Agent 工作台。",
+    "errorTitle": "Agent 工作台暂时不可用",
+    "modeLabel": "工作台显示模式",
+    "modeCanvas": "计划与画布",
+    "modeProfessional": "专业模式",
+    "modeSimple": "简易模式",
+    "professionalFrameTitle": "Paperclip 专业工作台",
+    "progressEyebrow": "正在准备工作台",
+    "progressTitle": "正在打开任务看板",
+    "retry": "重试工作台",
+    "stageBoard": "正在加载任务看板",
+    "stageRuntime": "正在启动托管运行时",
+    "stageWorkspace": "正在准备默认工作区"
+  },
+  "runtime": {
+    "eyebrow": "受控运行环境",
+    "title": "Agent 运行环境",
+    "subtitle": "Paperclip 与 CC Switch 随 GitHave 提供；其他 Agent CLI 只安装到应用私有目录，不污染系统环境。",
+    "refresh": "刷新状态",
+    "journey": {
+      "kicker": "三步开始",
+      "title": "从仓库到交付",
+      "step1Title": "准备运行环境",
+      "step1Description": "确认要使用的 Agent 已就绪。",
+      "step2Title": "选择代码仓库",
+      "step2Description": "复用 GitHave 已有仓库与索引。",
+      "step3Title": "创建并跟踪任务",
+      "step3Description": "在工作台分配任务并查看进度。"
+    },
+    "errors": {
+      "title": "运行环境操作未完成",
+      "description": "错误代码：{code}。当前状态没有被伪装成成功，请刷新后重试。"
+    },
+    "progress": {
+      "started": "正在处理 {tool}…",
+      "completed": "{tool} 已处理完成。",
+      "failed": "{tool} 操作失败，原有环境已保留。"
+    },
+    "summary": {
+      "ready": "可自动派工的工具",
+      "builtin": "内置能力",
+      "managed": "私有安装",
+      "attention": "需要处理"
+    },
+    "sections": {
+      "builtinKicker": "开箱即用",
+      "builtin": "GitHave 内置能力",
+      "builtinDescription": "固定来源、随应用交付，并由主进程校验后启动。",
+      "cliKicker": "按需使用",
+      "cli": "Agent 运行环境",
+      "cliDescription": "CLI 与独立 Harness 均可独立安装、验证、更新和卸载；账号数据与程序文件分离。"
+    },
+    "coverage": {
+      "title": "派工工具与模型来源",
+      "hint": "自动派工还需仓库和 Paperclip 就绪。下方云模型供 GitHave 分析和索引配置使用，具体可用性取决于供应商与账号。选择预设只预览清单。",
+      "configure": "打开模型配置",
+      "presets": "供应商预设",
+      "cloud": "云端模型选项",
+      "embedding": "嵌入模型选项",
+      "read": "查看本地 Ollama 模型",
+      "reading": "正在读取本地清单",
+      "localHint": "仅查询本地模型清单，不下载或运行模型。",
+      "failed": "无法读取本地清单，请检查 Ollama 运行状态。",
+      "noModels": "未发现本地模型，请检查 Ollama 是否已安装或已部署模型。",
+      "configUnavailable": "CC Switch 尚未就绪，暂时无法读取供应商配置。",
+      "providerHint": "当前显示 {app} 的供应商配置。切换后请核对登录状态。配置数量无法说明模型可用性。",
+      "switchProvider": "将 {app} 切换到供应商「{provider}」。这会更新该工具的配置，是否继续？",
+      "status": {
+        "available": "已具备派工条件",
+        "setup": "派工前需准备环境",
+        "standalone": "独立运行环境",
+        "unconnected": "暂未接入自动派工",
+        "unsupported": "当前平台暂不支持"
+      }
+    },
+    "ccSwitch": {
+      "kicker": "配置中心",
+      "title": "CC Switch 安全管理",
+      "description": "集中查看供应商、MCP、技能与配置快照。所有写操作均映射为固定主进程操作，不向页面开放命令执行。",
+      "unavailable": "CC Switch Core 当前不可用（{code}）。其他 Agent 运行环境不受影响。",
+      "loading": "正在读取受控配置…",
+      "app": "作用于",
+      "tabs": {
+        "providers": "模型供应商",
+        "mcp": "MCP 服务",
+        "skills": "技能",
+        "snapshots": "配置快照"
+      },
+      "apps": {
+        "codex": "Codex",
+        "claude": "Claude Code",
+        "opencode": "OpenCode",
+        "pi": "Pi",
+        "hermes": "Hermes"
+      },
+      "actions": {
+        "activate": "设为当前",
+        "delete": "删除",
+        "enable": "启用",
+        "disable": "停用",
+        "uninstall": "卸载技能",
+        "createSnapshot": "创建快照",
+        "restore": "恢复此快照"
+      },
+      "empty": {
+        "providers": "此 Agent 尚未配置供应商。",
+        "mcp": "尚未配置 MCP 服务。",
+        "skills": "尚未安装可管理的技能。",
+        "snapshots": "尚未创建配置快照。"
+      },
+      "snapshotHint": "在调整供应商、MCP 或技能前创建快照，可在出现问题时恢复。",
+      "confirm": {
+        "provider_delete": "删除此供应商配置？现有密钥与关联配置可能随之移除。",
+        "mcp_delete": "删除此 MCP 服务配置？",
+        "skill_uninstall": "卸载此技能？CC Switch 会保留其可恢复备份。",
+        "snapshot_restore": "恢复此配置快照？当前 CC Switch 配置会被替换。"
+      }
+    },
+    "next": {
+      "kicker": "下一步",
+      "title": "把就绪的 Agent 分配给真实仓库",
+      "description": "先查看已有代码仓库，再进入 Agent 工作台创建可跟踪的任务。",
+      "repositories": "查看代码仓库",
+      "workspace": "进入 Agent 工作台"
+    },
+    "metadata": { "version": "版本", "license": "许可证" },
+    "tools": {
+      "paperclip": {
+        "name": "Paperclip",
+        "description": "任务、项目、审批与 Agent 协作的内置编排核心。"
+      },
+      "cc-switch": {
+        "name": "CC Switch Core",
+        "description": "在 GitHave 内安全管理供应商、MCP、技能与配置快照。"
+      },
+      "codex": {
+        "name": "Codex CLI",
+        "description": "面向代码仓库的实现、重构、审查与验证 Agent。"
+      },
+      "claude": {
+        "name": "Claude Code",
+        "description": "支持长任务、代码理解与工具协作的终端 Agent。"
+      },
+      "opencode": { "name": "OpenCode", "description": "开放的终端编码 Agent 与多模型工作流。" },
+      "pi": { "name": "Pi", "description": "轻量、可扩展的终端 Agent 运行环境。" },
+      "hermes": { "name": "Hermes", "description": "面向工具调用与自动化流程的 Agent CLI。" },
+      "deepseek-harness": {
+        "name": "DeepSeek Harness",
+        "description": "DeepSeek 官方的独立智能体运行框架；作为应用私有运行时管理，不冒充 Paperclip 适配器。"
+      }
+    },
+    "status": {
+      "ready": "可立即使用",
+      "embedded": "应用内置",
+      "installed": "已安装",
+      "absent": "尚未安装",
+      "external_adopted": "检测到外部安装",
+      "repair_required": "需要修复",
+      "unsupported": "当前设备不支持",
+      "unknown": "状态未知"
+    },
+    "dimensions": {
+      "adapterStatus": {
+        "available": "适配器可用",
+        "unavailable": "适配器不可用",
+        "not_applicable": "无需适配器",
+        "unknown": "适配器未知"
+      },
+      "runtimeStatus": {
+        "embedded": "应用内置",
+        "installed": "运行时已安装",
+        "absent": "运行时未安装",
+        "external_adopted": "外部运行时",
+        "repair_required": "运行时待修复",
+        "unsupported": "平台不支持",
+        "unknown": "运行时未知"
+      },
+      "authStatus": {
+        "authenticated": "账号已连接",
+        "required": "需要登录",
+        "not_required": "无需登录",
+        "unknown": "登录状态未知"
+      },
+      "healthStatus": {
+        "ready": "健康",
+        "degraded": "部分可用",
+        "failed": "检查失败",
+        "unchecked": "尚未检查",
+        "unknown": "健康状态未知"
+      },
+      "updateStatus": {
+        "current": "已是锁定版本",
+        "available": "有受控更新",
+        "rollback_available": "可回滚",
+        "blocked": "更新已阻止",
+        "not_applicable": "无需更新",
+        "unknown": "更新状态未知"
+      }
+    },
+    "actions": {
+      "install": "安装到应用",
+      "install_managed": "安装受控副本",
+      "verify": "重新检查",
+      "login": "连接账号",
+      "repair": "安全修复",
+      "update": "更新",
+      "rollback": "回滚",
+      "uninstall_preserve_data": "卸载并保留数据",
+      "purge": "彻底移除",
+      "none": "等待锁定安装来源"
+    },
+    "reasons": {
+      "toolchain": {
+        "in_use": "该运行环境正被任务使用，当前只允许检查。",
+        "receipt_drift": "程序文件与安装收据不一致，需要修复后才能运行。",
+        "lock_pending": "固定版本与完整性清单尚未闭合，安装入口保持禁用。",
+        "adapter_unavailable": "Paperclip 适配器当前不可用。",
+        "auth_required": "运行环境已安装，连接账号后即可使用。",
+        "health_failed": "健康检查未通过，建议执行安全修复。",
+        "runtime_absent": "该运行环境尚未安装到 GitHave 私有目录。",
+        "not_ready": "仍有一项准备条件未满足。"
+      }
+    },
+    "confirm": {
+      "purge": "彻底移除 {tool} 的程序和私有数据？此操作不可撤销。",
+      "uninstall_preserve_data": "卸载 {tool} 的程序文件并保留账号与配置数据？"
+    }
+  },
+  "workflow": {
+    "eyebrow": "仓库驱动的智能协作",
+    "title": "Agent 编排中心",
+    "subtitle": "从 GitHave 代码仓库与索引出发，选择已就绪的 Agent，再由 Paperclip 创建、运行并持续跟踪任务。",
+    "connectionReady": "可创建受治理任务",
+    "connectionNeedsRuntime": "需要先准备运行环境",
+    "refresh": "刷新",
+    "dismiss": "关闭",
+    "errors": {
+      "title": "本次操作未完成",
+      "unknown": "发生未识别的错误（{code}）。已有仓库、运行环境和任务记录未被伪装成成功。",
+      "codes": {
+        "AGENT_GRAPH_REPOSITORY_MISMATCH": "仓库未找到或与计划不匹配。请重新选择仓库。",
+        "AGENT_GRAPH_RESPONSE_INVALID": "派工回执与当前计划不符。请在 Paperclip 检查任务，再决定是否重试。",
+        "AGENT_GRAPH_NODE_LIMIT": "每张画布最多可添加 256 项任务。",
+        "AGENT_WORKFLOW_SERVICE_UNAVAILABLE": "Agent 编排服务暂时不可用，请刷新后重试。",
+        "AGENT_WORKFLOW_INPUT_INVALID": "任务内容不完整或包含不受支持的字段，请检查后重试。",
+        "AGENT_WORKFLOW_RUNTIME_NOT_READY": "所选 Agent 尚未完成安装、登录或健康检查。",
+        "AGENT_WORKFLOW_RUNTIME_UNSUPPORTED": "所选运行环境尚未接入 Paperclip 的固定托管适配器。",
+        "AGENT_WORKFLOW_INDEX_NOT_READY": "所选仓库的代码索引尚未就绪；可先完成索引，或改用仓库文件上下文。",
+        "AGENT_WORKFLOW_PAPERCLIP_UNAVAILABLE": "Paperclip 治理服务尚未就绪，任务没有被创建。",
+        "AGENT_WORKFLOW_BINDING_UNAVAILABLE": "仓库与 Paperclip 项目的绑定尚未完成。",
+        "AGENT_WORKFLOW_AGENT_UNAVAILABLE": "Paperclip 中对应的 Agent 当前不可用。",
+        "AGENT_WORKFLOW_CREATE_FAILED": "创建或启动任务失败，请刷新状态后重试。",
+        "AGENT_WORKFLOW_RESPONSE_INVALID": "Paperclip 返回了无法验证的响应，任务没有被显示为成功。",
+        "AGENT_WORKFLOW_SIDECAR_INVALID": "Paperclip 本地服务连接无效，任务没有被创建。",
+        "INVALID_AGENT_WORKFLOW_SURFACE": "当前页面无权调用 Agent 编排能力。",
+        "AGENT_GRAPH_SERVICE_UNAVAILABLE": "会话画布服务暂时不可用，请刷新后重试。",
+        "AGENT_GRAPH_INPUT_INVALID": "画布包含无效或不受支持的内容。",
+        "AGENT_GRAPH_CYCLE": "会话依赖不能形成循环，请删除一条回路连线。",
+        "AGENT_GRAPH_EDGE_LIMIT": "每张画布最多可连接 1024 条依赖。",
+        "AGENT_GRAPH_DISPATCH_BUSY": "这个计划正在派工。你的编辑仍在这里，请稍后再保存。",
+        "AGENT_GRAPH_REVISION_CONFLICT": "另一处已保存新版。你的编辑仍在这里，请先比较两份计划。",
+        "AGENT_GRAPH_RUNTIME_NOT_READY": "画布中至少一个 Agent 尚未安装、登录或通过健康检查。",
+        "AGENT_GRAPH_INDEX_NOT_READY": "画布使用了代码索引，但当前仓库索引尚未就绪。",
+        "AGENT_GRAPH_PAPERCLIP_UNAVAILABLE": "Paperclip 治理服务尚未就绪，会话图没有运行。",
+        "AGENT_GRAPH_BINDING_UNAVAILABLE": "仓库尚未完成 Paperclip 项目绑定。",
+        "AGENT_GRAPH_AGENT_UNAVAILABLE": "画布所需的 Paperclip Agent 当前不可用。",
+        "AGENT_GRAPH_EXECUTOR_UNSUPPORTED": "导入内容使用了当前 Paperclip 适配器尚不能分配的执行器。请改用 Codex 或 Claude Code。",
+        "AGENT_GRAPH_PLAN_PACKAGE_INVALID": "PlanWeave 工作包未通过官方 schema 或任务图校验。",
+        "AGENT_GRAPH_PROMPT_MISSING": "工作包引用的 Markdown 提示文件缺失。",
+        "AGENT_GRAPH_IMPORT_INVALID": "导入内容格式无效、缺少节点或包含不安全字段。",
+        "AGENT_GRAPH_IMPORT_PATH_INVALID": "工作包包含不安全的绝对路径或目录穿越。",
+        "AGENT_GRAPH_IMPORT_LIMIT": "导入内容超过单图或文本安全上限。",
+        "AGENT_GRAPH_EXPORT_INVALID": "当前画布无法转换为有效的 PlanWeave 工作包。",
+        "AGENT_GRAPH_CLIPBOARD_FAILED": "无法写入系统剪贴板，请手动选择并复制。",
+        "AGENT_GRAPH_SAVE_FAILED": "画布保存失败；未保存内容仍保留在当前页面。",
+        "AGENT_GRAPH_RUN_FAILED": "派工未完成。请在 Paperclip 核对任务，再决定是否重试。",
+        "INVALID_AGENT_GRAPH_SURFACE": "当前页面无权调用会话画布能力。"
+      }
+    },
+    "builder": {
+      "kicker": "清晰的下一步",
+      "title": "创建一项可跟踪的工作",
+      "description": "依次确认仓库、运行环境和交付目标。其余配置由 GitHave 安全准备。"
+    },
+    "repository": {
+      "title": "选择代码仓库",
+      "description": "直接复用 GitHave 已有仓库及 FlashMemory 代码索引。",
+      "prepareIndex": "准备索引",
+      "indexStates": {
+        "ready": "代码索引已就绪",
+        "indexing": "正在构建代码索引",
+        "partial": "代码索引不完整",
+        "missing": "尚未建立代码索引"
+      },
+      "indexHints": {
+        "ready": "可使用已验证的索引快照辅助 Agent 理解代码。",
+        "indexing": "索引仍在生成；完成后即可作为只读上下文使用。",
+        "partial": "索引文件不完整，建议重新构建后再用于任务。",
+        "missing": "可先用仓库文件启动，或进入深度搜索建立索引。"
+      }
+    },
+    "runtime": {
+      "title": "选择 Agent",
+      "description": "这里只展示已接入 Paperclip 固定适配器的运行环境。",
+      "prepare": "准备 Agent 运行环境",
+      "prepareHint": "安装、登录并检查 Codex 或 Claude Code",
+      "ready": "已就绪，可分配任务"
+    },
+    "task": {
+      "title": "描述交付目标",
+      "description": "说明希望得到的结果；Paperclip 会保留任务、状态与活动记录。",
+      "titleLabel": "任务标题",
+      "titlePlaceholder": "例如：修复登录页加载失败并补充回归测试",
+      "descriptionLabel": "验收目标与必要背景",
+      "descriptionPlaceholder": "写清现象、期望结果、范围限制和验证方式……",
+      "launch": "创建并运行任务",
+      "hints": {
+        "repository": "先选择一个代码仓库。",
+        "runtime": "先准备并选择一个可用的 Agent。",
+        "index": "代码索引尚未就绪；请完成索引或改用仓库文件上下文。",
+        "details": "补全任务标题与交付说明。",
+        "ready": "准备完成：将创建 Paperclip 任务、分配 Agent 并立即唤醒。"
+      }
+    },
+    "context": {
+      "title": "上下文来源",
+      "indexed": "代码索引",
+      "indexedHint": "快速定位符号与关联代码，并回到仓库核实",
+      "repository": "仓库文件",
+      "repositoryHint": "直接以当前仓库文件作为执行上下文"
+    },
+    "canvas": {
+      "kicker": "执行图",
+      "title": "从仓库到交付的闭环",
+      "description": "拖动节点查看职责边界；连线只传递有类型的上下文、任务与治理回执。",
+      "zoomIn": "放大",
+      "zoomOut": "缩小",
+      "fit": "适应画布",
+      "legendContext": "代码上下文",
+      "legendExecution": "隔离执行",
+      "legendGovernance": "任务治理"
+    },
+    "nodes": {
+      "repository": {
+        "eyebrow": "GitHave 基座",
+        "title": "选择仓库",
+        "selected": "仓库标识已绑定",
+        "detail": "任务必须绑定一个 GitHave 仓库"
+      },
+      "index": {
+        "eyebrow": "FlashMemory",
+        "title": "只读代码索引"
+      },
+      "runtime": {
+        "eyebrow": "隔离 Harness",
+        "title": "选择 Agent",
+        "detail": "等待已验证的运行环境"
+      },
+      "governance": {
+        "eyebrow": "Paperclip",
+        "title": "任务与审批治理",
+        "running": "正在创建、分配并唤醒 Agent",
+        "detail": "保存任务、状态、活动与成本边界"
+      },
+      "result": {
+        "eyebrow": "可验证交付",
+        "title": "结果与证据",
+        "complete": "任务 {id} 已进入治理链路",
+        "detail": "等待任务回执与可验证结果"
+      }
+    },
+    "result": {
+      "kicker": "任务已进入治理链路",
+      "title": "Agent 已收到任务",
+      "description": "Paperclip 任务 {id} 已创建并触发运行，可在工作台查看状态、审批与活动记录。",
+      "open": "打开 Agent 工作台"
+    },
+    "plan": {
+      "title": "仓库执行计划",
+      "view": "计划视图",
+      "list": "计划",
+      "canvas": "画布",
+      "order": "任务依赖顺序",
+      "count": "{count} 项任务",
+      "orderHint": "左侧数字表示依赖层级。同层任务可以并行，在画布中连线可调整依赖。",
+      "add": "添加任务",
+      "details": "任务详情",
+      "dependencies": "前置任务",
+      "root": "无",
+      "openIssue": "打开任务",
+      "goal": "输入目标或粘贴门户复用需求",
+      "goalHint": "粘贴的来源只作为任务说明。请检查内容，删除敏感信息，再把草稿加入当前仓库的计划。",
+      "compare": {
+        "notice": "计划有更新",
+        "open": "比较版本",
+        "backup": "导出我的草稿",
+        "tasks": "核对任务",
+        "title": "选择要保留的更改",
+        "hint": "单方修改已选中。两边都改过的内容，请逐项选择。",
+        "same": "两份计划的任务、连线和分配策略都相同。可直接载入新版本。",
+        "draft": "我的草稿",
+        "latest": "已保存版",
+        "both": "两边都改过",
+        "onlySaved": "全部选已保存版",
+        "policy": "分配策略",
+        "node": "任务",
+        "edge": "依赖",
+        "remove": "删除这一项",
+        "omit": "不添加这一项",
+        "missing": "缺少任务",
+        "location": "画布位置 ({x}, {y})",
+        "instructions": "查看任务说明",
+        "unresolved": "还有 {count} 处需要选择。",
+        "cycle": "合并会形成循环。请调整所选的依赖。",
+        "invalid": "有连线缺少对应的任务。请保留任务，或去掉这条连线。",
+        "duplicate": "同一对任务只能有一条连线。请选择要保留的连线。",
+        "limit": "合并后超出 256 项任务或 1024 条依赖。请减少所选内容。",
+        "ready": "{tasks} 项任务 · {links} 条依赖。不会自动保存或派工。",
+        "back": "返回我的草稿",
+        "load": "载入已保存版",
+        "apply": "应用到草稿"
+      },
+      "reuse": {
+        "tool": "分配工具",
+        "readerHint": "打开当前仓库的计划，可选择引用文件名与行号",
+        "include": "引用行号",
+        "remove": "移除引用",
+        "dismiss": "忽略阅读位置",
+        "included": "已加入目标。文件名若有重复，请补充模块信息。",
+        "noSource": "只加入文件名和行号，不复制代码。",
+        "goalFirst": "先写下目标，再决定是否引用这个位置。",
+        "reference": "阅读位置（请核对同名文件）",
+        "open": "拆成三步",
+        "close": "收起三步预览",
+        "sequence": "三步复用计划",
+        "preview": "本地模板，不调用模型。每步都包含上面的原始需求。加入后可以逐项编辑，确认派工前不会执行。",
+        "apply": "加入 3 个任务",
+        "runtime": "当前没有可分配的工具。请检查运行环境，或改用手动认领。",
+        "limit": "任务标题或说明超出长度限制，请精简需求。",
+        "stepTitle": "{stage} · {title}",
+        "research": "先阅读目标模块和调用方，列出可复用接口、必要依赖和兼容风险。只给出依据与建议，不修改文件。",
+        "implementation": "核对前一步的结论，按约束完成最小改动并补充测试。记录变更范围和验证结果。",
+        "review": "独立检查变更与原始目标，复核兼容性、异常分支和测试结果。指出未通过的项目，等待人工决策。"
+      },
+      "placeholder": "来源: https://github.com/owner/repo\n模块: 需要复用的模块\n目标: 希望实现的结果\n约束: 保留的接口、改动范围和验收要求",
+      "draft": "预览草稿",
+      "boundary": "执行边界",
+      "repositories": "管理仓库",
+      "governanceHint": "审批、活动和费用按 Paperclip 当前组织展示。预算和权限由该组织管理。",
+      "views": {
+        "tasks": "任务",
+        "approvals": "待审批",
+        "activity": "活动",
+        "costs": "费用与预算"
+      },
+      "check": "检查并派工",
+      "blockers": {
+        "cycle": "任务间存在循环依赖，请在画布中移除回路。",
+        "invalid": "依赖中存在缺失任务，请修正连线。",
+        "runtime": "所需的 Agent 尚未就绪。请准备运行环境，或改为手动认领。",
+        "index": "部分任务需要索引。请先准备索引，或编辑任务改用仓库文件。"
+      },
+      "pendingGoal": "目标尚未加入计划，请先预览草稿或清空输入。",
+      "project": "查看项目",
+      "confirmTitle": "确认派工",
+      "confirmSummary": "将保存当前计划，并在 {repo} 对应的 Paperclip 项目中提交全部 {count} 项任务。",
+      "manual": "任务将等待成员认领。这里选择的 Agent 仅作为任务要求，不会自动启动。",
+      "coordinator": "将自动分配 Agent，必要时创建或恢复 Agent。无前置依赖的任务可立即执行，可能产生费用。",
+      "reviewHint": "派工前请核对任务说明和引用内容。实际权限及审批由 Paperclip 和运行环境决定。",
+      "back": "返回修改",
+      "confirm": {
+        "manual": "确认创建待认领任务",
+        "coordinator": "确认派工并执行"
+      },
+      "discard": "离开将放弃尚未保存的计划或目标，是否继续？",
+      "replace": "导入会替换当前计划中的全部任务及连线。确认替换？"
+    },
+    "graph": {
+      "title": "多 Agent 会话画布",
+      "subtitle": "为每个节点建立独立、可恢复的 Agent 会话；用有类型的连线传递任务、产物与证据，并由 Paperclip 统一治理运行。",
+      "repositoryHint": "每张画布只绑定一个代码仓库",
+      "sessionsTitle": "会话节点",
+      "sessionsHint": "每个节点拥有独立 Paperclip 任务与上下文",
+      "addSession": "加入计划",
+      "governanceTitle": "审批与费用",
+      "governanceHint": "连线会转换为任务依赖；上游完成后，Paperclip 自动唤醒下游。",
+      "canvasEyebrow": "可恢复执行图",
+      "noRepository": "尚未选择仓库",
+      "unsaved": "未保存",
+      "deleteSelection": "删除所选节点或连线",
+      "edit": "编辑",
+      "save": "保存",
+      "run": "运行画布",
+      "starting": "正在启动",
+      "connectHint": "从节点右侧拖到另一个节点左侧，建立有类型的依赖",
+      "independentSession": "独立会话",
+      "emptyTitle": "从第一个独立会话开始",
+      "emptyDescription": "添加 Agent、写下明确交付目标，再连接多个节点形成可恢复的协作流程。",
+      "addFirstSession": "添加第一个会话",
+      "nodeCount": "{count} 项任务",
+      "edgeCount": "{count} 条依赖",
+      "safetyLimit": "每张画布最多 256 项任务、1024 条依赖",
+      "receiptEyebrow": "Paperclip 派工回执",
+      "receiptTitle": "已收到 {count} 项任务回执",
+      "receiptHint": "根会话已排队；下游将在所有依赖完成后自动唤醒。",
+      "receiptHints": {
+        "manual": "任务已进入待认领队列；可在专业模式中分配负责人。",
+        "coordinator": "根任务已分配；下游将在所有依赖完成后由 Paperclip 自动推进。"
+      },
+      "dispatch": {
+        "title": "任务分配策略",
+        "manual": "成员手动认领",
+        "manualHint": "创建未分配任务，由成员在 Paperclip 中领取",
+        "coordinator": "协调器自动调度",
+        "coordinatorHint": "自动分配根任务，按原生阻塞关系推进"
+      },
+      "nodeTypeLabel": "工作类型",
+      "stageLabel": "流程阶段",
+      "stagePlaceholder": "例如：调研、实现、验收",
+      "skillsLabel": "所需技能",
+      "skillsPlaceholder": "用英文逗号分隔，例如：web-research, code-review",
+      "skillCount": "{count} 项技能",
+      "nodeTypes": {
+        "implementation": "实现",
+        "review": "审查",
+        "decision": "决策",
+        "research": "调研"
+      },
+      "exchange": {
+        "eyebrow": "开放工作包交换",
+        "import": "导入",
+        "export": "导出",
+        "importTitle": "导入工作流",
+        "exportTitle": "导出 PlanWeave 工作包",
+        "planweaveHint": "官方 plan-package/v1 与 Markdown 提示文件",
+        "wayfinderHint": "Markdown 决策票据与 frontier 依赖",
+        "planweaveInstructions": "粘贴包含 manifest 和 files 的 JSON。GitHave 会调用 PlanWeave 官方 schema 与编译器校验后再生成画布。",
+        "wayfinderInstructions": "粘贴一个或多个 Markdown 票据；多个文件使用“--- 01-name.md ---”分隔。Blocked by 会转换为依赖连线。",
+        "exportHint": "导出只包含 manifest 与相对路径 Markdown，不包含密钥、绝对路径或运行凭据。",
+        "apply": "校验并导入",
+        "importing": "正在校验",
+        "copy": "复制工作包"
+      },
+      "dialogEyebrow": "任务草稿",
+      "createSession": "添加任务",
+      "editSession": "编辑任务",
+      "runtimeLabel": "执行工具",
+      "sessionTitlePlaceholder": "例如：定位登录加载失败的根因",
+      "instructionLabel": "交付目标与验收要求",
+      "instructionPlaceholder": "说明范围、预期产物、约束和验证方式……",
+      "apply": "应用更改",
+      "edgeEyebrow": "有类型的上下文传递",
+      "edgeTitle": "选择连线用途",
+      "edgeTypes": {
+        "task": "任务交接",
+        "artifact": "产物输入",
+        "evidence": "证据参考"
+      },
+      "edgeTypeHints": {
+        "task": "下游等待上游任务完成后继续",
+        "artifact": "把上游可验证产物作为下游输入",
+        "evidence": "把上游结论与证据作为只读参考"
+      }
+    }
+  },
   "alerts": {
     "saved": "配置已保存！",
     "confirmDeleteRepo": "是否确认删除该仓库?",

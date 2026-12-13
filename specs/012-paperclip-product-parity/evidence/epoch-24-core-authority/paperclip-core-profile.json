@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "kind": "paperclip-core-capability-profile",
+  "authority": "candidate-roots-only",
+  "sourceTree": "43c60f4c1a0b1610070ce407addbed2482d9ee68",
+  "families": [
+    {
+      "family": "companies",
+      "entries": ["ui/src/context/CompanyContext.tsx"]
+    },
+    {
+      "family": "issues",
+      "entries": [
+        "ui/src/components/NewIssueDialog.tsx",
+        "ui/src/pages/Issues.tsx",
+        "ui/src/pages/IssueDetail.tsx"
+      ]
+    },
+    {
+      "family": "projects",
+      "entries": [
+        "ui/src/pages/Projects.tsx",
+        "ui/src/pages/ProjectDetail.tsx",
+        "ui/src/embed/EmbeddedCoreEntityDetail.tsx"
+      ]
+    },
+    {
+      "family": "agents",
+      "entries": [
+        "ui/src/pages/Agents.tsx",
+        "ui/src/pages/AgentDetail.tsx",
+        "ui/src/components/NewAgentDialog.tsx"
+      ]
+    },
+    {
+      "family": "approvals",
+      "entries": ["ui/src/pages/Approvals.tsx", "ui/src/pages/ApprovalDetail.tsx"]
+    }
+  ]
+}

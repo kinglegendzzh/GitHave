@@ -1,0 +1,248 @@
+{
+  "schemaVersion": 3,
+  "lockRevision": "2026-08-29",
+  "clis": {
+    "claude": {
+      "cliId": "claude",
+      "compatibilityMode": "capability_probe",
+      "distributionPolicy": {
+        "packageName": "homebrew-cask/claude-code",
+        "publisher": "Anthropic",
+        "registry": "https://downloads.claude.ai",
+        "provenancePrefix": "homebrew-cask:claude-code"
+      },
+      "supportedPlatforms": ["darwin-arm64"],
+      "probes": {
+        "version": {
+          "argv": ["--version"],
+          "outputRegex": "^(?<version>(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)) \\(Claude Code\\)\\n?$",
+          "outputStream": "stdout",
+          "timeoutMs": 5000,
+          "maxOutputBytes": 8192
+        },
+        "health": {
+          "argv": ["--help"],
+          "outputRegex": "^(?=[\\s\\S]*--tools\\b)(?=[\\s\\S]*--disallowedTools\\b)Usage: claude \\[options\\] \\[command\\] \\[prompt\\][\\s\\S]*Commands:[\\s\\S]*update\\|upgrade[\\s\\S]*$",
+          "outputStream": "stdout",
+          "timeoutMs": 10000,
+          "maxOutputBytes": 1048576
+        }
+      },
+      "capabilities": [
+        {
+          "capabilityId": "managed_run",
+          "evidenceDigest": "133c889ddbd8a2047fc43c060aa690a1be2db108da60d73856e637088bb0a0eb"
+        },
+        {
+          "capabilityId": "session_continuity",
+          "evidenceDigest": "bc39243f042db51fa816b500997822054a354d415866a0b75b459d3d6e967caa"
+        },
+        {
+          "capabilityId": "cancel",
+          "evidenceDigest": "133c889ddbd8a2047fc43c060aa690a1be2db108da60d73856e637088bb0a0eb"
+        },
+        {
+          "capabilityId": "tool_events",
+          "evidenceDigest": "effa5546de763e82fb64cda8b4ec0883cb48b9930d7e78b7f120afc6cbc40351"
+        },
+        {
+          "capabilityId": "cost",
+          "evidenceDigest": "b0e4487ff6992f9784aaa84b6f293b0ce837aa3ca72484673dfa6ee99d89d2f9"
+        },
+        {
+          "capabilityId": "skills",
+          "evidenceDigest": "07f1ae140a48f826d7b09525803825a0a5d8b8a2880c2dc7fe3638a93c4a1f4d"
+        },
+        {
+          "capabilityId": "verification",
+          "evidenceDigest": "dafbbed375389874565feca860712666eecf663b6138b671c9715139e3e62998"
+        }
+      ],
+      "adapterVersion": "paperclip-claude-local-0.3.1",
+      "sessionCodecVersion": "claude-agent-acp-0.63.0",
+      "testedAt": "2026-08-16T10:32:17.000Z",
+      "evidenceDigest": "760e2db48727afb0900cc83170673428748d3126a160c31aaab6cb80c1944640"
+    },
+    "codex": {
+      "cliId": "codex",
+      "compatibilityMode": "capability_probe",
+      "distributionPolicy": {
+        "packageName": "@openai/codex",
+        "publisher": "OpenAI",
+        "registry": "https://registry.npmjs.org",
+        "provenancePrefix": "npm:@openai/codex"
+      },
+      "supportedPlatforms": ["darwin-arm64"],
+      "probes": {
+        "version": {
+          "argv": ["--version"],
+          "outputRegex": "^codex-cli (?<version>(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*))\\n?$",
+          "outputStream": "stdout",
+          "timeoutMs": 5000,
+          "maxOutputBytes": 8192
+        },
+        "health": {
+          "argv": ["--help"],
+          "outputRegex": "^Codex CLI[\\s\\S]*Usage: codex[\\s\\S]*$",
+          "outputStream": "stdout",
+          "timeoutMs": 10000,
+          "maxOutputBytes": 1048576
+        }
+      },
+      "capabilities": [
+        {
+          "capabilityId": "managed_run",
+          "evidenceDigest": "cabdbf80037ae13c714e1b36bc7e6a96c92ce3b3e969e0cf278fbcc086f15b50"
+        },
+        {
+          "capabilityId": "session_continuity",
+          "evidenceDigest": "5bd42272da1b1a0166147d833bf03cad6f7b61f287655625037f0306e6b09204"
+        },
+        {
+          "capabilityId": "cancel",
+          "evidenceDigest": "cabdbf80037ae13c714e1b36bc7e6a96c92ce3b3e969e0cf278fbcc086f15b50"
+        },
+        {
+          "capabilityId": "tool_events",
+          "evidenceDigest": "cc2eb9d6be4aed3b6eaec9cf160680b069c65885168623022571dc5005856d72"
+        },
+        {
+          "capabilityId": "cost",
+          "evidenceDigest": "b380eb0aacb0d1df94a634147b82784e7efc7025eae245ea76493d7de750357f"
+        },
+        {
+          "capabilityId": "skills",
+          "evidenceDigest": "78101346bc97eb2ad2be9df32a01179174ac68246db5e81137398d2c8fcd82f5"
+        },
+        {
+          "capabilityId": "verification",
+          "evidenceDigest": "d9735bbb77aab83ef67944852f11700e8681447d443b037782f9b5a8049a7feb"
+        }
+      ],
+      "adapterVersion": "paperclip-codex-local-0.3.1",
+      "sessionCodecVersion": "codex-acp-1.1.4",
+      "testedAt": "2026-08-17T08:00:00.000Z",
+      "evidenceDigest": "cc4b3d1ba57239fd42d8f8fe0e8a423c11a465b6da3342c5b94c27e3789d13d1"
+    },
+    "opencode": {
+      "cliId": "opencode",
+      "compatibilityMode": "capability_probe",
+      "distributionPolicy": {
+        "packageName": "opencode",
+        "publisher": "anomalyco",
+        "registry": "https://github.com",
+        "provenancePrefix": "github:anomalyco/opencode"
+      },
+      "supportedPlatforms": ["darwin-arm64"],
+      "probes": {
+        "version": {
+          "argv": ["--version"],
+          "outputRegex": "^(?<version>(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*))\\n?$",
+          "outputStream": "stdout",
+          "timeoutMs": 5000,
+          "maxOutputBytes": 8192
+        },
+        "health": {
+          "argv": ["--help"],
+          "outputRegex": "^(?=[\\s\\S]*Commands:)(?=[\\s\\S]*opencode run)(?=[\\s\\S]*--version)[\\s\\S]+$",
+          "outputStream": "stderr",
+          "timeoutMs": 10000,
+          "maxOutputBytes": 1048576
+        }
+      },
+      "capabilities": [
+        { "capabilityId": "managed_run", "evidenceDigest": "20189f1fbf208a8c51d263b3f47b8b833b522a15b2917d8f98244e4865287b94" },
+        { "capabilityId": "session_continuity", "evidenceDigest": "20189f1fbf208a8c51d263b3f47b8b833b522a15b2917d8f98244e4865287b94" },
+        { "capabilityId": "cancel", "evidenceDigest": "20189f1fbf208a8c51d263b3f47b8b833b522a15b2917d8f98244e4865287b94" },
+        { "capabilityId": "tool_events", "evidenceDigest": "20189f1fbf208a8c51d263b3f47b8b833b522a15b2917d8f98244e4865287b94" },
+        { "capabilityId": "cost", "evidenceDigest": "20189f1fbf208a8c51d263b3f47b8b833b522a15b2917d8f98244e4865287b94" },
+        { "capabilityId": "skills", "evidenceDigest": "20189f1fbf208a8c51d263b3f47b8b833b522a15b2917d8f98244e4865287b94" },
+        { "capabilityId": "verification", "evidenceDigest": "20189f1fbf208a8c51d263b3f47b8b833b522a15b2917d8f98244e4865287b94" }
+      ],
+      "adapterVersion": "paperclip-opencode-local-0.3.1",
+      "sessionCodecVersion": "opencode-json-events-1",
+      "testedAt": "2026-08-29T00:00:00.000Z",
+      "evidenceDigest": "20189f1fbf208a8c51d263b3f47b8b833b522a15b2917d8f98244e4865287b94"
+    },
+    "pi": {
+      "cliId": "pi",
+      "compatibilityMode": "capability_probe",
+      "distributionPolicy": {
+        "packageName": "@earendil-works/pi-coding-agent",
+        "publisher": "Earendil Works",
+        "registry": "https://registry.npmjs.org",
+        "provenancePrefix": "npm:@earendil-works/pi-coding-agent"
+      },
+      "supportedPlatforms": ["darwin-arm64"],
+      "probes": {
+        "version": {
+          "argv": ["--version"],
+          "outputRegex": "^(?<version>(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*))\\n?$",
+          "outputStream": "stdout",
+          "timeoutMs": 5000,
+          "maxOutputBytes": 8192
+        },
+        "health": {
+          "argv": ["--help"],
+          "outputRegex": "^(?=[\\s\\S]*Usage:\\s*\\n\\s*pi\\b)(?=[\\s\\S]*--version)[\\s\\S]+$",
+          "outputStream": "stdout",
+          "timeoutMs": 10000,
+          "maxOutputBytes": 1048576
+        }
+      },
+      "capabilities": [
+        { "capabilityId": "managed_run", "evidenceDigest": "5821894fe9494d33e5b9e0d153e65f0c3954a0606c19254946be87885c73b781" },
+        { "capabilityId": "session_continuity", "evidenceDigest": "5821894fe9494d33e5b9e0d153e65f0c3954a0606c19254946be87885c73b781" },
+        { "capabilityId": "cancel", "evidenceDigest": "5821894fe9494d33e5b9e0d153e65f0c3954a0606c19254946be87885c73b781" },
+        { "capabilityId": "tool_events", "evidenceDigest": "5821894fe9494d33e5b9e0d153e65f0c3954a0606c19254946be87885c73b781" },
+        { "capabilityId": "cost", "evidenceDigest": "5821894fe9494d33e5b9e0d153e65f0c3954a0606c19254946be87885c73b781" },
+        { "capabilityId": "skills", "evidenceDigest": "5821894fe9494d33e5b9e0d153e65f0c3954a0606c19254946be87885c73b781" },
+        { "capabilityId": "verification", "evidenceDigest": "5821894fe9494d33e5b9e0d153e65f0c3954a0606c19254946be87885c73b781" }
+      ],
+      "adapterVersion": "paperclip-pi-local-0.3.1",
+      "sessionCodecVersion": "pi-json-events-1",
+      "testedAt": "2026-08-29T00:00:00.000Z",
+      "evidenceDigest": "5821894fe9494d33e5b9e0d153e65f0c3954a0606c19254946be87885c73b781"
+    },
+    "hermes": {
+      "cliId": "hermes",
+      "compatibilityMode": "capability_probe",
+      "distributionPolicy": {
+        "packageName": "hermes-agent",
+        "publisher": "Nous Research",
+        "registry": "https://registry.npmjs.org",
+        "provenancePrefix": "npm:hermes-agent"
+      },
+      "supportedPlatforms": ["darwin-arm64"],
+      "probes": {
+        "version": {
+          "argv": ["--version"],
+          "outputRegex": "^Hermes Agent v(?<version>(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)) \\(\\d{4}\\.\\d{1,2}\\.\\d{1,2}\\)(?: · upstream [a-f0-9]{7,40})?\\n[\\s\\S]*$",
+          "outputStream": "stdout",
+          "timeoutMs": 10000,
+          "maxOutputBytes": 65536
+        },
+        "health": {
+          "argv": ["--help"],
+          "outputRegex": "^(?=[\\s\\S]*usage: hermes)(?=[\\s\\S]*--version)[\\s\\S]+$",
+          "outputStream": "stdout",
+          "timeoutMs": 10000,
+          "maxOutputBytes": 1048576
+        }
+      },
+      "capabilities": [
+        { "capabilityId": "managed_run", "evidenceDigest": "74c1866f587f2e0e0155e95f5c3802452e9ea367901fc900785acc0cce718e8f" },
+        { "capabilityId": "session_continuity", "evidenceDigest": "74c1866f587f2e0e0155e95f5c3802452e9ea367901fc900785acc0cce718e8f" },
+        { "capabilityId": "cancel", "evidenceDigest": "74c1866f587f2e0e0155e95f5c3802452e9ea367901fc900785acc0cce718e8f" },
+        { "capabilityId": "tool_events", "evidenceDigest": "74c1866f587f2e0e0155e95f5c3802452e9ea367901fc900785acc0cce718e8f" },
+        { "capabilityId": "cost", "evidenceDigest": "74c1866f587f2e0e0155e95f5c3802452e9ea367901fc900785acc0cce718e8f" },
+        { "capabilityId": "skills", "evidenceDigest": "74c1866f587f2e0e0155e95f5c3802452e9ea367901fc900785acc0cce718e8f" },
+        { "capabilityId": "verification", "evidenceDigest": "74c1866f587f2e0e0155e95f5c3802452e9ea367901fc900785acc0cce718e8f" }
+      ],
+      "adapterVersion": "paperclip-hermes-local-0.3.1",
+      "sessionCodecVersion": "hermes-json-events-1",
+      "testedAt": "2026-08-29T00:00:00.000Z",
+      "evidenceDigest": "74c1866f587f2e0e0155e95f5c3802452e9ea367901fc900785acc0cce718e8f"
+    }
+  }
+}

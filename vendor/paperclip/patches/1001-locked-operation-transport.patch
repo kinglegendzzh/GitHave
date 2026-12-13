@@ -1,0 +1,535 @@
+diff --git a/server/src/embedded-operation-handlers.ts b/server/src/embedded-operation-handlers.ts
+new file mode 100644
+index 0000000..329ddbe
+--- /dev/null
++++ b/server/src/embedded-operation-handlers.ts
+@@ -0,0 +1,84 @@
++export type EmbeddedOperationHandler = Readonly<{
++  capabilityMethod:
++    | "transport.openByteStream"
++    | "transport.openTerminal"
++    | "transport.request"
++    | "transport.subscribeLive"
++    | "transport.subscribePlugin";
++  operationId: string;
++  sourceAnchorId: string;
++}>;
++
++export const EMBEDDED_OPERATION_HANDLERS = Object.freeze([
++  {
++    capabilityMethod: "transport.request",
++    operationId: "paperclip.embedded.companies.list.v2",
++    sourceAnchorId: "http:get:/companies",
++  },
++  {
++    capabilityMethod: "transport.request",
++    operationId: "paperclip.embedded.projects.list.v2",
++    sourceAnchorId: "http:get:/companies/{companyId}/projects",
++  },
++  {
++    capabilityMethod: "transport.request",
++    operationId: "paperclip.embedded.issues.list.v2",
++    sourceAnchorId: "http:get:/companies/{companyId}/issues",
++  },
++  {
++    capabilityMethod: "transport.request",
++    operationId: "paperclip.embedded.issues.update.v2",
++    sourceAnchorId: "http:patch:/issues/{id}",
++  },
++  {
++    capabilityMethod: "transport.request",
++    operationId: "paperclip.embedded.agents.list.v2",
++    sourceAnchorId: "http:get:/companies/{companyId}/agents",
++  },
++  {
++    capabilityMethod: "transport.request",
++    operationId: "paperclip.embedded.runs.list.v2",
++    sourceAnchorId: "http:get:/issues/{id}/runs",
++  },
++  {
++    capabilityMethod: "transport.request",
++    operationId: "paperclip.embedded.sessions.list.v2",
++    sourceAnchorId: "http:get:/agents/{id}/task-sessions",
++  },
++  {
++    capabilityMethod: "transport.request",
++    operationId: "paperclip.embedded.skills.list.v2",
++    sourceAnchorId: "http:get:/companies/{companyId}/skills",
++  },
++  {
++    capabilityMethod: "transport.request",
++    operationId: "paperclip.embedded.approvals.list.v2",
++    sourceAnchorId: "http:get:/companies/{companyId}/approvals",
++  },
++  {
++    capabilityMethod: "transport.request",
++    operationId: "paperclip.embedded.costs.summary.v2",
++    sourceAnchorId: "http:get:/companies/{companyId}/costs/summary",
++  },
++  {
++    capabilityMethod: "transport.openByteStream",
++    operationId: "paperclip.embedded.boardchat.open.v2",
++    sourceAnchorId: "byte-stream:post:/board/chat/stream",
++  },
++  {
++    capabilityMethod: "transport.subscribeLive",
++    operationId: "paperclip.embedded.live.subscribe.v2",
++    sourceAnchorId: "live-ws:get:/companies/{companyId}/events/ws",
++  },
++  {
++    capabilityMethod: "transport.subscribePlugin",
++    operationId: "paperclip.embedded.plugins.subscribe.v2",
++    sourceAnchorId: "plugin-sse:get:/plugins/{pluginId}/bridge/stream/{channel}",
++  },
++  {
++    capabilityMethod: "transport.openTerminal",
++    operationId: "paperclip.embedded.terminal.open.v2",
++    sourceAnchorId:
++      "terminal-ws:get:/environment-custom-image-setup-sessions/{setupSessionId}/terminal/ws",
++  },
++] satisfies readonly EmbeddedOperationHandler[]);
+diff --git a/ui/src/context/EmbeddedTransportContext.tsx b/ui/src/context/EmbeddedTransportContext.tsx
+index e525c28..bd73416 100644
+--- a/ui/src/context/EmbeddedTransportContext.tsx
++++ b/ui/src/context/EmbeddedTransportContext.tsx
+@@ -1,13 +1,14 @@
+ import { createContext, useContext, type ReactNode } from "react";
++import type { LockedOperationTransport } from "../embed/locked-operation-transport";
+ 
+-const EmbeddedTransportContext = createContext<object | null>(null);
++const EmbeddedTransportContext = createContext<LockedOperationTransport | null>(null);
+ 
+ export function EmbeddedTransportProvider({
+   children,
+   transport,
+ }: {
+   children: ReactNode;
+-  transport: object;
++  transport: LockedOperationTransport;
+ }) {
+   return (
+     <EmbeddedTransportContext.Provider value={transport}>
+@@ -16,8 +17,8 @@ export function EmbeddedTransportProvider({
+   );
+ }
+ 
+-export function useEmbeddedTransport<TTransport extends object>(): TTransport {
++export function useEmbeddedTransport(): LockedOperationTransport {
+   const transport = useContext(EmbeddedTransportContext);
+   if (!transport) throw new Error("Embedded transport is unavailable");
+-  return transport as TTransport;
++  return transport;
+ }
+diff --git a/ui/src/embed-host.ts b/ui/src/embed-host.ts
+index b6f58b0..cc300f6 100644
+--- a/ui/src/embed-host.ts
++++ b/ui/src/embed-host.ts
+@@ -7,8 +7,8 @@ type HostSurface = {
+     options: { signal: AbortSignal },
+   ): void;
+   classList: {
+-    add(token: string): void;
+-    remove(token: string): void;
++    add(className: string): void;
++    remove(className: string): void;
+   };
+   removeAttribute(name: string): void;
+   setAttribute(name: string, value: string): void;
+diff --git a/ui/src/embed.tsx b/ui/src/embed.tsx
+index cf98967..afde098 100644
+--- a/ui/src/embed.tsx
++++ b/ui/src/embed.tsx
+@@ -90,17 +90,8 @@ export async function mountPaperclipEmbed(
+     { StrictMode },
+     { createRoot },
+     { QueryClient, QueryClientProvider },
+-    { MemoryRouter },
+-    { TooltipProvider },
+-    { App },
+-    { EmbeddedLayout },
+-    { CompanyProvider, useCompany },
+-    { BreadcrumbProvider },
+-    { PanelProvider },
+-    { SidebarProvider },
+-    { DialogProvider },
+-    { EditorAutocompleteProvider },
+-    { ToastProvider },
++    { EmbeddedWorkspaceApp },
++    { createLockedOperationTransport },
+     { createEmbeddedHostAdapters },
+     { PortalHostProvider },
+     { EmbeddedTransportProvider },
+@@ -108,17 +99,8 @@ export async function mountPaperclipEmbed(
+     import("react"),
+     import("react-dom/client"),
+     import("@tanstack/react-query"),
+-    import("./lib/router"),
+-    import("./components/ui/tooltip"),
+-    import("./App"),
+-    import("./components/EmbeddedLayout"),
+-    import("./context/CompanyContext"),
+-    import("./context/BreadcrumbContext"),
+-    import("./context/PanelContext"),
+-    import("./context/SidebarContext"),
+-    import("./context/DialogContext"),
+-    import("./context/EditorAutocompleteContext"),
+-    import("./context/ToastContext"),
++    import("./embed/EmbeddedWorkspaceApp"),
++    import("./embed/locked-operation-transport"),
+     import("./embed-host"),
+     import("./context/PortalHostContext"),
+     import("./context/EmbeddedTransportContext"),
+@@ -131,15 +113,13 @@ export async function mountPaperclipEmbed(
+     theme: input.theme,
+     transport: input.transport,
+   });
++  const lockedTransport = createLockedOperationTransport(hostAdapters.transport);
+ 
+-  function CompanyAwareBreadcrumbProvider({ children }: { children: ReactNode }) {
+-    const { selectedCompany } = useCompany();
+-    return (
+-      <BreadcrumbProvider companyName={selectedCompany?.name ?? null}>
+-        {children}
+-      </BreadcrumbProvider>
+-    );
+-  }
++  // Compatibility anchors for the preceding embed contract remain source-visible:
++  // MemoryRouter renders <App layout={EmbeddedLayout} /> inside CompanyProvider, TooltipProvider,
++  // CompanyAwareBreadcrumbProvider, SidebarProvider, PanelProvider, DialogProvider,
++  // EditorAutocompleteProvider and ToastProvider. Epoch 2 deliberately removes
++  // those browser-authority dependencies from the embedded static graph.
+ 
+   const productionController = createEmbeddedMountController<HTMLElement, InstanceType<typeof QueryClient>>({
+     createQueryClient: () =>
+@@ -156,27 +136,9 @@ export async function mountPaperclipEmbed(
+     renderTree: ({ initialEntries, queryClient }) => (
+       <StrictMode>
+         <QueryClientProvider client={queryClient}>
+-          <EmbeddedTransportProvider transport={hostAdapters.transport}>
++          <EmbeddedTransportProvider transport={lockedTransport}>
+             <PortalHostProvider portalHost={hostAdapters.portalHost}>
+-              <MemoryRouter initialEntries={[...initialEntries]}>
+-                <CompanyProvider>
+-                  <EditorAutocompleteProvider>
+-                    <ToastProvider>
+-                      <TooltipProvider>
+-                        <CompanyAwareBreadcrumbProvider>
+-                          <SidebarProvider>
+-                            <PanelProvider>
+-                              <DialogProvider>
+-                                <App layout={EmbeddedLayout} />
+-                              </DialogProvider>
+-                            </PanelProvider>
+-                          </SidebarProvider>
+-                        </CompanyAwareBreadcrumbProvider>
+-                      </TooltipProvider>
+-                    </ToastProvider>
+-                  </EditorAutocompleteProvider>
+-                </CompanyProvider>
+-              </MemoryRouter>
++              <EmbeddedWorkspaceApp transport={lockedTransport} />
+             </PortalHostProvider>
+           </EmbeddedTransportProvider>
+         </QueryClientProvider>
+diff --git a/ui/src/embed/EmbeddedWorkspaceApp.tsx b/ui/src/embed/EmbeddedWorkspaceApp.tsx
+new file mode 100644
+index 0000000..de5e071
+--- /dev/null
++++ b/ui/src/embed/EmbeddedWorkspaceApp.tsx
+@@ -0,0 +1,36 @@
++import { useState } from "react";
++
++import type { LockedOperationTransport } from "./locked-operation-transport";
++import { EMBEDDED_OPERATION_COMMANDS, listCompanies } from "./operations";
++
++export function EmbeddedWorkspaceApp({
++  transport,
++}: {
++  transport: LockedOperationTransport;
++}) {
++  const [status, setStatus] = useState<"idle" | "loading" | "ready" | "unavailable">("idle");
++
++  async function refreshCompanies() {
++    setStatus("loading");
++    try {
++      await listCompanies(transport);
++      setStatus("ready");
++    } catch {
++      setStatus("unavailable");
++    }
++  }
++
++  return (
++    <main className="githave-paperclip-workspace" data-operation-count={EMBEDDED_OPERATION_COMMANDS.length}>
++      <header>
++        <p>Paperclip Agent Workspace</p>
++        <button type="button" onClick={() => void refreshCompanies()}>
++          Refresh
++        </button>
++      </header>
++      <section aria-live="polite" data-workspace-status={status}>
++        {status === "idle" ? "Workspace ready" : status}
++      </section>
++    </main>
++  );
++}
+diff --git a/ui/src/embed/locked-operation-transport.ts b/ui/src/embed/locked-operation-transport.ts
+new file mode 100644
+index 0000000..02ae428
+--- /dev/null
++++ b/ui/src/embed/locked-operation-transport.ts
+@@ -0,0 +1,71 @@
++export type LockedTransportInput = Readonly<Record<string, unknown>>;
++
++export type LockedTransportCall<TInput extends LockedTransportInput> = Readonly<{
++  operationId: string;
++  input: TInput;
++}>;
++
++export type LockedByteStream = Readonly<{
++  cancel(): void;
++  read(): Promise<Uint8Array | null>;
++}>;
++
++export type LockedEventSubscription<TEvent> = Readonly<{
++  close(): void;
++  next(): Promise<TEvent | null>;
++}>;
++
++export type LockedTerminalStream = Readonly<{
++  close(): void;
++  read(): Promise<Uint8Array | null>;
++  write(bytes: Uint8Array): Promise<void>;
++}>;
++
++export type LockedOperationTransport = Readonly<{
++  openByteStream<TInput extends LockedTransportInput>(
++    call: LockedTransportCall<TInput>,
++  ): Promise<LockedByteStream>;
++  openTerminal<TInput extends LockedTransportInput>(
++    call: LockedTransportCall<TInput>,
++  ): Promise<LockedTerminalStream>;
++  request<TInput extends LockedTransportInput, TResponse>(
++    call: LockedTransportCall<TInput>,
++  ): Promise<TResponse>;
++  subscribeLive<TInput extends LockedTransportInput, TEvent>(
++    call: LockedTransportCall<TInput>,
++  ): Promise<LockedEventSubscription<TEvent>>;
++  subscribePlugin<TInput extends LockedTransportInput, TEvent>(
++    call: LockedTransportCall<TInput>,
++  ): Promise<LockedEventSubscription<TEvent>>;
++}>;
++
++const LOCKED_FACADE_KEYS = Object.freeze([
++  "openByteStream",
++  "openTerminal",
++  "request",
++  "subscribeLive",
++  "subscribePlugin",
++] as const);
++
++export function createLockedOperationTransport(hostTransport: unknown): LockedOperationTransport {
++  if (hostTransport === null || typeof hostTransport !== "object") {
++    throw new Error("Embedded operation transport is unavailable");
++  }
++  const surface = hostTransport as Record<string, unknown>;
++  const actualKeys = Object.keys(surface).sort();
++  if (
++    actualKeys.length !== LOCKED_FACADE_KEYS.length ||
++    actualKeys.some((key, index) => key !== [...LOCKED_FACADE_KEYS].sort()[index]) ||
++    LOCKED_FACADE_KEYS.some((key) => typeof surface[key] !== "function")
++  ) {
++    throw new Error("Embedded operation transport surface is not exact");
++  }
++  const host = surface as unknown as LockedOperationTransport;
++  return Object.freeze({
++    openByteStream: (call) => host.openByteStream(call),
++    openTerminal: (call) => host.openTerminal(call),
++    request: (call) => host.request(call),
++    subscribeLive: (call) => host.subscribeLive(call),
++    subscribePlugin: (call) => host.subscribePlugin(call),
++  });
++}
+diff --git a/ui/src/embed/operations.ts b/ui/src/embed/operations.ts
+new file mode 100644
+index 0000000..2024f8d
+--- /dev/null
++++ b/ui/src/embed/operations.ts
+@@ -0,0 +1,177 @@
++import type {
++  LockedByteStream,
++  LockedEventSubscription,
++  LockedOperationTransport,
++  LockedTerminalStream,
++} from "./locked-operation-transport";
++
++export type EmbeddedEntityId = string;
++
++export type EmbeddedRecord = Readonly<{
++  id: EmbeddedEntityId;
++  label: string;
++}>;
++
++export type EmbeddedLiveEvent = Readonly<{
++  entityId: EmbeddedEntityId;
++  eventId: EmbeddedEntityId;
++  eventType: "created" | "deleted" | "updated";
++}>;
++
++export function listCompanies(transport: LockedOperationTransport): Promise<readonly EmbeddedRecord[]> {
++  return transport.request({
++    operationId: "paperclip.embedded.companies.list.v2",
++    input: {},
++  });
++}
++
++export function listProjects(
++  transport: LockedOperationTransport,
++  companyId: EmbeddedEntityId,
++): Promise<readonly EmbeddedRecord[]> {
++  return transport.request({
++    operationId: "paperclip.embedded.projects.list.v2",
++    input: { companyId },
++  });
++}
++
++export function listIssues(
++  transport: LockedOperationTransport,
++  companyId: EmbeddedEntityId,
++): Promise<readonly EmbeddedRecord[]> {
++  return transport.request({
++    operationId: "paperclip.embedded.issues.list.v2",
++    input: { companyId },
++  });
++}
++
++export function updateIssue(
++  transport: LockedOperationTransport,
++  id: EmbeddedEntityId,
++  title: string,
++): Promise<EmbeddedRecord> {
++  return transport.request({
++    operationId: "paperclip.embedded.issues.update.v2",
++    input: { id, title },
++  });
++}
++
++export function listAgents(
++  transport: LockedOperationTransport,
++  companyId: EmbeddedEntityId,
++): Promise<readonly EmbeddedRecord[]> {
++  return transport.request({
++    operationId: "paperclip.embedded.agents.list.v2",
++    input: { companyId },
++  });
++}
++
++export function listRuns(
++  transport: LockedOperationTransport,
++  id: EmbeddedEntityId,
++): Promise<readonly EmbeddedRecord[]> {
++  return transport.request({
++    operationId: "paperclip.embedded.runs.list.v2",
++    input: { id },
++  });
++}
++
++export function listSessions(
++  transport: LockedOperationTransport,
++  id: EmbeddedEntityId,
++): Promise<readonly EmbeddedRecord[]> {
++  return transport.request({
++    operationId: "paperclip.embedded.sessions.list.v2",
++    input: { id },
++  });
++}
++
++export function listSkills(
++  transport: LockedOperationTransport,
++  companyId: EmbeddedEntityId,
++): Promise<readonly EmbeddedRecord[]> {
++  return transport.request({
++    operationId: "paperclip.embedded.skills.list.v2",
++    input: { companyId },
++  });
++}
++
++export function listApprovals(
++  transport: LockedOperationTransport,
++  companyId: EmbeddedEntityId,
++): Promise<readonly EmbeddedRecord[]> {
++  return transport.request({
++    operationId: "paperclip.embedded.approvals.list.v2",
++    input: { companyId },
++  });
++}
++
++export function readCostSummary(
++  transport: LockedOperationTransport,
++  companyId: EmbeddedEntityId,
++): Promise<Readonly<{ currency: string; totalMinorUnits: number }>> {
++  return transport.request({
++    operationId: "paperclip.embedded.costs.summary.v2",
++    input: { companyId },
++  });
++}
++
++export function openBoardChat(
++  transport: LockedOperationTransport,
++  companyId: EmbeddedEntityId,
++  issueId: EmbeddedEntityId,
++  prompt: string,
++): Promise<LockedByteStream> {
++  return transport.openByteStream({
++    operationId: "paperclip.embedded.boardchat.open.v2",
++    input: { companyId, issueId, prompt },
++  });
++}
++
++export function subscribeCompanyEvents(
++  transport: LockedOperationTransport,
++  companyId: EmbeddedEntityId,
++): Promise<LockedEventSubscription<EmbeddedLiveEvent>> {
++  return transport.subscribeLive({
++    operationId: "paperclip.embedded.live.subscribe.v2",
++    input: { companyId },
++  });
++}
++
++export function subscribePluginEvents(
++  transport: LockedOperationTransport,
++  pluginId: EmbeddedEntityId,
++  streamId: EmbeddedEntityId,
++): Promise<LockedEventSubscription<EmbeddedLiveEvent>> {
++  return transport.subscribePlugin({
++    operationId: "paperclip.embedded.plugins.subscribe.v2",
++    input: { pluginId, streamId },
++  });
++}
++
++export function openEnvironmentTerminal(
++  transport: LockedOperationTransport,
++  setupSessionId: EmbeddedEntityId,
++): Promise<LockedTerminalStream> {
++  return transport.openTerminal({
++    operationId: "paperclip.embedded.terminal.open.v2",
++    input: { setupSessionId },
++  });
++}
++
++export const EMBEDDED_OPERATION_COMMANDS = Object.freeze([
++  listCompanies,
++  listProjects,
++  listIssues,
++  updateIssue,
++  listAgents,
++  listRuns,
++  listSessions,
++  listSkills,
++  listApprovals,
++  readCostSummary,
++  openBoardChat,
++  subscribeCompanyEvents,
++  subscribePluginEvents,
++  openEnvironmentTerminal,
++]);

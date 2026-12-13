@@ -3,8 +3,9 @@ productName: GitHave
 directories:
   buildResources: build
 
-# 在无 Developer ID 的手动发行模式下，也必须完整 ad-hoc 签名并严格校验 App bundle。
-afterPack: scripts/adhoc-sign-mac.cjs
+beforePack: scripts/paperclip/before-pack.cjs
+# beforePack selects the single matching runtime for this target.
+extraResources: []
 
 # ✅ 自定义协议注册（打包安装后生效）
 protocols:
@@ -13,10 +14,13 @@ protocols:
       - githave
 
 files:
-  - 'bin/.env'
+  - '!bin/.env'
+  - '!bin/.env.*'
   - 'bin/watermark.png'
   - 'bin/watermark.svg'
   - 'bin/static/**/*'
+  - '!bin/static/**/*.docx'
+  - '!bin/static/**/*.md'
   - '!bin/static/repo/**'
   - 'bin/FAISSService/**/*'
   - '!bin/FAISSService/.env/**'
@@ -24,6 +28,8 @@ files:
   - '!bin/FAISSService/data/**'
   - 'bin/NotoSerifSC-VariableFont_wght.ttf'
   - 'resources/**/*'
+  - '!**/.paperclip-dist/**'
+  - '!**/paperclip-runtime/**'
   - '!**/.vscode/*'
   - '!**/.idea/*'
   - '!**/.gitgo/*'
@@ -38,10 +44,13 @@ asar: true
 
 asarUnpack:
   - resources/**
-  - 'bin/.env'
+  - '!bin/.env'
+  - '!bin/.env.*'
   - 'bin/watermark.png'
   - 'bin/watermark.svg'
   - 'bin/static/**/*'
+  - '!bin/static/**/*.docx'
+  - '!bin/static/**/*.md'
   - '!bin/static/repo/**'
   - 'bin/FAISSService/**/*'
   - '!bin/FAISSService/.env/**'
@@ -55,7 +64,6 @@ win:
     - target: nsis
       arch:
         - x64
-        - ia32
   compression: maximum
   executableName: GitHave
   files:
@@ -83,16 +91,11 @@ nsis:
   # perMachine: true
 
 mac:
-  # ⚠ 如需三份产物请写三种架构
   target:
     - target: dmg
-      # arch: universal
-      # arch: x64
-      # arch: arm64
-      # arch: [ x64, arm64, universal ]
-      arch: [ x64, arm64 ]
+      arch: [x64, arm64]
     - target: zip
-      arch: [ x64, arm64 ]
+      arch: [x64, arm64]
   compression: maximum
   category: public.app-category.developer-tools
   files:
@@ -116,25 +119,33 @@ mac:
     NSDocumentsFolderUsageDescription: Application requests access to the user's Documents folder.
     NSDownloadsFolderUsageDescription: Application requests access to the user's Downloads folder.
   entitlementsInherit: build/entitlements.mac.plist
-  notarize: false
-  # （如要更稳，建议后续开启硬化+公证）
-  # hardenedRuntime: true
-  # gatekeeperAssess: false
-  # notarize: true
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  notarize: true
 
 dmg:
   artifactName: ${name}-${version}-${arch}.${ext}
 
 linux:
   target:
-    - AppImage
-    - snap
-    - deb
+    - target: AppImage
+      arch: [x64, arm64]
+    - target: snap
+      arch: [x64, arm64]
+    - target: deb
+      arch: [x64, arm64]
+  artifactName: ${name}-${version}-linux-${arch}.${ext}
   maintainer: electronjs.org
   category: Utility
 
 appImage:
-  artifactName: ${name}-${version}.${ext}
+  artifactName: ${name}-${version}-linux-${arch}.${ext}
+
+snap:
+  artifactName: ${name}-${version}-linux-${arch}.${ext}
+
+deb:
+  artifactName: ${name}-${version}-linux-${arch}.${ext}
 
 npmRebuild: false
 
@@ -162,12 +173,3 @@ releaseInfo:
     2. 更新 app、bot、fm、fm_http 全套程序；
     3. 升级时完整同步新版配置和运行资源；
     4. 保留 GitHub Release 更新检查、下载与安装能力。
-
-
-
-electronDownload:
-  mirror: https://npmmirror.com/mirrors/electron/
-
-extraResources:
-  - from: "src/renderer/skeleton.html"
-    to: "renderer/skeleton.html"

@@ -1,0 +1,246 @@
+diff --git a/ui/src/components/EmbeddedLayout.tsx b/ui/src/components/EmbeddedLayout.tsx
+index 59d6b0091..73fc2be84 100644
+--- a/ui/src/components/EmbeddedLayout.tsx
++++ b/ui/src/components/EmbeddedLayout.tsx
+@@ -1,5 +1,5 @@
+ import { Bot, CircleDot, FolderOpen, Plus, ShieldCheck } from "lucide-react";
+-import { Outlet } from "@/lib/router";
++import { NavLink, Outlet } from "@/lib/router";
+ import { useDialogActions } from "../context/DialogContext";
+ import { useEmbeddedCapability } from "../context/EmbeddedCapabilityContext";
+ import { BreadcrumbBar } from "./BreadcrumbBar";
+@@ -42,6 +42,43 @@ export function EmbeddedLayout() {
+         </SidebarNavExpandedProvider>
+       </aside>
+       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
++        <nav
++          className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-border bg-background px-2 py-2 md:hidden"
++          aria-label={navigationLabel}
++          data-paperclip-compact-navigation="true"
++        >
++          {capability.allowsAction("issue.create") ? (
++            <button
++              type="button"
++              className="flex h-9 shrink-0 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground"
++              onClick={() => openNewIssue()}
++              aria-label={t("embedded.nav.newTask")}
++            >
++              <Plus className="h-4 w-4" />
++              <span>{t("embedded.nav.newTask")}</span>
++            </button>
++          ) : null}
++          {([
++            ["/issues", t("embedded.nav.tasks"), CircleDot],
++            ["/projects", t("embedded.nav.projects"), FolderOpen],
++            ["/agents/all", t("embedded.nav.agents"), Bot],
++            ["/approvals/pending", t("embedded.nav.approvals"), ShieldCheck],
++          ] as const).map(([to, label, Icon]) => (
++            <NavLink
++              key={String(to)}
++              to={String(to)}
++              aria-label={String(label)}
++              className={({ isActive }) =>
++                `flex h-9 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-medium ${
++                  isActive ? "bg-accent text-foreground" : "text-foreground/80 hover:bg-accent/50"
++                }`
++              }
++            >
++              <Icon className="h-4 w-4" />
++              <span>{String(label)}</span>
++            </NavLink>
++          ))}
++        </nav>
+         <BreadcrumbBar />
+         <main id="paperclip-main-content" className="min-h-0 min-w-0 flex-1 overflow-auto p-4 outline-none md:p-6" tabIndex={-1}>
+           <RouteErrorBoundary>
+diff --git a/ui/src/embed/EmbeddedCoreIssueDialog.tsx b/ui/src/embed/EmbeddedCoreIssueDialog.tsx
+index 19f640e47..28d6b1dde 100644
+--- a/ui/src/embed/EmbeddedCoreIssueDialog.tsx
++++ b/ui/src/embed/EmbeddedCoreIssueDialog.tsx
+@@ -48,7 +48,8 @@ export function EmbeddedCoreIssueDialog() {
+             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+               {t("embedded.firstUse.eyebrow")}
+             </p>
+-            <h2 className="mt-1 text-xl font-semibold">{t("embedded.firstUse.cta")}</h2>
++            <h2 className="mt-1 text-xl font-semibold">{t("embedded.issueDialog.title")}</h2>
++            <p className="mt-1 text-sm text-muted-foreground">{t("embedded.issueDialog.description")}</p>
+           </div>
+           <Input
+             autoFocus
+@@ -67,7 +68,7 @@ export function EmbeddedCoreIssueDialog() {
+           ) : null}
+           <div className="flex justify-end gap-2">
+             <Button variant="outline" onClick={closeNewIssue}>
+-              {t("common.cancel")}
++              {t("embedded.common.cancel")}
+             </Button>
+             <Button
+               onClick={() => createIssue.mutate()}
+diff --git a/ui/src/embed/api-adapter.ts b/ui/src/embed/api-adapter.ts
+index 600023a53..5b8eaaeaa 100644
+--- a/ui/src/embed/api-adapter.ts
++++ b/ui/src/embed/api-adapter.ts
+@@ -26,6 +26,7 @@ const EMBEDDED_API_DEFINITIONS = Object.freeze([
+       "limit",
+       "offset",
+       "participantAgentId",
++      "projectId",
+       "sortDir",
+       "sortField",
+       "view",
+diff --git a/ui/src/embed.css b/ui/src/embed.css
+index 4603c9cb6..cacf72f09 100644
+--- a/ui/src/embed.css
++++ b/ui/src/embed.css
+@@ -88,7 +88,7 @@
+ 
+ @media (max-width: 720px) {
+   .githave-paperclip-root,
+-  .githave-paperclip-root [data-paperclip-embedded-layout="v1"] {
++  .githave-paperclip-root [data-paperclip-embedded-layout="v2"] {
+     max-width: 100%;
+     min-width: 0;
+   }
+diff --git a/ui/src/i18n/locales/en.json b/ui/src/i18n/locales/en.json
+index 366283149..e5f3452aa 100644
+--- a/ui/src/i18n/locales/en.json
++++ b/ui/src/i18n/locales/en.json
+@@ -7,14 +7,22 @@
+     }
+   },
+   "embedded": {
++    "common": {
++      "cancel": "Cancel"
++    },
+     "coreDetails": {
+       "agent": "Agent",
+       "approval": "Approval",
+       "approve": "Approve",
++      "issue": "Task",
+       "project": "Project",
+       "reject": "Reject",
+       "unavailable": "This record is unavailable"
+     },
++    "issueDialog": {
++      "description": "Describe a clear outcome. GitHave will keep this task inside the trusted repository project.",
++      "title": "Create a task"
++    },
+     "firstUse": {
+       "cta": "Create task",
+       "description": "GitHave connected this repository to an isolated agent workspace. Start with one clear outcome.",
+@@ -36,6 +44,10 @@
+       "projects": "Projects",
+       "tasks": "Tasks"
+     },
++    "tasks": {
++      "breadcrumb": "Tasks",
++      "selectCompany": "Select a company to view tasks."
++    },
+     "unsupported": {
+       "description": "This view is outside the GitHave Agent Workspace capability profile.",
+       "title": "Workspace view unavailable"
+diff --git a/ui/src/i18n/locales/zh-CN.json b/ui/src/i18n/locales/zh-CN.json
+index 9c280e4f6..e5afcc6a7 100644
+--- a/ui/src/i18n/locales/zh-CN.json
++++ b/ui/src/i18n/locales/zh-CN.json
+@@ -7,14 +7,22 @@
+     }
+   },
+   "embedded": {
++    "common": {
++      "cancel": "取消"
++    },
+     "coreDetails": {
+       "agent": "Agent",
+       "approval": "审批",
+       "approve": "批准",
++      "issue": "任务",
+       "project": "项目",
+       "reject": "拒绝",
+       "unavailable": "暂时无法读取这条记录"
+     },
++    "issueDialog": {
++      "description": "描述一个清晰的交付结果。GitHave 会把任务限制在当前可信仓库项目内。",
++      "title": "创建任务"
++    },
+     "firstUse": {
+       "cta": "创建任务",
+       "description": "GitHave 已将当前仓库接入隔离的 Agent 工作区。先写下一个清晰的交付目标。",
+@@ -36,6 +44,10 @@
+       "projects": "项目",
+       "tasks": "任务"
+     },
++    "tasks": {
++      "breadcrumb": "任务",
++      "selectCompany": "请选择公司以查看任务。"
++    },
+     "unsupported": {
+       "description": "此视图不在 GitHave Agent 工作台当前开放的能力范围内。",
+       "title": "此工作区视图暂不可用"
+diff --git a/ui/src/pages/Issues.tsx b/ui/src/pages/Issues.tsx
+index 38f183152..1a38fa21e 100644
+--- a/ui/src/pages/Issues.tsx
++++ b/ui/src/pages/Issues.tsx
+@@ -18,6 +18,7 @@ import type { Issue } from "@paperclipai/shared";
+ import { EmbeddedFirstUseGuide } from "../components/EmbeddedFirstUseGuide";
+ import { useEmbeddedBootstrap } from "../context/EmbeddedBootstrapContext";
+ import { resolveEmbeddedFirstUse } from "../embed/first-use";
++import { useTranslation } from "../i18n";
+ 
+ const WORKSPACE_FILTER_ISSUE_LIMIT = 1000;
+ const ISSUES_PAGE_SIZE = 100;
+@@ -62,6 +63,7 @@ export function buildIssuesSearchUrl(currentHref: string, search: string): strin
+ export function Issues() {
+   const { selectedCompanyId } = useCompany();
+   const embeddedBootstrap = useEmbeddedBootstrap();
++  const { t } = useTranslation();
+   const { setBreadcrumbs } = useBreadcrumbs();
+   const location = useLocation();
+   const [searchParams] = useSearchParams();
+@@ -122,16 +124,16 @@ export function Issues() {
+   const issueLinkState = useMemo(
+     () =>
+       createIssueDetailLocationState(
+-        "Tasks",
++        t("embedded.tasks.breadcrumb"),
+         `${location.pathname}${location.search}${location.hash}`,
+         "issues",
+       ),
+-    [location.pathname, location.search, location.hash],
++    [location.pathname, location.search, location.hash, t],
+   );
+ 
+   useEffect(() => {
+-    setBreadcrumbs([{ label: "Tasks" }]);
+-  }, [setBreadcrumbs]);
++    setBreadcrumbs([{ label: t("embedded.tasks.breadcrumb") }]);
++  }, [setBreadcrumbs, t]);
+ 
+   const issuePageSize = workspaceIdFilter ? WORKSPACE_FILTER_ISSUE_LIMIT : ISSUES_PAGE_SIZE;
+ 
+@@ -147,6 +149,8 @@ export function Issues() {
+       ...queryKeys.issues.list(selectedCompanyId!),
+       "participant-agent",
+       participantAgentId ?? "__all__",
++      "trusted-project",
++      embeddedBootstrap?.bootstrapProjectId ?? "__all__",
+       "workspace",
+       workspaceIdFilter ?? "__all__",
+       "compact",
+@@ -155,6 +159,7 @@ export function Issues() {
+       issuePageSize,
+     ],
+     queryFn: ({ pageParam, signal }) => issuesApi.listCompact(selectedCompanyId!, {
++      projectId: embeddedBootstrap?.bootstrapProjectId,
+       participantAgentId,
+       workspaceId: workspaceIdFilter,
+       includeRoutineExecutions: true,
+@@ -191,7 +196,7 @@ export function Issues() {
+   });
+ 
+   if (!selectedCompanyId) {
+-    return <EmptyState icon={CircleDot} message="Select a company to view tasks." />;
++    return <EmptyState icon={CircleDot} message={t("embedded.tasks.selectCompany")} />;
+   }
+ 
+   const firstUse = resolveEmbeddedFirstUse({

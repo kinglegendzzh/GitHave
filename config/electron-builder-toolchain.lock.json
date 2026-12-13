@@ -1,0 +1,85 @@
+{
+  "builderConfig": {
+    "path": "electron-builder.yml",
+    "sha256": "01157e3a94c57b4b3fbcc819eb3d3f3e3e0ae3c8393c4f819d842de6550ea1b7"
+  },
+  "invocationPolicy": {
+    "allowGlobal": false,
+    "allowNetwork": false,
+    "allowNpx": false,
+    "allowPathLookup": false,
+    "allowPruneBeforePack": false,
+    "builderModule": "node_modules/electron-builder/cli.js",
+    "nodeExecutable": "process.execPath"
+  },
+  "localMacAdhocSign": {
+    "path": "scripts/paperclip/adhoc-mac-sign.cjs",
+    "sha256": "0312bae92bac946f12c0625a4f35454a810d35d059d887376d98fb209e1ac679"
+  },
+  "lockSchemaVersion": 1,
+  "nodeVersionPolicy": {
+    "minimumMajor": 20
+  },
+  "packageLock": {
+    "path": "package-lock.json",
+    "sha256": "3c40847d2d79b81715c7a9148f42170085a9bac44d21f202e06c8f79b951394e"
+  },
+  "packages": [
+    {
+      "entryPath": null,
+      "entrySha256": null,
+      "integrity": "sha512-Ev4jj3D7Bo+O0GPD2NMvJl+PGiBAfS7pUGawntBNpCbxtpncfUixqFj9z9Jme7V7s3LBGqsWZZP54fxBX3JKJw==",
+      "name": "app-builder-bin",
+      "resolved": "https://registry.npmmirror.com/app-builder-bin/-/app-builder-bin-5.0.0-alpha.10.tgz",
+      "version": "5.0.0-alpha.10"
+    },
+    {
+      "entryPath": "node_modules/electron/cli.js",
+      "entrySha256": "193a59dc9f5842c9564c88cc00e50bcb83c9bd771d1c47e7c1f2180ae2238404",
+      "integrity": "sha512-8HjE2wqxY//T09Of8k1eTpK/NeTG2FkTyRD+fyKXmec4wZVscGgZcmWFC0HYN4ktyHAjtplpxdFXjtqRnvzBMg==",
+      "name": "electron",
+      "resolved": "https://registry.npmmirror.com/electron/-/electron-35.1.4.tgz",
+      "version": "35.1.4"
+    },
+    {
+      "entryPath": "node_modules/electron-builder/cli.js",
+      "entrySha256": "b61356c9f3a890e6d1e523b15c431802d3edf4833bb625c5cedf1c8405ec1886",
+      "integrity": "sha512-poRgAtUHHOnlzZnc9PK4nzG53xh74wj2Jy7jkTrqZ0MWPoHGh1M2+C//hGeYdA+4K8w4yiVCNYoLXF7ySj2Wig==",
+      "name": "electron-builder",
+      "resolved": "https://registry.npmmirror.com/electron-builder/-/electron-builder-25.1.8.tgz",
+      "version": "25.1.8"
+    }
+  ],
+  "platformHelpers": [
+    {
+      "path": "node_modules/app-builder-bin/mac/app-builder_amd64",
+      "sha256": "9252fe0b28591a5c5d2181772ec8f3be89605cb6406a840182fee7caf130a049",
+      "size": 19576704,
+      "target": "darwin-x64"
+    },
+    {
+      "path": "node_modules/app-builder-bin/mac/app-builder_arm64",
+      "sha256": "af9f698d3d794daf5644c0670c7e984f2c6bb4e38e275ae734f9fe321f09dd4e",
+      "size": 19508594,
+      "target": "darwin-arm64"
+    },
+    {
+      "path": "node_modules/app-builder-bin/win/x64/app-builder.exe",
+      "sha256": "a7d22758f49b308a28926156e57638645d6e19ed943a04152b9604b735f97513",
+      "size": 24659968,
+      "target": "win32-x64"
+    },
+    {
+      "path": "node_modules/app-builder-bin/linux/x64/app-builder",
+      "sha256": "4c9169b66f4525e707de86049c237eec741f53d03906163b77d7dd836cbe0eaf",
+      "size": 18116608,
+      "target": "linux-x64"
+    },
+    {
+      "path": "node_modules/app-builder-bin/linux/arm64/app-builder",
+      "sha256": "4300bdee4f1915f8a7340ea5d40dd09373ba55b7f80a91eb83c8ec5f68c41c8a",
+      "size": 17629184,
+      "target": "linux-arm64"
+    }
+  ]
+}

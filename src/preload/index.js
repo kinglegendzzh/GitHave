@@ -1,7 +1,32 @@
 const { contextBridge, ipcRenderer, shell, webUtils } = require('electron')
+const crypto = require('node:crypto')
 const os = require('os')
 const fs = require('fs')
 const path = require('path')
+const { installPaperclipWorldBootstrap } = require('./paperclipWorld')
+const paperclipWorldManifest = require('../../config/paperclip-world-capabilities.json')
+const {
+  HOST_RESOURCE_METHODS,
+  decodeHostResourceValue
+} = require('../main/paperclip/hostResourceSchemas.js')
+
+const paperclipWorldController = installPaperclipWorldBootstrap({
+  contextBridge,
+  createClickNonce: () => crypto.randomUUID(),
+  createRequestId: () => crypto.randomUUID(),
+  document,
+  ipcRenderer,
+  manifest: paperclipWorldManifest,
+  maxCompletedRequestIds: 128,
+  maxInFlightRequests: 64,
+  now: Date.now,
+  readUserActivation: () => navigator.userActivation.isActive,
+  redeemActivationChallenge: (input) =>
+    ipcRenderer.invoke('githave-paperclip-activation:redeem', input)
+})
+
+paperclipWorldController.ready.catch(() => undefined)
+
 const installProgressCallbacks = new Set()
 
 async function getFileStats(filePath) {
@@ -71,6 +96,34 @@ function removeInstallProgressListener(callback) {
 function clearInstallProgressListeners() {
   installProgressCallbacks.clear()
   ipcRenderer.removeAllListeners('install-progress')
+}
+
+// Install before Vue mounts, including first-run onboarding. Only the workspace
+// consumes a repository transfer. Other screens can still receive sign-in events.
+const pendingProtocol = []
+const protocolListeners = new Map()
+function isTransfer(data) {
+  return ['import', 'clone', 'invalid-transfer'].includes(data.route)
+}
+function receiveProtocol(_event, data) {
+  const targets = [...protocolListeners].filter(([, workspace]) => !isTransfer(data) || workspace)
+  if (!targets.length) {
+    if (pendingProtocol.length >= 16) pendingProtocol.shift()
+    pendingProtocol.push(data)
+    return
+  }
+  for (const [callback] of targets) callback(data)
+}
+ipcRenderer.on('protocol-url', receiveProtocol)
+function subscribeProtocol(callback, workspace) {
+  protocolListeners.set(callback, workspace)
+  for (const data of [...pendingProtocol]) {
+    if (isTransfer(data) && !workspace) continue
+    pendingProtocol.splice(pendingProtocol.indexOf(data), 1)
+    callback(data)
+    if (!protocolListeners.has(callback)) break
+  }
+  return () => protocolListeners.delete(callback)
 }
 
 const api = {
@@ -232,7 +285,6 @@ const api = {
   debugProxyDetection: () => ipcRenderer.invoke('debug-proxy-detection'),
   openNewWindow: (url) => ipcRenderer.send('open-new-window', url),
   openNewWindowIDE: (url) => ipcRenderer.send('open-new-window-ide', url),
-
   /* ─── 窗口缩放 ─── */
   setZoomFactor: (factor) => ipcRenderer.invoke('set-zoom-factor', factor),
   getZoomFactor: () => ipcRenderer.invoke('get-zoom-factor'),
@@ -444,7 +496,8 @@ const api = {
   unzipFile: (zipFile, outputDir) => ipcRenderer.invoke('unzip-file', zipFile, outputDir),
   tarGzFiles: (dirPath, output) => ipcRenderer.invoke('tar-gz-files', dirPath, output),
   untarGzFile: (tarFile, outputDir) => ipcRenderer.invoke('untar-gz-file', tarFile, outputDir),
-  extractTarGz: (sourcePath, targetPath) => ipcRenderer.invoke('untar-gz-file', sourcePath, targetPath),
+  extractTarGz: (ticket, repoId) =>
+    ipcRenderer.invoke('untar-gz-file', ticket, repoId, 'portal-index'),
   /**
    * Get file stats (size in bytes) for a given path.
    * Usage: window.electron.stat('/path/to/file')
@@ -473,11 +526,8 @@ const api = {
    * @param {(data:{route:string,repo:string,tab:string,token:string,user_id:string,username:string,email:string,timestamp:string,verified:string,github:string,download:string,filename:string,owner:string,branch:string,description:string,isPrivate:boolean,raw:string})=>void} callback
    * @returns {() => void} unsubscribe
    */
-  onProtocolUrl(callback) {
-    const channel = 'protocol-url'
-    const listener = (_event, data) => callback(data)
-    ipcRenderer.on(channel, listener)
-    return () => ipcRenderer.removeListener(channel, listener)
+  onProtocolUrl(callback, workspace = false) {
+    return subscribeProtocol(callback, workspace === true)
   },
 
   /**
@@ -485,15 +535,18 @@ const api = {
    * @param {(data:{route:string,repo:string,tab:string,token:string,user_id:string,username:string,email:string,timestamp:string,verified:string,github:string,download:string,filename:string,owner:string,branch:string,description:string,isPrivate:boolean,raw:string})=>void} callback
    */
   onceProtocolUrl(callback) {
-    const channel = 'protocol-url'
-    ipcRenderer.once(channel, (_event, data) => callback(data))
+    const once = (data) => {
+      protocolListeners.delete(once)
+      callback(data)
+    }
+    subscribeProtocol(once, true)
   },
 
   /**
    * 移除协议监听（保持向后兼容）
    */
   removeProtocolListener() {
-    ipcRenderer.removeAllListeners('protocol-url')
+    protocolListeners.clear()
   },
 
   /* ─── 自动更新相关 ─── */
@@ -505,6 +558,8 @@ const api = {
   openMacReleasePage: () => ipcRenderer.invoke('open-mac-release-page'),
   openMacUpdateAndQuit: () => ipcRenderer.invoke('open-mac-update-and-quit'),
   quitInstall: () => ipcRenderer.invoke('quit-install'),
+  setPaperclipProfessionalView: (presentation) =>
+    ipcRenderer.invoke('githave-paperclip-native-view:set-presentation', presentation),
   onUpdateMessage: (callback) => {
     const listener = (event, data) => callback(data)
     ipcRenderer.on('message', listener)
@@ -522,7 +577,395 @@ const api = {
   }
 }
 
+const workspaceTabsApi = Object.freeze({
+  beginTransfer: (descriptor) => ipcRenderer.sendSync('workspace-tabs:begin', descriptor),
+  claimTransfer: (transferId) =>
+    ipcRenderer.invoke('workspace-tabs:claim', { transferId }),
+  acknowledgeTransfer: (transferId) =>
+    ipcRenderer.invoke('workspace-tabs:acknowledge', { transferId }),
+  detachTransfer: (transferId, screenX, screenY) =>
+    ipcRenderer.invoke('workspace-tabs:detach', { transferId, screenX, screenY }),
+  cancelTransfer: (transferId) =>
+    ipcRenderer.invoke('workspace-tabs:cancel', { transferId }),
+  getBootstrap: () => ipcRenderer.invoke('workspace-tabs:bootstrap'),
+  onTransferCompleted: (callback) => {
+    if (typeof callback !== 'function') throw new TypeError('callback must be a function')
+    const listener = (_event, receipt) => callback(receipt)
+    ipcRenderer.on('workspace-tabs:completed', listener)
+    return () => ipcRenderer.removeListener('workspace-tabs:completed', listener)
+  }
+})
+
 // 使用 contextBridge 向渲染进程暴露安全 API，对外命名为 electron
+contextBridge.exposeInMainWorld('githaveWorkspaceTabs', workspaceTabsApi)
 contextBridge.exposeInMainWorld('electron', api)
+
+const paperclipSurfaceManifest = require('../../config/paperclip-surface-capabilities.json')
+const paperclipShellContract = paperclipSurfaceManifest.globals.find(
+  (entry) => entry.globalName === 'githavePaperclipShell'
+)
+
+function paperclipSurfaceError(code) {
+  const error = new Error(code)
+  error.name = 'PaperclipSurfaceError'
+  error.code = code
+  return error
+}
+
+function failPaperclipSurface(code = 'INVALID_PAPERCLIP_SURFACE') {
+  throw paperclipSurfaceError(code)
+}
+
+function isPaperclipPlainObject(value) {
+  return (
+    value !== null &&
+    typeof value === 'object' &&
+    !Array.isArray(value) &&
+    Object.prototype.toString.call(value) === '[object Object]'
+  )
+}
+
+function freezePaperclipValue(value) {
+  if (value === null || typeof value !== 'object' || Object.isFrozen(value)) return value
+  for (const child of Object.values(value)) freezePaperclipValue(child)
+  return Object.freeze(value)
+}
+
+function validatePaperclipSchema(schema, value, depth = 0) {
+  if (depth > 32 || !isPaperclipPlainObject(schema)) failPaperclipSurface()
+  if (Object.hasOwn(schema, 'oneOf')) {
+    let matches = 0
+    for (const schemaId of schema.oneOf) {
+      try {
+        validatePaperclipSchema(paperclipSurfaceManifest.schemas[schemaId], value, depth + 1)
+        matches += 1
+      } catch (error) {
+        if (error?.code !== 'INVALID_PAPERCLIP_SURFACE') throw error
+      }
+    }
+    if (matches !== 1) failPaperclipSurface()
+    return
+  }
+
+  if (schema.type === 'object') {
+    if (!isPaperclipPlainObject(value)) failPaperclipSurface()
+    const keys = Reflect.ownKeys(value)
+    if (
+      keys.some((key) => typeof key !== 'string') ||
+      keys.some((key) => !Object.hasOwn(schema.properties, key)) ||
+      schema.required.some((key) => !Object.hasOwn(value, key))
+    ) {
+      failPaperclipSurface()
+    }
+    for (const key of keys) {
+      validatePaperclipSchema(schema.properties[key], value[key], depth + 1)
+    }
+    return
+  }
+
+  if (schema.type === 'string') {
+    if (
+      typeof value !== 'string' ||
+      value.length === 0 ||
+      value.length > schema.maxLength ||
+      (Array.isArray(schema.enum) && !schema.enum.includes(value))
+    ) {
+      failPaperclipSurface()
+    }
+    return
+  }
+
+  if (schema.type === 'integer') {
+    if (!Number.isSafeInteger(value) || value < schema.minimum || value > schema.maximum) {
+      failPaperclipSurface()
+    }
+    return
+  }
+
+  if (schema.type === 'boolean') {
+    if (typeof value !== 'boolean') failPaperclipSurface()
+    return
+  }
+
+  if (schema.type === 'array') {
+    if (!Array.isArray(value) || value.length > schema.maxItems) failPaperclipSurface()
+    for (const entry of value) validatePaperclipSchema(schema.items, entry, depth + 1)
+    return
+  }
+
+  failPaperclipSurface()
+}
+
+function decodePaperclipSurfaceValue(schemaId, value, maximumBytes) {
+  let serialized
+  try {
+    serialized = JSON.stringify(value)
+  } catch {
+    failPaperclipSurface()
+  }
+  if (typeof serialized !== 'string' || Buffer.byteLength(serialized, 'utf8') > maximumBytes) {
+    failPaperclipSurface()
+  }
+  let candidate
+  try {
+    candidate = structuredClone(value)
+  } catch {
+    failPaperclipSurface()
+  }
+  const schema = paperclipSurfaceManifest.schemas[schemaId]
+  if (!schema) failPaperclipSurface()
+  validatePaperclipSchema(schema, candidate)
+  return freezePaperclipValue(candidate)
+}
+
+function paperclipShellMethod(key) {
+  const method = paperclipShellContract?.methods.find((entry) => entry.key === key)
+  if (!method) failPaperclipSurface()
+  return method
+}
+
+async function invokePaperclipShell(key, input) {
+  const method = paperclipShellMethod(key)
+  const request = decodePaperclipSurfaceValue(method.requestSchemaId, input, method.maxRequestBytes)
+  const result = await ipcRenderer.invoke(method.channel, request)
+  return decodePaperclipSurfaceValue(method.resultSchemaId, result, method.maxResultBytes)
+}
+
+const paperclipHostIntentMethod = paperclipShellMethod('onHostIntent')
+const paperclipActivationChannels = Object.fromEntries(
+  paperclipSurfaceManifest.internalChannels.map((entry) => [entry.direction, entry])
+)
+const paperclipActivationChallengeChannel = paperclipActivationChannels['main-to-preload']
+const paperclipActivationRedeemChannel = paperclipActivationChannels['preload-to-main']
+const paperclipHostIntentSubscribers = new Set()
+const paperclipHostIntents = new Map()
+const paperclipActivationChallenges = new Map()
+let activePaperclipClick = null
+
+function receivePaperclipHostIntent(_event, value) {
+  try {
+    const intent = decodePaperclipSurfaceValue(
+      paperclipHostIntentMethod.eventSchemaId,
+      value,
+      paperclipHostIntentMethod.maxEventBytes
+    )
+    if (intent.intent === 'terminal.pending') {
+      paperclipHostIntents.set(intent.launchGrantId, intent)
+    }
+    for (const subscriber of paperclipHostIntentSubscribers) subscriber(intent)
+  } catch {
+    // Invalid Main events never become renderer authority.
+  }
+}
+
+function receivePaperclipActivationChallenge(_event, value) {
+  try {
+    const challenge = decodePaperclipSurfaceValue(
+      paperclipActivationChallengeChannel.schemaId,
+      value,
+      4096
+    )
+    paperclipActivationChallenges.set(challenge.activationControlId, challenge)
+  } catch {
+    // Private challenges are fail-closed and never reflected to the public surface.
+  }
+}
+
+function paperclipClickPath(event) {
+  if (typeof event?.composedPath !== 'function') return []
+  const value = event.composedPath()
+  return Array.isArray(value) ? value : []
+}
+
+function capturePaperclipActivationClick(event) {
+  activePaperclipClick = null
+  if (
+    event?.isTrusted !== true ||
+    document.hidden === true ||
+    document.visibilityState !== 'visible' ||
+    (typeof document.hasFocus === 'function' && document.hasFocus() !== true)
+  ) {
+    return
+  }
+  const keyboardButtonClick = event.detail === 0 && event.target?.tagName === 'BUTTON'
+  const primaryPointerClick = event.button === 0 && event.detail > 0
+  if (!keyboardButtonClick && !primaryPointerClick) return
+
+  const pathIds = new Set(
+    paperclipClickPath(event)
+      .map((entry) => entry?.id)
+      .filter((entry) => typeof entry === 'string')
+  )
+  for (const [launchGrantId, intent] of paperclipHostIntents) {
+    if (!pathIds.has(intent.activationControlId)) continue
+    const challenge = paperclipActivationChallenges.get(intent.activationControlId)
+    if (
+      !challenge ||
+      challenge.generation !== intent.generation ||
+      challenge.instanceId !== intent.instanceId
+    ) {
+      continue
+    }
+    activePaperclipClick = Object.freeze({
+      challenge,
+      clickNonce: crypto.randomUUID(),
+      intent,
+      launchGrantId
+    })
+    return
+  }
+}
+
+function clearPaperclipActivationClick() {
+  activePaperclipClick = null
+}
+
+function onPaperclipHostIntent(listener) {
+  if (typeof listener !== 'function') failPaperclipSurface()
+  let subscribed = true
+  paperclipHostIntentSubscribers.add(listener)
+  return Object.freeze(() => {
+    if (!subscribed) return
+    subscribed = false
+    paperclipHostIntentSubscribers.delete(listener)
+  })
+}
+
+async function redeemPaperclipLaunchGrant(input) {
+  const method = paperclipShellMethod('redeemLaunchGrant')
+  const request = decodePaperclipSurfaceValue(method.requestSchemaId, input, method.maxRequestBytes)
+  if (request.expectedIntent !== 'terminal.pending') {
+    const result = await ipcRenderer.invoke(method.channel, request)
+    return decodePaperclipSurfaceValue(method.resultSchemaId, result, method.maxResultBytes)
+  }
+  const click = activePaperclipClick
+  if (
+    !click ||
+    click.launchGrantId !== request.launchGrantId ||
+    click.intent.intent !== request.expectedIntent ||
+    navigator.userActivation?.isActive !== true
+  ) {
+    throw paperclipSurfaceError('USER_ACTIVATION_REQUIRED')
+  }
+
+  activePaperclipClick = null
+  paperclipHostIntents.delete(click.launchGrantId)
+  paperclipActivationChallenges.delete(click.challenge.activationControlId)
+  const privateRequest = freezePaperclipValue({
+    activationControlId: click.challenge.activationControlId,
+    challengeId: click.challenge.challengeId,
+    clickNonce: click.clickNonce,
+    generation: click.challenge.generation,
+    instanceId: click.challenge.instanceId,
+    method: click.challenge.method,
+    requestPayload: click.challenge.requestPayload,
+    sessionId: request.launchGrantId
+  })
+  decodePaperclipSurfaceValue(paperclipActivationRedeemChannel.schemaId, privateRequest, 4096)
+  const redeemed = await ipcRenderer['invoke'](
+    paperclipActivationRedeemChannel.channel,
+    privateRequest
+  )
+  if (redeemed !== true) throw paperclipSurfaceError('USER_ACTIVATION_REQUIRED')
+  const result = await ipcRenderer.invoke(method.channel, request)
+  return decodePaperclipSurfaceValue(method.resultSchemaId, result, method.maxResultBytes)
+}
+
+ipcRenderer.on(paperclipHostIntentMethod.channel, receivePaperclipHostIntent)
+ipcRenderer.on(paperclipActivationChallengeChannel.channel, receivePaperclipActivationChallenge)
+document.addEventListener('click', capturePaperclipActivationClick, true)
+document.addEventListener('click', clearPaperclipActivationClick, false)
+
+const paperclipShellApi = Object.freeze({
+  mount: Object.freeze((input) => invokePaperclipShell('mount', input)),
+  navigate: Object.freeze((input) => invokePaperclipShell('navigate', input)),
+  setTheme: Object.freeze((input) => invokePaperclipShell('setTheme', input)),
+  setLocale: Object.freeze((input) => invokePaperclipShell('setLocale', input)),
+  dispose: Object.freeze((input) => invokePaperclipShell('dispose', input)),
+  onHostIntent: Object.freeze((listener) => onPaperclipHostIntent(listener)),
+  ackHostIntent: Object.freeze((input) => invokePaperclipShell('ackHostIntent', input)),
+  redeemLaunchGrant: Object.freeze((input) => redeemPaperclipLaunchGrant(input))
+})
+
+contextBridge.exposeInMainWorld('githavePaperclipShell', paperclipShellApi)
+
+function paperclipResourceMethod(key) {
+  if (!Object.prototype.hasOwnProperty.call(HOST_RESOURCE_METHODS, key)) {
+    failPaperclipSurface()
+  }
+  return HOST_RESOURCE_METHODS[key]
+}
+
+async function invokePaperclipResource(key, input) {
+  const [method] = [paperclipResourceMethod(key)]
+  if (method.resultSchemaId === null) failPaperclipSurface()
+  const request = decodeHostResourceValue(method.requestSchemaId, input, method.maxRequestBytes)
+  const result = await ipcRenderer.invoke(method.channel, request)
+  return decodeHostResourceValue(method.resultSchemaId, result, method.maxResultBytes)
+}
+
+function onPaperclipTerminalEvent(input, listener) {
+  if (typeof listener !== 'function') failPaperclipSurface()
+  const method = paperclipResourceMethod('onTerminalEvent')
+  const request = decodeHostResourceValue(method.requestSchemaId, input, method.maxRequestBytes)
+  let expectedSequence = 1
+  let subscribed = true
+
+  const dispose = () => {
+    if (!subscribed) return
+    subscribed = false
+    ipcRenderer.removeListener(method.channel, receive)
+  }
+  const closeInvalidSession = () => {
+    void invokePaperclipResource('closeSession', request).catch(() => undefined)
+  }
+  const receive = (_event, value) => {
+    if (!subscribed) return
+    let event
+    try {
+      event = decodeHostResourceValue(method.eventSchemaId, value, method.maxEventBytes)
+    } catch {
+      dispose()
+      closeInvalidSession()
+      return
+    }
+    if (event.resourceSessionId !== request.resourceSessionId) return
+    if (event.eventSequence !== expectedSequence) {
+      dispose()
+      closeInvalidSession()
+      return
+    }
+    expectedSequence += 1
+    listener(event)
+    if (event.type === 'exit') dispose()
+  }
+
+  ipcRenderer.on(method.channel, receive)
+  return Object.freeze(dispose)
+}
+
+const paperclipResourcesApi = Object.freeze({
+  onTerminalEvent: Object.freeze((input, listener) => onPaperclipTerminalEvent(input, listener)),
+  writeTerminal: Object.freeze((input) => invokePaperclipResource('writeTerminal', input)),
+  resizeTerminal: Object.freeze((input) => invokePaperclipResource('resizeTerminal', input)),
+  listFiles: Object.freeze((input) => invokePaperclipResource('listFiles', input)),
+  readFileChunk: Object.freeze((input) => invokePaperclipResource('readFileChunk', input)),
+  getReviewDocument: Object.freeze((input) => invokePaperclipResource('getReviewDocument', input)),
+  closeSession: Object.freeze((input) => invokePaperclipResource('closeSession', input))
+})
+
+contextBridge.exposeInMainWorld('githavePaperclipResources', paperclipResourcesApi)
+
+const { createAgentToolchainsApi } = require('./agentToolchains.js')
+contextBridge.exposeInMainWorld('githaveAgentToolchains', createAgentToolchainsApi(ipcRenderer))
+
+const { createAgentWorkflowsApi } = require('./agentWorkflows.js')
+contextBridge.exposeInMainWorld('githaveAgentWorkflows', createAgentWorkflowsApi(ipcRenderer))
+
+const { createProjectMemoryApi } = require('./projectMemory.js')
+contextBridge.exposeInMainWorld('githaveProjectMemory', createProjectMemoryApi(ipcRenderer))
+
+const { createAgentGraphsApi } = require('./agentGraphs')
+contextBridge.exposeInMainWorld('githaveAgentGraphs', createAgentGraphsApi(ipcRenderer))
 
 console.log('loaded preload/main.js!')

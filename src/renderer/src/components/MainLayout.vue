@@ -4,32 +4,45 @@
     <v-navigation-drawer
       v-model="drawer"
       app
-      rail
+      :rail="!paper"
+      :permanent="paper"
       :dark="isDark"
       :color="isDark ? 'black' : 'white'"
-      :style="isWindows ? 'padding-top: 30px' : 'padding-top: 30px'"
-      width="72"
+      :style="{ paddingTop: paper ? '44px' : '30px' }"
+      :width="paper ? (expandedNav || showTools ? 258 : 56) : 72"
       class="drag-region app-drawer"
     >
-      <v-list dense>
-        <!-- 发现新版本 (置顶) -->
-        <v-list-item
-          v-if="updateAvailable"
-          class="no-drag-region"
-          @click="showUpdateDialog = true"
+      <WorkspaceNavigation
+        v-if="paper"
+        v-show="!showTools"
+        :expanded="expandedNav"
+        @search="$refs.workspaceSearch.open($event)"
+      >
+        <button
+          type="button" class="rail-button no-drag-region"
+          :title="$t('quickStart.workspace.toolsButton')"
+          :aria-label="$t('quickStart.workspace.toolsButton')"
+          @click="showTools = true"
         >
+          <v-icon :icon="updateAvailable ? 'mdi-cloud-download-outline' : 'mdi-tune-variant'" size="20" />
+        </button>
+      </WorkspaceNavigation>
+      <v-list v-show="!paper || showTools" dense :class="{ 'workspace-options': paper }">
+        <v-list-item v-if="paper" class="no-drag-region" prepend-icon="mdi-arrow-left" :title="$t('quickStart.workspace.back')" @click="showTools = false" />
+        <!-- 发现新版本 (置顶) -->
+        <v-list-item v-if="updateAvailable" :title="paper ? $t('layout.sideButtons.newVersion', {version:updateInfo?.version}) : undefined" class="no-drag-region" @click="showUpdateDialog = true">
           <v-tooltip activator="parent" location="end">
             {{ $t('layout.sideButtons.newVersion', { version: updateInfo?.version }) }}
           </v-tooltip>
           <template #prepend>
-             <v-icon color="error" size="large">mdi-cloud-download</v-icon>
+            <v-icon color="error" size="large">mdi-cloud-download</v-icon>
           </template>
         </v-list-item>
 
         <v-divider></v-divider>
 
         <!-- 遍历导航项 -->
-        <template v-for="(item, index) in navItems" :key="item.title">
+        <template v-for="(item, index) in paper ? [] : navItems" :key="item.title">
           <v-list-item
             v-if="!item.children"
             class="no-drag-region"
@@ -104,24 +117,30 @@
         </v-list-item> -->
 
         <!-- 核心服务 -->
-        <v-list-item class="no-drag-region" :disabled="isTogglingApp" @click="coreDialog = true">
-          <v-tooltip activator="parent" location="end">{{ $t('layout.sideButtons.coreService') }}</v-tooltip>
+        <v-list-item class="no-drag-region" :disabled="isTogglingApp" :title="paper ? ($t('layout.sideButtons.coreService')) : undefined" @click="serviceActionError = ''; coreDialog = true">
+          <v-tooltip activator="parent" location="end">{{
+            $t('layout.sideButtons.coreService')
+          }}</v-tooltip>
           <template #prepend>
             <v-icon :color="chipColor" size="small">{{ chipIcon }}</v-icon>
           </template>
         </v-list-item>
 
         <!-- 索引服务 -->
-        <v-list-item class="no-drag-region" :disabled="isTogglingFm" @click="fmDialog = true">
-          <v-tooltip activator="parent" location="end">{{ $t('layout.sideButtons.indexService') }}</v-tooltip>
+        <v-list-item class="no-drag-region" :disabled="isTogglingFm" :title="paper ? ($t('layout.sideButtons.indexService')) : undefined" @click="serviceActionError = ''; fmDialog = true">
+          <v-tooltip activator="parent" location="end">{{
+            $t('layout.sideButtons.indexService')
+          }}</v-tooltip>
           <template #prepend>
             <v-icon :color="fmHttpChipColor" size="small">{{ fmHttpChipIcon }}</v-icon>
           </template>
         </v-list-item>
 
         <!-- 重新加载 -->
-        <v-list-item class="no-drag-region" @click="reloadPage">
-          <v-tooltip activator="parent" location="end">{{ $t('layout.sideButtons.reload') }}</v-tooltip>
+        <v-list-item class="no-drag-region" :title="paper ? ($t('layout.sideButtons.reload')) : undefined" @click="reloadPage">
+          <v-tooltip activator="parent" location="end">{{
+            $t('layout.sideButtons.reload')
+          }}</v-tooltip>
           <template #prepend>
             <v-icon size="small">mdi-refresh</v-icon>
           </template>
@@ -130,19 +149,26 @@
         <!-- 重启所有服务 -->
         <v-list-item
           class="no-drag-region"
+           :title="paper ? $t('layout.sideButtons.restartAll') : undefined"
           :disabled="isRestarting"
           @click="handleRestartService('both')"
         >
-          <v-tooltip activator="parent" location="end">{{ $t('layout.sideButtons.restartAll') }}</v-tooltip>
+          <v-tooltip activator="parent" location="end">{{
+            $t('layout.sideButtons.restartAll')
+          }}</v-tooltip>
           <template #prepend>
             <v-icon size="small">mdi-laptop</v-icon>
           </template>
         </v-list-item>
 
         <!-- 切换显示模式 -->
-        <v-list-item class="no-drag-region" @click="toggleCompactMode">
+        <v-list-item class="no-drag-region" :title="paper ? (isCompactMode ? $t('layout.sideButtons.toggleStandard') : $t('layout.sideButtons.toggleCompact')) : undefined" @click="toggleCompactMode">
           <v-tooltip activator="parent" location="end">
-            {{ isCompactMode ? $t('layout.sideButtons.toggleStandard') : $t('layout.sideButtons.toggleCompact') }}
+            {{
+              isCompactMode
+                ? $t('layout.sideButtons.toggleStandard')
+                : $t('layout.sideButtons.toggleCompact')
+            }}
           </v-tooltip>
           <template #prepend>
             <v-icon size="small">{{
@@ -151,18 +177,21 @@
           </template>
         </v-list-item>
 
-
         <!-- GitHub连接状态 -->
-        <v-list-item class="no-drag-region">
-          <v-tooltip activator="parent" location="end">{{ $t('layout.sideButtons.github') }}</v-tooltip>
+        <v-list-item :title="paper ? ($t('layout.sideButtons.github')) : undefined" class="no-drag-region">
+          <v-tooltip activator="parent" location="end">{{
+            $t('layout.sideButtons.github')
+          }}</v-tooltip>
           <template #prepend>
             <ProxyStatus />
           </template>
         </v-list-item>
 
         <!-- 控制台 -->
-        <v-list-item class="no-drag-region" @click="toggleLogConsole">
-          <v-tooltip activator="parent" location="end">{{ $t('layout.sideButtons.console') }}</v-tooltip>
+        <v-list-item class="no-drag-region" :title="paper ? ($t('layout.sideButtons.console')) : undefined" @click="toggleLogConsole">
+          <v-tooltip activator="parent" location="end">{{
+            $t('layout.sideButtons.console')
+          }}</v-tooltip>
           <template #prepend>
             <v-icon size="small">mdi-console</v-icon>
           </template>
@@ -170,27 +199,37 @@
       </v-list>
     </v-navigation-drawer>
 
+    <WorkspaceSearch v-if="paper" ref="workspaceSearch" />
+
     <!-- 顶部标签栏 -->
     <div
       class="tabs-toolbar drag-region"
       :class="{ 'dark-toolbar': isDark, 'macos-toolbar': isMacOS }"
     >
-      <div class="tabs-container drag-region">
+      <div v-if="isMacOS" class="tabs-native-drag-rail" aria-hidden="true"></div>
+      <div
+        class="tabs-container drag-region"
+        @dragover="onTabsDragOver"
+        @drop="onTabsContainerDrop"
+      >
         <!-- 导航：返回 / 前进 -->
         <div class="toolbar-nav-buttons no-drag-region mr-2">
-          <v-btn size="small" variant="text" :disabled="!canGoBack" @click="goBackCurrentTab">
+          <v-btn v-if="paper" icon size="small" variant="text" :aria-label="$t('quickStart.workspace.toggleNav')" :aria-expanded="expandedNav" @click="toggleWorkspaceNav">
+            <v-icon size="18">mdi-dock-left</v-icon>
+          </v-btn>
+          <v-btn :aria-label="$t('layout.topbar.back')" size="small" variant="text" :disabled="!canGoBack" @click="goBackCurrentTab">
             <v-icon size="small">mdi-arrow-left</v-icon>
           </v-btn>
-          <v-btn size="small" variant="text" :disabled="!canGoForward" @click="goForwardCurrentTab">
+          <v-btn :aria-label="$t('layout.topbar.forward')" size="small" variant="text" :disabled="!canGoForward" @click="goForwardCurrentTab">
             <v-icon size="small">mdi-arrow-right</v-icon>
           </v-btn>
         </div>
-        <div class="tabs-scroll-wrapper">
+        <div v-if="openTabs.length > 0" class="tabs-scroll-wrapper">
           <div class="tabs-viewport">
             <v-tabs
-              v-if="openTabs.length > 0"
               ref="tabsRef"
-              v-model="activeTabIndex"
+              :model-value="activeTabIndex"
+              @update:model-value="switchToTab(openTabs[$event])"
               density="compact"
               height="40"
               show-arrows
@@ -201,11 +240,12 @@
                 :key="tab.id"
                 :value="index"
                 class="tab-item no-drag-region"
-                :draggable="true"
-                @dragstart="onTabDragStart(index)"
-                @dragover.prevent
-                @drop="onTabDrop(index)"
-                @click="switchToTab(tab)"
+                :draggable="!tab.paperclipResourceKind"
+                @dragstart="onTabDragStart(index, $event)"
+                @drag="onTabDrag"
+                @dragend="onTabDragEnd"
+                @dragover="onTabDragOver"
+                @drop.stop="onTabDrop(index, $event)"
               >
                 <v-icon v-if="tab.icon" size="small" class="mr-2">{{ tab.icon }}</v-icon>
                 <span class="tab-text">{{ getTabTitle(tab) }}</span>
@@ -213,7 +253,7 @@
                   v-if="tab.closable"
                   size="x-small"
                   variant="text"
-                  class="tab-close-btn ml-1"
+                  class="tab-close-btn ml-1" :aria-label="$t('quickStart.workspace.close') + ' ' + getTabTitle(tab)"
                   @click.stop="closeTab(index)"
                 >
                   <v-icon size="12">mdi-close</v-icon>
@@ -222,13 +262,52 @@
             </v-tabs>
           </div>
         </div>
-        <div v-if="openTabs.length === 0" class="empty-tabs">
+        <div v-else class="empty-tabs window-drag-surface drag-region">
           <span class="text-caption text-medium-emphasis">{{ $t('layout.topbar.noTabs') }}</span>
         </div>
+        <div class="tabs-toolbar-actions no-drag-region">
+          <v-btn v-if="paper" variant="outlined" size="small" class="workspace-find" :aria-label="$t('quickStart.workspace.search')" :title="$t('quickStart.workspace.search')" @click="$refs.workspaceSearch.open()">
+            <v-icon size="17" class="mr-1">mdi-magnify</v-icon>{{ isMacOS ? '⌘ K' : 'Ctrl K' }}
+          </v-btn>
+          <v-tooltip :text="$t('quickStart.workspace.newTab')" location="bottom">
+            <template #activator="{ props }">
+              <v-btn
+                v-bind="props"
+                icon
+                size="x-small"
+                variant="text"
+                :aria-label="$t('quickStart.workspace.newTab')"
+                @click="openTab(addableTabItems[0])"
+              >
+                <v-icon size="17">mdi-plus</v-icon>
+              </v-btn>
+            </template>
+          </v-tooltip>
+          <v-menu location="bottom end" :close-on-content-click="true">
+            <template #activator="{ props }">
+              <v-btn
+                v-bind="props"
+                icon
+                size="x-small"
+                variant="text"
+                :aria-label="$t('quickStart.workspace.options')"
+              >
+                <v-icon size="15">mdi-chevron-down</v-icon>
+              </v-btn>
+            </template>
+            <v-list class="tabs-add-menu" density="compact" max-height="420">
+              <v-list-item
+                v-for="item in addableTabItems"
+                :key="item.to"
+                :prepend-icon="item.icon"
+                :title="getNavTitle(item)"
+                @click="paper ? openWorkspace(item.to, undefined, true) : openTab(item)"
+              />
+            </v-list>
+          </v-menu>
+        </div>
+        <div class="tabs-window-drag-handle drag-region" aria-hidden="true"></div>
       </div>
-
-      <!-- 右侧主题指示器 -->
-      <div class="toolbar-right no-drag-region"></div>
     </div>
     <!-- 主体区域：条件渲染 router-view 或加载状态 -->
     <v-main class="custom-main">
@@ -247,6 +326,9 @@
           <h3 class="text-h6 mb-2">{{ $t('layout.bootstrap.waiting') }}</h3>
           <p class="text-body-2 text-medium-emphasis mb-4">{{ $t('layout.bootstrap.hint') }}</p>
 
+          <p v-if="appHealthError || fmHealthError" role="alert" class="workspace-health-error">
+            {{ appHealthError || fmHealthError }}
+          </p>
           <!-- 服务状态显示 -->
           <div class="service-status">
             <!-- 一键重启所有服务按钮（只要有一个服务异常就显示） -->
@@ -276,7 +358,14 @@
               <v-icon :color="healthState === 'yes' ? 'success' : 'warning'" class="mr-2">
                 {{ healthState === 'yes' ? 'mdi-check-circle' : 'mdi-progress-clock' }}
               </v-icon>
-              <span>{{ $t('layout.bootstrap.envCheck') }}: {{ healthState === 'yes' ? $t('layout.bootstrap.envPassed') : $t('layout.bootstrap.envChecking') }}</span>
+              <span
+                >{{ $t('layout.bootstrap.envCheck') }}:
+                {{
+                  healthState === 'yes'
+                    ? $t('layout.bootstrap.envPassed')
+                    : $t('layout.bootstrap.envChecking')
+                }}</span
+              >
             </div>
           </div>
 
@@ -309,7 +398,13 @@
                         : 'mdi-information'
                   }}
                 </v-icon>
-                <span class="log-service">[{{ log.serviceName === 'app' ? $t('layout.bootstrap.logCoreTag') : $t('layout.bootstrap.logIndexTag') }}]</span>
+                <span class="log-service"
+                  >[{{
+                    log.serviceName === 'app'
+                      ? $t('layout.bootstrap.logCoreTag')
+                      : $t('layout.bootstrap.logIndexTag')
+                  }}]</span
+                >
                 <span class="log-message">{{ log.message }}</span>
                 <span class="log-time">{{ formatLogTime(log.timestamp) }}</span>
               </div>
@@ -329,12 +424,59 @@
       <div
         v-else
         class="router-view-container"
-        :style="{ visibility: isTabSwitching ? 'hidden' : 'visible' }"
+        :aria-busy="isTabSwitching"
+        :style="{ visibility: !paper && isTabSwitching ? 'hidden' : 'visible' }"
       >
-        <RouterView v-slot="{ Component }">
+        <div
+          v-if="activePaperclipTerminalWaiting"
+          class="paperclip-resource-waiting"
+          data-paperclip-terminal-waiting
+        >
+          <v-icon size="32">mdi-console-line</v-icon>
+          <strong>终端等待你的确认</strong>
+          <span>只有这一次真实点击会启动当前工作区终端。</span>
+          <button
+            :id="activePaperclipActivationControlId"
+            type="button"
+            class="paperclip-resource-activate no-drag-region"
+            @click="redeemActivePaperclipTerminal"
+          >
+            打开终端
+          </button>
+        </div>
+        <component
+          :is="activePaperclipResourceComponent"
+          v-else-if="activePaperclipResourceComponent"
+          :key="viewCacheKey"
+          :resource-session-id="activePaperclipResourceSessionId"
+        />
+        <div
+          v-else-if="activePaperclipResourcePending"
+          class="paperclip-resource-waiting"
+          data-paperclip-resource-pending
+          role="status"
+        >
+          <v-progress-circular
+            v-if="activePaperclipResourceTab.paperclipResourceState !== 'error'"
+            indeterminate
+            size="32"
+          />
+          <v-icon v-else size="32" color="error">mdi-alert-circle-outline</v-icon>
+          <strong>{{
+            activePaperclipResourceTab.paperclipResourceState === 'error'
+              ? '资源会话未能打开'
+              : '正在准备只读资源…'
+          }}</strong>
+        </div>
+        <RouterView v-else v-slot="{ Component }">
           <Suspense>
-            <KeepAlive>
-              <component :is="Component" :key="viewCacheKey" />
+            <KeepAlive :exclude="['PaperclipWorkspaceHost']">
+              <component
+                :is="Component"
+                :key="viewCacheKey"
+                :theme="isDark ? 'dark' : 'light'"
+                @host-intent="handlePaperclipHostIntent"
+              />
             </KeepAlive>
           </Suspense>
         </RouterView>
@@ -368,7 +510,9 @@
       <v-card class="elevation-8">
         <v-card-title class="d-flex align-center pa-4">
           <v-icon class="mr-2" size="small">mdi-laptop</v-icon>
-          <span class="text-subtitle-1 font-weight-medium">{{ $t('layout.dialogs.coreService.title') }}</span>
+          <span class="text-subtitle-1 font-weight-medium">{{
+            $t('layout.dialogs.coreService.title')
+          }}</span>
         </v-card-title>
 
         <v-card-text class="pa-4">
@@ -384,6 +528,9 @@
             </v-chip>
           </div>
 
+          <p v-if="serviceActionError || appHealthError" role="alert" class="workspace-health-error mb-3">
+            {{ serviceActionError || appHealthError }}
+          </p>
           <v-alert type="info" variant="tonal" class="mb-3 text-caption" density="compact">
             {{ $t('layout.dialogs.coreService.desc') }}
           </v-alert>
@@ -453,7 +600,9 @@
       <v-card class="elevation-8">
         <v-card-title class="d-flex align-center pa-4">
           <v-icon class="mr-2" size="small">mdi-flash</v-icon>
-          <span class="text-subtitle-1 font-weight-medium">{{ $t('layout.dialogs.indexService.title') }}</span>
+          <span class="text-subtitle-1 font-weight-medium">{{
+            $t('layout.dialogs.indexService.title')
+          }}</span>
         </v-card-title>
 
         <v-card-text class="pa-4">
@@ -469,6 +618,9 @@
             </v-chip>
           </div>
 
+          <p v-if="serviceActionError || fmHealthError" role="alert" class="workspace-health-error mb-3">
+            {{ serviceActionError || fmHealthError }}
+          </p>
           <v-alert type="info" variant="tonal" class="mb-3 text-caption" density="compact">
             {{ $t('layout.dialogs.indexService.desc') }}
           </v-alert>
@@ -586,7 +738,11 @@
             class="ml-2"
             style="height: 18px; line-height: 18px"
           >
-            {{ serviceLogListening ? $t('layout.dialogs.restart.listening') : $t('layout.dialogs.restart.stopped') }}
+            {{
+              serviceLogListening
+                ? $t('layout.dialogs.restart.listening')
+                : $t('layout.dialogs.restart.stopped')
+            }}
           </a-tag>
         </div>
         <div class="service-logs-content">
@@ -618,7 +774,9 @@
       </div>
 
       <div v-if="!isRestarting" style="text-align: right; margin-top: 8px">
-        <a-button type="link" @click="showRestartDialog = false">{{ $t('layout.dialogs.common.close') }}</a-button>
+        <a-button type="link" @click="showRestartDialog = false">{{
+          $t('layout.dialogs.common.close')
+        }}</a-button>
       </div>
     </a-modal>
     <!-- 日志控制台（spec-004 T10：底部 panel + 三维过滤 + 虚拟滚动） -->
@@ -661,8 +819,13 @@
               </v-chip>
             </div>
 
+            <div class="mb-3">
+              <strong>{{ $t('layout.dialogs.clone.branch') }}：</strong>
+              {{ operationData.branch || $t('layout.dialogs.import.unknownBranch') }}
+            </div>
             <v-alert type="warning" variant="tonal" density="compact" class="mb-3">
-              <strong>{{ $t('layout.dialogs.import.warningLabel') }}</strong>{{ $t('layout.dialogs.import.warningBody') }}
+              <strong>{{ $t('layout.dialogs.import.warningLabel') }}</strong
+              >{{ $t('layout.dialogs.import.warningBody') }}
             </v-alert>
           </div>
         </v-card-text>
@@ -730,9 +893,8 @@
             <!-- 默认路径显示 -->
             <div v-if="cloneMode === 'quick'" class="mb-2">
               <p class="text-body-2 text-grey-600">
-                <strong>{{ $t('layout.dialogs.clone.localPath') }}：</strong> {{ getDefaultClonePathDisplay() }}/githave/{{
-                  operationData.repo
-                }}
+                <strong>{{ $t('layout.dialogs.clone.localPath') }}：</strong>
+                {{ getDefaultClonePathDisplay() }}/githave/{{ operationData.repo }}
               </p>
             </div>
 
@@ -750,7 +912,8 @@
                 @click="selectCloneDirectory"
               ></v-text-field>
               <p v-if="customClonePath" class="text-body-2 text-grey-600 mt-1">
-                <strong>{{ $t('layout.dialogs.clone.fullPath') }}：</strong> {{ customClonePath }}/{{ operationData.repo }}
+                <strong>{{ $t('layout.dialogs.clone.fullPath') }}：</strong>
+                {{ customClonePath }}/{{ operationData.repo }}
               </p>
             </div>
           </div>
@@ -876,10 +1039,13 @@
                 <div class="d-flex flex-column">
                   <span class="font-weight-medium">{{ repo.name }}</span>
                   <span class="text-caption text-grey"
-                    >{{ $t('layout.dialogs.repoSelect.id') }}: {{ repo.id }} | {{ $t('layout.dialogs.repoSelect.path') }}: {{ repo.local_path }}</span
+                    >{{ $t('layout.dialogs.repoSelect.id') }}: {{ repo.id }} |
+                    {{ $t('layout.dialogs.repoSelect.path') }}: {{ repo.local_path }}</span
                   >
                   <span class="text-caption text-grey"
-                    >{{ $t('layout.dialogs.repoSelect.createdAt') }}: {{ new Date(repo.created_at).toLocaleString() }} | {{ $t('layout.dialogs.repoSelect.description') }}：{{
+                    >{{ $t('layout.dialogs.repoSelect.createdAt') }}:
+                    {{ new Date(repo.created_at).toLocaleString() }} |
+                    {{ $t('layout.dialogs.repoSelect.description') }}：{{
                       omitDesc(repo.desc, 20)
                     }}</span
                   >
@@ -918,33 +1084,25 @@
         <v-card-text class="pa-4">
           <div class="mb-4">
             <div class="text-subtitle-2 mb-2">更新内容：</div>
-            <div 
-              v-if="updateInfo?.releaseNotes" 
+            <div
+              v-if="updateInfo?.releaseNotes"
               class="text-body-2 bg-grey-lighten-4 pa-3 rounded overflow-y-auto"
-              style="max-height: 200px; white-space: pre-wrap;"
-              v-html="typeof updateInfo.releaseNotes === 'string' ? updateInfo.releaseNotes : updateInfo.releaseNotes.map(n => n.note).join('\n')"
+              style="max-height: 200px; white-space: pre-wrap"
+              v-html="
+                typeof updateInfo.releaseNotes === 'string'
+                  ? updateInfo.releaseNotes
+                  : updateInfo.releaseNotes.map((n) => n.note).join('\n')
+              "
             ></div>
             <div v-else class="text-body-2 text-grey">暂无更新日志</div>
           </div>
 
-          <v-alert
-            v-if="isMacPlatform"
-            type="info"
-            variant="tonal"
-            density="compact"
-            class="mb-4"
-          >
+          <v-alert v-if="isMacPlatform" type="info" variant="tonal" density="compact" class="mb-4">
             macOS 将下载与你的处理器匹配的 DMG。下载完成后会打开安装包，请完全退出
             GitHave，再将新版本拖入 Applications 覆盖。
           </v-alert>
 
-          <v-alert
-            v-if="updateError"
-            type="error"
-            variant="tonal"
-            density="compact"
-            class="mb-4"
-          >
+          <v-alert v-if="updateError" type="error" variant="tonal" density="compact" class="mb-4">
             {{ updateError }}
           </v-alert>
 
@@ -965,35 +1123,35 @@
         </v-card-text>
 
         <v-card-actions class="pa-4 pt-0">
-          <v-btn 
-            color="error" 
-            variant="text" 
-            size="small" 
-            @click="ignoreUpdate" 
+          <v-btn
+            color="error"
+            variant="text"
+            size="small"
+            @click="ignoreUpdate"
             :disabled="isDownloading"
           >
             这个版本不再提醒
           </v-btn>
           <v-spacer></v-spacer>
-          <v-btn 
-            color="grey" 
-            variant="text" 
-            size="small" 
-            @click="showUpdateDialog = false" 
+          <v-btn
+            color="grey"
+            variant="text"
+            size="small"
+            @click="showUpdateDialog = false"
             :disabled="isDownloading"
           >
             下次再提醒
           </v-btn>
-          <v-btn 
+          <v-btn
             v-if="!isDownloading && !isUpdateDownloaded"
-            color="primary" 
-            variant="elevated" 
-            size="small" 
+            color="primary"
+            variant="elevated"
+            size="small"
             @click="startDownload"
           >
             {{ isMacPlatform ? '下载 Mac 安装包' : '立即更新' }}
           </v-btn>
-          <v-btn 
+          <v-btn
             v-if="isDownloading && isMacPlatform"
             color="warning"
             variant="text"
@@ -1031,9 +1189,9 @@
           </v-btn>
           <v-btn
             v-if="isUpdateDownloaded && !isMacPlatform"
-            color="success" 
-            variant="elevated" 
-            size="small" 
+            color="success"
+            variant="elevated"
+            size="small"
             @click="quitInstall"
           >
             重启并安装
@@ -1046,11 +1204,16 @@
 
 <script>
 import _ from 'lodash'
+import { readBearerOrEmpty } from '../utils/authHeader.js'
 import bannerSrc from '../assets/banner_v3_low.png'
 import titleSrc from '../assets/title.svg'
 import titleNSrc from '../assets/title-night.svg'
+import { defineAsyncComponent } from 'vue'
 import { RouterView } from 'vue-router'
-import { fmHealthCheck, appHealthCheck, faissHealthCheck } from '../service/api'
+import { useAppStyle, APP_STYLES } from '../theme/appStyle.js'
+import WorkspaceNavigation from '../views3/workspace/WorkspaceNavigation.vue'
+import WorkspaceSearch from '../views3/workspace/WorkspaceSearch.vue'
+import { createWorkspace, readIndexStatus, serviceHealth, workspaceKey, workspaceTarget } from '../views3/workspace/workspace.js'
 import LogConsole from './LogConsole.vue'
 import ProxyStatus from './ProxyStatus.vue'
 import {
@@ -1061,6 +1224,79 @@ import {
 } from '@ant-design/icons-vue'
 import { omit } from '../service/str'
 
+const WORKSPACE_TAB_MIME = 'application/x-githave-workspace-tab'
+const WORKSPACE_TAB_TEXT_PREFIX = 'githave-workspace-tab:'
+
+const PaperclipVirtualTerminal = defineAsyncComponent(() => import('./VirtualTerminal.vue'))
+const PaperclipFileBrowser = defineAsyncComponent(() => import('../views3/FileBrowser.vue'))
+const PaperclipReview = defineAsyncComponent(() => import('../views3/PaperclipReview.vue'))
+
+const PAPERCLIP_RESOURCE_INTENTS = Object.freeze({
+  'terminal.pending': Object.freeze({
+    kind: 'terminal',
+    component: 'VirtualTerminal',
+    icon: 'mdi-console-line',
+    title: 'Agent 终端'
+  }),
+  'file.readonly': Object.freeze({
+    kind: 'file',
+    component: 'FileBrowser',
+    icon: 'mdi-file-eye-outline',
+    title: 'Agent 文件'
+  }),
+  'review.open': Object.freeze({
+    kind: 'review',
+    component: 'PaperclipReview',
+    icon: 'mdi-file-document-check-outline',
+    title: 'Agent 审查'
+  })
+})
+const PAPERCLIP_HOST_INTENTS = new Set([
+  'terminal.pending',
+  'file.readonly',
+  'review.open',
+  'tab.focus',
+  'notify',
+  'tab.state'
+])
+const PAPERCLIP_ENTITY_ID_KEYS = Object.freeze([
+  'companyId',
+  'fileId',
+  'issueId',
+  'projectId',
+  'runId',
+  'snapshotRequestId',
+  'workspaceId'
+])
+const PAPERCLIP_COMMON_INTENT_KEYS = Object.freeze([
+  'entityIds',
+  'eventId',
+  'generation',
+  'instanceId',
+  'intent',
+  'revision'
+])
+const PAPERCLIP_HOST_INTENT_KEYS = Object.freeze({
+  'terminal.pending': Object.freeze(
+    [...PAPERCLIP_COMMON_INTENT_KEYS, 'activationControlId', 'launchGrantId'].sort()
+  ),
+  'file.readonly': Object.freeze([...PAPERCLIP_COMMON_INTENT_KEYS, 'launchGrantId'].sort()),
+  'review.open': Object.freeze([...PAPERCLIP_COMMON_INTENT_KEYS, 'launchGrantId'].sort()),
+  'tab.focus': Object.freeze([...PAPERCLIP_COMMON_INTENT_KEYS].sort()),
+  notify: Object.freeze([...PAPERCLIP_COMMON_INTENT_KEYS].sort()),
+  'tab.state': Object.freeze([...PAPERCLIP_COMMON_INTENT_KEYS].sort())
+})
+
+function isPaperclipRecord(value) {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return false
+  const prototype = Object.getPrototypeOf(value)
+  return prototype === Object.prototype || prototype === null
+}
+
+function isPaperclipId(value) {
+  return typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(value)
+}
+
 const normalizeApiUrl = (url) => {
   if (!url) return url
   return url.replace(/^http:\/\/(api\.githave\.com)/i, 'https://$1')
@@ -1070,6 +1306,11 @@ export default {
   name: 'MainLayout',
   components: {
     RouterView,
+    WorkspaceNavigation,
+    WorkspaceSearch,
+    VirtualTerminal: PaperclipVirtualTerminal,
+    FileBrowser: PaperclipFileBrowser,
+    PaperclipReview,
     LogConsole,
     ProxyStatus,
     SyncOutlined,
@@ -1077,8 +1318,40 @@ export default {
     CheckCircleTwoTone,
     CloseCircleTwoTone
   },
+  setup() {
+    const { appStyle } = useAppStyle()
+    return { appStyle, projects: createWorkspace() }
+  },
+  provide() {
+    const layout = this
+    return {
+      [workspaceKey]: {
+        state: this.projects,
+        open: this.openWorkspace,
+        guide: this.openGuide,
+        resume: this.resumeWorkspacePage,
+        search: () => this.$refs.workspaceSearch?.open(),
+        get tools() { return layout.workspaceTools },
+        get pages() { return layout.workspacePages },
+        get error() { return layout.appHealthError },
+        get core() { return layout.appHealthState },
+        get setupNeeded() { return layout.healthState === 'no' },
+        get indexError() { return layout.fmHealthError },
+        get index() { return layout.fmHttpHealthState },
+        get hasPlan() { return layout.openTabs.some(tab => tab.id === 'paperclip') },
+        services: () => { layout.showTools = true }
+      }
+    }
+  },
   data() {
     return {
+      navPreference: null,
+      showTools: false,
+      layoutDisposed: false,
+      protocolUrlRemover: null,
+      appHealthError: '',
+      serviceActionError: '',
+      fmHealthError: '',
       isTogglingApp: false, // 核心服务按钮防连点
       isTogglingFm: false, // 索引服务按钮防连点
       isCompactMode: true, // 紧凑模式开关
@@ -1086,10 +1359,18 @@ export default {
       openTabs: [], // 打开的标签页列表
       lastNavigatedTabId: null, // 记录最近一次导航的标签ID，用于重复路由时定位激活标签
       draggingTabIndex: null, // 当前正在拖拽的标签索引
+      draggingTransferId: null,
+      pendingTabTransfers: new Map(),
+      lastTabDragPoint: null,
+      tabDragWasOutsideToolbar: false,
+      workspaceTabSessionId: 'main',
+      isPrimaryWorkspaceWindow: true,
+      workspaceTabTransferCompletedRemover: null,
       tabTitleUnwatch: null,
       tabsCanScrollPrev: false,
       tabsCanScrollNext: false,
       activeTabIndex: 0, // 当前激活的标签页索引
+      planNavigationId: 0,
       tabIdCounter: 0, // 标签页ID计数器
       isTabSwitching: false, // 标签页切换loading状态
       // 健康状态枚举：支持 "正在重启"、"已关闭"、"已启动"
@@ -1118,12 +1399,43 @@ export default {
       serviceLogListening: false,
       navItems: [
         { title: '快速开始', titleKey: 'layout.menu.start', to: '/start', icon: 'mdi-home' },
-        { title: '代码视窗', titleKey: 'layout.menu.finder', to: '/finder', icon: 'mdi-code-block-tags' },
-        { title: '脉络感知', titleKey: 'layout.menu.moduleGraphs', to: '/module-graphs', icon: 'mdi-chart-bar-stacked' },
+        {
+          id: 'paperclip',
+          title: 'Agent 工作台',
+          to: '/paperclip',
+          icon: 'mdi-robot-industrial-outline'
+        },
+        {
+          title: '代码视窗',
+          titleKey: 'layout.menu.finder',
+          to: '/finder',
+          icon: 'mdi-code-block-tags'
+        },
+        {
+          title: '脉络感知',
+          titleKey: 'layout.menu.moduleGraphs',
+          to: '/module-graphs',
+          icon: 'mdi-chart-bar-stacked'
+        },
         { title: '空间透镜', titleKey: 'layout.menu.space', to: '/space', icon: 'mdi-telescope' },
-        { title: '深度搜索', titleKey: 'layout.menu.search', to: '/search', icon: 'mdi-book-search' },
-        { title: '文件枢纽', titleKey: 'layout.menu.report', to: '/report', icon: 'mdi-microsoft-word' },
-        { title: '提交审查', titleKey: 'layout.menu.commitsHistory', to: '/commits/history', icon: 'mdi-github' },
+        {
+          title: '深度搜索',
+          titleKey: 'layout.menu.search',
+          to: '/search',
+          icon: 'mdi-book-search'
+        },
+        {
+          title: '文件枢纽',
+          titleKey: 'layout.menu.report',
+          to: '/report',
+          icon: 'mdi-microsoft-word'
+        },
+        {
+          title: '提交审查',
+          titleKey: 'layout.menu.commitsHistory',
+          to: '/commits/history',
+          icon: 'mdi-github'
+        },
         {
           title: '配置管理',
           titleKey: 'layout.menu.configGroup',
@@ -1131,9 +1443,30 @@ export default {
           expanded: false,
           children: [
             { title: '仓库', titleKey: 'layout.menu.repo', to: '/repo', icon: 'mdi-github' },
-            { title: '上下文索引', titleKey: 'layout.menu.scan', to: '/scan', icon: 'mdi-credit-card-scan' },
-            { title: '模型与环境', titleKey: 'layout.menu.model', to: '/model', icon: 'mdi-cards-playing-club-multiple-outline' },
-            { title: '智能体', titleKey: 'layout.menu.agent', to: '/agent', icon: 'mdi-robot-happy-outline' },
+            {
+              title: '上下文索引',
+              titleKey: 'layout.menu.scan',
+              to: '/scan',
+              icon: 'mdi-credit-card-scan'
+            },
+            {
+              title: '模型与环境',
+              titleKey: 'layout.menu.model',
+              to: '/model',
+              icon: 'mdi-cards-playing-club-multiple-outline'
+            },
+            {
+              title: '智能体',
+              titleKey: 'layout.menu.agent',
+              to: '/agent',
+              icon: 'mdi-robot-happy-outline'
+            },
+            {
+              title: 'Agent 运行环境',
+              titleKey: 'layout.menu.agentRuntimes',
+              to: '/agent-runtimes',
+              icon: 'mdi-console-network-outline'
+            },
             { title: '消息推送', titleKey: 'layout.menu.sender', to: '/sender', icon: 'mdi-robot' }
           ]
         }
@@ -1210,6 +1543,32 @@ export default {
     }
   },
   computed: {
+    paper() {
+      return this.appStyle === APP_STYLES.ART
+    },
+    expandedNav() {
+      return this.navPreference ?? (this.$vuetify.display.width >= 1024 && !['finder','paperclip'].includes(this.$route.name))
+    },
+    workspaceTools() {
+      const icons = {
+        '/start': 'mdi-view-dashboard-outline', '/paperclip': 'mdi-vector-polyline',
+        '/finder': 'mdi-file-code-outline', '/module-graphs': 'mdi-file-tree-outline',
+        '/search': 'mdi-magnify', '/commits/history': 'mdi-source-branch',
+        '/repo': 'mdi-database-outline', '/scan': 'mdi-database-search-outline',
+        '/report': 'mdi-file-document-multiple-outline', '/model': 'mdi-tune-variant'
+      }
+      return this.addableTabItems.map(item => ({...item, name: this.getNavTitle(item), icon: icons[item.to] || item.icon}))
+    },
+    workspacePages() {
+      return this.openTabs.filter(tab => !tab.paperclipResourceKind && tab.to !== '/start' && tab.to !== '/')
+        .map(tab => ({ id: tab.id, title: this.getTabTitle(tab), icon: tab.icon, finder: /^\/finder(?:\/|$)/.test(tab.to) }))
+    },
+    workspaceAvailable() {
+      return this.paper && this.appHealthState === '已启动'
+    },
+    addableTabItems() {
+      return this.navItems.flatMap((item) => item.children || [item]).filter((item) => item.to)
+    },
     isMacPlatform() {
       return window.electron?.platform === 'darwin'
     },
@@ -1223,11 +1582,51 @@ export default {
       if (!tab || !tab.history) return false
       return tab.history.index < tab.history.stack.length - 1
     },
-    // 当前活动标签的唯一缓存键（标签ID + 路由完整路径）
+    // Paperclip 必须在 activeTabIndex 先变、路由后变的标签切换窗口内保持同一实例。
+    // 否则旧 /paperclip Component 会被销毁后假重建一次，触发悬挂的 mount/dispose 链。
     viewCacheKey() {
-      const tabId = this.openTabs[this.activeTabIndex]?.id || 0
       const routeKey = this.$route.fullPath || this.$route.path
+      if (this.$route.path === '/paperclip') return `paperclip:${routeKey}`
+      const tabId = this.openTabs[this.activeTabIndex]?.id || 0
       return `${tabId}:${routeKey}`
+    },
+    activePaperclipResourceTab() {
+      const tab = this.openTabs[this.activeTabIndex]
+      return tab?.paperclipResourceKind ? tab : null
+    },
+    activePaperclipTerminalWaiting() {
+      const tab = this.activePaperclipResourceTab
+      return (
+        tab?.paperclipResourceKind === 'terminal' &&
+        tab.paperclipResourceState === 'waiting-for-user'
+      )
+    },
+    activePaperclipActivationControlId() {
+      return this.activePaperclipTerminalWaiting
+        ? this.activePaperclipResourceTab.paperclipGrant.activationControlId
+        : undefined
+    },
+    activePaperclipResourceComponent() {
+      const tab = this.activePaperclipResourceTab
+      if (!tab || tab.paperclipResourceState !== 'ready') return null
+      return ['VirtualTerminal', 'FileBrowser', 'PaperclipReview'].includes(
+        tab.paperclipResourceComponent
+      )
+        ? tab.paperclipResourceComponent
+        : null
+    },
+    activePaperclipResourcePending() {
+      const tab = this.activePaperclipResourceTab
+      return (
+        Boolean(tab) &&
+        tab.paperclipResourceState !== 'ready' &&
+        tab.paperclipResourceState !== 'waiting-for-user'
+      )
+    },
+    activePaperclipResourceSessionId() {
+      const identifier =
+        this.activePaperclipResourceTab?.paperclipResourceSession?.resourceSessionId
+      return isPaperclipId(identifier) ? identifier : undefined
     },
     antStepStatusMap() {
       return { pending: 'wait', running: 'process', completed: 'finish', error: 'error' }
@@ -1309,8 +1708,11 @@ export default {
     },
     // 判断当前路由是否需要绕过加载页面
     isBypassLoadingPage() {
+      if (this.appHealthState === '已启动' && ['repo', 'finder', 'model'].includes(this.$route.name)) return true
       const standaloneRoutes = ['/', '/start', '/ide']
-      return standaloneRoutes.includes(this.$route.path)
+      return (
+        standaloneRoutes.includes(this.$route.path) || this.$route.meta?.bypassCoreServices === true
+      )
     },
     isIndexImportOperation() {
       return this.operationData && this.operationData.route === 'import'
@@ -1327,6 +1729,7 @@ export default {
 
     // 立即执行一次服务状态检测
     await this.checkAllServicesStatus()
+    if (this.layoutDisposed) return
 
     // 定时器每 3 秒轮询检测各服务健康状态
     this.healthInterval = setInterval(async () => {
@@ -1386,13 +1789,20 @@ export default {
 
       // 开发环境或打包后检查更新
       setTimeout(() => {
-        window.electron.checkUpdate().catch(err => {
+        window.electron.checkUpdate().catch((err) => {
           console.error('检查更新失败:', err)
         })
       }, 5000) // 延迟5秒检查，避免启动时抢占资源
     }
   },
   beforeUnmount() {
+    this.layoutDisposed = true
+    if (typeof this.protocolUrlRemover === 'function') this.protocolUrlRemover()
+    window.removeEventListener('repo-imported', this.refreshWorkspace)
+    window.matchMedia('(prefers-color-scheme: dark)').removeEventListener('change', this.detectSystemTheme)
+    for (const tab of this.openTabs) {
+      this.closePaperclipResourceSession(tab)
+    }
     if (this.updateListenerRemover) {
       this.updateListenerRemover()
     }
@@ -1402,8 +1812,12 @@ export default {
     if (this.updateDownloadedRemover) {
       this.updateDownloadedRemover()
     }
-    // 保存当前标签页会话
-    this.saveTabSession()
+    if (this.workspaceTabTransferCompletedRemover) {
+      this.workspaceTabTransferCompletedRemover()
+      this.workspaceTabTransferCompletedRemover = null
+    }
+    // 首次跳到引导时可能尚未恢复主窗口会话。
+    if (this.openTabs.length || this.$route.name !== 'onboarding') this.saveTabSession()
 
     // 清理会话保存定时器
     if (this.sessionSaveTimer) {
@@ -1422,6 +1836,188 @@ export default {
     window.removeEventListener('addNewTab', this.onAddNewTab)
   },
   methods: {
+    toggleWorkspaceNav() {
+      this.showTools = false
+      this.navPreference = !this.expandedNav
+    },
+    refreshWorkspace() {
+      if (this.workspaceAvailable) return this.projects.refresh()
+    },
+    resumeWorkspacePage(id) {
+      const index = this.openTabs.findIndex(tab => tab.id === id && !tab.paperclipResourceKind)
+      if (index < 0) return
+      return this.switchToTab(this.openTabs[index])
+    },
+    openGuide() {
+      this.saveTabSession()
+      this.$router.push('/onboarding').catch(error => console.warn('[Workspace] Guide navigation failed', error.name))
+    },
+    openWorkspace(path, repo = this.projects.selected, duplicate = false) {
+      const item = this.workspaceTools.find(tool => tool.to === (path === '/repo/local' ? '/repo' : path))
+      if (!item || item.disabled) return
+      const to = this.$router.resolve(workspaceTarget(path, repo)).fullPath
+      if (path === '/paperclip') return this.openTab({ ...item, to })
+      const existing = this.openTabs.find(tab => tab.to === to && !tab.paperclipResourceKind)
+      if (!duplicate && existing) return this.resumeWorkspacePage(existing.id)
+      return this.openTab({ ...item, to })
+    },
+    isClosedPaperclipHostIntent(intent) {
+      if (!isPaperclipRecord(intent) || !PAPERCLIP_HOST_INTENTS.has(intent.intent)) return false
+      const expectedKeys = PAPERCLIP_HOST_INTENT_KEYS[intent.intent]
+      const actualKeys = Reflect.ownKeys(intent)
+      if (
+        actualKeys.length !== expectedKeys.length ||
+        actualKeys.some((key) => typeof key !== 'string') ||
+        actualKeys
+          .slice()
+          .sort()
+          .some((key, index) => key !== expectedKeys[index]) ||
+        !isPaperclipId(intent.eventId) ||
+        !isPaperclipId(intent.instanceId) ||
+        !Number.isSafeInteger(intent.generation) ||
+        intent.generation < 1 ||
+        !Number.isSafeInteger(intent.revision) ||
+        intent.revision < 0 ||
+        !isPaperclipRecord(intent.entityIds)
+      ) {
+        return false
+      }
+      const entityKeys = Reflect.ownKeys(intent.entityIds)
+      if (
+        entityKeys.some(
+          (key) =>
+            typeof key !== 'string' ||
+            !PAPERCLIP_ENTITY_ID_KEYS.includes(key) ||
+            !isPaperclipId(intent.entityIds[key])
+        )
+      ) {
+        return false
+      }
+      if (PAPERCLIP_RESOURCE_INTENTS[intent.intent] && !isPaperclipId(intent.launchGrantId)) {
+        return false
+      }
+      return intent.intent !== 'terminal.pending' || isPaperclipId(intent.activationControlId)
+    },
+
+    handlePaperclipHostIntent(intent) {
+      if (!this.isClosedPaperclipHostIntent(intent)) return
+      const resource = PAPERCLIP_RESOURCE_INTENTS[intent.intent]
+      if (!resource) {
+        this.handlePaperclipTabSignal(intent)
+        return
+      }
+      const tab = this.openPaperclipResourceTab(intent, resource)
+      if (resource.kind === 'terminal') return
+      void this.redeemPaperclipGrant(tab)
+    },
+
+    handlePaperclipTabSignal(intent) {
+      const index = this.openTabs.findIndex((tab) => tab.id === 'paperclip')
+      if (index < 0) return
+      const tab = this.openTabs[index]
+      tab.paperclipHostRevision = intent.revision
+      tab.paperclipNotice = intent.intent === 'notify'
+      if (intent.intent === 'tab.focus') {
+        this.activeTabIndex = index
+        this.lastNavigatedTabId = tab.id
+        this.switchToTab(tab)
+      }
+    },
+
+    openPaperclipResourceTab(intent, resource) {
+      const tabId = `paperclip-resource-${resource.kind}-${intent.launchGrantId}`
+      const existingIndex = this.openTabs.findIndex((tab) => tab.id === tabId)
+      if (existingIndex >= 0) {
+        this.activeTabIndex = existingIndex
+        this.lastNavigatedTabId = tabId
+        return this.openTabs[existingIndex]
+      }
+      const paperclipGrant = {
+        intent: intent.intent,
+        launchGrantId: intent.launchGrantId
+      }
+      if (resource.kind === 'terminal') {
+        paperclipGrant.activationControlId = intent.activationControlId
+      }
+      const tab = {
+        id: tabId,
+        title: resource.title,
+        to: '/paperclip',
+        icon: resource.icon,
+        closable: true,
+        history: { stack: ['/paperclip'], index: 0 },
+        paperclipGrant: Object.freeze(paperclipGrant),
+        paperclipResourceComponent: resource.component,
+        paperclipResourceKind: resource.kind,
+        paperclipResourceSession: null,
+        paperclipResourceState: resource.kind === 'terminal' ? 'waiting-for-user' : 'pending'
+      }
+      this.openTabs.push(tab)
+      this.activeTabIndex = this.openTabs.length - 1
+      this.lastNavigatedTabId = tab.id
+      return tab
+    },
+
+    redeemActivePaperclipTerminal() {
+      const tab = this.activePaperclipResourceTab
+      if (
+        !tab ||
+        tab.paperclipResourceKind !== 'terminal' ||
+        tab.paperclipResourceState !== 'waiting-for-user'
+      ) {
+        return
+      }
+      void this.redeemPaperclipGrant(tab)
+    },
+
+    async redeemPaperclipGrant(tab) {
+      if (
+        !tab ||
+        !tab.paperclipGrant ||
+        !['pending', 'waiting-for-user'].includes(tab.paperclipResourceState) ||
+        typeof window.githavePaperclipShell?.redeemLaunchGrant !== 'function'
+      ) {
+        return
+      }
+      const priorState = tab.paperclipResourceState
+      tab.paperclipResourceState = 'redeeming'
+      try {
+        const result = await window.githavePaperclipShell.redeemLaunchGrant({
+          launchGrantId: tab.paperclipGrant.launchGrantId,
+          expectedIntent: tab.paperclipGrant.intent
+        })
+        const resultKeys = isPaperclipRecord(result) ? Reflect.ownKeys(result).sort() : []
+        if (
+          resultKeys.length !== 2 ||
+          resultKeys[0] !== 'resourceKind' ||
+          resultKeys[1] !== 'resourceSessionId' ||
+          result.resourceKind !== tab.paperclipResourceKind ||
+          !isPaperclipId(result.resourceSessionId)
+        ) {
+          throw new Error('Paperclip resource grant returned an invalid result')
+        }
+        tab.paperclipResourceSession = Object.freeze({
+          resourceKind: result.resourceKind,
+          resourceSessionId: result.resourceSessionId
+        })
+        tab.paperclipResourceState = 'ready'
+      } catch {
+        tab.paperclipResourceState =
+          priorState === 'waiting-for-user' ? 'waiting-for-user' : 'error'
+      }
+    },
+
+    closePaperclipResourceSession(tab) {
+      const resourceSessionId = tab?.paperclipResourceSession?.resourceSessionId
+      if (!isPaperclipId(resourceSessionId)) return
+      tab.paperclipResourceSession = null
+      tab.paperclipResourceState = 'closed'
+      if (typeof window.githavePaperclipResources?.closeSession === 'function') {
+        const closing = window.githavePaperclipResources.closeSession({ resourceSessionId })
+        void closing.catch(() => undefined)
+      }
+    },
+
     // 自动更新相关方法
     async startDownload() {
       try {
@@ -1470,7 +2066,7 @@ export default {
         this.updateError = error?.message || '无法打开 DMG 安装包'
       }
     },
-    
+
     async quitInstall() {
       try {
         const isDev = import.meta.env.MODE === 'development'
@@ -1613,6 +2209,7 @@ export default {
     // 根据路由获取对应的图标
     getRouteIcon(route) {
       const routeIconMap = {
+        '/paperclip': 'mdi-robot-industrial-outline',
         '/space': 'mdi-telescope',
         '/search': 'mdi-book-search',
         '/report': 'mdi-microsoft-word',
@@ -1758,7 +2355,7 @@ export default {
           (major === targetVersion.major && minor > targetVersion.minor) ||
           (major === targetVersion.major &&
             minor === targetVersion.minor &&
-            patch > targetVersion.patch)
+            patch >= targetVersion.patch)
         ) {
           return true // 如果当前版本大于目标版本
         }
@@ -1806,33 +2403,7 @@ export default {
     },
 
     async toggleFmHttpService() {
-      if (this.isTogglingFm) return
-      this.isTogglingFm = true
-      // 3 秒后恢复按钮可用
-      setTimeout(() => {
-        this.isTogglingFm = false
-      }, 3000)
-
-      try {
-        const fmConfigResp = await window.electron.fmConfig()
-        if (this.fmHttpHealthState === '已关闭') {
-          const startResult = await window.electron.startFmHttp(fmConfigResp.configPath)
-          if (startResult.started) {
-            this.fmHttpHealthState = '已启动'
-          }
-        } else if (
-          this.fmHttpHealthState === '已启动' ||
-          this.fmHttpHealthState === '正在启动' ||
-          this.fmHttpHealthState === '正在重启'
-        ) {
-          const stopResult = await window.electron.stopFmHttp()
-          if (stopResult.stopped) {
-            this.fmHttpHealthState = '已关闭'
-          }
-        }
-      } catch (error) {
-        console.error('切换 fm_http 服务状态失败：', error)
-      }
+      await this.handleFmService(this.fmHttpHealthState === '已启动' ? 'stop' : 'start')
     },
     async handleNav(item) {
       // 如果点击的是 IDE 路由
@@ -1844,11 +2415,8 @@ export default {
           type: 'warning'
         })
         if (!result) return
-        // IDE 路由不保存到导航历史，因为它会打开新窗口
-        // 构造要打开的完整 URL
-        const url = `${window.location.origin}/#${item.to}`
-        // 调用主进程打开新窗口
-        await window.electron.openNewWindowIDE(url)
+        // IDE 路由不保存到导航历史；Main 只接受闭合 route ID。
+        await window.electron.openNewWindowIDE('ide')
         return
       }
 
@@ -1861,21 +2429,83 @@ export default {
       this.openTab(item)
     },
 
+    // 路由守卫可能拒绝离开草稿。成功后、$route 监听器记录历史前再提交标签变更。
+    async navigatePlanTab(tab, target, { historyIndex, closing, createTab } = {}) {
+      const requestId = ++this.planNavigationId
+      const currentPath = this.$route.fullPath
+      let committed = false
+      const finish = this.$router.afterEach((to, from, failure) => {
+        if (requestId !== this.planNavigationId || this.layoutDisposed || committed) return
+        // 仅当前路径重复导航可直接恢复同一标签，守卫拒绝或重定向都保留旧状态。
+        if (to.fullPath !== target || (failure && currentPath !== target)) return
+        if (this.$route.fullPath !== target) return
+        if (closing) {
+          const index = this.openTabs.indexOf(closing)
+          if (index < 0) return
+          this.openTabs.splice(index, 1)
+          this.clearTabState(closing.id)
+        }
+        if (createTab) tab = createTab()
+        if (tab) {
+          let index = this.openTabs.findIndex((item) => item.id === tab.id)
+          if (index < 0) index = this.openTabs.push(tab) - 1
+          const selected = this.openTabs[index]
+          if (historyIndex !== undefined) selected.history.index = historyIndex
+          selected.to = target
+          this.activeTabIndex = index
+          this.lastNavigatedTabId = selected.id
+          if (selected.id === 'paperclip' && this.projects.repos.some((repo) => repo.id === to.query.repoId)) {
+            this.projects.selectedId = to.query.repoId
+          }
+        } else {
+          this.activeTabIndex = 0
+          this.lastNavigatedTabId = null
+        }
+        committed = true
+        this.debouncedSaveTabSession()
+      })
+      try {
+        await this.$router.push(target)
+        return committed
+      } catch (error) {
+        console.warn('[Workspace] Plan navigation failed', error?.name)
+        return false
+      } finally {
+        finish()
+      }
+    },
+
     // 打开新标签页（允许重复路由）
     openTab(item) {
-      // 显示loading状态
-      this.isTabSwitching = true
-      console.log('打开标签页 - 显示loading状态')
+      const isPaperclip = item.id === 'paperclip' || /^\/paperclip(?:\?|$)/.test(item.to)
+      if (isPaperclip) {
+        const existingIndex = this.openTabs.findIndex((tab) => tab.id === 'paperclip')
+        if (existingIndex !== -1) {
+          const tab = this.openTabs[existingIndex]
+          if (item.to === '/paperclip') return this.switchToTab(tab)
+          return this.navigatePlanTab(tab, item.to)
+        }
+      }
 
-      const newTab = {
-        id: ++this.tabIdCounter,
+      const createTab = () => ({
+        id: isPaperclip ? 'paperclip' : ++this.tabIdCounter,
         title: item.title,
+        titleKey: item.titleKey || null,
         to: item.to,
         icon: item.icon,
         closable: true,
         history: { stack: [item.to], index: 0 }
+      })
+
+      if (isPaperclip || this.$route.path === '/paperclip') {
+        return this.navigatePlanTab(null, item.to, { createTab }).then((opened) => {
+          if (opened) this.onTabOperationComplete()
+          return opened
+        })
       }
 
+      const newTab = createTab()
+      this.isTabSwitching = true
       this.openTabs.push(newTab)
       this.activeTabIndex = this.openTabs.length - 1
       this.lastNavigatedTabId = newTab.id
@@ -1906,6 +2536,13 @@ export default {
 
     // 切换到指定标签页
     switchToTab(tab) {
+      if (!tab) return
+      const target = tab.history?.stack?.[tab.history.index] || tab.to
+      if (!tab.paperclipResourceKind && (tab.id === 'paperclip' || this.$route.path === '/paperclip')) {
+        return this.navigatePlanTab(tab, target)
+      }
+      const index = this.openTabs.indexOf(tab)
+      if (index >= 0) this.activeTabIndex = index
       console.log('[TabSwitch] 开始切换标签页:', tab.title)
 
       // 保存当前标签页的状态（如果有的话）
@@ -1917,10 +2554,9 @@ export default {
       }
 
       this.lastNavigatedTabId = tab.id
-      const target = tab.history?.stack?.[tab.history.index] || tab.to
       tab.to = target
 
-      // activeTabIndex 由 v-model 立即改变，viewCacheKey 会先变，
+      // activeTabIndex 改变后，viewCacheKey 会先变，
       // 在 router 真正切换前 KeepAlive 会用旧 Component 重挂一次，出现"假渲染旧内容"。
       // 仅当目标路径与当前不同时，启用 overlay 遮住过渡期。
       const currentPath = this.$route.fullPath || this.$route.path
@@ -1961,6 +2597,10 @@ export default {
       const tab = this.openTabs[this.activeTabIndex]
       if (!tab || !tab.history) return
       if (tab.history.index > 0) {
+        if (tab.id === 'paperclip') {
+          const historyIndex = tab.history.index - 1
+          return this.navigatePlanTab(tab, tab.history.stack[historyIndex], { historyIndex })
+        }
         tab.history.index -= 1
         const target = tab.history.stack[tab.history.index]
         tab.to = target
@@ -1976,6 +2616,10 @@ export default {
       const tab = this.openTabs[this.activeTabIndex]
       if (!tab || !tab.history) return
       if (tab.history.index < tab.history.stack.length - 1) {
+        if (tab.id === 'paperclip') {
+          const historyIndex = tab.history.index + 1
+          return this.navigatePlanTab(tab, tab.history.stack[historyIndex], { historyIndex })
+        }
         tab.history.index += 1
         const target = tab.history.stack[tab.history.index]
         tab.to = target
@@ -1992,6 +2636,18 @@ export default {
       // 获取要关闭的标签页ID，用于清除状态
       const tabToClose = this.openTabs[index]
       const tabId = tabToClose?.id
+      const closingPaperclip = tabId === 'paperclip'
+
+      if (closingPaperclip && index === this.activeTabIndex && this.$route.path === '/paperclip') {
+        const next = this.openTabs[index + 1] || this.openTabs[index - 1]
+        const target = next?.history?.stack?.[next.history.index] || next?.to || '/start'
+        return this.navigatePlanTab(next, target, { closing: tabToClose }).then((closed) => {
+          if (closed) this.onTabOperationComplete()
+          return closed
+        })
+      }
+
+      this.closePaperclipResourceSession(tabToClose)
 
       this.openTabs.splice(index, 1)
 
@@ -2007,6 +2663,8 @@ export default {
         // 切换到新的激活标签页（若仍存在）
         if (this.openTabs.length > 0 && this.openTabs[this.activeTabIndex]) {
           this.switchToTab(this.openTabs[this.activeTabIndex])
+        } else if (closingPaperclip && this.$route.path === '/paperclip') {
+          this.$router.replace('/start')
         }
       } else if (index < this.activeTabIndex) {
         // 如果关闭的标签页在当前激活标签页之前，调整索引
@@ -2020,33 +2678,259 @@ export default {
       this.onTabOperationComplete()
     },
 
-    // —— 标签拖拽排序 ——
-    onTabDragStart(index) {
-      this.draggingTabIndex = index
+    // —— 标签拖拽排序 / 跨窗口转移 ——
+    buildWorkspaceTabDescriptor(tab) {
+      if (!tab) return null
+      const sourceHistory = tab.history || { stack: [tab.to], index: 0 }
+      let stack = Array.isArray(sourceHistory.stack) ? [...sourceHistory.stack] : [tab.to]
+      let index = Number.isSafeInteger(sourceHistory.index) ? sourceHistory.index : stack.length - 1
+      if (stack.length > 32) {
+        const removed = stack.length - 32
+        stack = stack.slice(removed)
+        index -= removed
+      }
+      index = Math.max(0, Math.min(index, stack.length - 1))
+      const route = stack[index] || tab.to
+      if (!route) return null
+      if (stack[index] !== route) stack[index] = route
+
+      return {
+        route,
+        title: String(tab.title || this.getTabTitle(tab) || '页面').slice(0, 120),
+        titleKey: tab.titleKey || null,
+        titleSuffix: tab.titleSuffix || null,
+        icon: tab.icon || null,
+        closable: tab.closable !== false,
+        history: { stack, index },
+        sessionBound: Boolean(tab.paperclipResourceKind)
+      }
     },
-    onTabDrop(targetIndex) {
-      const from = this.draggingTabIndex
-      const to = targetIndex
-      this.draggingTabIndex = null
-      if (from === null || from === undefined) return
-      if (from === to) return
-
-      // 记录当前激活标签的ID，重排后再恢复激活索引
-      const activeId = this.openTabs[this.activeTabIndex]?.id
-
-      const moved = this.openTabs.splice(from, 1)[0]
-      // 计算插入位置（如果从左往右拖并且越过目标，新的索引需-1）
-      const insertAt = from < to ? to - 1 : to
-      this.openTabs.splice(insertAt, 0, moved)
-
-      // 恢复激活索引
-      const newActiveIndex = this.openTabs.findIndex((t) => t.id === activeId)
-      if (newActiveIndex !== -1) {
-        this.activeTabIndex = newActiveIndex
+    readWorkspaceTransferId(event) {
+      const dataTransfer = event?.dataTransfer
+      if (!dataTransfer) return null
+      const direct = dataTransfer.getData(WORKSPACE_TAB_MIME)
+      if (direct) return direct
+      const fallback = dataTransfer.getData('text/plain')
+      return fallback.startsWith(WORKSPACE_TAB_TEXT_PREFIX)
+        ? fallback.slice(WORKSPACE_TAB_TEXT_PREFIX.length)
+        : null
+    },
+    hasWorkspaceTransferType(event) {
+      const types = Array.from(event?.dataTransfer?.types || [])
+      return types.includes(WORKSPACE_TAB_MIME)
+    },
+    onTabDragStart(index, event) {
+      const tab = this.openTabs[index]
+      if (!tab || tab.paperclipResourceKind || !window.githaveWorkspaceTabs) {
+        event?.preventDefault?.()
+        if (tab?.paperclipResourceKind) {
+          this.$store?.dispatch('snackbar/showSnackbar', {
+            message: '该标签绑定当前窗口的临时会话，不能拖到其他窗口',
+            color: 'warning'
+          })
+        }
+        return
       }
 
-      // 自动保存标签页会话
+      const descriptor = this.buildWorkspaceTabDescriptor(tab)
+      const begun = descriptor
+        ? window.githaveWorkspaceTabs.beginTransfer(descriptor)
+        : { ok: false }
+      if (!begun?.ok || !begun.transferId) {
+        console.warn('[workspace-tabs] begin transfer rejected', {
+          error: begun?.error || 'INVALID_DESCRIPTOR',
+          route: descriptor?.route || null
+        })
+        event?.preventDefault?.()
+        this.$store?.dispatch('snackbar/showSnackbar', {
+          message: '当前标签暂时不能拆分到新窗口',
+          color: 'warning'
+        })
+        return
+      }
+
+      this.draggingTabIndex = index
+      this.draggingTransferId = begun.transferId
+      this.pendingTabTransfers.set(begun.transferId, tab.id)
+      const expiresIn = Number.isFinite(begun.expiresAt)
+        ? Math.max(0, begun.expiresAt - Date.now())
+        : 30_000
+      window.setTimeout(() => {
+        if (this.pendingTabTransfers.get(begun.transferId) === tab.id) {
+          this.pendingTabTransfers.delete(begun.transferId)
+        }
+      }, expiresIn + 250)
+      this.lastTabDragPoint = { x: event.screenX, y: event.screenY }
+      this.tabDragWasOutsideToolbar = false
+      event.dataTransfer.effectAllowed = 'move'
+      event.dataTransfer.setData(WORKSPACE_TAB_MIME, begun.transferId)
+      event.dataTransfer.setData(
+        'text/plain',
+        `${WORKSPACE_TAB_TEXT_PREFIX}${begun.transferId}`
+      )
+    },
+    onTabDrag(event) {
+      if (!this.draggingTransferId) return
+      if (Number.isFinite(event.screenX) && Number.isFinite(event.screenY)) {
+        if (event.screenX !== 0 || event.screenY !== 0) {
+          this.lastTabDragPoint = { x: event.screenX, y: event.screenY }
+          const insideToolbar =
+            event.screenX >= window.screenX &&
+            event.screenX <= window.screenX + window.outerWidth &&
+            event.screenY >= window.screenY &&
+            event.screenY <= window.screenY + 56
+          if (!insideToolbar) this.tabDragWasOutsideToolbar = true
+        }
+      }
+    },
+    async onTabDragEnd(event) {
+      const transferId = this.draggingTransferId
+      const point = this.lastTabDragPoint
+      const dropEffect = event?.dataTransfer?.dropEffect || 'none'
+      const shouldDetach =
+        Boolean(transferId) &&
+        dropEffect === 'none' &&
+        this.tabDragWasOutsideToolbar &&
+        point &&
+        Number.isFinite(point.x) &&
+        Number.isFinite(point.y)
+
+      this.draggingTabIndex = null
+      this.draggingTransferId = null
+      this.lastTabDragPoint = null
+      this.tabDragWasOutsideToolbar = false
+      if (!transferId) return
+
+      if (shouldDetach) {
+        const detached = await window.githaveWorkspaceTabs.detachTransfer(
+          transferId,
+          point.x,
+          point.y
+        )
+        if (detached?.ok || detached?.error === 'TRANSFER_ALREADY_CLAIMED') return
+      } else if (dropEffect === 'move') {
+        // 目标窗口已接住拖拽；等待 Main 的 completed receipt 后再删除源标签。
+        return
+      }
+
+      await window.githaveWorkspaceTabs.cancelTransfer(transferId).catch(() => undefined)
+      this.pendingTabTransfers.delete(transferId)
+    },
+    onWorkspaceTabTransferCompleted(receipt) {
+      const transferId = receipt?.transferId
+      const tabId = this.pendingTabTransfers.get(transferId)
+      if (tabId === undefined) return
+      this.pendingTabTransfers.delete(transferId)
+
+      const index = this.openTabs.findIndex((tab) => tab.id === tabId)
+      if (index === -1) return
+      const wasActive = index === this.activeTabIndex
+      this.openTabs.splice(index, 1)
+      this.clearTabState(tabId)
+
+      if (this.openTabs.length === 0) {
+        this.activeTabIndex = 0
+        this.openTab(this.addableTabItems[0])
+      } else if (wasActive) {
+        this.activeTabIndex = Math.min(index, this.openTabs.length - 1)
+        this.switchToTab(this.openTabs[this.activeTabIndex])
+      } else if (index < this.activeTabIndex) {
+        this.activeTabIndex -= 1
+      }
       this.debouncedSaveTabSession()
+    },
+    onTabDragOver(event) {
+      if (
+        !this.draggingTransferId &&
+        !this.hasWorkspaceTransferType(event) &&
+        !this.readWorkspaceTransferId(event)
+      ) {
+        return
+      }
+      event.preventDefault()
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
+    },
+    onTabsDragOver(event) {
+      this.onTabDragOver(event)
+    },
+    async onTabsContainerDrop(event) {
+      event.preventDefault()
+      await this.onTabDrop(this.openTabs.length, event)
+    },
+    async onTabDrop(targetIndex, event) {
+      const from = this.draggingTabIndex
+      const transferId = this.readWorkspaceTransferId(event)
+
+      if (from !== null && from !== undefined) {
+        event?.preventDefault?.()
+        const activeId = this.openTabs[this.activeTabIndex]?.id
+        const moved = this.openTabs.splice(from, 1)[0]
+        const insertAt = from < targetIndex ? targetIndex - 1 : targetIndex
+        this.openTabs.splice(Math.max(0, insertAt), 0, moved)
+        const newActiveIndex = this.openTabs.findIndex((tab) => tab.id === activeId)
+        if (newActiveIndex !== -1) this.activeTabIndex = newActiveIndex
+
+        this.draggingTabIndex = null
+        this.draggingTransferId = null
+        if (transferId) {
+          this.pendingTabTransfers.delete(transferId)
+          await window.githaveWorkspaceTabs.cancelTransfer(transferId).catch(() => undefined)
+        }
+        this.debouncedSaveTabSession()
+        return
+      }
+
+      if (!transferId) return
+      event?.preventDefault?.()
+      await this.receiveWorkspaceTabTransfer(transferId, targetIndex)
+    },
+    async receiveWorkspaceTabTransfer(transferId, targetIndex = this.openTabs.length) {
+      const workspaceTabs = window.githaveWorkspaceTabs
+      if (!workspaceTabs) return false
+      const claimed = await workspaceTabs.claimTransfer(transferId)
+      if (!claimed?.ok || !claimed.descriptor) return false
+
+      const descriptor = claimed.descriptor
+      const existingPaperclipIndex =
+        descriptor.route === '/paperclip'
+          ? this.openTabs.findIndex((tab) => tab.id === 'paperclip')
+          : -1
+      if (existingPaperclipIndex !== -1) {
+        this.activeTabIndex = existingPaperclipIndex
+        this.switchToTab(this.openTabs[existingPaperclipIndex])
+        const acknowledged = await workspaceTabs.acknowledgeTransfer(transferId)
+        return acknowledged?.ok === true
+      }
+
+      const isPaperclip = descriptor.route === '/paperclip'
+      const newTab = {
+        id: isPaperclip ? 'paperclip' : ++this.tabIdCounter,
+        title: descriptor.title,
+        titleKey: descriptor.titleKey,
+        titleSuffix: descriptor.titleSuffix,
+        to: descriptor.route,
+        icon: descriptor.icon,
+        closable: descriptor.closable,
+        history: descriptor.history,
+        hasCustomTitle: Boolean(descriptor.titleSuffix)
+      }
+      const insertAt = Math.max(0, Math.min(targetIndex, this.openTabs.length))
+      this.openTabs.splice(insertAt, 0, newTab)
+      this.activeTabIndex = insertAt
+      this.lastNavigatedTabId = newTab.id
+
+      try {
+        await this.$router.push(descriptor.route)
+        const acknowledged = await workspaceTabs.acknowledgeTransfer(transferId)
+        if (!acknowledged?.ok) throw new Error('transfer acknowledgement failed')
+        this.debouncedSaveTabSession()
+        return true
+      } catch (error) {
+        const insertedIndex = this.openTabs.findIndex((tab) => tab.id === newTab.id)
+        if (insertedIndex !== -1) this.openTabs.splice(insertedIndex, 1)
+        console.warn('[WorkspaceTabs] 接收标签失败:', error)
+        return false
+      }
     },
     async toggleCompactMode() {
       this.isCompactMode = !this.isCompactMode
@@ -2073,33 +2957,7 @@ export default {
       location.reload()
     },
     async toggleAppService() {
-      if (this.isTogglingApp) return
-      this.isTogglingApp = true
-      // 3 秒后恢复按钮可用
-      setTimeout(() => {
-        this.isTogglingApp = false
-      }, 2000)
-
-      try {
-        const sysConfigResp = await window.electron.sysConfig()
-        if (this.appHealthState === '已关闭') {
-          const startResult = await window.electron.startApp(sysConfigResp.configPath)
-          if (startResult.started) {
-            this.appHealthState = '已启动'
-          }
-        } else if (
-          this.appHealthState === '已启动' ||
-          this.appHealthState === '正在启动' ||
-          this.appHealthState === '正在重启'
-        ) {
-          const stopResult = await window.electron.stopApp()
-          if (stopResult.stopped) {
-            this.appHealthState = '已关闭'
-          }
-        }
-      } catch (error) {
-        console.error('切换 app 服务状态失败：', error)
-      }
+      await this.handleAppService(this.appHealthState === '已启动' ? 'stop' : 'start')
     },
     // 手动切换主题功能已禁用
     // toggleTheme() {
@@ -2129,6 +2987,8 @@ export default {
       localStorage.setItem('navState', JSON.stringify(navState))
     }, 300),
     getNavTitle(item) {
+      if (this.paper && item?.to === '/start') return this.$t('quickStart.workspace.title')
+      if (item?.id === 'paperclip') return this.$t('quickStart.workspace.agent')
       if (!item) return ''
       if (item.titleKey) {
         try {
@@ -2140,6 +3000,8 @@ export default {
       return item.title || ''
     },
     getTabTitle(tab) {
+      if (this.paper && tab?.to === '/start') return this.$t('quickStart.workspace.title')
+      if (tab?.id === 'paperclip') return this.$t('quickStart.workspace.agent')
       if (!tab) return ''
       if (tab.titleKey) {
         try {
@@ -2152,45 +3014,37 @@ export default {
       return tab.title || ''
     },
     async handleAppService(action) {
-      if (this.isTogglingApp) return
-      this.isTogglingApp = true
-      setTimeout(() => {
-        this.isTogglingApp = false
-      }, 2000)
-      try {
-        const sysConfigResp = await window.electron.sysConfig()
-        if (action === 'start') {
-          this.serviceLogs = []
-          // this.setupServiceLogListener()
-          await window.electron.startApp(sysConfigResp.configPath)
-        } else if (action === 'stop') {
-          await window.electron.stopApp()
-        }
-      } catch (error) {
-        console.error('核心服务操作失败：', error)
-      } finally {
-        this.coreDialog = false
-      }
+      return this.changeService('core', action)
     },
     async handleFmService(action) {
-      if (this.isTogglingFm) return
-      this.isTogglingFm = true
-      setTimeout(() => {
-        this.isTogglingFm = false
-      }, 3000)
+      return this.changeService('fm', action)
+    },
+    async changeService(type, action) {
+      const isCore = type === 'core'
+      const busy = isCore ? 'isTogglingApp' : 'isTogglingFm'
+      if (this[busy] || this.isRestarting) return
+      this[busy] = true
+      this.serviceActionError = ''
       try {
-        const fmConfigResp = await window.electron.fmConfig()
-        if (action === 'start') {
-          this.serviceLogs = []
-          // this.setupServiceLogListener()
-          await window.electron.startFmHttp(fmConfigResp.configPath)
-        } else if (action === 'stop') {
-          await window.electron.stopFmHttp()
+        if (action === 'start') this.serviceLogs = []
+        const result = action === 'start'
+          ? isCore
+            ? await window.electron.startApp((await window.electron.sysConfig()).configPath)
+            : await window.electron.startFmHttp((await window.electron.fmConfig()).configPath)
+          : isCore
+            ? await window.electron.stopApp()
+            : await window.electron.stopFmHttp()
+        if (!(action === 'start' ? result?.started : result?.stopped) || result.ok === false) {
+          this.serviceActionError = result?.error || this.$t('quickStart.workspace.serviceError')
+          return
         }
+        await this.checkAllServicesStatus()
+        this[isCore ? 'coreDialog' : 'fmDialog'] = false
       } catch (error) {
-        console.error('索引服务操作失败：', error)
+        console.warn('[Workspace] Service operation failed', error?.name)
+        this.serviceActionError = this.$t('quickStart.workspace.serviceError')
       } finally {
-        this.fmDialog = false
+        this[busy] = false
       }
     },
 
@@ -2208,7 +3062,7 @@ export default {
 
     // 处理重启服务
     async handleRestartService(type) {
-      if (this.isRestarting) return
+      if (this.isRestarting || this.isTogglingApp || this.isTogglingFm) return
 
       // 二次确认
       if (type === 'both') {
@@ -2235,19 +3089,13 @@ export default {
           type === 'core' ? '停止核心服务' : type === 'fm' ? '停止索引服务' : '停止所有服务'
 
         if (type === 'core' || type === 'both') {
-          try {
-            await window.electron.stopApp()
-          } catch (error) {
-            console.warn('停止核心服务失败，可能已经停止:', error)
-          }
+          const result = await window.electron.stopApp()
+          if (!result?.stopped) throw new Error(result?.error || '停止核心服务失败')
         }
 
         if (type === 'fm' || type === 'both') {
-          try {
-            await window.electron.stopFmHttp()
-          } catch (error) {
-            console.warn('停止索引服务失败，可能已经停止:', error)
-          }
+          const result = await window.electron.stopFmHttp()
+          if (!result?.stopped) throw new Error(result?.error || '停止索引服务失败')
         }
 
         this.restartProgress[0].status = 'completed'
@@ -2291,8 +3139,11 @@ export default {
         this.restartProgress[3].status = 'running'
         this.restartProgress[3].text = '检测服务状态'
 
-        // 等待服务稳定
-        await new Promise((resolve) => setTimeout(resolve, 2000))
+        await this.checkAllServicesStatus()
+        if ((type !== 'fm' && this.appHealthState !== '已启动') ||
+            (type !== 'core' && this.fmHttpHealthState !== '已启动')) {
+          throw new Error(this.appHealthError || this.fmHealthError || this.$t('quickStart.workspace.serviceError'))
+        }
 
         this.restartProgress[3].status = 'completed'
         await new Promise((resolve) => setTimeout(resolve, 500))
@@ -2552,80 +3403,26 @@ export default {
 
     // 检查所有服务状态
     async checkAllServicesStatus() {
-      // —— App 服务健康检测 ——
-      try {
-        const result = await window.electron.checkAppHealth()
-        if (result && result.state === '已启动') {
-          // 二次调用 HTTP 接口，检查状态码
-          try {
-            const resp = await appHealthCheck()
-            if (resp.status === 200) {
-              this.appHealthState = '已启动'
-            } else {
-              this.appHealthState = '正在启动'
-            }
-          } catch (err) {
-            console.error('App HTTP 接口检查失败：', err)
-            this.appHealthState = '正在启动'
-          }
-        } else {
-          this.appHealthState = '已关闭'
-        }
-      } catch (err) {
-        console.error('检测 app 健康状态失败：', err)
-        this.appHealthState = '已关闭'
-      }
-      this.changeTip(this.appHealthState)
-
-      // —— FM HTTP 服务健康检测 ——
-      // 鉴权失败（401/403）不应当卡在"正在启动"——只要 HTTP 层有响应，
-      // 就说明 server 已经在监听。鉴权问题由 axios interceptor 触发
-      // githave-login-expired 事件单独处理。
-      try {
-        const result = await window.electron.checkFmHttpHealth()
-        if (result && result.state === '已启动') {
-          // 拆开判断两个子服务，分别容错
-          let fmOk = false
-          try {
-            const resp = await fmHealthCheck()
-            fmOk = resp.status === 200
-          } catch (err) {
-            // err.response 存在意味着 server 在响应（含 401/403/404）
-            fmOk = !!err?.response
-            if (!fmOk) {
-              console.warn('FM HTTP 健康检查无响应:', err?.message || err)
-            }
-          }
-
-          let faissOk = false
-          try {
-            const faiss_resp = await faissHealthCheck()
-            faissOk = faiss_resp.status === 200
-          } catch (err) {
-            faissOk = !!err?.response
-            if (!faissOk) {
-              console.warn('FAISS 健康检查无响应:', err?.message || err)
-            }
-          }
-
-          this.fmHttpHealthState = fmOk && faissOk ? '已启动' : '正在启动'
-        } else {
-          this.fmHttpHealthState = '已关闭'
-        }
-      } catch (err) {
-        console.error('检测 fm_http 健康状态失败：', err)
-        this.fmHttpHealthState = '已关闭'
-      }
-      this.changeFmHttpTip(this.fmHttpHealthState)
+      const [app, index] = await Promise.allSettled([
+        window.electron.checkAppHealth(),
+        window.electron.checkFmHttpHealth()
+      ])
+      if (this.layoutDisposed) return
+      const core = serviceHealth(app.value)
+      const fm = serviceHealth(index.value)
+      this.appHealthState = core.state
+      this.fmHttpHealthState = fm.state
+      this.appHealthError = core.error || (app.status === 'rejected' ? this.$t('quickStart.workspace.serviceError') : '')
+      this.fmHealthError = fm.error || (index.status === 'rejected' ? this.$t('quickStart.workspace.serviceError') : '')
+      this.changeTip(core.state)
+      this.changeFmHttpTip(fm.state)
+      this.servicesReady = core.ready && fm.ready
 
       // —— 本地环境依赖检查 ——
       const python = await this.checkPython()
       const pandoc = await this.checkPandoc()
       const git = await this.checkGit()
       this.healthState = python && pandoc && git ? 'yes' : 'no'
-
-      // 更新服务准备状态：核心服务和索引服务都已启动才算准备就绪
-      this.servicesReady = this.appHealthState === '已启动' && this.fmHttpHealthState === '已启动'
 
       // NOTE: 历史版本会在 servicesReady=true 时调 stopServiceLogListener() 释放监听，
       // 导致用户后续打开控制台时 service-log/winston-log/child-process-log 全部断流。
@@ -2658,15 +3455,27 @@ export default {
 
     _cleanupAllLogListeners() {
       if (this.serviceLogListener) {
-        try { this.serviceLogListener() } catch { /* ignore */ }
+        try {
+          this.serviceLogListener()
+        } catch {
+          /* ignore */
+        }
         this.serviceLogListener = null
       }
       if (this.winstonLogListener) {
-        try { this.winstonLogListener() } catch { /* ignore */ }
+        try {
+          this.winstonLogListener()
+        } catch {
+          /* ignore */
+        }
         this.winstonLogListener = null
       }
       if (this.childProcessLogListener) {
-        try { this.childProcessLogListener() } catch { /* ignore */ }
+        try {
+          this.childProcessLogListener()
+        } catch {
+          /* ignore */
+        }
         this.childProcessLogListener = null
       }
     },
@@ -2758,8 +3567,7 @@ export default {
         if (window.electron?.startWinstonLog) await window.electron.startWinstonLog()
         if (window.electron?.startChildProcessLog) await window.electron.startChildProcessLog()
 
-        // 注册前端三路 IPC listener（内部会先清理，避免重复）
-        this.setupServiceLogListener()
+        if (!this.layoutDisposed) this.setupServiceLogListener()
 
         console.log('服务日志监听已启动（service-log / winston-log / child-process-log）')
       } catch (error) {
@@ -2787,13 +3595,6 @@ export default {
     // 重置操作UI状态
     resetOperationUI() {
       console.log('🔄 [DEBUG] resetOperationUI 开始执行')
-      console.log('🔄 [DEBUG] 重置前状态:', {
-        importDialog: this.importDialog,
-        cloneDialog: this.cloneDialog,
-        operationProgress: this.operationProgress,
-        dialogNonce: this.dialogNonce,
-        operationData: this.operationData
-      })
 
       // 关闭所有相关对话框
       this.importDialog = false
@@ -2818,19 +3619,28 @@ export default {
       // bump 一个 key，强制下次对话框重挂载
       this.dialogNonce++
 
-      console.log('🔄 [DEBUG] 重置后状态:', {
-        importDialog: this.importDialog,
-        cloneDialog: this.cloneDialog,
-        operationProgress: this.operationProgress,
-        dialogNonce: this.dialogNonce,
-        operationData: this.operationData
-      })
       console.log('🔄 [DEBUG] resetOperationUI 执行完成')
     },
 
     // 处理协议回调
     async handleProtocolCallback(data) {
-      console.log('🚀 [DEBUG] 收到协议回调:', data)
+      if (data.route === 'auth-success' || data.route === 'auth') {
+        await this.handleAuthCallback(data)
+        return
+      }
+      if (this.__busyConfirmClone || this.__busyConfirmImport || this.operationData || this.openingTransfer) {
+        this.$store?.dispatch('snackbar/showSnackbar', {
+          message: this.$t('layout.dialogs.import.busy'), color: 'warning'
+        })
+        return
+      }
+      if (data.route === 'invalid-transfer') {
+        this.$store?.dispatch('snackbar/showSnackbar', {
+          message: '链接无效，请从 GitHave 仓库页重新打开。',
+          color: 'error'
+        })
+        return
+      }
       console.log('🚀 [DEBUG] 当前组件状态:', {
         importDialog: this.importDialog,
         cloneDialog: this.cloneDialog,
@@ -2839,7 +3649,7 @@ export default {
       })
 
       try {
-        console.log('🚀 [DEBUG] 开始重置UI状态')
+        this.openingTransfer = true
         // 关键：先把上一次可能残留的 UI/状态全部复位
         this.resetOperationUI()
         await this.$nextTick()
@@ -2854,12 +3664,6 @@ export default {
             console.log('🚀 [DEBUG] 处理克隆操作')
             await this.handleCloneOperation(data)
             break
-          case 'auth-success':
-          case 'auth':
-            console.log('🚀 [DEBUG] 处理登录回调')
-            // 处理登录回调（保持现有逻辑）
-            this.handleAuthCallback(data)
-            break
           default:
             console.log('🚀 [DEBUG] 未知的协议操作:', data.route)
         }
@@ -2870,6 +3674,8 @@ export default {
           message: `操作失败: ${error.message}`,
           color: 'error'
         })
+      } finally {
+        this.openingTransfer = false
       }
     },
 
@@ -2879,13 +3685,11 @@ export default {
       const { github, download, filename } = data
 
       if (!github || !download || !filename) {
-        console.log('📥 [DEBUG] 导入参数不完整:', { github, download, filename })
+
         throw new Error('导入参数不完整')
       }
 
-      console.log('📥 [DEBUG] 开始导入索引:', { github, filename })
       console.log('📥 [DEBUG] 设置操作数据前状态:', {
-        operationData: this.operationData,
         importDialog: this.importDialog
       })
 
@@ -2894,7 +3698,6 @@ export default {
       this.importDialog = true
 
       console.log('📥 [DEBUG] 设置操作数据后状态:', {
-        operationData: this.operationData,
         importDialog: this.importDialog
       })
       console.log('📥 [DEBUG] handleImportOperation 执行完成')
@@ -2905,7 +3708,6 @@ export default {
       console.log('✅ [DEBUG] confirmImportOperation 被调用')
       console.log('✅ [DEBUG] 当前状态:', {
         busyFlag: this.__busyConfirmImport,
-        operationData: this.operationData,
         importDialog: this.importDialog
       })
 
@@ -2923,7 +3725,7 @@ export default {
         this.progressValue = 10
         console.log('✅ [DEBUG] 弹窗状态更新完成')
 
-        const { github, download, filename, token, owner, repo } = this.operationData
+        const { github, download, filename, owner, repo, branch } = this.operationData
 
         // 1. 检查仓库是否已存在
         const { listRepos } = await import('../service/api')
@@ -2933,15 +3735,19 @@ export default {
         if (reposResponse.status === 200) {
           // 按repo.id降序排序，选择最新的仓库
           const matchingRepos = reposResponse.data.filter((r) => r.repo_url === github)
-          if (matchingRepos.length > 1) {
+          if (branch && matchingRepos.length && !matchingRepos.some(r => !r.branch || r.branch === branch)) {
+            throw new Error(this.$t('layout.dialogs.import.mismatch', { branch }))
+          }
+          const candidates = matchingRepos.filter(r => !branch || !r.branch || r.branch === branch)
+          if (candidates.length > 1) {
             // 多个仓库，让用户选择
             this.operationProgress = false
-            this.duplicateRepos = matchingRepos.sort((a, b) => b.id - a.id)
+            this.duplicateRepos = candidates.sort((a, b) => b.id - a.id)
             this.selectedRepo = this.duplicateRepos[0] // 默认选择最新的
             this.repoSelectionDialog = true
             return // 等待用户选择
-          } else if (matchingRepos.length === 1) {
-            existingRepo = matchingRepos[0]
+          } else if (candidates.length === 1) {
+            existingRepo = candidates[0]
           }
         }
 
@@ -2961,10 +3767,9 @@ export default {
             github,
             owner: ownerName,
             repo: repoName,
-            branch: 'main',
+            branch: branch || 'main',
             description: `通过索引导入自动克隆的仓库: ${ownerName}/${repoName}${existingRepo?.description ? `。${existingRepo.description}` : ''}`,
-            isPrivate: false,
-            token
+            isPrivate: false
           })
 
           this.progressValue = 50
@@ -2973,7 +3778,7 @@ export default {
           const updatedReposResponse = await listRepos()
           if (updatedReposResponse.status === 200) {
             // 按repo.id降序排序，选择最新的仓库
-            const matchingRepos = updatedReposResponse.data.filter((r) => r.repo_url === github)
+            const matchingRepos = updatedReposResponse.data.filter((r) => r.repo_url === github && (!branch || !r.branch || r.branch === branch))
             if (matchingRepos.length > 0) {
               existingRepo = matchingRepos.sort((a, b) => b.id - a.id)[0]
             }
@@ -2983,10 +3788,10 @@ export default {
             throw new Error('仓库克隆失败，无法继续导入索引')
           }
         }
-        console.log('仓库信息:', existingRepo)
+
 
         // 3. 执行下载和解压操作
-        await this.downloadAndExtractIndex(existingRepo, download, filename, token)
+        await this.downloadAndExtractIndex(existingRepo, download, filename)
       } catch (error) {
         console.error('导入索引失败:', error)
         this.resetOperationUI()
@@ -2996,16 +3801,6 @@ export default {
         })
       } finally {
         this.__busyConfirmImport = false
-        // 如果还开着进度条，1.5s 后收尾并复位一次
-        setTimeout(() => {
-          if (this.operationProgress) {
-            this.operationProgress = false
-          }
-          // 不打断成功提示和自动跳转，只清理状态
-          this.operationData = null
-          this.progressText = '正在处理...'
-          this.progressValue = 0
-        }, 1500)
       }
     },
 
@@ -3021,13 +3816,11 @@ export default {
       const { github, owner, repo } = data
 
       if (!github || !owner || !repo) {
-        console.log('📦 [DEBUG] 克隆参数不完整:', { github, owner, repo })
+
         throw new Error('克隆参数不完整')
       }
 
-      console.log('📦 [DEBUG] 开始克隆仓库:', { github, owner, repo })
       console.log('📦 [DEBUG] 设置操作数据前状态:', {
-        operationData: this.operationData,
         cloneDialog: this.cloneDialog
       })
 
@@ -3036,7 +3829,6 @@ export default {
       this.cloneDialog = true
 
       console.log('📦 [DEBUG] 设置操作数据后状态:', {
-        operationData: this.operationData,
         cloneDialog: this.cloneDialog
       })
       console.log('📦 [DEBUG] handleCloneOperation 执行完成')
@@ -3047,7 +3839,6 @@ export default {
       console.log('✅ [DEBUG] confirmCloneOperation 被调用')
       console.log('✅ [DEBUG] 当前状态:', {
         busyFlag: this.__busyConfirmClone,
-        operationData: this.operationData,
         cloneDialog: this.cloneDialog,
         cloneMode: this.cloneMode,
         customClonePath: this.customClonePath
@@ -3124,7 +3915,7 @@ export default {
 
     // 执行克隆仓库操作
     async executeCloneOperation(data) {
-      const { github, owner, repo, branch = 'main', description, isPrivate, token } = data
+      const { github, owner, repo, branch = 'main', description } = data
 
       this.operationProgress = true
       this.progressText = '正在检查仓库状态...'
@@ -3139,7 +3930,7 @@ export default {
           // 按repo.id降序排序，选择最新的仓库
           const matchingRepos = reposResponse.data.filter((r) => r.repo_url === github)
           if (matchingRepos.length > 0) {
-            console.log('发现重复仓库，显示确认弹窗:', github)
+
             this.operationProgress = false
             this.progressValue = 0
             this.progressText = '正在处理...'
@@ -3159,12 +3950,10 @@ export default {
           owner,
           repo,
           branch,
-          description,
-          isPrivate,
-          token
+          description
         )
       } catch (error) {
-        console.error('克隆仓库失败:', error)
+        this.operationData = null
 
         // 停止网络监控
         await this.stopNetworkMonitoring()
@@ -3222,13 +4011,19 @@ export default {
     // 确认仓库选择
     async confirmRepoSelection() {
       const operationData = this.operationData
+      if (!operationData || !this.selectedRepo || this.__busyConfirmImport) return
       this.repoSelectionDialog = false
       const selectedRepo = this.selectedRepo
       this.duplicateRepos = []
       this.selectedRepo = null
 
       // 继续执行导入操作
-      await this.proceedWithImport(selectedRepo, operationData)
+      this.__busyConfirmImport = true
+      try {
+        await this.proceedWithImport(selectedRepo, operationData)
+      } finally {
+        this.__busyConfirmImport = false
+      }
     },
 
     // 继续执行克隆操作
@@ -3238,9 +4033,7 @@ export default {
         owner,
         repo,
         branch = 'main',
-        description,
-        isPrivate,
-        token
+        description
       } = this.operationData
 
       this.operationProgress = true
@@ -3252,12 +4045,10 @@ export default {
           owner,
           repo,
           branch,
-          description,
-          isPrivate,
-          token
+          description
         )
       } catch (error) {
-        console.error('克隆仓库失败:', error)
+        this.operationData = null
 
         // 停止网络监控
         await this.stopNetworkMonitoring()
@@ -3283,15 +4074,15 @@ export default {
 
     // 继续执行导入操作
     async proceedWithImport(existingRepo, operationData) {
-      const { download, filename, token } = operationData
+      const { download, filename } = operationData
 
       this.operationProgress = true
 
       try {
         // 执行下载和解压操作
-        await this.downloadAndExtractIndex(existingRepo, download, filename, token)
+        await this.downloadAndExtractIndex(existingRepo, download, filename)
       } catch (error) {
-        console.error('导入索引失败:', error)
+        this.operationData = null
         this.operationProgress = false
         this.progressValue = 0
         this.progressText = '正在处理...'
@@ -3392,9 +4183,7 @@ export default {
       owner,
       repo,
       branch = 'main',
-      description,
-      isPrivate,
-      token
+      description
     ) {
       // 检查自定义模式下是否选择了目录
       if (this.cloneMode === 'custom' && !this.customClonePath) {
@@ -3467,13 +4256,12 @@ export default {
         repo_url: github,
         branch: branch,
         local_path: localPath,
-        username: isPrivate && token ? 'token' : '',
-        password: isPrivate && token ? token : '',
+        username: '',
+        password: '',
         desc: description || `${owner}/${repo}`,
         pull: true // 执行克隆
       }
 
-      console.log('准备克隆仓库:', repoData)
 
       // 执行克隆
       this.progressText = `正在克隆仓库 ${owner}/${repo}...`
@@ -3485,7 +4273,6 @@ export default {
       this.progressValue = 90
 
       if (result.status === 200 || result.status === 201) {
-        console.log('仓库克隆成功:', result.data)
 
         this.progressValue = 100
         this.progressText = '克隆完成！'
@@ -3494,12 +4281,7 @@ export default {
         await this.stopNetworkMonitoring()
 
         const isImportFlow = this.operationData && this.operationData.route === 'import'
-        console.info('[MainLayout] 仓库克隆成功', {
-          github,
-          owner,
-          repo,
-          isImportFlow
-        })
+        console.info('[MainLayout] 仓库克隆成功')
 
         if (isImportFlow) {
           this.progressText = '仓库克隆完成，准备导入索引文件...'
@@ -3508,7 +4290,10 @@ export default {
             color: 'info'
           })
         } else {
+          const nonce = this.dialogNonce
           setTimeout(() => {
+            if (nonce !== this.dialogNonce) return
+            this.operationData = null
             this.operationProgress = false
             this.progressValue = 0
             this.progressText = '正在处理...'
@@ -3529,7 +4314,7 @@ export default {
           )
 
           setTimeout(() => {
-            this.$router.push('/repo')
+            if (nonce === this.dialogNonce) this.$router.push('/repo')
           }, 2000)
         }
 
@@ -3542,8 +4327,7 @@ export default {
         console.error('克隆仓库失败:', {
           status: result.status,
           message: errorMessage,
-          details: errorDetails,
-          fullResponse: result
+          details: errorDetails
         })
 
         // 停止网络监控
@@ -3560,7 +4344,7 @@ export default {
     },
 
     // 下载和解压索引文件的公共方法
-    async downloadAndExtractIndex(existingRepo, download, filename, token) {
+    async downloadAndExtractIndex(existingRepo, download, filename) {
       this.progressText = '正在下载索引文件...'
       this.progressValue = 60
 
@@ -3575,15 +4359,16 @@ export default {
         }
 
         const apiBaseUrl = normalizeApiUrl(configResponse.data.api_url_simple)
-        const fullDownloadUrl = `${apiBaseUrl}${download}`
-        console.log('完整下载地址:', fullDownloadUrl)
-
+        const fullDownloadUrl = new URL(download, apiBaseUrl)
         const headers = {}
-        if (token) {
-          headers['Authorization'] = `Bearer ${token}`
+        if (fullDownloadUrl.origin === 'https://api.githave.com') {
+          const authorization = readBearerOrEmpty()
+          if (authorization) headers.Authorization = authorization
         }
-
-        const response = await fetch(fullDownloadUrl, { headers })
+        const response = await fetch(fullDownloadUrl, { headers, redirect: 'error' })
+        if (response.status === 401 || response.status === 403) {
+          throw new Error('请在客户端登录有权访问此索引的账号后重试')
+        }
         if (!response.ok) {
           throw new Error(`下载失败: ${response.status} ${response.statusText}`)
         }
@@ -3598,13 +4383,7 @@ export default {
         const uint8Array = new Uint8Array(arrayBuffer)
         const path = window.electron.path
         const tempDir = window.electron.tmpdir || (await window.electron.homeDir)
-        const tempFilePath = path.join(tempDir, filename)
-
-        await window.electron.fs.writeFileSync(tempFilePath, uint8Array)
-        console.log('文件已保存到临时目录:', tempFilePath)
-
         const fileContent = new TextDecoder().decode(uint8Array.slice(0, 100))
-        console.log('文件头部内容:', fileContent)
 
         if (
           fileContent.toLowerCase().includes('<html') ||
@@ -3626,43 +4405,42 @@ export default {
         this.progressValue = 85
 
         this.progressText = '正在解压索引文件...'
-        const targetDir = path.join(existingRepo.local_path)
+        const { ticket } = this.operationData
 
-        if (!window.electron.fs.existsSync(targetDir)) {
-          window.electron.fs.mkdirSync(targetDir, { recursive: true })
-        }
-        console.log('目标目录:', targetDir)
-
-        const { success, message } = await window.electron.extractTarGz(tempFilePath, targetDir)
-
-        if (!success) {
-          throw new Error(`解压失败: ${message}`)
-        }
-
-        this.progressValue = 95
-
+        const tempFilePath = path.join(tempDir, `githave-${ticket}.tar.gz`)
+        await window.electron.fs.writeFileSync(tempFilePath, uint8Array, { flag: 'wx', mode: 0o600 })
+        let backup
         try {
-          window.electron.fs.unlinkSync(tempFilePath)
-        } catch (cleanupError) {
-          console.warn('清理临时文件失败:', cleanupError)
+          const result = await window.electron.extractTarGz(ticket, String(existingRepo.id))
+          if (!result.success) throw new Error(`解压失败: ${result.message}`)
+          backup = result.backup
+        } finally {
+          try {
+            await window.electron.fs.unlinkSync(tempFilePath)
+          } catch (cleanupError) {
+            console.warn('清理临时文件失败:', cleanupError)
+          }
         }
 
         this.progressValue = 100
         this.progressText = '导入完成！'
 
+        const nonce = this.dialogNonce
         setTimeout(() => {
+          if (nonce !== this.dialogNonce) return
+          this.operationData = null
           this.operationProgress = false
           this.progressValue = 0
           this.progressText = '正在处理...'
         }, 1500)
 
         this.$store?.dispatch('snackbar/showSnackbar', {
-          message: `索引文件 ${filename} 导入成功，已解压到 ${existingRepo.name} 仓库`,
+          message: `索引文件 ${filename} 导入成功，已解压到 ${existingRepo.name} 仓库${backup ? '。旧索引已保存在 ' + backup : ''}`,
           color: 'success'
         })
 
         setTimeout(() => {
-          this.$router.push('/scan')
+          if (nonce === this.dialogNonce) this.$router.push('/scan')
         }, 2000)
       } finally {
         try {
@@ -3693,9 +4471,7 @@ export default {
 
           // spec-005: token → main 进程
           try {
-            const { syncTokenToMain } = await import(
-              '@renderer/utils/githaveTokenSync.js'
-            )
+            const { syncTokenToMain } = await import('@renderer/utils/githaveTokenSync.js')
             await syncTokenToMain(token)
           } catch (err) {
             console.warn('[login callback] syncTokenToMain failed:', err)
@@ -3706,7 +4482,7 @@ export default {
             color: 'success'
           })
 
-          console.log('GitHave登录成功，用户信息:', { user_id, username, email })
+          console.log('GitHave 登录成功')
 
           // 重要：广播登录成功事件给其他组件（如MemoryCard.vue）
           const loginSuccessEvent = new CustomEvent('githave-login-success', {
@@ -3728,12 +4504,19 @@ export default {
     },
 
     // 标签页会话缓存管理
+    getTabSessionStorageKey() {
+      return this.isPrimaryWorkspaceWindow
+        ? 'githave_tab_session'
+        : `githave_tab_session:${this.workspaceTabSessionId}`
+    },
     saveTabSession() {
       try {
         const sessionData = {
           tabs: this.openTabs.map((tab) => ({
             id: tab.id,
             title: tab.title,
+            titleKey: tab.titleKey || null,
+            titleSuffix: tab.titleSuffix || null,
             to: tab.to,
             icon: tab.icon,
             closable: tab.closable,
@@ -3746,7 +4529,7 @@ export default {
           timestamp: Date.now()
         }
 
-        localStorage.setItem('githave_tab_session', JSON.stringify(sessionData))
+        localStorage.setItem(this.getTabSessionStorageKey(), JSON.stringify(sessionData))
         console.log('[TabSession] 标签页会话已保存，标签页数量:', this.openTabs.length)
       } catch (error) {
         console.error('[TabSession] 保存标签页会话失败:', error)
@@ -3755,8 +4538,9 @@ export default {
 
     // 从本地存储恢复标签页会话
     restoreTabSession() {
+      const storageKey = this.getTabSessionStorageKey()
       try {
-        const sessionDataStr = localStorage.getItem('githave_tab_session')
+        const sessionDataStr = localStorage.getItem(storageKey)
         if (!sessionDataStr) {
           console.log('[TabSession] 没有找到保存的标签页会话数据')
           return false
@@ -3767,7 +4551,7 @@ export default {
         // 验证会话数据结构
         if (!sessionData || typeof sessionData !== 'object') {
           console.warn('[TabSession] 标签页会话数据结构无效')
-          localStorage.removeItem('githave_tab_session')
+          localStorage.removeItem(storageKey)
           return false
         }
 
@@ -3775,7 +4559,7 @@ export default {
         const maxAge = 7 * 24 * 60 * 60 * 1000 // 7天
         if (!sessionData.timestamp || Date.now() - sessionData.timestamp > maxAge) {
           console.log('[TabSession] 标签页会话数据已过期，清除缓存')
-          localStorage.removeItem('githave_tab_session')
+          localStorage.removeItem(storageKey)
           return false
         }
 
@@ -3783,10 +4567,12 @@ export default {
         if (sessionData.tabs && Array.isArray(sessionData.tabs) && sessionData.tabs.length > 0) {
           // 验证标签页数据结构
           const validTabs = sessionData.tabs.filter((tab) => {
+            const isPaperclipTab = tab && tab.id === 'paperclip' &&
+              (tab.to === '/paperclip' || /^\/paperclip\?mode=canvas&step=plan(?:&repoId=[A-Za-z0-9._-]{1,128})?$/.test(tab.to))
             return (
               tab &&
               typeof tab === 'object' &&
-              typeof tab.id === 'number' &&
+              (typeof tab.id === 'number' || isPaperclipTab) &&
               typeof tab.title === 'string' &&
               typeof tab.to === 'string'
             )
@@ -3797,7 +4583,10 @@ export default {
 
             // 恢复计数器
             if (typeof sessionData.tabIdCounter === 'number') {
-              this.tabIdCounter = Math.max(sessionData.tabIdCounter, ...validTabs.map((t) => t.id))
+              const numericTabIds = validTabs
+                .filter((tab) => typeof tab.id === 'number')
+                .map((tab) => tab.id)
+              this.tabIdCounter = Math.max(sessionData.tabIdCounter, 0, ...numericTabIds)
             }
 
             // 确保 activeTabIndex 在有效范围内
@@ -3808,7 +4597,10 @@ export default {
             this.activeTabIndex = validActiveTab
 
             // 恢复最后导航的标签ID
-            if (typeof sessionData.lastNavigatedTabId === 'number') {
+            if (
+              typeof sessionData.lastNavigatedTabId === 'number' ||
+              sessionData.lastNavigatedTabId === 'paperclip'
+            ) {
               this.lastNavigatedTabId = sessionData.lastNavigatedTabId
             }
 
@@ -3824,7 +4616,7 @@ export default {
         console.error('[TabSession] 恢复标签页会话失败:', error)
         // 清除损坏的会话数据
         try {
-          localStorage.removeItem('githave_tab_session')
+          localStorage.removeItem(storageKey)
         } catch (e) {
           console.error('[TabSession] 清除损坏的标签页会话数据失败:', e)
         }
@@ -3834,7 +4626,7 @@ export default {
 
     // 清除标签页会话缓存
     clearTabSession() {
-      localStorage.removeItem('githave_tab_session')
+      localStorage.removeItem(this.getTabSessionStorageKey())
       console.log('[TabSession] 标签页会话缓存已清除')
     },
 
@@ -3850,6 +4642,8 @@ export default {
           tabs: this.openTabs.map((tab) => ({
             id: tab.id,
             title: tab.title,
+            titleKey: tab.titleKey || null,
+            titleSuffix: tab.titleSuffix || null,
             to: tab.to,
             icon: tab.icon,
             closable: tab.closable,
@@ -3929,6 +4723,18 @@ export default {
     }
   },
   watch: {
+    workspaceAvailable(available) {
+      if (available) this.refreshWorkspace()
+      else this.projects.invalidate()
+    },
+    'projects.selected'(repo, previous, onCleanup) {
+      let active = true
+      onCleanup(() => { active = false })
+      this.projects.index = ''
+      if (repo) readIndexStatus(repo).then(status => {
+        if (active && this.workspaceAvailable) this.projects.index = status
+      })
+    },
     isCompactMode: {
       immediate: true,
       handler: async function (val) {
@@ -3943,12 +4749,14 @@ export default {
     },
     // 监听 healthState，一旦变为 'no' 就弹出气泡
     healthState(newVal) {
-      if (newVal === 'no') {
+      if (newVal === 'no' && !this.paper) {
         this.showConfigSnackbar = true
       }
     },
     // 监听路由变化，自动保存导航历史和更新标签页状态
     $route(to, from) {
+      if (to.name === 'start' && from.name && from.name !== 'start') this.refreshWorkspace()
+      if (to.name === 'onboarding') return
       // 避免初始化时的重复记录
       if (!from.name) {
         return
@@ -3968,7 +4776,7 @@ export default {
       this.saveNavigationToHistory(navigationItem)
 
       // 更新当前激活的标签页索引（支持重复路由：优先匹配最近导航的tab，否则选择最后一个匹配项）
-      const matches = this.openTabs.map((t, i) => ({ t, i })).filter((x) => x.t.to === to.path)
+      const matches = this.openTabs.map((t, i) => ({ t, i })).filter((x) => x.t.to === (to.fullPath || to.path))
       if (matches.length > 0) {
         const byLast = matches.find((m) => m.t.id === this.lastNavigatedTabId)
         this.activeTabIndex = byLast ? byLast.i : matches[matches.length - 1].i
@@ -4005,11 +4813,30 @@ export default {
         // 自动保存标签页会话
         this.debouncedSaveTabSession()
       }
-    },
+    }
   },
   async mounted() {
-    // 首先尝试恢复标签页会话
-    const sessionRestored = this.restoreTabSession()
+    let bootstrapTransferId = null
+    const workspaceTabs = window.githaveWorkspaceTabs
+    if (workspaceTabs) {
+      const bootstrap = await workspaceTabs.getBootstrap().catch(() => null)
+      if (bootstrap?.ok) {
+        this.workspaceTabSessionId = bootstrap.sessionId
+        this.isPrimaryWorkspaceWindow = bootstrap.isPrimary === true
+        bootstrapTransferId = bootstrap.transferId || null
+      }
+      this.workspaceTabTransferCompletedRemover = workspaceTabs.onTransferCompleted(
+        this.onWorkspaceTabTransferCompleted
+      )
+    }
+
+    if (this.layoutDisposed) return
+
+    // 独立窗口优先接收 Main 注入的标签；刷新时令牌已消费，则恢复自己的窗口会话。
+    const bootstrapReceived = bootstrapTransferId
+      ? await this.receiveWorkspaceTabTransfer(bootstrapTransferId, 0)
+      : false
+    const sessionRestored = bootstrapReceived || this.restoreTabSession()
 
     if (!sessionRestored) {
       // 会话恢复失败，使用默认初始化
@@ -4037,9 +4864,8 @@ export default {
     this.detectSystemTheme()
 
     // 实时监听系统主题变化，始终跟随系统主题
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-      this.detectSystemTheme()
-    })
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', this.detectSystemTheme)
+    window.addEventListener('repo-imported', this.refreshWorkspace)
 
     const storedNavState = localStorage.getItem('navState')
     if (storedNavState) {
@@ -4059,7 +4885,7 @@ export default {
 
     // 监听协议回调
     if (window.electron && window.electron.onProtocolUrl) {
-      window.electron.onProtocolUrl(this.handleProtocolCallback)
+      this.protocolUrlRemover = window.electron.onProtocolUrl(this.handleProtocolCallback, true)
     }
 
     // 监听子页面发出的标签标题更新事件
@@ -4101,6 +4927,34 @@ export default {
 
 .custom-main {
   position: relative;
+}
+
+.paperclip-resource-waiting {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  min-height: 240px;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px;
+  color: rgb(var(--v-theme-on-surface));
+  text-align: center;
+  background: rgb(var(--v-theme-surface));
+}
+
+.paperclip-resource-activate {
+  padding: 10px 18px;
+  color: rgb(var(--v-theme-on-primary));
+  cursor: pointer;
+  background: rgb(var(--v-theme-primary));
+  border: 0;
+  border-radius: 8px;
+}
+
+.paperclip-resource-activate:focus-visible {
+  outline: 3px solid rgb(var(--v-theme-primary));
+  outline-offset: 3px;
 }
 
 /* 隐藏所有滚动条 */
@@ -4192,6 +5046,18 @@ export default {
   z-index: 200; /* 保证覆盖侧边抽屉 */
 }
 
+.tabs-native-drag-rail {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 7px;
+  pointer-events: auto;
+  user-select: none;
+  -webkit-app-region: drag;
+}
+
 .tabs-toolbar.dark-toolbar {
   background-color: rgba(var(--v-theme-surface), 1);
 }
@@ -4201,25 +5067,60 @@ export default {
 }
 
 .tabs-container {
-  flex: 1;
+  flex: 1 1 auto;
   display: flex;
   align-items: center;
+  min-width: 0;
+  width: 100%;
 }
 
 .tabs-wrapper {
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 0;
+  -webkit-app-region: no-drag;
 }
 
 /* Tabs总宽度限制与滚动翻页区域 */
 .tabs-scroll-wrapper {
   display: flex;
   align-items: center;
-  max-width: 100vw; /* 限制总宽度，可按需调整 */
+  flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
+  -webkit-app-region: no-drag;
 }
 .tabs-viewport {
+  flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
-  max-width: 70vw;
+  -webkit-app-region: no-drag;
+}
+
+.tabs-toolbar-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0;
+  height: 32px;
+  margin-left: 4px;
+  padding: 0 2px;
+  border-left: 1px solid rgba(var(--v-theme-outline), 0.12);
+  -webkit-app-region: no-drag;
+}
+
+.tabs-add-menu {
+  min-width: 220px;
+  max-width: min(320px, 80vw);
+}
+
+/* 标签再多也不能进入这块物理留白；它只负责命中原生窗口拖拽。 */
+.tabs-window-drag-handle {
+  flex: 0 0 clamp(56px, 7vw, 112px);
+  align-self: stretch;
+  min-width: 56px;
+  pointer-events: auto;
+  user-select: none;
+  -webkit-app-region: drag;
 }
 
 .tab-item {
@@ -4249,9 +5150,18 @@ export default {
 }
 
 .empty-tabs {
+  flex: 1 1 auto;
+  align-self: stretch;
   padding: var(--gh-space-2) var(--gh-space-4);
   display: flex;
   align-items: center;
+  min-width: 48px;
+  user-select: none;
+  -webkit-app-region: drag;
+}
+
+.empty-tabs > span {
+  pointer-events: none;
 }
 
 .toolbar-right {
@@ -4628,8 +5538,13 @@ export default {
 }
 
 /* Completely kill Ripple effect logic [distill] */
-:deep(.v-ripple__container) { display: none !important; }
-:deep(.v-list-item__overlay) { display: none !important; opacity: 0 !important; }
+:deep(.v-ripple__container) {
+  display: none !important;
+}
+:deep(.v-list-item__overlay) {
+  display: none !important;
+  opacity: 0 !important;
+}
 
 :deep(.v-list-item:hover) {
   background-color: rgba(var(--v-theme-on-surface), 0.04) !important;
@@ -4637,8 +5552,10 @@ export default {
 }
 
 :deep(.v-list-item.active-link) {
-  background-color: var(--gh-bg-1) !important; 
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05), 0 0 0 1px rgba(var(--v-theme-outline), 0.08) !important;
+  background-color: var(--gh-bg-1) !important;
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.05),
+    0 0 0 1px rgba(var(--v-theme-outline), 0.08) !important;
   transform: scale(1);
 }
 
@@ -4664,7 +5581,9 @@ export default {
 }
 
 /* Eradicate the sliding line */
-:deep(.v-tab__slider) { display: none !important; }
+:deep(.v-tab__slider) {
+  display: none !important;
+}
 
 .tab-item {
   margin: 4px 2px !important;
@@ -4675,7 +5594,9 @@ export default {
 
 :deep(.v-tab--selected) {
   background: var(--gh-bg-0) !important;
-  box-shadow: 0 1px 4px rgba(0,0,0,0.06), 0 0 0 1px rgba(var(--v-theme-outline), 0.06) !important;
+  box-shadow:
+    0 1px 4px rgba(0, 0, 0, 0.06),
+    0 0 0 1px rgba(var(--v-theme-outline), 0.06) !important;
   transform: scale(1.02);
 }
 :deep(.v-tab:not(.v-tab--selected)) {
@@ -4705,7 +5626,9 @@ export default {
 :deep(.v-overlay__content > .v-card),
 :deep(.ant-modal-content) {
   border-radius: 16px !important;
-  box-shadow: 0 24px 64px rgba(0,0,0,0.15), 0 0 0 1px rgba(var(--v-theme-outline), 0.08) !important;
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.15),
+    0 0 0 1px rgba(var(--v-theme-outline), 0.08) !important;
   background: rgba(var(--v-theme-surface), 0.9) !important;
   backdrop-filter: blur(40px) saturate(2);
   -webkit-backdrop-filter: blur(40px) saturate(2);

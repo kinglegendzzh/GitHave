@@ -6,6 +6,10 @@
 class FrontendTerminal {
   constructor() {
     this.sessionId = null
+    this.resourceSessionId = null
+    this.managedEventSequence = 0
+    this.managedEventDispose = null
+    this.managedCloseRequested = false
     this.currentCwd = null
     this.isConnected = false
     this.outputCallback = null
@@ -42,7 +46,16 @@ class FrontendTerminal {
    * @param {Function} options.onData - 数据输出回调
    * @param {Function} options.onClose - 关闭回调
    */
-  async init({ cwd, cols = 80, rows = 24, onData, onClose }) {
+  async init({ cwd, resourceSessionId, cols = 80, rows = 24, onData, onClose }) {
+    if (resourceSessionId !== undefined) {
+      if (
+        typeof resourceSessionId !== 'string' ||
+        !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(resourceSessionId)
+      ) {
+        return { success: false, error: 'Managed terminal session is invalid' }
+      }
+      return this.initManaged({ resourceSessionId, onData, onClose })
+    }
     try {
       // 检查是否有可用的终端 API
       if (!window.electron || !window.electron.terminalInit) {
@@ -98,6 +111,90 @@ class FrontendTerminal {
     }
   }
 
+  async initManaged({ resourceSessionId, onData, onClose }) {
+    try {
+      if (
+        typeof window.githavePaperclipResources?.onTerminalEvent !== 'function' ||
+        typeof window.githavePaperclipResources?.writeTerminal !== 'function' ||
+        typeof window.githavePaperclipResources?.resizeTerminal !== 'function' ||
+        typeof window.githavePaperclipResources?.closeSession !== 'function'
+      ) {
+        throw new Error('Managed terminal API is unavailable')
+      }
+      this.resourceSessionId = resourceSessionId
+      this.managedEventSequence = 0
+      this.managedCloseRequested = false
+      this.outputCallback = onData
+      this.closeCallback = onClose
+      this.managedEventDispose = window.githavePaperclipResources.onTerminalEvent(
+        { resourceSessionId },
+        (...args) => this.handleManagedEvent(args.at(-1))
+      )
+      if (typeof this.managedEventDispose !== 'function') {
+        throw new Error('Managed terminal subscription is unavailable')
+      }
+      this.isConnected = true
+      return { success: true, managed: true }
+    } catch (error) {
+      this.disposeManagedSubscription()
+      this.resourceSessionId = null
+      this.isConnected = false
+      return { success: false, error: error.message }
+    }
+  }
+
+  handleManagedEvent(event) {
+    const expectedSequence = this.managedEventSequence + 1
+    if (
+      event === null ||
+      typeof event !== 'object' ||
+      Array.isArray(event) ||
+      event.resourceSessionId !== this.resourceSessionId ||
+      event.eventSequence !== expectedSequence ||
+      !['data', 'exit'].includes(event.type)
+    ) {
+      this.failManagedSession()
+      return
+    }
+    this.managedEventSequence = event.eventSequence
+    if (event.type === 'data') {
+      if (typeof event.data !== 'string') {
+        this.failManagedSession()
+        return
+      }
+      if (this.outputCallback) this.outputCallback(event.data)
+      return
+    }
+    if (!Number.isInteger(event.exitCode) && event.exitCode !== null) {
+      this.failManagedSession()
+      return
+    }
+    this.isConnected = false
+    this.disposeManagedSubscription()
+    if (this.closeCallback) this.closeCallback(event.exitCode)
+  }
+
+  disposeManagedSubscription() {
+    if (this.managedEventDispose === null) return
+    const dispose = this.managedEventDispose
+    this.managedEventDispose = null
+    dispose()
+  }
+
+  closeManagedSession() {
+    if (this.resourceSessionId === null || this.managedCloseRequested) return
+    this.managedCloseRequested = true
+    void window.githavePaperclipResources.closeSession({
+      resourceSessionId: this.resourceSessionId
+    }).catch(() => undefined)
+  }
+
+  failManagedSession() {
+    this.isConnected = false
+    this.disposeManagedSubscription()
+    this.closeManagedSession()
+  }
+
   /**
    * 发送欢迎信息
    */
@@ -121,6 +218,14 @@ class FrontendTerminal {
    * @param {string} data - 要写入的数据
    */
   write(data) {
+    if (this.resourceSessionId !== null) {
+      if (!this.isConnected || typeof data !== 'string') return false
+      void window.githavePaperclipResources.writeTerminal({
+        resourceSessionId: this.resourceSessionId,
+        data
+      }).catch(() => this.failManagedSession())
+      return true
+    }
     if (!this.isConnected || !window.electron?.terminalWrite) {
       console.warn('Terminal not connected or API not available')
       return false
@@ -141,6 +246,15 @@ class FrontendTerminal {
    * @param {number} rows - 行数
    */
   resize(cols, rows) {
+    if (this.resourceSessionId !== null) {
+      if (!this.isConnected) return false
+      void window.githavePaperclipResources.resizeTerminal({
+        resourceSessionId: this.resourceSessionId,
+        cols,
+        rows
+      }).catch(() => this.failManagedSession())
+      return true
+    }
     if (!this.isConnected || !window.electron?.terminalResize) {
       console.warn('Terminal not connected or API not available')
       return false
@@ -173,6 +287,15 @@ class FrontendTerminal {
    * 销毁终端会话
    */
   destroy() {
+    if (this.resourceSessionId !== null) {
+      this.disposeManagedSubscription()
+      this.closeManagedSession()
+      this.resourceSessionId = null
+      this.isConnected = false
+      this.outputCallback = null
+      this.closeCallback = null
+      return
+    }
     if (this.isConnected && this.sessionId) {
       // 销毁终端实例
       if (window.electron?.terminalDestroy) {

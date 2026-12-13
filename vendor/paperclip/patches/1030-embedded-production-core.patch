@@ -1,0 +1,810 @@
+diff --git a/ui/src/api/agents.ts b/ui/src/api/agents.ts
+index 4de2f51..95eb688 100644
+--- a/ui/src/api/agents.ts
++++ b/ui/src/api/agents.ts
+@@ -145,7 +145,10 @@ export const agentsApi = {
+   hire: (companyId: string, data: Record<string, unknown>) =>
+     api.post<AgentHireResponse>(`/companies/${companyId}/agent-hires`, data),
+   update: (id: string, data: Record<string, unknown>, companyId?: string) =>
+-    api.patch<Agent>(agentPath(id, companyId), data),
++    api.patch<Agent>(
++      `/agents/${id}${companyId ? `?companyId=${encodeURIComponent(companyId)}` : ""}`,
++      data,
++    ),
+   updatePermissions: (id: string, data: AgentPermissionUpdate, companyId?: string) =>
+     api.patch<AgentDetail>(agentPath(id, companyId, "/permissions"), data),
+   instructionsBundle: (id: string, companyId?: string) =>
+@@ -173,8 +176,16 @@ export const agentsApi = {
+     api.delete<AgentInstructionsBundle>(
+       agentPath(id, companyId, `/instructions-bundle/file?path=${encodeURIComponent(relativePath)}`),
+     ),
+-  pause: (id: string, companyId?: string) => api.post<Agent>(agentPath(id, companyId, "/pause"), {}),
+-  resume: (id: string, companyId?: string) => api.post<Agent>(agentPath(id, companyId, "/resume"), {}),
++  pause: (id: string, companyId?: string) =>
++    api.post<Agent>(
++      `/agents/${id}/pause${companyId ? `?companyId=${encodeURIComponent(companyId)}` : ""}`,
++      {},
++    ),
++  resume: (id: string, companyId?: string) =>
++    api.post<Agent>(
++      `/agents/${id}/resume${companyId ? `?companyId=${encodeURIComponent(companyId)}` : ""}`,
++      {},
++    ),
+   clearError: (id: string, companyId?: string) =>
+     api.post<ClearAgentErrorResponse>(agentPath(id, companyId, "/clear-error"), {}),
+   approve: (id: string, companyId?: string) => api.post<Agent>(agentPath(id, companyId, "/approve"), {}),
+@@ -238,7 +249,11 @@ export const agentsApi = {
+     id: string,
+     data: AgentWakeRequest,
+     companyId?: string,
+-  ) => api.post<AgentWakeupResponse>(agentPath(id, companyId, "/wakeup"), data),
++  ) =>
++    api.post<AgentWakeupResponse>(
++      `/agents/${id}/wakeup${companyId ? `?companyId=${encodeURIComponent(companyId)}` : ""}`,
++      data,
++    ),
+   loginWithClaude: (id: string, companyId?: string) =>
+     api.post<ClaudeLoginResult>(agentPath(id, companyId, "/claude-login"), {}),
+   availableSkills: () =>
+diff --git a/ui/src/api/projects.ts b/ui/src/api/projects.ts
+index f68db76..0c01c8e 100644
+--- a/ui/src/api/projects.ts
++++ b/ui/src/api/projects.ts
+@@ -33,7 +33,10 @@ export const projectsApi = {
+   create: (companyId: string, data: Record<string, unknown>) =>
+     api.post<Project>(`/companies/${companyId}/projects`, data),
+   update: (id: string, data: Record<string, unknown>, companyId?: string) =>
+-    api.patch<Project>(projectPath(id, companyId), data),
++    api.patch<Project>(
++      `/projects/${id}${companyId ? `?companyId=${encodeURIComponent(companyId)}` : ""}`,
++      data,
++    ),
+   listWorkspaces: (projectId: string, companyId?: string) =>
+     api.get<ProjectWorkspace[]>(projectPath(projectId, companyId, "/workspaces")),
+   createWorkspace: (projectId: string, data: Record<string, unknown>, companyId?: string) =>
+diff --git a/ui/src/components/MembershipAction.tsx b/ui/src/components/MembershipAction.tsx
+index 7ee16be..65a16e0 100644
+--- a/ui/src/components/MembershipAction.tsx
++++ b/ui/src/components/MembershipAction.tsx
+@@ -4,6 +4,7 @@ import type { ResourceMembershipState } from "@paperclipai/shared";
+ import { Button } from "@/components/ui/button";
+ import { cn } from "../lib/utils";
+ import { useTranslation } from "../i18n";
++import { useEmbeddedCapabilityProfile } from "../context/EmbeddedCapabilityContext";
+ 
+ interface MembershipActionProps {
+   state: ResourceMembershipState;
+@@ -25,6 +26,8 @@ export function MembershipAction({
+   onLeave,
+ }: MembershipActionProps) {
+   const { t } = useTranslation();
++  const profile = useEmbeddedCapabilityProfile();
++  if (profile) return null;
+   const isLeft = state === "left";
+   const label = pending
+     ? t(pendingState === "left" ? "embedded.ux.leaving" : "embedded.ux.joining")
+diff --git a/ui/src/components/NewAgentDialog.tsx b/ui/src/components/NewAgentDialog.tsx
+index 1324b84..5eabcbf 100644
+--- a/ui/src/components/NewAgentDialog.tsx
++++ b/ui/src/components/NewAgentDialog.tsx
+@@ -29,6 +29,10 @@ import { getAdapterDisplay } from "../adapters/adapter-display-registry";
+ import { useDisabledAdaptersSync } from "../adapters/use-disabled-adapters";
+ import { useToast } from "../context/ToastContext";
+ import { Badge } from "@/components/ui/badge";
++import { Input } from "@/components/ui/input";
++import { Label } from "@/components/ui/label";
++import { useEmbeddedCapability, useEmbeddedCapabilityProfile } from "../context/EmbeddedCapabilityContext";
++import { useTranslation } from "../i18n";
+ 
+ /**
+  * Adapter types that are suitable for agent creation (excludes internal
+@@ -42,7 +46,55 @@ function isAgentAdapterType(type: string): boolean {
+   return !SYSTEM_ADAPTER_TYPES.has(type);
+ }
+ 
++function EmbeddedNewAgentDialog() {
++  const { newAgentOpen, closeNewAgent } = useDialog();
++  const { selectedCompanyId } = useCompany();
++  const { allowsAction } = useEmbeddedCapability();
++  const { t } = useTranslation();
++  const navigate = useNavigate();
++  const queryClient = useQueryClient();
++  const [name, setName] = useState("");
++  const [role, setRole] = useState("engineer");
++  const [adapterType, setAdapterType] = useState("claude_local");
++  const [capabilities, setCapabilities] = useState("");
++  const createAgent = useMutation({
++    mutationFn: () => agentsApi.create(selectedCompanyId!, {
++      name: name.trim(),
++      role,
++      title: null,
++      capabilities: capabilities.trim() || null,
++      adapterType,
++      adapterConfig: {},
++      runtimeConfig: {},
++      budgetMonthlyCents: 0,
++    }),
++    onSuccess: async (agent) => {
++      await queryClient.invalidateQueries({ queryKey: queryKeys.agents.list(selectedCompanyId!) });
++      setName(""); setCapabilities("");
++      closeNewAgent();
++      navigate(`/agents/${agent.urlKey}`);
++    },
++  });
++  return <Dialog open={newAgentOpen} onOpenChange={(open) => { if (!open) closeNewAgent(); }}>
++    <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-lg">
++      <div className="border-b border-border px-6 py-5"><p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary/80">{t("embedded.production.agentWorkspace")}</p><h2 className="mt-1 text-xl font-semibold tracking-tight">{t("embedded.production.createAgent")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("embedded.production.createAgentHint")}</p></div>
++      <div className="space-y-4 px-6 py-5">
++        <div className="space-y-2"><Label>{t("embedded.production.name")}</Label><Input autoFocus value={name} onChange={(event) => setName(event.target.value)} placeholder={t("embedded.production.agentNamePlaceholder")} /></div>
++        <div className="grid gap-4 sm:grid-cols-2"><div className="space-y-2"><Label>{t("embedded.production.role")}</Label><select className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={role} onChange={(event) => setRole(event.target.value)}>{["engineer", "designer", "pm", "qa", "researcher", "general"].map((value) => <option key={value} value={value}>{t(`embedded.production.roles.${value}`)}</option>)}</select></div><div className="space-y-2"><Label>{t("embedded.production.runtime")}</Label><select className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={adapterType} onChange={(event) => setAdapterType(event.target.value)}><option value="claude_local">Claude Code</option><option value="codex_local">Codex</option></select></div></div>
++        <div className="space-y-2"><Label>{t("embedded.production.capabilities")}</Label><Textarea className="min-h-28" value={capabilities} onChange={(event) => setCapabilities(event.target.value)} placeholder={t("embedded.production.capabilitiesPlaceholder")} /></div>
++        {createAgent.error ? <p className="text-sm text-destructive">{createAgent.error instanceof Error ? createAgent.error.message : t("embedded.production.actionFailed")}</p> : null}
++      </div>
++      <div className="flex justify-end gap-2 border-t border-border bg-muted/30 px-6 py-4"><Button variant="outline" onClick={closeNewAgent}>{t("embedded.common.cancel")}</Button><Button onClick={() => createAgent.mutate()} disabled={!allowsAction("agent.create") || !selectedCompanyId || !name.trim() || createAgent.isPending}>{createAgent.isPending ? t("embedded.production.creating") : t("embedded.production.createAgent")}</Button></div>
++    </DialogContent>
++  </Dialog>;
++}
++
+ export function NewAgentDialog() {
++  const profile = useEmbeddedCapabilityProfile();
++  return profile ? <EmbeddedNewAgentDialog /> : <StandaloneNewAgentDialog />;
++}
++
++function StandaloneNewAgentDialog() {
+   const { newAgentOpen, closeNewAgent, openNewIssue } = useDialog();
+   const { selectedCompanyId } = useCompany();
+   const { pushToast } = useToast();
+diff --git a/ui/src/components/StarToggle.tsx b/ui/src/components/StarToggle.tsx
+index 6f67b2c..e3fb1c0 100644
+--- a/ui/src/components/StarToggle.tsx
++++ b/ui/src/components/StarToggle.tsx
+@@ -2,6 +2,7 @@ import type { MouseEvent } from "react";
+ import { Loader2, Star } from "lucide-react";
+ import { Button } from "@/components/ui/button";
+ import { cn } from "../lib/utils";
++import { useEmbeddedCapabilityProfile } from "../context/EmbeddedCapabilityContext";
+ 
+ export interface StarToggleProps {
+   /** Whether the resource is currently starred (post-optimistic value). */
+@@ -51,6 +52,8 @@ export function StarToggle({
+   className,
+   revealClassName,
+ }: StarToggleProps) {
++  const profile = useEmbeddedCapabilityProfile();
++  if (profile) return null;
+   const ariaLabel = starred ? `Unstar ${resourceName}` : `Star ${resourceName}`;
+   const Icon = pending ? Loader2 : Star;
+ 
+diff --git a/ui/src/embed/EmbeddedCoreEntityDetail.tsx b/ui/src/embed/EmbeddedCoreEntityDetail.tsx
+index ed39010..6f21d31 100644
+--- a/ui/src/embed/EmbeddedCoreEntityDetail.tsx
++++ b/ui/src/embed/EmbeddedCoreEntityDetail.tsx
+@@ -1,124 +1,159 @@
++import { useEffect, useMemo, useState, type ReactNode } from "react";
+ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+-import { useParams } from "@/lib/router";
++import { ArrowLeft, Bot, Check, CircleDot, FolderKanban, MessageSquare, Pause, Play, Save } from "lucide-react";
++import type { AgentDetail, Approval, Issue, IssueComment, Project } from "@paperclipai/shared";
++import { Link, useParams } from "@/lib/router";
+ import { agentsApi } from "../api/agents";
+ import { approvalsApi } from "../api/approvals";
+ import { issuesApi } from "../api/issues";
+ import { projectsApi } from "../api/projects";
+ import { Button } from "../components/ui/button";
++import { Input } from "../components/ui/input";
++import { Label } from "../components/ui/label";
++import { Textarea } from "../components/ui/textarea";
+ import { PageSkeleton } from "../components/PageSkeleton";
+ import { StatusBadge } from "../components/StatusBadge";
+ import { useCompany } from "../context/CompanyContext";
+-import {
+-  EmbeddedUnsupportedCapability,
+-  useEmbeddedCapability,
+-  useEmbeddedCapabilityProfile,
+-} from "../context/EmbeddedCapabilityContext";
++import { EmbeddedUnsupportedCapability, useEmbeddedCapability, useEmbeddedCapabilityProfile } from "../context/EmbeddedCapabilityContext";
+ import { useTranslation } from "../i18n";
+ 
+ export type EmbeddedCoreEntityKind = "agent" | "approval" | "issue" | "project";
+ 
+-function text(value: unknown): string | null {
+-  return typeof value === "string" && value.trim().length > 0 ? value : null;
++function Field({ label, children }: { label: string; children: ReactNode }) {
++  return <div className="space-y-2"><Label>{label}</Label>{children}</div>;
+ }
+ 
+-export function EmbeddedCoreEntityDetail({ kind }: { kind: EmbeddedCoreEntityKind }) {
+-  const profile = useEmbeddedCapabilityProfile();
++function Surface({ children, className = "" }: { children: ReactNode; className?: string }) {
++  return <section className={`rounded-xl border border-border/80 bg-card p-5 shadow-xs ${className}`}>{children}</section>;
++}
++
++function MutationMessage({ error, pending, success }: { error: unknown; pending: boolean; success: boolean }) {
++  const { t } = useTranslation();
++  if (pending) return <p className="text-xs text-muted-foreground">{t("embedded.production.saving")}</p>;
++  if (error) return <p className="text-xs text-destructive">{error instanceof Error ? error.message : t("embedded.production.actionFailed")}</p>;
++  if (success) return <p className="text-xs text-emerald-600 dark:text-emerald-400">{t("embedded.production.saved")}</p>;
++  return null;
++}
++
++function EntityHeader({ kind, title, status, actions }: { kind: EmbeddedCoreEntityKind; title: string; status?: string | null; actions?: ReactNode }) {
++  const { t } = useTranslation();
++  const backRoute = kind === "issue" ? "/issues" : kind === "agent" ? "/agents/all" : kind === "project" ? "/projects" : "/approvals/pending";
++  return (
++    <header className="border-b border-border/70 bg-background/95 px-6 py-5 backdrop-blur md:px-8">
++      <Link to={backRoute} className="mb-4 inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"><ArrowLeft className="h-3.5 w-3.5" />{t("embedded.production.back")}</Link>
++      <div className="flex flex-wrap items-start justify-between gap-4">
++        <div className="min-w-0 space-y-1.5">
++          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary/80">{t(`embedded.coreDetails.${kind}`)}</p>
++          <div className="flex min-w-0 items-center gap-3"><h1 className="truncate text-2xl font-semibold tracking-tight md:text-3xl">{title}</h1>{status ? <StatusBadge status={status} /> : null}</div>
++        </div>
++        {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
++      </div>
++    </header>
++  );
++}
++
++function RelatedIssues({ issues, emptyLabel }: { issues: Issue[] | undefined; emptyLabel: string }) {
++  const { t } = useTranslation();
++  if (!issues?.length) return <p className="py-8 text-center text-sm text-muted-foreground">{emptyLabel}</p>;
++  return <div className="divide-y divide-border/70">{issues.map((issue) => <Link key={issue.id} to={`/issues/${issue.id}`} className="group flex items-center justify-between gap-4 py-3.5 first:pt-0 last:pb-0"><div className="min-w-0"><p className="truncate text-sm font-medium transition-colors group-hover:text-primary">{issue.title}</p><p className="mt-1 text-xs text-muted-foreground">{issue.identifier ?? t("embedded.production.task")}</p></div><StatusBadge status={issue.status} /></Link>)}</div>;
++}
++
++function ProjectCoreDetail({ project, refresh }: { project: Project; refresh: () => Promise<unknown> }) {
++  const { selectedCompanyId } = useCompany();
+   const { allowsAction } = useEmbeddedCapability();
++  const { t } = useTranslation();
++  const [name, setName] = useState(project.name);
++  const [description, setDescription] = useState(project.description ?? "");
++  const [status, setStatus] = useState(project.status);
++  useEffect(() => { setName(project.name); setDescription(project.description ?? ""); setStatus(project.status); }, [project]);
++  const issues = useQuery({ queryKey: ["embedded-core-project-issues", project.id, selectedCompanyId], queryFn: () => issuesApi.list(selectedCompanyId!, { projectId: project.id, limit: 50 }), enabled: Boolean(selectedCompanyId) });
++  const update = useMutation({ mutationFn: () => projectsApi.update(project.id, { name: name.trim(), description: description.trim() || null, status }, selectedCompanyId ?? undefined), onSuccess: refresh });
++  return <><EntityHeader kind="project" title={project.name} status={project.status} /><div className="mx-auto grid w-full max-w-6xl gap-5 p-6 md:grid-cols-[minmax(0,1.4fr)_minmax(280px,.8fr)] md:p-8">
++    <Surface><div className="mb-5 flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><FolderKanban className="h-4 w-4" /></span><div><h2 className="font-semibold">{t("embedded.production.projectSettings")}</h2><p className="text-xs text-muted-foreground">{t("embedded.production.projectSettingsHint")}</p></div></div><div className="space-y-4">
++      <Field label={t("embedded.production.name")}><Input value={name} onChange={(event) => setName(event.target.value)} /></Field>
++      <Field label={t("embedded.production.description")}><Textarea className="min-h-28" value={description} onChange={(event) => setDescription(event.target.value)} /></Field>
++      <Field label={t("embedded.production.status")}><select className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={status} onChange={(event) => setStatus(event.target.value as Project["status"])}>{["backlog", "planned", "in_progress", "completed", "cancelled"].map((value) => <option key={value} value={value}>{t(`embedded.production.statuses.${value}`)}</option>)}</select></Field>
++      <div className="flex items-center gap-3"><Button onClick={() => update.mutate()} disabled={!allowsAction("project.update") || !name.trim() || update.isPending}><Save className="h-4 w-4" />{t("embedded.production.save")}</Button><MutationMessage error={update.error} pending={update.isPending} success={update.isSuccess} /></div>
++    </div></Surface>
++    <Surface><div className="mb-4 flex items-center justify-between"><h2 className="font-semibold">{t("embedded.production.projectTasks")}</h2><span className="text-xs text-muted-foreground">{issues.data?.length ?? 0}</span></div><RelatedIssues issues={issues.data} emptyLabel={t("embedded.production.noProjectTasks")} /></Surface>
++  </div></>;
++}
++
++function AgentCoreDetail({ agent, refresh }: { agent: AgentDetail; refresh: () => Promise<unknown> }) {
+   const { selectedCompanyId } = useCompany();
+-  const params = useParams<{
+-    agentId?: string;
+-    approvalId?: string;
+-    issueId?: string;
+-    projectId?: string;
+-  }>();
+-  const queryClient = useQueryClient();
++  const { allowsAction } = useEmbeddedCapability();
+   const { t } = useTranslation();
+-  const id =
+-    kind === "agent"
+-      ? params.agentId
+-      : kind === "approval"
+-        ? params.approvalId
+-        : kind === "issue"
+-          ? params.issueId
+-          : params.projectId;
+-  const queryKey = ["embedded-core-detail", kind, id, selectedCompanyId] as const;
+-  const detail = useQuery({
+-    queryKey,
+-    queryFn: async () => {
+-      if (!id) throw new Error("Embedded Core detail identifier is missing");
+-      if (kind === "agent") return agentsApi.get(id, selectedCompanyId ?? undefined);
+-      if (kind === "approval") return approvalsApi.get(id);
+-      if (kind === "issue") return issuesApi.get(id);
+-      return projectsApi.get(id, selectedCompanyId ?? undefined);
+-    },
+-    enabled: profile !== null && Boolean(id),
+-  });
+-  const refresh = () => queryClient.invalidateQueries({ queryKey });
+-  const approve = useMutation({
+-    mutationFn: async () => {
+-      if (!id) throw new Error("Embedded approval identifier is missing");
+-      return approvalsApi.approve(id);
+-    },
+-    onSuccess: refresh,
+-  });
+-  const reject = useMutation({
+-    mutationFn: async () => {
+-      if (!id) throw new Error("Embedded approval identifier is missing");
+-      return approvalsApi.reject(id);
+-    },
+-    onSuccess: refresh,
+-  });
++  const [name, setName] = useState(agent.name);
++  const [title, setTitle] = useState(agent.title ?? "");
++  const [capabilities, setCapabilities] = useState(agent.capabilities ?? "");
++  useEffect(() => { setName(agent.name); setTitle(agent.title ?? ""); setCapabilities(agent.capabilities ?? ""); }, [agent]);
++  const issues = useQuery({ queryKey: ["embedded-core-agent-issues", agent.id, selectedCompanyId], queryFn: () => issuesApi.list(selectedCompanyId!, { assigneeAgentId: agent.id, limit: 50 }), enabled: Boolean(selectedCompanyId) });
++  const invalidate = async () => { await refresh(); await issues.refetch(); };
++  const update = useMutation({ mutationFn: () => agentsApi.update(agent.id, { name: name.trim(), title: title.trim() || null, capabilities: capabilities.trim() || null }, selectedCompanyId ?? undefined), onSuccess: invalidate });
++  const pause = useMutation({ mutationFn: () => agentsApi.pause(agent.id, selectedCompanyId ?? undefined), onSuccess: invalidate });
++  const resume = useMutation({ mutationFn: () => agentsApi.resume(agent.id, selectedCompanyId ?? undefined), onSuccess: invalidate });
++  const wakeup = useMutation({ mutationFn: () => agentsApi.wakeup(agent.id, { source: "on_demand", triggerDetail: "manual", reason: "githave_embedded_manual_run" }, selectedCompanyId ?? undefined), onSuccess: invalidate });
++  const lifecycleError = pause.error ?? resume.error ?? wakeup.error;
++  const lifecyclePending = pause.isPending || resume.isPending || wakeup.isPending;
++  const lifecycleSuccess = pause.isSuccess || resume.isSuccess || wakeup.isSuccess;
++  return <><EntityHeader kind="agent" title={agent.name} status={agent.status} actions={<>{agent.status === "paused" ? <Button variant="outline" onClick={() => resume.mutate()} disabled={!allowsAction("agent.resume") || lifecyclePending}><Play className="h-4 w-4" />{t("embedded.ux.resume")}</Button> : <Button variant="outline" onClick={() => pause.mutate()} disabled={!allowsAction("agent.pause") || lifecyclePending}><Pause className="h-4 w-4" />{t("embedded.ux.pause")}</Button>}<Button onClick={() => wakeup.mutate()} disabled={!allowsAction("agent.wakeup") || lifecyclePending}><Play className="h-4 w-4" />{t("embedded.ux.runHeartbeat")}</Button></>} />
++    <div className="mx-auto grid w-full max-w-6xl gap-5 p-6 md:grid-cols-[minmax(0,1.4fr)_minmax(280px,.8fr)] md:p-8"><Surface><div className="mb-5 flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><Bot className="h-4 w-4" /></span><div><h2 className="font-semibold">{t("embedded.production.agentProfile")}</h2><p className="text-xs text-muted-foreground">{t("embedded.production.agentProfileHint")}</p></div></div><div className="space-y-4">
++      <div className="grid gap-4 sm:grid-cols-2"><Field label={t("embedded.production.name")}><Input value={name} onChange={(event) => setName(event.target.value)} /></Field><Field label={t("embedded.production.title")}><Input value={title} onChange={(event) => setTitle(event.target.value)} /></Field></div>
++      <Field label={t("embedded.production.capabilities")}><Textarea className="min-h-32" value={capabilities} onChange={(event) => setCapabilities(event.target.value)} /></Field>
++      <div className="flex items-center gap-3"><Button onClick={() => update.mutate()} disabled={!allowsAction("agent.update") || !name.trim() || update.isPending}><Save className="h-4 w-4" />{t("embedded.production.save")}</Button><MutationMessage error={update.error} pending={update.isPending} success={update.isSuccess} /></div><MutationMessage error={lifecycleError} pending={lifecyclePending} success={lifecycleSuccess} />
++    </div></Surface><Surface><div className="mb-4 flex items-center justify-between"><h2 className="font-semibold">{t("embedded.production.assignedTasks")}</h2><span className="text-xs text-muted-foreground">{issues.data?.length ?? 0}</span></div><RelatedIssues issues={issues.data} emptyLabel={t("embedded.production.noAssignedTasks")} /></Surface></div>
++  </>;
++}
+ 
+-  if (detail.isLoading) return <PageSkeleton variant="detail" />;
+-  if (detail.error || !detail.data) {
+-    return <EmbeddedUnsupportedCapability label={t("embedded.coreDetails.unavailable")} />;
+-  }
++function IssueCoreDetail({ issue, refresh }: { issue: Issue; refresh: () => Promise<unknown> }) {
++  const { selectedCompanyId } = useCompany();
++  const { allowsAction } = useEmbeddedCapability();
++  const { t } = useTranslation();
++  const [title, setTitle] = useState(issue.title);
++  const [description, setDescription] = useState(issue.description ?? "");
++  const [status, setStatus] = useState(issue.status);
++  const [assigneeAgentId, setAssigneeAgentId] = useState(issue.assigneeAgentId ?? "");
++  const [comment, setComment] = useState("");
++  useEffect(() => { setTitle(issue.title); setDescription(issue.description ?? ""); setStatus(issue.status); setAssigneeAgentId(issue.assigneeAgentId ?? ""); }, [issue]);
++  const agents = useQuery({ queryKey: ["embedded-core-issue-agents", selectedCompanyId], queryFn: () => agentsApi.list(selectedCompanyId!), enabled: Boolean(selectedCompanyId) });
++  const comments = useQuery({ queryKey: ["embedded-core-issue-comments", issue.id], queryFn: () => issuesApi.listComments(issue.id, { order: "asc", limit: 100 }) });
++  const update = useMutation({ mutationFn: () => issuesApi.update(issue.id, { title: title.trim(), description: description.trim() || null, status, assigneeAgentId: assigneeAgentId || null }), onSuccess: refresh });
++  const addComment = useMutation({ mutationFn: () => issuesApi.addComment(issue.id, comment.trim()), onSuccess: async () => { setComment(""); await comments.refetch(); await refresh(); } });
++  return <><EntityHeader kind="issue" title={issue.title} status={issue.status} /><div className="mx-auto grid w-full max-w-6xl gap-5 p-6 md:grid-cols-[minmax(0,1.35fr)_minmax(320px,.85fr)] md:p-8">
++    <Surface><div className="mb-5 flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><CircleDot className="h-4 w-4" /></span><div><h2 className="font-semibold">{t("embedded.production.taskDetails")}</h2><p className="text-xs text-muted-foreground">{issue.identifier ?? t("embedded.production.task")}</p></div></div><div className="space-y-4">
++      <Field label={t("embedded.production.title")}><Input value={title} onChange={(event) => setTitle(event.target.value)} /></Field><Field label={t("embedded.production.description")}><Textarea className="min-h-40" value={description} onChange={(event) => setDescription(event.target.value)} /></Field>
++      <div className="grid gap-4 sm:grid-cols-2"><Field label={t("embedded.production.status")}><select className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={status} onChange={(event) => setStatus(event.target.value as Issue["status"])}>{["backlog", "todo", "in_progress", "in_review", "done", "blocked", "cancelled"].map((value) => <option key={value} value={value}>{t(`embedded.production.statuses.${value}`)}</option>)}</select></Field><Field label={t("embedded.production.assignee")}><select className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={assigneeAgentId} onChange={(event) => setAssigneeAgentId(event.target.value)}><option value="">{t("embedded.production.unassigned")}</option>{agents.data?.map((agent) => <option key={agent.id} value={agent.id}>{agent.name}</option>)}</select></Field></div>
++      <div className="flex items-center gap-3"><Button onClick={() => update.mutate()} disabled={!allowsAction("issue.update") || !title.trim() || update.isPending}><Save className="h-4 w-4" />{t("embedded.production.save")}</Button><MutationMessage error={update.error} pending={update.isPending} success={update.isSuccess} /></div>
++    </div></Surface>
++    <Surface className="flex min-h-[420px] flex-col"><div className="mb-4 flex items-center gap-2"><MessageSquare className="h-4 w-4 text-primary" /><h2 className="font-semibold">{t("embedded.production.activity")}</h2></div><div className="min-h-0 flex-1 space-y-3 overflow-y-auto">{comments.data?.length ? comments.data.map((entry: IssueComment) => <article key={entry.id} className="rounded-lg bg-muted/50 p-3"><p className="whitespace-pre-wrap text-sm leading-6">{entry.body}</p></article>) : <p className="py-8 text-center text-sm text-muted-foreground">{t("embedded.production.noComments")}</p>}</div><div className="mt-4 space-y-2 border-t border-border/70 pt-4"><Textarea value={comment} onChange={(event) => setComment(event.target.value)} placeholder={t("embedded.production.commentPlaceholder")} /><div className="flex items-center justify-between gap-3"><MutationMessage error={addComment.error} pending={addComment.isPending} success={addComment.isSuccess} /><Button size="sm" onClick={() => addComment.mutate()} disabled={!allowsAction("issue.comment") || !comment.trim() || addComment.isPending}>{t("embedded.production.send")}</Button></div></div></Surface>
++  </div></>;
++}
+ 
+-  const record = detail.data as unknown as Record<string, unknown>;
+-  const title =
+-    text(record.name) ??
+-    text(record.title) ??
+-    text(record.identifier) ??
+-    text(record.type) ??
+-    id ??
+-    "";
+-  const description =
+-    text(record.description) ?? text(record.capabilities) ?? text(record.decisionNote);
+-  const status = text(record.status);
++function ApprovalCoreDetail({ approval, refresh }: { approval: Approval; refresh: () => Promise<unknown> }) {
++  const { allowsAction } = useEmbeddedCapability();
++  const { t } = useTranslation();
++  const approve = useMutation({ mutationFn: () => approvalsApi.approve(approval.id), onSuccess: refresh });
++  const reject = useMutation({ mutationFn: () => approvalsApi.reject(approval.id), onSuccess: refresh });
++  const title = typeof approval.type === "string" ? approval.type : t("embedded.coreDetails.approval");
++  return <><EntityHeader kind="approval" title={title} status={approval.status} actions={approval.status === "pending" ? <><Button onClick={() => approve.mutate()} disabled={!allowsAction("approval.approve") || approve.isPending}><Check className="h-4 w-4" />{t("embedded.coreDetails.approve")}</Button><Button variant="outline" onClick={() => reject.mutate()} disabled={!allowsAction("approval.reject") || reject.isPending}>{t("embedded.coreDetails.reject")}</Button></> : null} /><div className="mx-auto w-full max-w-4xl p-6 md:p-8"><Surface><h2 className="font-semibold">{t("embedded.production.approvalDetails")}</h2><p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-muted-foreground">{typeof approval.decisionNote === "string" && approval.decisionNote ? approval.decisionNote : t("embedded.production.noApprovalNote")}</p><div className="mt-4"><MutationMessage error={approve.error ?? reject.error} pending={approve.isPending || reject.isPending} success={approve.isSuccess || reject.isSuccess} /></div></Surface></div></>;
++}
+ 
+-  return (
+-    <section
+-      className="mx-auto max-w-5xl space-y-6 rounded-2xl border border-border bg-card p-5 shadow-sm md:p-7"
+-      data-paperclip-core-detail={kind}
+-      data-paperclip-core-detail-card="true"
+-    >
+-      <header className="flex flex-wrap items-start justify-between gap-3">
+-        <div className="min-w-0">
+-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+-            {t(`embedded.coreDetails.${kind}`)}
+-          </p>
+-          <h1 className="mt-1 truncate text-2xl font-semibold">{title}</h1>
+-        </div>
+-        {status ? <StatusBadge status={status} /> : null}
+-      </header>
+-      {description ? (
+-        <p className="max-w-3xl text-sm leading-6 text-muted-foreground">{description}</p>
+-      ) : null}
+-      {kind === "approval" && status === "pending" ? (
+-        <div className="flex flex-wrap gap-2">
+-          {allowsAction("approval.approve") ? (
+-            <Button onClick={() => approve.mutate()} disabled={approve.isPending}>
+-              {t("embedded.coreDetails.approve")}
+-            </Button>
+-          ) : null}
+-          {allowsAction("approval.reject") ? (
+-            <Button variant="outline" onClick={() => reject.mutate()} disabled={reject.isPending}>
+-              {t("embedded.coreDetails.reject")}
+-            </Button>
+-          ) : null}
+-        </div>
+-      ) : null}
+-      <EmbeddedUnsupportedCapability />
+-    </section>
+-  );
++export function EmbeddedCoreEntityDetail({ kind }: { kind: EmbeddedCoreEntityKind }) {
++  const profile = useEmbeddedCapabilityProfile();
++  const { selectedCompanyId } = useCompany();
++  const params = useParams<{ agentId?: string; approvalId?: string; issueId?: string; projectId?: string }>();
++  const queryClient = useQueryClient();
++  const { t } = useTranslation();
++  const id = kind === "agent" ? params.agentId : kind === "approval" ? params.approvalId : kind === "issue" ? params.issueId : params.projectId;
++  const queryKey = useMemo(() => ["embedded-core-detail", kind, id, selectedCompanyId] as const, [kind, id, selectedCompanyId]);
++  const detail = useQuery({ queryKey, queryFn: async () => { if (!id) throw new Error("Embedded Core detail identifier is missing"); if (kind === "agent") return agentsApi.get(id, selectedCompanyId ?? undefined); if (kind === "approval") return approvalsApi.get(id); if (kind === "issue") return issuesApi.get(id); return projectsApi.get(id, selectedCompanyId ?? undefined); }, enabled: profile !== null && Boolean(id) });
++  const refresh = async () => queryClient.invalidateQueries({ queryKey });
++  if (detail.isLoading) return <PageSkeleton variant="detail" />;
++  if (detail.error || !detail.data) return <EmbeddedUnsupportedCapability label={t("embedded.coreDetails.unavailable")} />;
++  return <main className="h-full min-h-0 overflow-y-auto bg-background" data-paperclip-core-detail={kind} data-paperclip-production-core="true">
++    {kind === "project" ? <ProjectCoreDetail project={detail.data as Project} refresh={refresh} /> : null}
++    {kind === "agent" ? <AgentCoreDetail agent={detail.data as AgentDetail} refresh={refresh} /> : null}
++    {kind === "issue" ? <IssueCoreDetail issue={detail.data as Issue} refresh={refresh} /> : null}
++    {kind === "approval" ? <ApprovalCoreDetail approval={detail.data as Approval} refresh={refresh} /> : null}
++  </main>;
+ }
+diff --git a/ui/src/embed/core-capability-profile.ts b/ui/src/embed/core-capability-profile.ts
+index e4fe1a5..69b11b1 100644
+--- a/ui/src/embed/core-capability-profile.ts
++++ b/ui/src/embed/core-capability-profile.ts
+@@ -20,6 +20,12 @@ const CORE_ACTIONS = Object.freeze([
+   "issue.create",
+   "issue.update",
+   "issue.comment",
++  "project.update",
++  "agent.create",
++  "agent.update",
++  "agent.pause",
++  "agent.resume",
++  "agent.wakeup",
+   "approval.approve",
+   "approval.reject",
+ ] as const);
+diff --git a/ui/src/i18n/locales/en.json b/ui/src/i18n/locales/en.json
+index 10ad017..bc8b427 100644
+--- a/ui/src/i18n/locales/en.json
++++ b/ui/src/i18n/locales/en.json
+@@ -10,6 +10,63 @@
+     "common": {
+       "cancel": "Cancel"
+     },
++    "production": {
++      "actionFailed": "Action failed. Try again.",
++      "activity": "Discussion and progress",
++      "agentNamePlaceholder": "For example: Frontend engineer",
++      "agentProfile": "Agent profile",
++      "agentProfileHint": "Define responsibilities and delivery boundaries",
++      "agentWorkspace": "Agent Workspace",
++      "approvalDetails": "Approval details",
++      "assignedTasks": "Assigned tasks",
++      "assignee": "Assignee",
++      "back": "Back to list",
++      "capabilities": "Responsibilities and capabilities",
++      "capabilitiesPlaceholder": "Describe what this agent owns and should deliver",
++      "commentPlaceholder": "Add requirements, feedback, or acceptance notes…",
++      "createAgent": "Create agent",
++      "createAgentHint": "Choose an available local runtime. You can assign work immediately after creation.",
++      "creating": "Creating…",
++      "description": "Description",
++      "name": "Name",
++      "noApprovalNote": "No additional notes yet.",
++      "noAssignedTasks": "No tasks are currently assigned to this agent.",
++      "noComments": "No discussion yet. Add the first note to start collaborating.",
++      "noProjectTasks": "This project has no tasks yet. Start with New task in the sidebar.",
++      "projectSettings": "Project settings",
++      "projectSettingsHint": "Manage the project name, goal, and progress",
++      "projectTasks": "Project tasks",
++      "role": "Role",
++      "runtime": "Runtime",
++      "save": "Save changes",
++      "saved": "Saved",
++      "saving": "Saving…",
++      "send": "Send",
++      "status": "Status",
++      "task": "Task",
++      "taskDetails": "Task details",
++      "title": "Title",
++      "unassigned": "Unassigned",
++      "roles": {
++        "designer": "Designer",
++        "engineer": "Engineer",
++        "general": "General assistant",
++        "pm": "Product manager",
++        "qa": "QA engineer",
++        "researcher": "Researcher"
++      },
++      "statuses": {
++        "backlog": "Backlog",
++        "blocked": "Blocked",
++        "cancelled": "Cancelled",
++        "completed": "Completed",
++        "done": "Done",
++        "in_progress": "In progress",
++        "in_review": "In review",
++        "planned": "Planned",
++        "todo": "To do"
++      }
++    },
+     "coreDetails": {
+       "agent": "Agent",
+       "approval": "Approval",
+diff --git a/ui/src/i18n/locales/zh-CN.json b/ui/src/i18n/locales/zh-CN.json
+index f86e872..7ee1f3a 100644
+--- a/ui/src/i18n/locales/zh-CN.json
++++ b/ui/src/i18n/locales/zh-CN.json
+@@ -10,6 +10,63 @@
+     "common": {
+       "cancel": "取消"
+     },
++    "production": {
++      "actionFailed": "操作失败，请重试",
++      "activity": "讨论与进展",
++      "agentNamePlaceholder": "例如：前端工程师",
++      "agentProfile": "智能体资料",
++      "agentProfileHint": "定义职责与交付边界",
++      "agentWorkspace": "Agent 工作台",
++      "approvalDetails": "审批详情",
++      "assignedTasks": "负责的任务",
++      "assignee": "负责人",
++      "back": "返回列表",
++      "capabilities": "职责与能力",
++      "capabilitiesPlaceholder": "说明这个智能体负责什么、应交付什么",
++      "commentPlaceholder": "补充要求、反馈或验收结果…",
++      "createAgent": "创建智能体",
++      "createAgentHint": "选择本机可用的运行时，创建后即可分配任务。",
++      "creating": "正在创建…",
++      "description": "描述",
++      "name": "名称",
++      "noApprovalNote": "尚无补充说明。",
++      "noAssignedTasks": "当前没有分配给该智能体的任务。",
++      "noComments": "还没有讨论。写下第一条反馈即可开始协作。",
++      "noProjectTasks": "该项目尚无任务。可从左侧“新建任务”开始。",
++      "projectSettings": "项目设置",
++      "projectSettingsHint": "管理项目名称、目标与进度",
++      "projectTasks": "项目任务",
++      "role": "角色",
++      "runtime": "运行时",
++      "save": "保存更改",
++      "saved": "已保存",
++      "saving": "正在保存…",
++      "send": "发送",
++      "status": "状态",
++      "task": "任务",
++      "taskDetails": "任务详情",
++      "title": "标题",
++      "unassigned": "暂不分配",
++      "roles": {
++        "designer": "设计师",
++        "engineer": "工程师",
++        "general": "通用助手",
++        "pm": "产品经理",
++        "qa": "质量工程师",
++        "researcher": "研究员"
++      },
++      "statuses": {
++        "backlog": "待规划",
++        "blocked": "受阻",
++        "cancelled": "已取消",
++        "completed": "已完成",
++        "done": "已完成",
++        "in_progress": "进行中",
++        "in_review": "待验收",
++        "planned": "已规划",
++        "todo": "待开始"
++      }
++    },
+   "coreDetails": {
+     "agent": "智能体",
+       "approval": "审批",
+diff --git a/server/src/embedded-operation-handlers.ts b/server/src/embedded-operation-handlers.ts
+index d369b83..cfc9a22 100644
+--- a/server/src/embedded-operation-handlers.ts
++++ b/server/src/embedded-operation-handlers.ts
+@@ -25,6 +25,11 @@ export const EMBEDDED_OPERATION_HANDLERS = Object.freeze([
+     operationId: "paperclip.embedded.projects.get.v2",
+     sourceAnchorId: "http:get:/projects/{id}",
+   },
++  {
++    capabilityMethod: "transport.request",
++    operationId: "paperclip.embedded.projects.update.v2",
++    sourceAnchorId: "http:patch:/projects/{id}",
++  },
+   {
+     capabilityMethod: "transport.request",
+     operationId: "paperclip.embedded.issues.list.v2",
+@@ -65,6 +70,31 @@ export const EMBEDDED_OPERATION_HANDLERS = Object.freeze([
+     operationId: "paperclip.embedded.agents.get.v2",
+     sourceAnchorId: "http:get:/agents/{id}",
+   },
++  {
++    capabilityMethod: "transport.request",
++    operationId: "paperclip.embedded.agents.create.v2",
++    sourceAnchorId: "http:post:/companies/{companyId}/agents",
++  },
++  {
++    capabilityMethod: "transport.request",
++    operationId: "paperclip.embedded.agents.update.v2",
++    sourceAnchorId: "http:patch:/agents/{id}",
++  },
++  {
++    capabilityMethod: "transport.request",
++    operationId: "paperclip.embedded.agents.pause.v2",
++    sourceAnchorId: "http:post:/agents/{id}/pause",
++  },
++  {
++    capabilityMethod: "transport.request",
++    operationId: "paperclip.embedded.agents.resume.v2",
++    sourceAnchorId: "http:post:/agents/{id}/resume",
++  },
++  {
++    capabilityMethod: "transport.request",
++    operationId: "paperclip.embedded.agents.wakeup.v2",
++    sourceAnchorId: "http:post:/agents/{id}/wakeup",
++  },
+   {
+     capabilityMethod: "transport.request",
+     operationId: "paperclip.embedded.runs.list.v2",
+diff --git a/ui/src/embed/api-adapter.ts b/ui/src/embed/api-adapter.ts
+index 5b8eaae..f77afa1 100644
+--- a/ui/src/embed/api-adapter.ts
++++ b/ui/src/embed/api-adapter.ts
+@@ -17,6 +17,12 @@ const EMBEDDED_API_DEFINITIONS = Object.freeze([
+     pathTemplate: "/projects/{id}",
+     queryKeys: ["companyId"],
+   },
++  {
++    method: "PATCH",
++    operationId: "paperclip.embedded.projects.update.v2",
++    pathTemplate: "/projects/{id}",
++    queryKeys: ["companyId"],
++  },
+   {
+     method: "GET",
+     operationId: "paperclip.embedded.issues.list.v2",
+@@ -75,6 +81,36 @@ const EMBEDDED_API_DEFINITIONS = Object.freeze([
+     pathTemplate: "/agents/{id}",
+     queryKeys: ["companyId"],
+   },
++  {
++    method: "POST",
++    operationId: "paperclip.embedded.agents.create.v2",
++    pathTemplate: "/companies/{companyId}/agents",
++    queryKeys: [],
++  },
++  {
++    method: "PATCH",
++    operationId: "paperclip.embedded.agents.update.v2",
++    pathTemplate: "/agents/{id}",
++    queryKeys: ["companyId"],
++  },
++  {
++    method: "POST",
++    operationId: "paperclip.embedded.agents.pause.v2",
++    pathTemplate: "/agents/{id}/pause",
++    queryKeys: ["companyId"],
++  },
++  {
++    method: "POST",
++    operationId: "paperclip.embedded.agents.resume.v2",
++    pathTemplate: "/agents/{id}/resume",
++    queryKeys: ["companyId"],
++  },
++  {
++    method: "POST",
++    operationId: "paperclip.embedded.agents.wakeup.v2",
++    pathTemplate: "/agents/{id}/wakeup",
++    queryKeys: ["companyId"],
++  },
+   {
+     method: "GET",
+     operationId: "paperclip.embedded.runs.list.v2",
+diff --git a/ui/src/embed/operations.ts b/ui/src/embed/operations.ts
+index 8845388..b2e9b1d 100644
+--- a/ui/src/embed/operations.ts
++++ b/ui/src/embed/operations.ts
+@@ -122,6 +122,18 @@ export function getProject(
+   );
+ }
+ 
++export function updateProject(
++  transport: LockedOperationTransport,
++  id: EmbeddedEntityId,
++): Promise<EmbeddedRecord> {
++  return validateRecordResponse(
++    transport.request({
++      operationId: "paperclip.embedded.projects.update.v2",
++      input: { id },
++    }),
++  );
++}
++
+ export function listIssues(
+   transport: LockedOperationTransport,
+   companyId: EmbeddedEntityId,
+@@ -220,6 +232,68 @@ export function getAgent(
+   );
+ }
+ 
++export function createAgent(
++  transport: LockedOperationTransport,
++  adapterType: "claude_local" | "codex_local",
++  companyId: EmbeddedEntityId,
++  name: string,
++): Promise<EmbeddedRecord> {
++  return validateRecordResponse(
++    transport.request({
++      operationId: "paperclip.embedded.agents.create.v2",
++      input: { adapterType, companyId, name },
++    }),
++  );
++}
++
++export function updateAgent(
++  transport: LockedOperationTransport,
++  id: EmbeddedEntityId,
++): Promise<EmbeddedRecord> {
++  return validateRecordResponse(
++    transport.request({
++      operationId: "paperclip.embedded.agents.update.v2",
++      input: { id },
++    }),
++  );
++}
++
++export function pauseAgent(
++  transport: LockedOperationTransport,
++  id: EmbeddedEntityId,
++): Promise<EmbeddedRecord> {
++  return validateRecordResponse(
++    transport.request({
++      operationId: "paperclip.embedded.agents.pause.v2",
++      input: { id },
++    }),
++  );
++}
++
++export function resumeAgent(
++  transport: LockedOperationTransport,
++  id: EmbeddedEntityId,
++): Promise<EmbeddedRecord> {
++  return validateRecordResponse(
++    transport.request({
++      operationId: "paperclip.embedded.agents.resume.v2",
++      input: { id },
++    }),
++  );
++}
++
++export function wakeupAgent(
++  transport: LockedOperationTransport,
++  id: EmbeddedEntityId,
++): Promise<EmbeddedRecord> {
++  return validateRecordResponse(
++    transport.request({
++      operationId: "paperclip.embedded.agents.wakeup.v2",
++      input: { id },
++    }),
++  );
++}
++
+ export function listRuns(
+   transport: LockedOperationTransport,
+   id: EmbeddedEntityId,
+@@ -361,6 +435,7 @@ export const EMBEDDED_OPERATION_COMMANDS = Object.freeze([
+   listCompanies,
+   listProjects,
+   getProject,
++  updateProject,
+   listIssues,
+   getIssue,
+   createIssue,
+@@ -369,6 +444,11 @@ export const EMBEDDED_OPERATION_COMMANDS = Object.freeze([
+   addIssueComment,
+   listAgents,
+   getAgent,
++  createAgent,
++  updateAgent,
++  pauseAgent,
++  resumeAgent,
++  wakeupAgent,
+   listRuns,
+   listSessions,
+   listSkills,

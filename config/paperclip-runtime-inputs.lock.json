@@ -1,0 +1,351 @@
+{
+  "schemaVersion": 1,
+  "sourceLockDigest": "c9ec61dec05caf6f19805f5e67d5905891a2112e3dc652df666313f466da9f08",
+  "platforms": [
+    {
+      "platform": "darwin",
+      "arch": "x64",
+      "node": {
+        "version": "22.23.2",
+        "artifact": "node-v22.23.2-darwin-x64.tar.xz",
+        "url": "https://nodejs.org/dist/v22.23.2/node-v22.23.2-darwin-x64.tar.xz",
+        "sha256": "96dff79f4e19a78715da559ec7cac2028f4985a175ea0c3454625a269c21deb7",
+        "signature": {
+          "kind": "openpgp-detached",
+          "checksumsUrl": "https://nodejs.org/dist/v22.23.2/SHASUMS256.txt",
+          "checksumsSha256": "778ac5b2fcdbd68d9c0ae9f4310674faa3af0910bd0d18e7f6597787c40a3e39",
+          "url": "https://nodejs.org/dist/v22.23.2/SHASUMS256.txt.sig",
+          "sha256": "169f1452c14cd653247408352f1534b9f31e3d13f9c6399c3977368095e11eda",
+          "signerFingerprint": "CC68F5A3106FF448322E48ED27F5E38D5B0A215F",
+          "keyring": {
+            "repository": "https://github.com/nodejs/release-keys.git",
+            "commit": "b28073028e6d6855cfb53bf7fa0137599c01f967",
+            "path": "keys/CC68F5A3106FF448322E48ED27F5E38D5B0A215F.asc",
+            "sha256": "e31e1aa40a8331f01d753cef475f7b9eab934fc25f5f0b36995bfd80bd66ad27"
+          }
+        },
+        "publisher": "Marco Ippolito <marcoippolito54@gmail.com> CC68F5A3106FF448322E48ED27F5E38D5B0A215F"
+      },
+      "pnpm": {
+        "version": "9.15.4",
+        "artifact": "pnpm-9.15.4.tgz",
+        "url": "https://registry.npmjs.org/pnpm/-/pnpm-9.15.4.tgz",
+        "sha256": "9bee59c7313a216722c079c1e22160dea7f88df4e0c3450b1d7b01b882336c6a",
+        "integrity": "sha512-stwg4vxys+GISEWbNzWaMgZGY+VielHkx0ssKd2OjgSRSDw6u0B4nP1Xi/Ni+2uoJhsF8Dh9dnku1uI+o7G2oA==",
+        "publisher": "zkochan <z@kochan.io>",
+        "registrySignature": {
+          "kind": "npm-registry-ecdsa",
+          "metadataUrl": "https://registry.npmjs.org/pnpm/9.15.4",
+          "metadataSha256": "d825c0d698b496e81b370a69fdc73cff5475c0b5dd09c1fb2ac1c4c669c4e6a4",
+          "signature": "MEYCIQCG44W0gLUrk3Vi5pvR7Ry788OZnLLtqkrRkUFDHl/YDgIhAKyKbZ3Egt9uA8jt6SwQTwsXeD653gDWORr6sGVsnv25",
+          "keyId": "SHA256:jl3bwswu80PjjokCgh0o2w5c2U4LhQAE57gj9cz1kzA",
+          "publicKey": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE1Olb3zMAFFxXKHiIkQO5cJ3Yhl5i\n6UPp+IhuteBJbuHcA5UogKo0EWtlWwW6KSaKoTNEYL7JlCQiVnkhBktUgg==\n-----END PUBLIC KEY-----",
+          "publicKeySha256": "3e8ccc3336f4f26b63a3f3bb29d0059c8d4cd1c138ab99801d5d946ecd13ed7c"
+        }
+      },
+      "postgres": {
+        "packageName": "@embedded-postgres/darwin-x64",
+        "packageVersion": "18.1.0-beta.16",
+        "url": "https://registry.npmjs.org/@embedded-postgres/darwin-x64/-/darwin-x64-18.1.0-beta.16.tgz",
+        "sha256": "6313942f1612df7ed55e09a1007dfa5e9b6b66a7ce300a9dcb65a3b1c83fec49",
+        "publisher": "leinelissen <lei@codified.nl>",
+        "registrySignature": {
+          "kind": "npm-registry-ecdsa",
+          "metadataUrl": "https://registry.npmjs.org/@embedded-postgres%2Fdarwin-x64/18.1.0-beta.16",
+          "metadataSha256": "01e7199bb5e307e1593a6e70f72fd9fb1825e67ddc2374c5f31cc9ae5fe61c3e",
+          "signature": "MEQCID7+2julLQaTK1//WP0B/PYNnOXEPBP81771xqxUZ8b3AiBZ7yib8hdGEgzZs6yGlMoNs7gFeiFfprJ2q0eP7TbZDA==",
+          "keyId": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+          "publicKey": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEY6Ya7W++7aUPzvMTrezH6Ycx3c+H\nOKYCcNGybJZSCJq/fd7Qa8uuAKtdIkUQtQiEKERhAmE5lMMJhP8OkDOa2g==\n-----END PUBLIC KEY-----",
+          "publicKeySha256": "5231ba27202a2608aa5048f325ff199c8c29149e9afc0be7044d861ae14c981c"
+        }
+      },
+      "processTree": {
+        "implementation": "unix-process-group",
+        "supervisor": "private-node-supervisor-v1"
+      }
+    },
+    {
+      "platform": "darwin",
+      "arch": "arm64",
+      "node": {
+        "version": "22.23.2",
+        "artifact": "node-v22.23.2-darwin-arm64.tar.xz",
+        "url": "https://nodejs.org/dist/v22.23.2/node-v22.23.2-darwin-arm64.tar.xz",
+        "sha256": "5eff7a9011895aae3f29d06f167b84a62b028a591370c7cafb59103559fd26e1",
+        "signature": {
+          "kind": "openpgp-detached",
+          "checksumsUrl": "https://nodejs.org/dist/v22.23.2/SHASUMS256.txt",
+          "checksumsSha256": "778ac5b2fcdbd68d9c0ae9f4310674faa3af0910bd0d18e7f6597787c40a3e39",
+          "url": "https://nodejs.org/dist/v22.23.2/SHASUMS256.txt.sig",
+          "sha256": "169f1452c14cd653247408352f1534b9f31e3d13f9c6399c3977368095e11eda",
+          "signerFingerprint": "CC68F5A3106FF448322E48ED27F5E38D5B0A215F",
+          "keyring": {
+            "repository": "https://github.com/nodejs/release-keys.git",
+            "commit": "b28073028e6d6855cfb53bf7fa0137599c01f967",
+            "path": "keys/CC68F5A3106FF448322E48ED27F5E38D5B0A215F.asc",
+            "sha256": "e31e1aa40a8331f01d753cef475f7b9eab934fc25f5f0b36995bfd80bd66ad27"
+          }
+        },
+        "publisher": "Marco Ippolito <marcoippolito54@gmail.com> CC68F5A3106FF448322E48ED27F5E38D5B0A215F"
+      },
+      "pnpm": {
+        "version": "9.15.4",
+        "artifact": "pnpm-9.15.4.tgz",
+        "url": "https://registry.npmjs.org/pnpm/-/pnpm-9.15.4.tgz",
+        "sha256": "9bee59c7313a216722c079c1e22160dea7f88df4e0c3450b1d7b01b882336c6a",
+        "integrity": "sha512-stwg4vxys+GISEWbNzWaMgZGY+VielHkx0ssKd2OjgSRSDw6u0B4nP1Xi/Ni+2uoJhsF8Dh9dnku1uI+o7G2oA==",
+        "publisher": "zkochan <z@kochan.io>",
+        "registrySignature": {
+          "kind": "npm-registry-ecdsa",
+          "metadataUrl": "https://registry.npmjs.org/pnpm/9.15.4",
+          "metadataSha256": "d825c0d698b496e81b370a69fdc73cff5475c0b5dd09c1fb2ac1c4c669c4e6a4",
+          "signature": "MEYCIQCG44W0gLUrk3Vi5pvR7Ry788OZnLLtqkrRkUFDHl/YDgIhAKyKbZ3Egt9uA8jt6SwQTwsXeD653gDWORr6sGVsnv25",
+          "keyId": "SHA256:jl3bwswu80PjjokCgh0o2w5c2U4LhQAE57gj9cz1kzA",
+          "publicKey": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE1Olb3zMAFFxXKHiIkQO5cJ3Yhl5i\n6UPp+IhuteBJbuHcA5UogKo0EWtlWwW6KSaKoTNEYL7JlCQiVnkhBktUgg==\n-----END PUBLIC KEY-----",
+          "publicKeySha256": "3e8ccc3336f4f26b63a3f3bb29d0059c8d4cd1c138ab99801d5d946ecd13ed7c"
+        }
+      },
+      "postgres": {
+        "packageName": "@embedded-postgres/darwin-arm64",
+        "packageVersion": "18.1.0-beta.16",
+        "url": "https://registry.npmjs.org/@embedded-postgres/darwin-arm64/-/darwin-arm64-18.1.0-beta.16.tgz",
+        "sha256": "820386f828c91774ac168e57dadcba9792d08c2f44c5e13f5e21059bab490e10",
+        "publisher": "leinelissen <lei@codified.nl>",
+        "registrySignature": {
+          "kind": "npm-registry-ecdsa",
+          "metadataUrl": "https://registry.npmjs.org/@embedded-postgres%2Fdarwin-arm64/18.1.0-beta.16",
+          "metadataSha256": "57759b829a2deed8dbb106214d86c8e478705ecf9321dfa559ffda2ba60361e5",
+          "signature": "MEUCIE8Lt7zUJ6BLxJVssQs5zw9poJkuXMZG8SiSYFacfqmrAiEAvLc72SgwVg728y+ypKhESAvXUOC21T2C8P2uF9Ug1uc=",
+          "keyId": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+          "publicKey": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEY6Ya7W++7aUPzvMTrezH6Ycx3c+H\nOKYCcNGybJZSCJq/fd7Qa8uuAKtdIkUQtQiEKERhAmE5lMMJhP8OkDOa2g==\n-----END PUBLIC KEY-----",
+          "publicKeySha256": "5231ba27202a2608aa5048f325ff199c8c29149e9afc0be7044d861ae14c981c"
+        }
+      },
+      "processTree": {
+        "implementation": "unix-process-group",
+        "supervisor": "private-node-supervisor-v1"
+      }
+    },
+    {
+      "platform": "win32",
+      "arch": "x64",
+      "node": {
+        "version": "22.23.2",
+        "artifact": "node-v22.23.2-win-x64.zip",
+        "url": "https://nodejs.org/dist/v22.23.2/node-v22.23.2-win-x64.zip",
+        "sha256": "1177b4137ba5adaa56354ae40f1080c7450e8ae09cecb47da459d1c52ac99f97",
+        "signature": {
+          "kind": "openpgp-detached",
+          "checksumsUrl": "https://nodejs.org/dist/v22.23.2/SHASUMS256.txt",
+          "checksumsSha256": "778ac5b2fcdbd68d9c0ae9f4310674faa3af0910bd0d18e7f6597787c40a3e39",
+          "url": "https://nodejs.org/dist/v22.23.2/SHASUMS256.txt.sig",
+          "sha256": "169f1452c14cd653247408352f1534b9f31e3d13f9c6399c3977368095e11eda",
+          "signerFingerprint": "CC68F5A3106FF448322E48ED27F5E38D5B0A215F",
+          "keyring": {
+            "repository": "https://github.com/nodejs/release-keys.git",
+            "commit": "b28073028e6d6855cfb53bf7fa0137599c01f967",
+            "path": "keys/CC68F5A3106FF448322E48ED27F5E38D5B0A215F.asc",
+            "sha256": "e31e1aa40a8331f01d753cef475f7b9eab934fc25f5f0b36995bfd80bd66ad27"
+          }
+        },
+        "publisher": "Marco Ippolito <marcoippolito54@gmail.com> CC68F5A3106FF448322E48ED27F5E38D5B0A215F"
+      },
+      "pnpm": {
+        "version": "9.15.4",
+        "artifact": "pnpm-9.15.4.tgz",
+        "url": "https://registry.npmjs.org/pnpm/-/pnpm-9.15.4.tgz",
+        "sha256": "9bee59c7313a216722c079c1e22160dea7f88df4e0c3450b1d7b01b882336c6a",
+        "integrity": "sha512-stwg4vxys+GISEWbNzWaMgZGY+VielHkx0ssKd2OjgSRSDw6u0B4nP1Xi/Ni+2uoJhsF8Dh9dnku1uI+o7G2oA==",
+        "publisher": "zkochan <z@kochan.io>",
+        "registrySignature": {
+          "kind": "npm-registry-ecdsa",
+          "metadataUrl": "https://registry.npmjs.org/pnpm/9.15.4",
+          "metadataSha256": "d825c0d698b496e81b370a69fdc73cff5475c0b5dd09c1fb2ac1c4c669c4e6a4",
+          "signature": "MEYCIQCG44W0gLUrk3Vi5pvR7Ry788OZnLLtqkrRkUFDHl/YDgIhAKyKbZ3Egt9uA8jt6SwQTwsXeD653gDWORr6sGVsnv25",
+          "keyId": "SHA256:jl3bwswu80PjjokCgh0o2w5c2U4LhQAE57gj9cz1kzA",
+          "publicKey": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE1Olb3zMAFFxXKHiIkQO5cJ3Yhl5i\n6UPp+IhuteBJbuHcA5UogKo0EWtlWwW6KSaKoTNEYL7JlCQiVnkhBktUgg==\n-----END PUBLIC KEY-----",
+          "publicKeySha256": "3e8ccc3336f4f26b63a3f3bb29d0059c8d4cd1c138ab99801d5d946ecd13ed7c"
+        }
+      },
+      "postgres": {
+        "packageName": "@embedded-postgres/windows-x64",
+        "packageVersion": "18.1.0-beta.16",
+        "url": "https://registry.npmjs.org/@embedded-postgres/windows-x64/-/windows-x64-18.1.0-beta.16.tgz",
+        "sha256": "f6656b5cc13edf04fd18d9f7d0032bcfab60986f19aa67536641c1cd8e0119cf",
+        "publisher": "leinelissen <lei@codified.nl>",
+        "registrySignature": {
+          "kind": "npm-registry-ecdsa",
+          "metadataUrl": "https://registry.npmjs.org/@embedded-postgres%2Fwindows-x64/18.1.0-beta.16",
+          "metadataSha256": "a46bff442f7d2e75b5be9ba4061579e7477ad38b126e5793b24eaff59ce03a9f",
+          "signature": "MEUCIQDjujUmg5NVrX7lgDzHuGZDpCWUZBQoDOu0ndF4lHoV9gIgLnljL4m63p8FTrf/AFskJdtjqP3TGn5sojTTMfSaJWc=",
+          "keyId": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+          "publicKey": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEY6Ya7W++7aUPzvMTrezH6Ycx3c+H\nOKYCcNGybJZSCJq/fd7Qa8uuAKtdIkUQtQiEKERhAmE5lMMJhP8OkDOa2g==\n-----END PUBLIC KEY-----",
+          "publicKeySha256": "5231ba27202a2608aa5048f325ff199c8c29149e9afc0be7044d861ae14c981c"
+        }
+      },
+      "processTree": {
+        "implementation": "windows-job-object-helper",
+        "helper": {
+          "state": "unfinalized",
+          "source": {
+            "path": "native/paperclip-job-object-helper/main.cc",
+            "sha256": "5152eb67ef649e882b426f07ba64f8f7109acdf464ffb09d93dbf973caddb0d3",
+            "provenance": "repository-reviewed-source"
+          },
+          "protocolVersion": 1,
+          "buildToolchain": {
+            "target": "x64-pc-windows-msvc",
+            "runnerImage": {
+              "repository": "https://github.com/actions/runner-images.git",
+              "tag": "win25/20260719.202",
+              "commit": "444f43d8af66ce2143910f3499b99677a6b25b2e",
+              "imageVersion": "20260719.202.1",
+              "manifestPath": "images/windows/Windows2025-Readme.md",
+              "manifestSha256": "f883208f32b6374ae62e7faf74cc89c1fb1635dac1e83da2336399f9acae30e6"
+            },
+            "compiler": {
+              "family": "msvc",
+              "componentId": "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
+              "version": "17.14.36510.44"
+            },
+            "windowsSdk": {
+              "componentId": "Microsoft.VisualStudio.Component.Windows11SDK.26100",
+              "version": "10.0.26100.0",
+              "packageVersion": "10.1.26100.7705"
+            }
+          },
+          "candidatePolicy": {
+            "authenticodeRequired": true,
+            "timestampRequired": true,
+            "immutablePublishRequired": true
+          }
+        }
+      }
+    },
+    {
+      "platform": "linux",
+      "arch": "x64",
+      "node": {
+        "version": "22.23.2",
+        "artifact": "node-v22.23.2-linux-x64.tar.xz",
+        "url": "https://nodejs.org/dist/v22.23.2/node-v22.23.2-linux-x64.tar.xz",
+        "sha256": "d60acfe00a2932254bb0ad20e01b0d74397a0875595de719654b214f4b03f307",
+        "signature": {
+          "kind": "openpgp-detached",
+          "checksumsUrl": "https://nodejs.org/dist/v22.23.2/SHASUMS256.txt",
+          "checksumsSha256": "778ac5b2fcdbd68d9c0ae9f4310674faa3af0910bd0d18e7f6597787c40a3e39",
+          "url": "https://nodejs.org/dist/v22.23.2/SHASUMS256.txt.sig",
+          "sha256": "169f1452c14cd653247408352f1534b9f31e3d13f9c6399c3977368095e11eda",
+          "signerFingerprint": "CC68F5A3106FF448322E48ED27F5E38D5B0A215F",
+          "keyring": {
+            "repository": "https://github.com/nodejs/release-keys.git",
+            "commit": "b28073028e6d6855cfb53bf7fa0137599c01f967",
+            "path": "keys/CC68F5A3106FF448322E48ED27F5E38D5B0A215F.asc",
+            "sha256": "e31e1aa40a8331f01d753cef475f7b9eab934fc25f5f0b36995bfd80bd66ad27"
+          }
+        },
+        "publisher": "Marco Ippolito <marcoippolito54@gmail.com> CC68F5A3106FF448322E48ED27F5E38D5B0A215F"
+      },
+      "pnpm": {
+        "version": "9.15.4",
+        "artifact": "pnpm-9.15.4.tgz",
+        "url": "https://registry.npmjs.org/pnpm/-/pnpm-9.15.4.tgz",
+        "sha256": "9bee59c7313a216722c079c1e22160dea7f88df4e0c3450b1d7b01b882336c6a",
+        "integrity": "sha512-stwg4vxys+GISEWbNzWaMgZGY+VielHkx0ssKd2OjgSRSDw6u0B4nP1Xi/Ni+2uoJhsF8Dh9dnku1uI+o7G2oA==",
+        "publisher": "zkochan <z@kochan.io>",
+        "registrySignature": {
+          "kind": "npm-registry-ecdsa",
+          "metadataUrl": "https://registry.npmjs.org/pnpm/9.15.4",
+          "metadataSha256": "d825c0d698b496e81b370a69fdc73cff5475c0b5dd09c1fb2ac1c4c669c4e6a4",
+          "signature": "MEYCIQCG44W0gLUrk3Vi5pvR7Ry788OZnLLtqkrRkUFDHl/YDgIhAKyKbZ3Egt9uA8jt6SwQTwsXeD653gDWORr6sGVsnv25",
+          "keyId": "SHA256:jl3bwswu80PjjokCgh0o2w5c2U4LhQAE57gj9cz1kzA",
+          "publicKey": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE1Olb3zMAFFxXKHiIkQO5cJ3Yhl5i\n6UPp+IhuteBJbuHcA5UogKo0EWtlWwW6KSaKoTNEYL7JlCQiVnkhBktUgg==\n-----END PUBLIC KEY-----",
+          "publicKeySha256": "3e8ccc3336f4f26b63a3f3bb29d0059c8d4cd1c138ab99801d5d946ecd13ed7c"
+        }
+      },
+      "postgres": {
+        "packageName": "@embedded-postgres/linux-x64",
+        "packageVersion": "18.1.0-beta.16",
+        "url": "https://registry.npmjs.org/@embedded-postgres/linux-x64/-/linux-x64-18.1.0-beta.16.tgz",
+        "sha256": "76eca413d91196337d8d239360f7b9b61844ca59e3b0c55d71c19c8f5993b2e4",
+        "publisher": "leinelissen <lei@codified.nl>",
+        "registrySignature": {
+          "kind": "npm-registry-ecdsa",
+          "metadataUrl": "https://registry.npmjs.org/@embedded-postgres%2Flinux-x64/18.1.0-beta.16",
+          "metadataSha256": "b6f93af552a4ffd7a8798d23e4d1cb279722b41887b2b3aada02555cbc178bbb",
+          "signature": "MEQCIEeAV5BJTMhUToKy3InPFOjHQWA3wPgo4Ff6tyc06MK7AiAVrOCs5N78ua4eK+FPGjy9buYqYZHKt4RXK0YCsZrNLg==",
+          "keyId": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+          "publicKey": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEY6Ya7W++7aUPzvMTrezH6Ycx3c+H\nOKYCcNGybJZSCJq/fd7Qa8uuAKtdIkUQtQiEKERhAmE5lMMJhP8OkDOa2g==\n-----END PUBLIC KEY-----",
+          "publicKeySha256": "5231ba27202a2608aa5048f325ff199c8c29149e9afc0be7044d861ae14c981c"
+        }
+      },
+      "processTree": {
+        "implementation": "unix-process-group",
+        "supervisor": "private-node-supervisor-v1"
+      }
+    },
+    {
+      "platform": "linux",
+      "arch": "arm64",
+      "node": {
+        "version": "22.23.2",
+        "artifact": "node-v22.23.2-linux-arm64.tar.xz",
+        "url": "https://nodejs.org/dist/v22.23.2/node-v22.23.2-linux-arm64.tar.xz",
+        "sha256": "fff4078c5def658577f92c88db7db3bc0072924bfb93fe52c1e744a54e94abb8",
+        "signature": {
+          "kind": "openpgp-detached",
+          "checksumsUrl": "https://nodejs.org/dist/v22.23.2/SHASUMS256.txt",
+          "checksumsSha256": "778ac5b2fcdbd68d9c0ae9f4310674faa3af0910bd0d18e7f6597787c40a3e39",
+          "url": "https://nodejs.org/dist/v22.23.2/SHASUMS256.txt.sig",
+          "sha256": "169f1452c14cd653247408352f1534b9f31e3d13f9c6399c3977368095e11eda",
+          "signerFingerprint": "CC68F5A3106FF448322E48ED27F5E38D5B0A215F",
+          "keyring": {
+            "repository": "https://github.com/nodejs/release-keys.git",
+            "commit": "b28073028e6d6855cfb53bf7fa0137599c01f967",
+            "path": "keys/CC68F5A3106FF448322E48ED27F5E38D5B0A215F.asc",
+            "sha256": "e31e1aa40a8331f01d753cef475f7b9eab934fc25f5f0b36995bfd80bd66ad27"
+          }
+        },
+        "publisher": "Marco Ippolito <marcoippolito54@gmail.com> CC68F5A3106FF448322E48ED27F5E38D5B0A215F"
+      },
+      "pnpm": {
+        "version": "9.15.4",
+        "artifact": "pnpm-9.15.4.tgz",
+        "url": "https://registry.npmjs.org/pnpm/-/pnpm-9.15.4.tgz",
+        "sha256": "9bee59c7313a216722c079c1e22160dea7f88df4e0c3450b1d7b01b882336c6a",
+        "integrity": "sha512-stwg4vxys+GISEWbNzWaMgZGY+VielHkx0ssKd2OjgSRSDw6u0B4nP1Xi/Ni+2uoJhsF8Dh9dnku1uI+o7G2oA==",
+        "publisher": "zkochan <z@kochan.io>",
+        "registrySignature": {
+          "kind": "npm-registry-ecdsa",
+          "metadataUrl": "https://registry.npmjs.org/pnpm/9.15.4",
+          "metadataSha256": "d825c0d698b496e81b370a69fdc73cff5475c0b5dd09c1fb2ac1c4c669c4e6a4",
+          "signature": "MEYCIQCG44W0gLUrk3Vi5pvR7Ry788OZnLLtqkrRkUFDHl/YDgIhAKyKbZ3Egt9uA8jt6SwQTwsXeD653gDWORr6sGVsnv25",
+          "keyId": "SHA256:jl3bwswu80PjjokCgh0o2w5c2U4LhQAE57gj9cz1kzA",
+          "publicKey": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE1Olb3zMAFFxXKHiIkQO5cJ3Yhl5i\n6UPp+IhuteBJbuHcA5UogKo0EWtlWwW6KSaKoTNEYL7JlCQiVnkhBktUgg==\n-----END PUBLIC KEY-----",
+          "publicKeySha256": "3e8ccc3336f4f26b63a3f3bb29d0059c8d4cd1c138ab99801d5d946ecd13ed7c"
+        }
+      },
+      "postgres": {
+        "packageName": "@embedded-postgres/linux-arm64",
+        "packageVersion": "18.1.0-beta.16",
+        "url": "https://registry.npmjs.org/@embedded-postgres/linux-arm64/-/linux-arm64-18.1.0-beta.16.tgz",
+        "sha256": "72d35f6d0fadd747f03a5fc016c8ab224e5eac56a628db5965c77638ce0d3cae",
+        "publisher": "leinelissen <lei@codified.nl>",
+        "registrySignature": {
+          "kind": "npm-registry-ecdsa",
+          "metadataUrl": "https://registry.npmjs.org/@embedded-postgres%2Flinux-arm64/18.1.0-beta.16",
+          "metadataSha256": "4f9b5cd8f123d0f828c2cbdad2622e0375ce23955d7ba6c646774c8f1d11ba9e",
+          "signature": "MEUCIQCcppUE3zS8dgRWsU7AispHcc+Fgvd/jJANH4UuFJEEHgIgZsLQ+YetFfB9TaInRlZTmI7S62mfI9HGfdRgiYeEOxY=",
+          "keyId": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+          "publicKey": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEY6Ya7W++7aUPzvMTrezH6Ycx3c+H\nOKYCcNGybJZSCJq/fd7Qa8uuAKtdIkUQtQiEKERhAmE5lMMJhP8OkDOa2g==\n-----END PUBLIC KEY-----",
+          "publicKeySha256": "5231ba27202a2608aa5048f325ff199c8c29149e9afc0be7044d861ae14c981c"
+        }
+      },
+      "processTree": {
+        "implementation": "unix-process-group",
+        "supervisor": "private-node-supervisor-v1"
+      }
+    }
+  ],
+  "coreExecutablePlugins": []
+}

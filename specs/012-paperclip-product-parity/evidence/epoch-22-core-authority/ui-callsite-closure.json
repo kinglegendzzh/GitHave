@@ -1,0 +1,212 @@
+[
+  {
+    "capabilityMethod": "transport.request",
+    "file": "ui/src/embed/operations.ts",
+    "inputKeys": [
+      "id"
+    ],
+    "line": 216,
+    "operationId": "paperclip.embedded.agents.get.v2"
+  },
+  {
+    "capabilityMethod": "transport.request",
+    "file": "ui/src/embed/operations.ts",
+    "inputKeys": [
+      "companyId"
+    ],
+    "line": 204,
+    "operationId": "paperclip.embedded.agents.list.v2"
+  },
+  {
+    "capabilityMethod": "transport.request",
+    "file": "ui/src/embed/operations.ts",
+    "inputKeys": [
+      "id"
+    ],
+    "line": 288,
+    "operationId": "paperclip.embedded.approvals.approve.v2"
+  },
+  {
+    "capabilityMethod": "transport.request",
+    "file": "ui/src/embed/operations.ts",
+    "inputKeys": [
+      "id"
+    ],
+    "line": 276,
+    "operationId": "paperclip.embedded.approvals.get.v2"
+  },
+  {
+    "capabilityMethod": "transport.request",
+    "file": "ui/src/embed/operations.ts",
+    "inputKeys": [
+      "companyId"
+    ],
+    "line": 264,
+    "operationId": "paperclip.embedded.approvals.list.v2"
+  },
+  {
+    "capabilityMethod": "transport.request",
+    "file": "ui/src/embed/operations.ts",
+    "inputKeys": [
+      "id"
+    ],
+    "line": 300,
+    "operationId": "paperclip.embedded.approvals.reject.v2"
+  },
+  {
+    "capabilityMethod": "transport.openByteStream",
+    "file": "ui/src/embed/operations.ts",
+    "inputKeys": [
+      "companyId",
+      "issueId",
+      "prompt"
+    ],
+    "line": 323,
+    "operationId": "paperclip.embedded.boardchat.open.v2"
+  },
+  {
+    "capabilityMethod": "transport.request",
+    "file": "ui/src/embed/operations.ts",
+    "inputKeys": [],
+    "line": 94,
+    "operationId": "paperclip.embedded.companies.list.v2"
+  },
+  {
+    "capabilityMethod": "transport.request",
+    "file": "ui/src/embed/operations.ts",
+    "inputKeys": [
+      "companyId"
+    ],
+    "line": 311,
+    "operationId": "paperclip.embedded.costs.summary.v2"
+  },
+  {
+    "capabilityMethod": "transport.request",
+    "file": "ui/src/embed/operations.ts",
+    "inputKeys": [
+      "body",
+      "id"
+    ],
+    "line": 192,
+    "operationId": "paperclip.embedded.issues.comments.add.v2"
+  },
+  {
+    "capabilityMethod": "transport.request",
+    "file": "ui/src/embed/operations.ts",
+    "inputKeys": [
+      "id"
+    ],
+    "line": 179,
+    "operationId": "paperclip.embedded.issues.comments.list.v2"
+  },
+  {
+    "capabilityMethod": "transport.request",
+    "file": "ui/src/embed/operations.ts",
+    "inputKeys": [
+      "companyId",
+      "title"
+    ],
+    "line": 155,
+    "operationId": "paperclip.embedded.issues.create.v2"
+  },
+  {
+    "capabilityMethod": "transport.request",
+    "file": "ui/src/embed/operations.ts",
+    "inputKeys": [
+      "id"
+    ],
+    "line": 142,
+    "operationId": "paperclip.embedded.issues.get.v2"
+  },
+  {
+    "capabilityMethod": "transport.request",
+    "file": "ui/src/embed/operations.ts",
+    "inputKeys": [
+      "companyId"
+    ],
+    "line": 130,
+    "operationId": "paperclip.embedded.issues.list.v2"
+  },
+  {
+    "capabilityMethod": "transport.request",
+    "file": "ui/src/embed/operations.ts",
+    "inputKeys": [
+      "id"
+    ],
+    "line": 167,
+    "operationId": "paperclip.embedded.issues.update.v2"
+  },
+  {
+    "capabilityMethod": "transport.subscribeLive",
+    "file": "ui/src/embed/operations.ts",
+    "inputKeys": [
+      "companyId"
+    ],
+    "line": 333,
+    "operationId": "paperclip.embedded.live.subscribe.v2"
+  },
+  {
+    "capabilityMethod": "transport.subscribePlugin",
+    "file": "ui/src/embed/operations.ts",
+    "inputKeys": [
+      "pluginId",
+      "streamId"
+    ],
+    "line": 344,
+    "operationId": "paperclip.embedded.plugins.subscribe.v2"
+  },
+  {
+    "capabilityMethod": "transport.request",
+    "file": "ui/src/embed/operations.ts",
+    "inputKeys": [
+      "id"
+    ],
+    "line": 118,
+    "operationId": "paperclip.embedded.projects.get.v2"
+  },
+  {
+    "capabilityMethod": "transport.request",
+    "file": "ui/src/embed/operations.ts",
+    "inputKeys": [
+      "companyId"
+    ],
+    "line": 106,
+    "operationId": "paperclip.embedded.projects.list.v2"
+  },
+  {
+    "capabilityMethod": "transport.request",
+    "file": "ui/src/embed/operations.ts",
+    "inputKeys": [
+      "id"
+    ],
+    "line": 228,
+    "operationId": "paperclip.embedded.runs.list.v2"
+  },
+  {
+    "capabilityMethod": "transport.request",
+    "file": "ui/src/embed/operations.ts",
+    "inputKeys": [
+      "id"
+    ],
+    "line": 240,
+    "operationId": "paperclip.embedded.sessions.list.v2"
+  },
+  {
+    "capabilityMethod": "transport.request",
+    "file": "ui/src/embed/operations.ts",
+    "inputKeys": [
+      "companyId"
+    ],
+    "line": 252,
+    "operationId": "paperclip.embedded.skills.list.v2"
+  },
+  {
+    "capabilityMethod": "transport.openTerminal",
+    "file": "ui/src/embed/operations.ts",
+    "inputKeys": [
+      "setupSessionId"
+    ],
+    "line": 354,
+    "operationId": "paperclip.embedded.terminal.open.v2"
+  }
+]

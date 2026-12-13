@@ -1,0 +1,51 @@
+{
+  "lockSchemaVersion": 1,
+  "lockRevision": "2026-08-17",
+  "entries": [
+    {
+      "pairManifestVersion": 1,
+      "reason": "first_paperclip_release_no_prior_artifact",
+      "status": "unsupported",
+      "target": {
+        "arch": "x64",
+        "platform": "darwin"
+      }
+    },
+    {
+      "pairManifestVersion": 1,
+      "reason": "first_paperclip_release_no_prior_artifact",
+      "status": "unsupported",
+      "target": {
+        "arch": "arm64",
+        "platform": "darwin"
+      }
+    },
+    {
+      "pairManifestVersion": 1,
+      "reason": "first_paperclip_release_no_prior_artifact",
+      "status": "unsupported",
+      "target": {
+        "arch": "x64",
+        "platform": "win32"
+      }
+    },
+    {
+      "pairManifestVersion": 1,
+      "reason": "first_paperclip_release_no_prior_artifact",
+      "status": "unsupported",
+      "target": {
+        "arch": "x64",
+        "platform": "linux"
+      }
+    },
+    {
+      "pairManifestVersion": 1,
+      "reason": "first_paperclip_release_no_prior_artifact",
+      "status": "unsupported",
+      "target": {
+        "arch": "arm64",
+        "platform": "linux"
+      }
+    }
+  ]
+}

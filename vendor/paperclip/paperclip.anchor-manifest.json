@@ -1,0 +1,330 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "commit": "6a4e2e1b8c7129f6f913ae458ab0be9cba50bd6a",
+    "pristineDigest": "acda1da08be312a8bddad812d4e441e660fcd2e569b26bfaa3019a72d0a09971",
+    "tree": "43c60f4c1a0b1610070ce407addbed2482d9ee68"
+  },
+  "anchors": [
+    {
+      "consumers": ["p1-ui-entry"],
+      "id": "ui-main-entry",
+      "marker": { "kind": "literal", "value": "<BrowserRouter>" },
+      "path": "ui/src/main.tsx",
+      "sha256": "9a6888d95545ec02bc0246ceeb019688366e08d551dc520294e417162b8050f9"
+    },
+    {
+      "consumers": ["p1-ui-entry"],
+      "id": "ui-app-entry",
+      "marker": { "kind": "literal", "value": "export function App()" },
+      "path": "ui/src/App.tsx",
+      "sha256": "791fe306f19c71f1db4606fe1f27acbb8e936e50575275bd49b0c9694ecf7ed2"
+    },
+    {
+      "consumers": ["p0-ui-plugin-policy", "p1-ui-entry"],
+      "id": "ui-plugin-module-loader",
+      "marker": { "kind": "literal", "value": "return import(/* @vite-ignore */ url);" },
+      "path": "ui/src/plugins/slots.tsx",
+      "sha256": "7a74c7be7a64c416a06fea105bbe3a1ef8a89ebcdfbb864383f76ead3bd8389a"
+    },
+    {
+      "consumers": ["p0-server-plugin-policy", "p1-ui-entry"],
+      "id": "server-plugin-loader",
+      "marker": { "kind": "literal", "value": "export function pluginLoader(" },
+      "path": "server/src/services/plugin-loader.ts",
+      "sha256": "c260774c8f32520f52ce2eeb25e867db70c39c27adb5209de1d367e7c6e4c977"
+    },
+    {
+      "consumers": ["p0-server-plugin-policy"],
+      "id": "server-plugin-install-route",
+      "marker": { "kind": "literal", "value": "router.post(\"/plugins/install\"" },
+      "path": "server/src/routes/plugins.ts",
+      "sha256": "9fa9a7018892499fbd387a6b8c35e955e7e59727e70c020814c04b01c5fa19fd"
+    },
+    {
+      "consumers": ["p2-layout"],
+      "id": "ui-layout",
+      "marker": { "kind": "literal", "value": "export function Layout()" },
+      "path": "ui/src/components/Layout.tsx",
+      "sha256": "4d7999b6ec8cf994526d1de815246c0b6838468b06c401dbef3a12e5d5bc26ec"
+    },
+    {
+      "consumers": ["p2-portal"],
+      "id": "ui-dialog-portal",
+      "marker": { "kind": "literal", "value": "function DialogPortal(" },
+      "path": "ui/src/components/ui/dialog.tsx",
+      "sha256": "fcc2de9284ad43702f8340496dd85167578d60b50eafb3050255051efdd3a08c"
+    },
+    {
+      "consumers": ["p3-transport", "p0-operation-catalog"],
+      "id": "ui-api-client",
+      "marker": { "kind": "literal", "value": "async function request<T>(path: string" },
+      "path": "ui/src/api/client.ts",
+      "sha256": "2ad72569fef0967900af450985a50359006864a5c5d99b74f61c6d9473600e86"
+    },
+    {
+      "consumers": ["p3-realtime"],
+      "id": "ui-live-updates",
+      "marker": { "kind": "literal", "value": "const nextSocket = new WebSocket(url);" },
+      "path": "ui/src/context/LiveUpdatesProvider.tsx",
+      "sha256": "9c0976d0789ff3cc234d2d493eb580db1be93b3e3c2cb5b6efa21b91b17ce2a3"
+    },
+    {
+      "consumers": ["p3-realtime", "p4-embedded-guard"],
+      "id": "server-live-events-upgrade",
+      "marker": { "kind": "literal", "value": "export function setupLiveEventsWebSocketServer(" },
+      "path": "server/src/realtime/live-events-ws.ts",
+      "sha256": "29efca5d40e045f192b58c2db4f13d4941916e5aa9f748f9f9b7f5c1839deb4e"
+    },
+    {
+      "consumers": ["p4-server-lifecycle", "p4-embedded-guard"],
+      "id": "server-bootstrap",
+      "marker": { "kind": "literal", "value": "export async function startServer()" },
+      "path": "server/src/index.ts",
+      "sha256": "45c63e73f41353921fd265f0b0b5a08dfec3c196f7669d2a705118f03b015d81"
+    },
+    {
+      "consumers": ["p4-server-lifecycle", "p4-embedded-guard", "p0-operation-catalog"],
+      "id": "server-app",
+      "marker": { "kind": "literal", "value": "export async function createApp(" },
+      "path": "server/src/app.ts",
+      "sha256": "399073d07332671169864d9a498938f8a2e00f43ada9e597f28d7ea77c71c963"
+    },
+    {
+      "consumers": ["p4-database-lifecycle"],
+      "id": "database-migration-runtime",
+      "marker": { "kind": "literal", "value": "async function ensureEmbeddedPostgresConnection(" },
+      "path": "packages/db/src/migration-runtime.ts",
+      "sha256": "4e079c51864b587a39d3aab67f5b5ed393cf9a323f5374d4a6a4236ffff23e27"
+    },
+    {
+      "consumers": ["p4-database-lifecycle", "p0-runtime-inputs"],
+      "id": "database-native-runtime",
+      "marker": {
+        "kind": "literal",
+        "value": "export async function prepareEmbeddedPostgresNativeRuntime()"
+      },
+      "path": "packages/db/src/embedded-postgres-native.ts",
+      "sha256": "c675c34ab7898b0fcb031756763892cc1b4fd7a4056b5b81e2c5a968402ffb80"
+    },
+    {
+      "consumers": ["p4-database-policy"],
+      "id": "database-runtime-config",
+      "marker": { "kind": "literal", "value": "export function resolveDatabaseTarget()" },
+      "path": "packages/db/src/runtime-config.ts",
+      "sha256": "9841d7315388bcb1694151526e784894b299c984ce9142b2cab927c1a576a3d8"
+    },
+    {
+      "consumers": ["p5-workspace-policy", "p5-runtime-reaper"],
+      "id": "workspace-runtime",
+      "marker": { "kind": "literal", "value": "export async function realizeExecutionWorkspace(" },
+      "path": "server/src/services/workspace-runtime.ts",
+      "sha256": "816eb4db2a3919cfa11fbf1407bca690836d381756551bd9816f070905c42b63"
+    },
+    {
+      "consumers": ["p5-workspace-policy", "p5-branch-reconcile"],
+      "id": "execution-workspace-service",
+      "marker": { "kind": "literal", "value": "reconcileExecutionWorkspaceBranch: async (" },
+      "path": "server/src/services/execution-workspaces.ts",
+      "sha256": "6db52cf1b817200c42686235342aa64687adc6ba9c4583932519d7caac7a0d1b"
+    },
+    {
+      "consumers": ["p5-workspace-policy"],
+      "id": "instance-experimental-settings",
+      "marker": {
+        "kind": "literal",
+        "value": "enableWorkspaceDirtyQuarantineRepair: parsed.data.enableWorkspaceDirtyQuarantineRepair ?? true"
+      },
+      "path": "server/src/services/instance-settings.ts",
+      "sha256": "3ad4d1cb67303bd01c0f5082cb49cf114b44615cdc54724c9c251c4bcb38ec33"
+    },
+    {
+      "consumers": ["p5-terminal-archive"],
+      "id": "issue-terminal-workspace-archive",
+      "marker": { "kind": "literal", "value": "workspaceAction: \"left_archived\"" },
+      "path": "server/src/services/issues.ts",
+      "sha256": "b808a69f34ce4596f66dc2bfa75c6ff86dc25ddb3894e3284489bfa902ff110b"
+    },
+    {
+      "consumers": ["p6-managed-claude", "p6-acpx-reachability"],
+      "id": "claude-acp-adapter",
+      "marker": { "kind": "literal", "value": "export function createClaudeAcpExecutor(" },
+      "path": "packages/adapters/claude-local/src/server/acp.ts",
+      "sha256": "bc39243f042db51fa816b500997822054a354d415866a0b75b459d3d6e967caa"
+    },
+    {
+      "consumers": ["p6-managed-codex", "p6-acpx-reachability"],
+      "id": "codex-acp-adapter",
+      "marker": { "kind": "literal", "value": "export function createCodexAcpExecutor(" },
+      "path": "packages/adapters/codex-local/src/server/acp.ts",
+      "sha256": "5bd42272da1b1a0166147d833bf03cad6f7b61f287655625037f0306e6b09204"
+    },
+    {
+      "consumers": ["p6-acpx-reachability", "p6-managed-agents"],
+      "id": "acpx-engine",
+      "marker": { "kind": "literal", "value": "export function createAcpxEngineExecutor(" },
+      "path": "packages/adapter-utils/src/acpx-engine/execute.ts",
+      "sha256": "8c1da29f115bcb6bd9ef612c4c5a4dbd35d59ae2c1e27229ae402a6a16004a65"
+    },
+    {
+      "consumers": ["p6-board-chat"],
+      "id": "board-chat-claude-spawn",
+      "marker": { "kind": "literal", "value": "const proc = spawn(\"claude\", args, {" },
+      "path": "server/src/routes/board-chat.ts",
+      "sha256": "147163d3a6cded2e631e120031e5ded2d72ee34680a928c1c9134e290ca6e9a0"
+    },
+    {
+      "consumers": ["p7-skill-library", "p7-skill-import"],
+      "id": "ui-company-skills",
+      "marker": {
+        "kind": "literal",
+        "value": "placeholder=\"Paste path, GitHub URL, or skills.sh command\""
+      },
+      "path": "ui/src/pages/CompanySkills.tsx",
+      "sha256": "2998b91b46a0354792a98d0854185dca057e72672273e4d02c12570eef68bc90"
+    },
+    {
+      "consumers": ["p7-skill-studio", "p7-skill-fork"],
+      "id": "ui-skill-studio",
+      "marker": { "kind": "literal", "value": "export function SkillStudio()" },
+      "path": "ui/src/pages/SkillStudio.tsx",
+      "sha256": "0cc8aab1af40de64c495b08e9687d1999298a90fbb227ff15f732f03c4bf3cb1"
+    },
+    {
+      "consumers": ["p7-skill-import", "p7-skill-binding"],
+      "id": "server-company-skills",
+      "marker": { "kind": "literal", "value": "export function parseSkillImportSourceInput(" },
+      "path": "server/src/services/company-skills.ts",
+      "sha256": "98b1a08f7ac661c47bd0b24d409be8f21f0be0557286158cb19097bb06216a89"
+    },
+    {
+      "consumers": ["p7-skill-import"],
+      "id": "cli-company-skill-import",
+      "marker": {
+        "kind": "literal",
+        "value": "Import company skills from a local path, GitHub, skills.sh, or URL source"
+      },
+      "path": "cli/src/commands/client/skills.ts",
+      "sha256": "8d2a5169f63f27d4104d362d9d038625e9f6fc4fc6b1dde4880ccacca5aa7d79"
+    }
+  ],
+  "suites": [
+    {
+      "cwd": ".",
+      "expected": {
+        "acceptedExecutions": [{ "exitCode": 0, "status": "pass", "unhandled": 0 }],
+        "assertions": 0,
+        "collected": 0,
+        "knownFailure": null,
+        "policyStatus": "pass"
+      },
+      "id": "build",
+      "pnpmArgv": ["run", "build"],
+      "resultFormat": "build-exit-v1",
+      "testFiles": []
+    },
+    {
+      "cwd": ".",
+      "expected": {
+        "acceptedExecutions": [{ "exitCode": 0, "status": "pass", "unhandled": 0 }],
+        "assertions": 21,
+        "collected": 21,
+        "knownFailure": null,
+        "policyStatus": "pass"
+      },
+      "id": "embedded-postgres",
+      "pnpmArgv": [
+        "exec",
+        "vitest",
+        "run",
+        "packages/db/src/embedded-postgres-error.test.ts",
+        "packages/db/src/embedded-postgres-native.test.ts",
+        "packages/db/src/runtime-config.test.ts",
+        "packages/shared/src/config-schema.test.ts",
+        "packages/shared/src/home-paths.test.ts",
+        "server/src/__tests__/config-file.test.ts",
+        "--reporter=json"
+      ],
+      "resultFormat": "vitest-json-v1",
+      "testFiles": [
+        "packages/db/src/embedded-postgres-error.test.ts",
+        "packages/db/src/embedded-postgres-native.test.ts",
+        "packages/db/src/runtime-config.test.ts",
+        "packages/shared/src/config-schema.test.ts",
+        "packages/shared/src/home-paths.test.ts",
+        "server/src/__tests__/config-file.test.ts"
+      ]
+    },
+    {
+      "cwd": ".",
+      "expected": {
+        "acceptedExecutions": [{ "exitCode": 0, "status": "pass", "unhandled": 0 }],
+        "assertions": 4,
+        "collected": 4,
+        "knownFailure": null,
+        "policyStatus": "pass"
+      },
+      "id": "realtime-skill",
+      "pnpmArgv": [
+        "exec",
+        "vitest",
+        "run",
+        "server/src/__tests__/agent-skill-contract.test.ts",
+        "ui/src/hooks/useSecondTick.test.tsx",
+        "--reporter=json"
+      ],
+      "resultFormat": "vitest-json-v1",
+      "testFiles": [
+        "server/src/__tests__/agent-skill-contract.test.ts",
+        "ui/src/hooks/useSecondTick.test.tsx"
+      ]
+    },
+    {
+      "cwd": ".",
+      "expected": {
+        "acceptedExecutions": [{ "exitCode": 0, "status": "pass", "unhandled": 0 }],
+        "assertions": 46,
+        "collected": 46,
+        "knownFailure": null,
+        "policyStatus": "pass"
+      },
+      "id": "claude-codex",
+      "pnpmArgv": [
+        "exec",
+        "vitest",
+        "run",
+        "packages/adapters/claude-local/src/server/acp.test.ts",
+        "packages/adapters/codex-local/src/server/acp.test.ts",
+        "--reporter=json"
+      ],
+      "resultFormat": "vitest-json-v1",
+      "testFiles": [
+        "packages/adapters/claude-local/src/server/acp.test.ts",
+        "packages/adapters/codex-local/src/server/acp.test.ts"
+      ]
+    },
+    {
+      "cwd": ".",
+      "expected": {
+        "acceptedExecutions": [
+          { "exitCode": 0, "status": "pass", "unhandled": 0 },
+          { "exitCode": 1, "status": "partial", "unhandled": 13 }
+        ],
+        "assertions": 109,
+        "collected": 109,
+        "knownFailure": "unresolved:historical_acpx_epipe_exit",
+        "policyStatus": "partial"
+      },
+      "id": "acpx",
+      "pnpmArgv": [
+        "exec",
+        "vitest",
+        "run",
+        "packages/adapter-utils/src/acpx-engine/execute.test.ts",
+        "--reporter=json"
+      ],
+      "resultFormat": "vitest-json-v1",
+      "testFiles": ["packages/adapter-utils/src/acpx-engine/execute.test.ts"]
+    }
+  ]
+}

@@ -1,0 +1,593 @@
+diff --git a/ui/src/components/NewIssueDialog.tsx b/ui/src/components/NewIssueDialog.tsx
+index 35d1f627b..a1e1b569d 100644
+--- a/ui/src/components/NewIssueDialog.tsx
++++ b/ui/src/components/NewIssueDialog.tsx
+@@ -4,6 +4,8 @@ import type { AgentEnvConfig, EnvBinding, IssueWorkMode } from "@paperclipai/sha
+ import { pickTextColorForSolidBg } from "@/lib/color-contrast";
+ import { useDialog } from "../context/DialogContext";
+ import { useCompany } from "../context/CompanyContext";
++import { useEmbeddedCapabilityProfile } from "../context/EmbeddedCapabilityContext";
++import { EmbeddedCoreIssueDialog } from "../embed/EmbeddedCoreIssueDialog";
+ import { useAdapterCapabilities } from "../adapters/use-adapter-capabilities";
+ import { executionWorkspacesApi } from "../api/execution-workspaces";
+ import { issuesApi } from "../api/issues";
+@@ -414,6 +416,12 @@ const IssueDescriptionEditor = memo(function IssueDescriptionEditor({
+ });
+ 
+ export function NewIssueDialog() {
++  return useEmbeddedCapabilityProfile()
++    ? <EmbeddedCoreIssueDialog />
++    : <StandaloneNewIssueDialog />;
++}
++
++function StandaloneNewIssueDialog() {
+   const { newIssueOpen, newIssueDefaults, closeNewIssue } = useDialog();
+   const { companies, selectedCompanyId, selectedCompany } = useCompany();
+   const workModeOptions = useMemo(() => workModeMetaList(), []);
+diff --git a/ui/src/embed/EmbeddedCoreEntityDetail.tsx b/ui/src/embed/EmbeddedCoreEntityDetail.tsx
+new file mode 100644
+index 000000000..106eef97c
+--- /dev/null
++++ b/ui/src/embed/EmbeddedCoreEntityDetail.tsx
+@@ -0,0 +1,120 @@
++import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
++import { useParams } from "@/lib/router";
++import { agentsApi } from "../api/agents";
++import { approvalsApi } from "../api/approvals";
++import { issuesApi } from "../api/issues";
++import { projectsApi } from "../api/projects";
++import { Button } from "../components/ui/button";
++import { PageSkeleton } from "../components/PageSkeleton";
++import { StatusBadge } from "../components/StatusBadge";
++import { useCompany } from "../context/CompanyContext";
++import {
++  EmbeddedUnsupportedCapability,
++  useEmbeddedCapability,
++  useEmbeddedCapabilityProfile,
++} from "../context/EmbeddedCapabilityContext";
++import { useTranslation } from "../i18n";
++
++export type EmbeddedCoreEntityKind = "agent" | "approval" | "issue" | "project";
++
++function text(value: unknown): string | null {
++  return typeof value === "string" && value.trim().length > 0 ? value : null;
++}
++
++export function EmbeddedCoreEntityDetail({ kind }: { kind: EmbeddedCoreEntityKind }) {
++  const profile = useEmbeddedCapabilityProfile();
++  const { allowsAction } = useEmbeddedCapability();
++  const { selectedCompanyId } = useCompany();
++  const params = useParams<{
++    agentId?: string;
++    approvalId?: string;
++    issueId?: string;
++    projectId?: string;
++  }>();
++  const queryClient = useQueryClient();
++  const { t } = useTranslation();
++  const id =
++    kind === "agent"
++      ? params.agentId
++      : kind === "approval"
++        ? params.approvalId
++        : kind === "issue"
++          ? params.issueId
++          : params.projectId;
++  const queryKey = ["embedded-core-detail", kind, id, selectedCompanyId] as const;
++  const detail = useQuery({
++    queryKey,
++    queryFn: async () => {
++      if (!id) throw new Error("Embedded Core detail identifier is missing");
++      if (kind === "agent") return agentsApi.get(id, selectedCompanyId ?? undefined);
++      if (kind === "approval") return approvalsApi.get(id);
++      if (kind === "issue") return issuesApi.get(id);
++      return projectsApi.get(id, selectedCompanyId ?? undefined);
++    },
++    enabled: profile !== null && Boolean(id),
++  });
++  const refresh = () => queryClient.invalidateQueries({ queryKey });
++  const approve = useMutation({
++    mutationFn: async () => {
++      if (!id) throw new Error("Embedded approval identifier is missing");
++      return approvalsApi.approve(id);
++    },
++    onSuccess: refresh,
++  });
++  const reject = useMutation({
++    mutationFn: async () => {
++      if (!id) throw new Error("Embedded approval identifier is missing");
++      return approvalsApi.reject(id);
++    },
++    onSuccess: refresh,
++  });
++
++  if (detail.isLoading) return <PageSkeleton variant="detail" />;
++  if (detail.error || !detail.data) {
++    return <EmbeddedUnsupportedCapability label={t("embedded.coreDetails.unavailable")} />;
++  }
++
++  const record = detail.data as unknown as Record<string, unknown>;
++  const title =
++    text(record.name) ??
++    text(record.title) ??
++    text(record.identifier) ??
++    text(record.type) ??
++    id ??
++    "";
++  const description =
++    text(record.description) ?? text(record.capabilities) ?? text(record.decisionNote);
++  const status = text(record.status);
++
++  return (
++    <section className="space-y-6" data-paperclip-core-detail={kind}>
++      <header className="flex flex-wrap items-start justify-between gap-3">
++        <div className="min-w-0">
++          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
++            {t(`embedded.coreDetails.${kind}`)}
++          </p>
++          <h1 className="mt-1 truncate text-2xl font-semibold">{title}</h1>
++        </div>
++        {status ? <StatusBadge status={status} /> : null}
++      </header>
++      {description ? (
++        <p className="max-w-3xl text-sm leading-6 text-muted-foreground">{description}</p>
++      ) : null}
++      {kind === "approval" && status === "pending" ? (
++        <div className="flex flex-wrap gap-2">
++          {allowsAction("approval.approve") ? (
++            <Button onClick={() => approve.mutate()} disabled={approve.isPending}>
++              {t("embedded.coreDetails.approve")}
++            </Button>
++          ) : null}
++          {allowsAction("approval.reject") ? (
++            <Button variant="outline" onClick={() => reject.mutate()} disabled={reject.isPending}>
++              {t("embedded.coreDetails.reject")}
++            </Button>
++          ) : null}
++        </div>
++      ) : null}
++      <EmbeddedUnsupportedCapability />
++    </section>
++  );
++}
+diff --git a/ui/src/embed/EmbeddedCoreIssueDialog.tsx b/ui/src/embed/EmbeddedCoreIssueDialog.tsx
+new file mode 100644
+index 000000000..19f640e47
+--- /dev/null
++++ b/ui/src/embed/EmbeddedCoreIssueDialog.tsx
+@@ -0,0 +1,83 @@
++import { useState } from "react";
++import { useMutation, useQueryClient } from "@tanstack/react-query";
++import { issuesApi } from "../api/issues";
++import { Button } from "../components/ui/button";
++import { Dialog, DialogContent } from "../components/ui/dialog";
++import { Input } from "../components/ui/input";
++import { Textarea } from "../components/ui/textarea";
++import { useCompany } from "../context/CompanyContext";
++import { useDialog } from "../context/DialogContext";
++import { useEmbeddedCapabilityProfile } from "../context/EmbeddedCapabilityContext";
++import { useTranslation } from "../i18n";
++import { queryKeys } from "../lib/queryKeys";
++
++export function EmbeddedCoreIssueDialog() {
++  const profile = useEmbeddedCapabilityProfile();
++  const { newIssueOpen, newIssueDefaults, closeNewIssue } = useDialog();
++  const { selectedCompanyId } = useCompany();
++  const queryClient = useQueryClient();
++  const { t } = useTranslation();
++  const [title, setTitle] = useState(newIssueDefaults.title ?? "");
++  const [description, setDescription] = useState(newIssueDefaults.description ?? "");
++  const createIssue = useMutation({
++    mutationFn: async () => {
++      if (!selectedCompanyId) throw new Error("Embedded Core company is unavailable");
++      return issuesApi.create(selectedCompanyId, {
++        description: description.trim() || undefined,
++        projectId: newIssueDefaults.projectId,
++        status: newIssueDefaults.status ?? "todo",
++        title: title.trim(),
++      });
++    },
++    onSuccess: async () => {
++      if (selectedCompanyId) {
++        await queryClient.invalidateQueries({ queryKey: queryKeys.issues.list(selectedCompanyId) });
++      }
++      setTitle("");
++      setDescription("");
++      closeNewIssue();
++    },
++  });
++
++  if (profile === null) return null;
++  return (
++    <Dialog open={newIssueOpen} onOpenChange={(open) => !open && closeNewIssue()}>
++      <DialogContent className="max-w-xl" data-paperclip-core-issue-dialog="true">
++        <div className="space-y-5">
++          <div>
++            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
++              {t("embedded.firstUse.eyebrow")}
++            </p>
++            <h2 className="mt-1 text-xl font-semibold">{t("embedded.firstUse.cta")}</h2>
++          </div>
++          <Input
++            autoFocus
++            value={title}
++            onChange={(event) => setTitle(event.target.value)}
++            placeholder={t("embedded.firstUse.step1Title")}
++          />
++          <Textarea
++            value={description}
++            onChange={(event) => setDescription(event.target.value)}
++            placeholder={t("embedded.firstUse.step1Description")}
++            rows={6}
++          />
++          {createIssue.error ? (
++            <p className="text-sm text-destructive">{t("embedded.coreDetails.unavailable")}</p>
++          ) : null}
++          <div className="flex justify-end gap-2">
++            <Button variant="outline" onClick={closeNewIssue}>
++              {t("common.cancel")}
++            </Button>
++            <Button
++              onClick={() => createIssue.mutate()}
++              disabled={!selectedCompanyId || title.trim().length === 0 || createIssue.isPending}
++            >
++              {t("embedded.firstUse.cta")}
++            </Button>
++          </div>
++        </div>
++      </DialogContent>
++    </Dialog>
++  );
++}
+diff --git a/ui/src/embed/api-adapter.ts b/ui/src/embed/api-adapter.ts
+index eabc5bb9f..600023a53 100644
+--- a/ui/src/embed/api-adapter.ts
++++ b/ui/src/embed/api-adapter.ts
+@@ -180,6 +180,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
+ }
+ 
+ function splitRequestTarget(value: string): Readonly<{
++  query: Readonly<Record<string, string>>;
+   queryKeys: readonly string[];
+   segments: readonly string[];
+ }> {
+@@ -196,13 +197,20 @@ function splitRequestTarget(value: string): Readonly<{
+     throw embeddedApiError("EMBEDDED_API_INVALID_INPUT", "Embedded API query is too large");
+   }
+   const params = new URLSearchParams(query);
+-  const queryKeys = [...new Set([...params.keys()])].sort();
++  const queryInput: Record<string, string> = {};
+   for (const [key, entry] of params) {
+-    if (!/^[A-Za-z][A-Za-z0-9]*$/.test(key) || entry.length > 256) {
++    if (
++      !/^[A-Za-z][A-Za-z0-9]*$/.test(key) ||
++      entry.length > 256 ||
++      Object.prototype.hasOwnProperty.call(queryInput, key)
++    ) {
+       throw embeddedApiError("EMBEDDED_API_INVALID_INPUT", "Embedded API query is invalid");
+     }
++    queryInput[key] = entry;
+   }
+-  if (pathname === "/") return Object.freeze({ queryKeys, segments: [] });
++  const queryKeys = Object.keys(queryInput).sort();
++  const frozenQuery = Object.freeze(queryInput);
++  if (pathname === "/") return Object.freeze({ query: frozenQuery, queryKeys, segments: [] });
+   const rawSegments = pathname.slice(1).split("/");
+   if (rawSegments.some((segment) => segment.length === 0)) {
+     throw embeddedApiError(
+@@ -212,6 +220,7 @@ function splitRequestTarget(value: string): Readonly<{
+   }
+   try {
+     return Object.freeze({
++      query: frozenQuery,
+       queryKeys,
+       segments: rawSegments.map((segment) => decodeURIComponent(segment)),
+     });
+@@ -261,7 +270,7 @@ const COMPILED_DEFINITIONS = compileDefinitions();
+ 
+ function matchDefinition(method: string, path: string) {
+   const normalizedMethod = method.toUpperCase();
+-  const { queryKeys, segments } = splitRequestTarget(path);
++  const { query, queryKeys, segments } = splitRequestTarget(path);
+   const matches = COMPILED_DEFINITIONS.filter((definition) => {
+     if (definition.method !== normalizedMethod || definition.segments.length !== segments.length) {
+       return false;
+@@ -278,12 +287,13 @@ function matchDefinition(method: string, path: string) {
+       "Embedded API request does not resolve to one fixed operation",
+     );
+   }
+-  return { definition: matches[0], segments };
++  return { definition: matches[0], query, segments };
+ }
+ 
+ function buildInput(
+   definition: CompiledDefinition,
+   segments: readonly string[],
++  query: Readonly<Record<string, string>>,
+   body: unknown,
+ ): Readonly<Record<string, unknown>> {
+   if (body !== undefined && !isPlainObject(body)) {
+@@ -292,9 +302,18 @@ function buildInput(
+       "Embedded API body must be a plain object",
+     );
+   }
+-  const input: Record<string, unknown> = body === undefined
+-    ? {}
+-    : Object.fromEntries(Object.entries(body).filter(([, value]) => value != null));
++  const input: Record<string, unknown> = { ...query };
++  if (body !== undefined) {
++    for (const [key, value] of Object.entries(body)) {
++      if (key in input && input[key] !== value) {
++        throw embeddedApiError(
++          "EMBEDDED_API_INVALID_INPUT",
++          "Embedded API query and body inputs conflict",
++        );
++      }
++      input[key] = value;
++    }
++  }
+   definition.variables.forEach((variable, index) => {
+     if (variable === null) return;
+     const value = segments[index];
+@@ -372,8 +391,8 @@ export function createEmbeddedApiAdapter(bridge: EmbeddedApiBridge): EmbeddedApi
+           "Embedded API request is invalid",
+         );
+       }
+-      const { definition, segments } = matchDefinition(request.method, request.path);
+-      const input = buildInput(definition, segments, request.body);
++      const { definition, query, segments } = matchDefinition(request.method, request.path);
++      const input = buildInput(definition, segments, query, request.body);
+       const bridgeRequest = bridge.request<T>(
+         Object.freeze({ operationId: definition.operationId, input }),
+       );
+diff --git a/ui/src/pages/AgentDetail.tsx b/ui/src/pages/AgentDetail.tsx
+index 5fdf3444f..5c926bc1e 100644
+--- a/ui/src/pages/AgentDetail.tsx
++++ b/ui/src/pages/AgentDetail.tsx
+@@ -24,11 +24,8 @@ import { useSidebar } from "../context/SidebarContext";
+ import { useCompany } from "../context/CompanyContext";
+ import { useToastActions } from "../context/ToastContext";
+ import { useBreadcrumbs } from "../context/BreadcrumbContext";
+-import {
+-  EmbeddedUnsupportedCapability,
+-  useEmbeddedCapabilityProfile,
+-} from "../context/EmbeddedCapabilityContext";
+-import { useTranslation } from "../i18n";
++import { useEmbeddedCapabilityProfile } from "../context/EmbeddedCapabilityContext";
++import { EmbeddedCoreEntityDetail } from "../embed/EmbeddedCoreEntityDetail";
+ import { queryKeys } from "../lib/queryKeys";
+ import { copyTextToClipboard } from "../lib/clipboard";
+ import { AgentSkillsTab } from "./agent-skills/AgentSkillsTab";
+@@ -694,43 +691,10 @@ function WorkspaceOperationsSection({
+   );
+ }
+ 
+-function EmbeddedAgentDetail() {
+-  const { agentId } = useParams<{ agentId: string }>();
+-  const { selectedCompanyId } = useCompany();
+-  const { t } = useTranslation();
+-  const { data: agent, isLoading, error } = useQuery({
+-    queryKey: queryKeys.agents.detail(agentId!),
+-    queryFn: () => agentsApi.get(agentId!, selectedCompanyId ?? undefined),
+-    enabled: !!agentId,
+-  });
+-
+-  if (isLoading) return <PageSkeleton variant="detail" />;
+-  if (error || !agent) {
+-    return <EmbeddedUnsupportedCapability label={t("embedded.coreDetails.unavailable")} />;
+-  }
+-
+-  return (
+-    <div className="space-y-6">
+-      <div className="flex flex-wrap items-start justify-between gap-3">
+-        <div>
+-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+-            {t("embedded.coreDetails.agent")}
+-          </p>
+-          <h1 className="mt-1 text-2xl font-semibold">{agent.name}</h1>
+-          <p className="mt-1 text-sm text-muted-foreground">{agent.title ?? agent.role}</p>
+-        </div>
+-        <StatusBadge status={agent.status} />
+-      </div>
+-      {agent.capabilities ? (
+-        <p className="max-w-3xl text-sm leading-6 text-muted-foreground">{agent.capabilities}</p>
+-      ) : null}
+-      <EmbeddedUnsupportedCapability />
+-    </div>
+-  );
+-}
+-
+ export function AgentDetail() {
+-  return useEmbeddedCapabilityProfile() ? <EmbeddedAgentDetail /> : <StandaloneAgentDetail />;
++  return useEmbeddedCapabilityProfile()
++    ? <EmbeddedCoreEntityDetail kind="agent" />
++    : <StandaloneAgentDetail />;
+ }
+ 
+ function StandaloneAgentDetail() {
+diff --git a/ui/src/pages/ApprovalDetail.tsx b/ui/src/pages/ApprovalDetail.tsx
+index 3709c6483..15ceaa924 100644
+--- a/ui/src/pages/ApprovalDetail.tsx
++++ b/ui/src/pages/ApprovalDetail.tsx
+@@ -5,12 +5,8 @@ import { approvalsApi } from "../api/approvals";
+ import { agentsApi } from "../api/agents";
+ import { useCompany } from "../context/CompanyContext";
+ import { useBreadcrumbs } from "../context/BreadcrumbContext";
+-import {
+-  EmbeddedUnsupportedCapability,
+-  useEmbeddedCapability,
+-  useEmbeddedCapabilityProfile,
+-} from "../context/EmbeddedCapabilityContext";
+-import { useTranslation } from "../i18n";
++import { useEmbeddedCapabilityProfile } from "../context/EmbeddedCapabilityContext";
++import { EmbeddedCoreEntityDetail } from "../embed/EmbeddedCoreEntityDetail";
+ import { queryKeys } from "../lib/queryKeys";
+ import { StatusBadge } from "../components/StatusBadge";
+ import { Identity } from "../components/Identity";
+@@ -22,72 +18,10 @@ import { CheckCircle2, ChevronRight, Sparkles } from "lucide-react";
+ import type { ApprovalComment } from "@paperclipai/shared";
+ import { MarkdownBody } from "../components/MarkdownBody";
+ 
+-function EmbeddedApprovalDetail() {
+-  const { approvalId } = useParams<{ approvalId: string }>();
+-  const { t } = useTranslation();
+-  const { allowsAction } = useEmbeddedCapability();
+-  const queryClient = useQueryClient();
+-  const { data: approval, isLoading, error } = useQuery({
+-    queryKey: queryKeys.approvals.detail(approvalId!),
+-    queryFn: () => approvalsApi.get(approvalId!),
+-    enabled: !!approvalId,
+-  });
+-  const refresh = () => queryClient.invalidateQueries({
+-    queryKey: queryKeys.approvals.detail(approvalId!),
+-  });
+-  const approveMutation = useMutation({
+-    mutationFn: () => approvalsApi.approve(approvalId!),
+-    onSuccess: refresh,
+-  });
+-  const rejectMutation = useMutation({
+-    mutationFn: () => approvalsApi.reject(approvalId!),
+-    onSuccess: refresh,
+-  });
+-
+-  if (isLoading) return <PageSkeleton variant="detail" />;
+-  if (error || !approval) {
+-    return <EmbeddedUnsupportedCapability label={t("embedded.coreDetails.unavailable")} />;
+-  }
+-
+-  return (
+-    <div className="space-y-6">
+-      <div className="flex flex-wrap items-start justify-between gap-3">
+-        <div>
+-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+-            {t("embedded.coreDetails.approval")}
+-          </p>
+-          <h1 className="mt-1 text-2xl font-semibold">{approval.type}</h1>
+-        </div>
+-        <StatusBadge status={approval.status} />
+-      </div>
+-      {approval.decisionNote ? (
+-        <p className="max-w-3xl text-sm leading-6 text-muted-foreground">{approval.decisionNote}</p>
+-      ) : null}
+-      {approval.status === "pending" ? (
+-        <div className="flex flex-wrap gap-2">
+-          {allowsAction("approval.approve") ? (
+-            <Button onClick={() => approveMutation.mutate()} disabled={approveMutation.isPending}>
+-              {t("embedded.coreDetails.approve")}
+-            </Button>
+-          ) : null}
+-          {allowsAction("approval.reject") ? (
+-            <Button
+-              variant="outline"
+-              onClick={() => rejectMutation.mutate()}
+-              disabled={rejectMutation.isPending}
+-            >
+-              {t("embedded.coreDetails.reject")}
+-            </Button>
+-          ) : null}
+-        </div>
+-      ) : null}
+-      <EmbeddedUnsupportedCapability />
+-    </div>
+-  );
+-}
+-
+ export function ApprovalDetail() {
+-  return useEmbeddedCapabilityProfile() ? <EmbeddedApprovalDetail /> : <StandaloneApprovalDetail />;
++  return useEmbeddedCapabilityProfile()
++    ? <EmbeddedCoreEntityDetail kind="approval" />
++    : <StandaloneApprovalDetail />;
+ }
+ 
+ function StandaloneApprovalDetail() {
+diff --git a/ui/src/pages/IssueDetail.tsx b/ui/src/pages/IssueDetail.tsx
+index f599c7536..007d1bfde 100644
+--- a/ui/src/pages/IssueDetail.tsx
++++ b/ui/src/pages/IssueDetail.tsx
+@@ -24,6 +24,8 @@ import { usePanel } from "../context/PanelContext";
+ import { useSidebar } from "../context/SidebarContext";
+ import { useToastActions } from "../context/ToastContext";
+ import { useBreadcrumbs } from "../context/BreadcrumbContext";
++import { useEmbeddedCapabilityProfile } from "../context/EmbeddedCapabilityContext";
++import { EmbeddedCoreEntityDetail } from "../embed/EmbeddedCoreEntityDetail";
+ import { assigneeValueFromSelection, formatAssigneeUserLabel, formatUserLabel, suggestedCommentAssigneeValue } from "../lib/assignees";
+ import { buildCompanyUserInlineOptions, buildCompanyUserLabelMap, buildCompanyUserProfileMap, buildMarkdownMentionOptions, isAgentTaskTarget } from "../lib/company-members";
+ import { extractIssueTimelineEvents, extractIssueWorkModeChanges } from "../lib/issue-timeline-events";
+@@ -1602,6 +1604,12 @@ function IssueDetailActivityTab({
+ }
+ 
+ export function IssueDetail() {
++  return useEmbeddedCapabilityProfile()
++    ? <EmbeddedCoreEntityDetail kind="issue" />
++    : <StandaloneIssueDetail />;
++}
++
++function StandaloneIssueDetail() {
+   const { issueId } = useParams<{ issueId: string }>();
+   const { selectedCompanyId } = useCompany();
+   // Task Chat Redesign (flag: enableTaskChatRedesign): with the flag ON the
+diff --git a/ui/src/pages/ProjectDetail.tsx b/ui/src/pages/ProjectDetail.tsx
+index f2b84d275..d3f803e63 100644
+--- a/ui/src/pages/ProjectDetail.tsx
++++ b/ui/src/pages/ProjectDetail.tsx
+@@ -14,11 +14,8 @@ import { usePanel } from "../context/PanelContext";
+ import { useCompany } from "../context/CompanyContext";
+ import { useToastActions } from "../context/ToastContext";
+ import { useBreadcrumbs } from "../context/BreadcrumbContext";
+-import {
+-  EmbeddedUnsupportedCapability,
+-  useEmbeddedCapabilityProfile,
+-} from "../context/EmbeddedCapabilityContext";
+-import { useTranslation } from "../i18n";
++import { useEmbeddedCapabilityProfile } from "../context/EmbeddedCapabilityContext";
++import { EmbeddedCoreEntityDetail } from "../embed/EmbeddedCoreEntityDetail";
+ import { queryKeys } from "../lib/queryKeys";
+ import { ProjectProperties, type ProjectConfigFieldKey, type ProjectFieldSaveState } from "../components/ProjectProperties";
+ import { InlineEditor } from "../components/InlineEditor";
+@@ -368,42 +365,10 @@ function ProjectPluginOperationsList({
+ 
+ /* ── Main project page ── */
+ 
+-function EmbeddedProjectDetail() {
+-  const { projectId } = useParams<{ projectId: string }>();
+-  const { selectedCompanyId } = useCompany();
+-  const { t } = useTranslation();
+-  const { data: project, isLoading, error } = useQuery({
+-    queryKey: queryKeys.projects.detail(projectId!),
+-    queryFn: () => projectsApi.get(projectId!, selectedCompanyId ?? undefined),
+-    enabled: !!projectId,
+-  });
+-
+-  if (isLoading) return <PageSkeleton variant="detail" />;
+-  if (error || !project) {
+-    return <EmbeddedUnsupportedCapability label={t("embedded.coreDetails.unavailable")} />;
+-  }
+-
+-  return (
+-    <div className="space-y-6">
+-      <div className="flex flex-wrap items-start justify-between gap-3">
+-        <div>
+-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+-            {t("embedded.coreDetails.project")}
+-          </p>
+-          <h1 className="mt-1 text-2xl font-semibold">{project.name}</h1>
+-        </div>
+-        <StatusBadge status={project.status} />
+-      </div>
+-      {project.description ? (
+-        <p className="max-w-3xl text-sm leading-6 text-muted-foreground">{project.description}</p>
+-      ) : null}
+-      <EmbeddedUnsupportedCapability />
+-    </div>
+-  );
+-}
+-
+ export function ProjectDetail() {
+-  return useEmbeddedCapabilityProfile() ? <EmbeddedProjectDetail /> : <StandaloneProjectDetail />;
++  return useEmbeddedCapabilityProfile()
++    ? <EmbeddedCoreEntityDetail kind="project" />
++    : <StandaloneProjectDetail />;
+ }
+ 
+ function StandaloneProjectDetail() {
+
